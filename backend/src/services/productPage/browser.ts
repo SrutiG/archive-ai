@@ -38,7 +38,7 @@ const PAGE_HEADERS = {
   'Cache-Control': 'no-cache',
 };
 
-/** Starting a browser is slow, so one is kept open for each set of launch options. */
+/** Starting a browser is slow, so one is kept open for each set of launch options, until it stops. */
 const openBrowsers = new Map<string, Promise<Browser>>();
 
 /** Opens the page in a headless browser and returns what its scripts built, or null if that fails. */
@@ -80,6 +80,8 @@ function getBrowser(options: LaunchOptions): Promise<Browser> {
   if (!browser) {
     browser = launchBrowser(options);
     openBrowsers.set(key, browser);
+    const forget = () => openBrowsers.delete(key);
+    browser.then(opened => opened.once('disconnected', forget), forget);
   }
   return browser;
 }

@@ -10,7 +10,9 @@ export const CATEGORIES = [
   'Activewear',
   'Underwear & Sleepwear',
   'Swimwear',
-];
+] as const;
+
+export type Category = (typeof CATEGORIES)[number];
 
 export function groupByCategory<T extends { category: string }>(items: T[]): Record<string, T[]> {
   const groups: Record<string, T[]> = {};

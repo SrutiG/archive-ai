@@ -195,6 +195,20 @@ describe('AI failures reach the browser', () => {
   });
 });
 
+describe('product details', () => {
+  const details = (category: string | null) => ({ category, subCategory: null, colors: [], fabrics: [], pattern: null, silhouettes: [], fit: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null } });
+
+  it('believes the AI over a misleading name', async () => {
+    reply = () => chatAnswer(details('Shoes'));
+    expect((await itemMetadata.extractItemMetadata('The Day Glove')).category).toBe('Shoes');
+  });
+
+  it('goes by the name when the AI cannot tell', async () => {
+    reply = () => chatAnswer(details(null));
+    expect((await itemMetadata.extractItemMetadata('Belted Shirt Dress with Bag')).category).toBe('Dresses');
+  });
+});
+
 describe('item details', () => {
   const addItem = async (title: string, description: string) =>
     (await as(request(app).post('/api/items')).send({ title, category: 'Tops', description })).body;

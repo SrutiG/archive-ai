@@ -17,6 +17,8 @@ const SHOP_NAMES: Array<[domain: string, name: string]> = [
   ['patagonia.com', 'Patagonia'],
   ['rei.com', 'REI'],
   ['depop.com', 'Depop'],
+  ['loft.com', 'LOFT'],
+  ['urbanoutfitters.com', 'Urban Outfitters'],
 ];
 
 export function isShop(host: string, domain: string): boolean {

@@ -45,6 +45,13 @@ describe('Google Shopping through SerpAPI', () => {
     expect(found.map(product => product.title)).toEqual(['Womens and Mens Boots', 'Laptop Handbag', 'Mystery Thing']);
   });
 
+  it('matches whole words, so a laptop is not a top and a garment is not for men', async () => {
+    const titles = ['Laptop Stand', 'Garment Dyed Shirt', "Men's Shirt", 'Laptop Tote'];
+    reply({ shopping_results: titles.map(title => ({ title })) });
+    const found = await searchProducts('shirt');
+    expect(found.map(product => product.title)).toEqual(['Garment Dyed Shirt', 'Laptop Tote']);
+  });
+
   it('returns at most ten products, with their details', async () => {
     const listing = { product_title: 'Silk Skirt', seller: 'Shop', product_link: 'https://shop.example/1', images: [{ thumbnail: 'https://cdn.example/1.jpg' }], price: '$40' };
     reply({ shopping_results: Array.from({ length: 12 }, () => listing) });
