@@ -1,9 +1,19 @@
-import OpenAI from 'openai';
 import type { Page } from 'puppeteer';
 import { getGuardedBrowserArgs } from './security/guardedProxy';
 import { safeFetch } from './security/urlGuard';
-
-const openai = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
+import type { ChatCompletionContentPart } from 'openai/resources/chat/completions';
+import {
+  AIServiceError,
+  NULLABLE_STRING,
+  STRING,
+  arrayOf,
+  isAIConfigured,
+  objectSchema,
+  requestJson,
+  toAIServiceError,
+} from './aiClient';
+import { EtsyProvider, RakutenProvider, SerpAPIProvider } from './productSearchProviders';
+import { OpenAIWebSearchProvider, findProductDetails } from './webSearch';
 
 type PuppeteerModule = typeof import('puppeteer');
 type PuppeteerBrowser = Awaited<ReturnType<PuppeteerModule['launch']>>;
@@ -1317,11 +1327,11 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
       colors: colors.length ? colors : undefined,
     };
 
-    // If image is missing or looks like a pixel, try Google Custom Search API as fallback
+    // If image is missing or looks like a pixel, try a web search as fallback
     if (!imageUrl || looksLikePixel(imageUrl)) {
-      if (process.env.GOOGLE_SEARCH_API_KEY && process.env.GOOGLE_SEARCH_ENGINE_ID) {
+      if (isAIConfigured()) {
         try {
-          console.log(`[ProductScrape] Image missing/invalid, trying Google Custom Search fallback for: ${safeTitle || brand}`);
+          console.log(`[ProductScrape] Image missing/invalid, trying web search fallback for: ${safeTitle || brand}`);
           
           // Build search query from title and brand (simple, no site restrictions)
           // If title is just the brand name, don't duplicate it
@@ -1366,60 +1376,18 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
             searchQuery = brand;
           }
           if (searchQuery && searchQuery.length > 3) {
-            // Use Google Custom Search API directly (simpler than GoogleShoppingProvider)
-            const url = new URL('https://www.googleapis.com/customsearch/v1');
-            url.searchParams.set('key', process.env.GOOGLE_SEARCH_API_KEY);
-            url.searchParams.set('cx', process.env.GOOGLE_SEARCH_ENGINE_ID);
-            url.searchParams.set('q', searchQuery);
-            url.searchParams.set('num', '10');
-            url.searchParams.set('searchType', 'image'); // Search for images
-            
-            const response = await fetch(url.toString());
-            if (response.ok) {
-              const data = (await response.json()) as { items?: Array<{ link?: string; image?: { contextLink?: string } }> };
-              const items = data.items || [];
-              
-              // Try to find an image from the same domain
-              for (const item of items) {
-                if (item.link && item.image?.contextLink) {
-                  try {
-                    const imageDomain = new URL(item.image.contextLink).hostname;
-                    const originalDomain = new URL(productUrl).hostname;
-                    if (imageDomain === originalDomain || imageDomain.replace('www.', '') === originalDomain.replace('www.', '')) {
-                      if (item.link && !looksLikePixel(item.link)) {
-                        console.log(`[ProductScrape] ✅ Found image via Google Custom Search fallback`);
-                        base.imageUrl = item.link;
-                        base.rawMetadata = {
-                          ...base.rawMetadata,
-                          source: 'scrape+google_fallback',
-                          googleFallback: true,
-                        };
-                        break;
-                      }
-                    }
-                  } catch {
-                    // Continue to next item
-                  }
-                }
-              }
-              
-              // If no domain match, use first valid image
-              if (!base.imageUrl && items.length > 0) {
-                const firstImage = items.find(item => item.link && !looksLikePixel(item.link));
-                if (firstImage?.link) {
-                  console.log(`[ProductScrape] ✅ Found image via Google Custom Search fallback (first result)`);
-                  base.imageUrl = firstImage.link;
-                  base.rawMetadata = {
-                    ...base.rawMetadata,
-                    source: 'scrape+google_fallback',
-                    googleFallback: true,
-                  };
-                }
-              }
+            const found = await findProductDetails(searchQuery, productUrl, url => !looksLikePixel(url));
+            if (found.imageUrl) {
+              base.imageUrl = found.imageUrl;
+              base.rawMetadata = {
+                ...base.rawMetadata,
+                source: 'scrape+web_search_fallback',
+                webSearchFallback: true,
+              };
             }
           }
         } catch (error) {
-          console.warn(`[ProductScrape] Google Custom Search fallback failed:`, error instanceof Error ? error.message : error);
+          console.warn(`[ProductScrape] Web search fallback failed:`, error instanceof Error ? error.message : error);
         }
       }
     }
@@ -1452,10 +1420,10 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
     }
   } catch (error) {
     console.error('[ProductScrape] Failed to scrape URL:', error);
-    // Try Google Custom Search API as fallback when scraping completely fails
-    if (process.env.GOOGLE_SEARCH_API_KEY && process.env.GOOGLE_SEARCH_ENGINE_ID) {
+    // Try a web search as fallback when scraping completely fails
+    if (isAIConfigured()) {
       try {
-        console.log(`[ProductScrape] Scrape failed, trying Google Custom Search fallback for URL: ${productUrl}`);
+        console.log(`[ProductScrape] Scrape failed, trying web search fallback for URL: ${productUrl}`);
         
         // Extract brand and product name from URL
         const urlObj = new URL(productUrl);
@@ -1542,146 +1510,22 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
         }
         
         if (searchQuery && searchQuery.length > 3) {
-          // First try regular web search to get better title
-          const webUrl = new URL('https://www.googleapis.com/customsearch/v1');
-          webUrl.searchParams.set('key', process.env.GOOGLE_SEARCH_API_KEY);
-          webUrl.searchParams.set('cx', process.env.GOOGLE_SEARCH_ENGINE_ID);
-          webUrl.searchParams.set('q', `${searchQuery} site:${host}`);
-          webUrl.searchParams.set('num', '5');
-          
-          let bestTitle = humanize(slug) || brand;
-          
-          // For SSENSE, prefer URL-based extraction since we can reliably parse the product name
-          // Only use Google results if they're clearly better (contain brand + product-specific terms)
-          const isSSENSE = host.includes('ssense.com');
-          const isGapIncSite = host.includes('gap.com') || host.includes('bananarepublic') || host.includes('oldnavy') || host.includes('gapfactory');
-          
-          try {
-            const webResponse = await fetch(webUrl.toString());
-            if (webResponse.ok) {
-              const webData = (await webResponse.json()) as { items?: Array<{ title?: string; snippet?: string }> };
-              const webItems = webData.items || [];
-              if (webItems.length > 0) {
-                // Use first result's title if it's better than our fallback
-                const firstTitle = webItems[0].title || '';
-                const firstTitleLower = firstTitle.toLowerCase();
-                
-                // Filter out generic/category titles
-                const genericPatterns = [
-                  'designer dresses for women',
-                  'designer clothing for women',
-                  'designer for women',
-                  'dresses for women',
-                  'clothing for women',
-                  'shop', 'browse', 'collection', 'category',
-                  'for women', 'for men', 'for kids',
-                  'home', 'about', 'contact'
-                ];
-                const isGeneric = genericPatterns.some(pattern => firstTitleLower.includes(pattern)) ||
-                  // Also check if title is too generic (just category words)
-                  (firstTitleLower.split(' ').length <= 4 && 
-                   (firstTitleLower.includes('designer') || firstTitleLower.includes('dresses') || firstTitleLower.includes('clothing')) &&
-                   !firstTitleLower.includes(brand.toLowerCase()));
-                
-                // For Gap Inc. sites, prioritize Google title since we can't scrape the page
-                if (isGapIncSite) {
-                  // Use Google title if it's not just the brand name and contains product keywords
-                  const productKeywords = ['pant', 'shirt', 'dress', 'skirt', 'jacket', 'sweater', 'shoe', 'boot', 'jean', 'short', 'top'];
-                  const hasProductKeyword = productKeywords.some(kw => firstTitleLower.includes(kw));
-                  if (!isGeneric && hasProductKeyword && firstTitle.length > brand.length && !/^banana\s*republic$/i.test(firstTitle)) {
-                    bestTitle = firstTitle.split(' - ')[0].split(' | ')[0].trim();
-                    bestTitle = smartTruncateTitle(bestTitle, 150);
-                    console.log(`[ProductScrape] Banana Republic: Using Google search title: "${bestTitle}"`);
-                  }
-                } else if (isSSENSE) {
-                  // For SSENSE, only use Google title if it contains the brand name and product-specific terms
-                  // Otherwise prefer our URL-based extraction
-                  const brandLower = brand.toLowerCase();
-                  const slugLower = slug.toLowerCase();
-                  const hasBrand = firstTitleLower.includes(brandLower);
-                  const hasProductTerms = slugLower.split('-').some(term => 
-                    term.length > 3 && firstTitleLower.includes(term)
-                  );
-                  
-                  if (!isGeneric && hasBrand && hasProductTerms && firstTitle.length > brand.length) {
-                    bestTitle = firstTitle.split(' - ')[0].split(' | ')[0].trim();
-                    bestTitle = smartTruncateTitle(bestTitle, 150);
-                  }
-                  // Otherwise keep bestTitle as URL-based extraction
-                } else {
-                  // For other sites, use Google title if it's not generic
-                  if (!isGeneric && firstTitle.length > brand.length) {
-                    bestTitle = firstTitle.split(' - ')[0].split(' | ')[0].trim();
-                    bestTitle = smartTruncateTitle(bestTitle, 150);
-                  }
-                }
-              }
-            }
-          } catch {
-            // Continue with image search
-          }
-          
-          // Then try image search
-          const imgUrl = new URL('https://www.googleapis.com/customsearch/v1');
-          imgUrl.searchParams.set('key', process.env.GOOGLE_SEARCH_API_KEY);
-          imgUrl.searchParams.set('cx', process.env.GOOGLE_SEARCH_ENGINE_ID);
-          imgUrl.searchParams.set('q', searchQuery);
-          imgUrl.searchParams.set('num', '10');
-          imgUrl.searchParams.set('searchType', 'image');
-          
-          const response = await fetch(imgUrl.toString());
-          if (response.ok) {
-            const data = (await response.json()) as { items?: Array<{ link?: string; image?: { contextLink?: string } }> };
-            const items = data.items || [];
-            
-            // Try to find an image from the same domain
-            for (const item of items) {
-              if (item.link && item.image?.contextLink) {
-                try {
-                  const imageDomain = new URL(item.image.contextLink).hostname;
-                  const originalDomain = new URL(productUrl).hostname;
-                  if (imageDomain === originalDomain || imageDomain.replace('www.', '') === originalDomain.replace('www.', '')) {
-                    if (item.link && !looksLikePixel(item.link)) {
-                      console.log(`[ProductScrape] ✅ Found image via Google Custom Search fallback (after scrape failure)`);
-                      return {
-                        title: bestTitle,
-                        brand,
-                        imageUrl: item.link,
-                        productUrl,
-                        rawMetadata: {
-                          source: 'google_fallback_after_scrape_failure',
-                          googleFallback: true,
-                        },
-                      };
-                    }
-                  }
-                } catch {
-                  // Continue to next item
-                }
-              }
-            }
-            
-            // If no domain match, use first valid image
-            if (items.length > 0) {
-              const firstImage = items.find(item => item.link && !looksLikePixel(item.link));
-              if (firstImage?.link) {
-                console.log(`[ProductScrape] ✅ Found image via Google Custom Search fallback (first result after scrape failure)`);
-                return {
-                  title: bestTitle,
-                  brand,
-                  imageUrl: firstImage.link,
-                  productUrl,
-                  rawMetadata: {
-                    source: 'google_fallback_after_scrape_failure',
-                    googleFallback: true,
-                  },
-                };
-              }
-            }
+          const found = await findProductDetails(searchQuery, productUrl, url => !looksLikePixel(url));
+          if (found.imageUrl) {
+            return {
+              title: smartTruncateTitle(found.title || humanize(slug) || brand, 150),
+              brand,
+              imageUrl: found.imageUrl,
+              productUrl,
+              rawMetadata: {
+                source: 'web_search_fallback_after_scrape_failure',
+                webSearchFallback: true,
+              },
+            };
           }
         }
       } catch (fallbackError) {
-        console.warn(`[ProductScrape] Google Custom Search fallback also failed:`, fallbackError instanceof Error ? fallbackError.message : fallbackError);
+        console.warn(`[ProductScrape] Web search fallback also failed:`, fallbackError instanceof Error ? fallbackError.message : fallbackError);
       }
     }
     
@@ -1766,7 +1610,7 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
         };
       } else if (host.includes('hm.com') || host.includes('h&m')) {
         // H&M URL format: /en_us/productpage.0983240057.html
-        // Product name is in the URL slug or we need to use Google search
+        // Product name is in the URL slug or we need to use web search
         const fallbackTitle = humanize(slug || 'H&M Product');
         console.log(`[ProductScrape] H&M: Extracted title from URL: "${fallbackTitle}"`);
         return {
@@ -1856,15 +1700,6 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
   }
 }
 
-// Placeholder provider - replace with actual API integration
-class PlaceholderProductSearchProvider implements ProductSearchProvider {
-  async search(query: string): Promise<ProductSearchResult[]> {
-    // This is a placeholder - implement actual API call here
-    console.warn('[ProductSearch] Placeholder provider - no actual search performed');
-    return [];
-  }
-}
-
 // LLM-based metadata extraction
 // Keyword-based category detection as fallback
 export function detectCategoryFromKeywords(title: string, description?: string): string | null {
@@ -1913,6 +1748,24 @@ export function detectCategoryFromKeywords(title: string, description?: string):
   return null;
 }
 
+interface ExtractedMetadata {
+  category: string | null;
+  subCategory: string | null;
+  colors: string[];
+  fabrics: string[];
+  pattern: string | null;
+  silhouettes: string[];
+  fit: string | null;
+  formalities: string[];
+  styleTags: string[];
+  seasons: string[];
+  occasions: string[];
+  measurements: Record<string, string | number | null>;
+}
+
+const NULLABLE_NUMBER = { type: ['number', 'null'] };
+const nonEmpty = (values: string[]): string[] | undefined => (values.length > 0 ? values : undefined);
+
 export async function extractItemMetadata(
   title: string,
   description?: string,
@@ -1933,6 +1786,8 @@ export async function extractItemMetadata(
     size?: string;
     [key: string]: string | number | undefined;
   };
+  /** Set when the AI step failed and only keyword matching was used. */
+  aiWarning?: string;
 }> {
   // First, try keyword-based detection as a strong signal
   const keywordCategory = detectCategoryFromKeywords(title, description);
@@ -1940,12 +1795,6 @@ export async function extractItemMetadata(
     console.log(`[ProductSearch] Keyword-based category detection: "${keywordCategory}" for "${title}"`);
   }
   
-  if (!openai) {
-    console.warn('[ProductSearch] OpenAI API key missing, skipping metadata extraction');
-    // Return keyword-based category if available
-    return keywordCategory ? { category: keywordCategory } : {};
-  }
-
   try {
     const prompt = `Analyze this fashion item and extract structured metadata. Return ONLY valid JSON.
 
@@ -1963,7 +1812,7 @@ CRITICAL CATEGORIZATION RULES (follow these in order):
 
 ${keywordCategory ? `STRONG HINT: Based on keywords, this item is likely "${keywordCategory}". Verify this is correct, but if the title/description clearly matches "${keywordCategory}" keywords, use that category.` : ''}
 
-Extract and return a JSON object with these fields (only include fields you can confidently determine):
+Extract and return a JSON object with these fields (use null or an empty array for anything you cannot confidently determine):
 - category: One of: Tops, Bottoms, Dresses & One-Pieces, Outerwear, Shoes, Accessories, Underwear & Sleepwear, Swimwear, Activewear
   * CRITICAL: If the title contains "pant", "pants", "jean", "jeans", "short", "shorts", "skirt", "skirt", "legging", "leggings", "jogger", "joggers", it MUST be "Bottoms"
   * CRITICAL: If the title contains "shoe", "shoes", "boot", "boots", "sneaker", "sneakers", "heel", "heels", "pump", "pumps", "loafer", "loafers", "flat", "flats", "sandal", "sandals", "mule", "mules", "clog", "clogs", "oxford", "trainer", "trainers", "wedge", "wedges", "hoka", "transport", it MUST be "Shoes"
@@ -2000,241 +1849,122 @@ IMPORTANT: If an image is available, analyze it carefully for visual details lik
 
 Return ONLY the JSON object, no other text.`;
 
-    // Use vision model if image is available for better silhouette analysis
-    const model = imageUrl ? 'gpt-4o' : 'gpt-4o-mini';
-    const messages: any[] = [
-      {
-        role: 'system',
-        content: 'You are a fashion metadata extraction assistant. Return only valid JSON objects with no additional text.',
-      },
-    ];
-
+    const content: ChatCompletionContentPart[] = [{ type: 'text', text: prompt }];
     if (imageUrl) {
-      // Use vision API to analyze the image
-      messages.push({
-        role: 'user',
-        content: [
-          { type: 'text', text: prompt },
-          { type: 'image_url', image_url: { url: imageUrl } },
-        ],
-      });
-    } else {
-      messages.push({
-        role: 'user',
-        content: prompt,
-      });
+      content.push({ type: 'image_url', image_url: { url: imageUrl } });
     }
 
-    const response = await openai.chat.completions.create({
-      model,
-      messages,
-      temperature: 0.2,
-      max_tokens: 800, // Increased for more detailed silhouette info
-      response_format: { type: 'json_object' },
-    });
+    const parsed = await requestJson<ExtractedMetadata>(
+      'productMetadata',
+      objectSchema({
+        category: NULLABLE_STRING,
+        subCategory: NULLABLE_STRING,
+        colors: arrayOf(STRING),
+        fabrics: arrayOf(STRING),
+        pattern: NULLABLE_STRING,
+        silhouettes: arrayOf(STRING),
+        fit: NULLABLE_STRING,
+        formalities: arrayOf(STRING),
+        styleTags: arrayOf(STRING),
+        seasons: arrayOf(STRING),
+        occasions: arrayOf(STRING),
+        measurements: objectSchema({
+          size: NULLABLE_STRING,
+          shoeSize: NULLABLE_STRING,
+          waist: NULLABLE_NUMBER,
+          inseam: NULLABLE_NUMBER,
+          chest: NULLABLE_NUMBER,
+          length: NULLABLE_NUMBER,
+        }),
+      }),
+      [
+        { role: 'system', content: 'You are a fashion metadata extraction assistant.' },
+        { role: 'user', content },
+      ]
+    );
 
-    const content = response.choices[0]?.message?.content;
-    if (!content) {
-      return {};
+    // Keyword-based detection is more reliable than the model when it finds a match
+    if (keywordCategory && parsed.category !== keywordCategory) {
+      console.warn(`[ProductSearch] LLM returned category "${parsed.category}" but keyword detection suggests "${keywordCategory}". Using keyword-based category.`);
     }
-
-    try {
-      const parsed = JSON.parse(content);
-      // Override category with keyword-based detection if available (more reliable)
-      const finalCategory = keywordCategory || parsed.category;
-      if (keywordCategory && parsed.category !== keywordCategory) {
-        console.warn(`[ProductSearch] LLM returned category "${parsed.category}" but keyword detection suggests "${keywordCategory}". Using keyword-based category.`);
-      }
-      return {
-        category: finalCategory,
-        subCategory: parsed.subCategory,
-        colors: Array.isArray(parsed.colors) ? parsed.colors : undefined,
-        fabrics: Array.isArray(parsed.fabrics) ? parsed.fabrics : undefined,
-        pattern: parsed.pattern || undefined,
-        silhouettes: Array.isArray(parsed.silhouettes) ? parsed.silhouettes : undefined,
-        fit: parsed.fit || undefined,
-        formalities: Array.isArray(parsed.formalities) ? parsed.formalities : undefined,
-        styleTags: Array.isArray(parsed.styleTags) ? parsed.styleTags : undefined,
-        seasons: Array.isArray(parsed.seasons) ? parsed.seasons : undefined,
-        occasions: Array.isArray(parsed.occasions) ? parsed.occasions : undefined,
-        measurements: parsed.measurements || undefined,
-      };
-    } catch (parseError) {
-      console.error('[ProductSearch] Failed to parse metadata extraction response:', parseError);
-      // Return keyword-based category if available, even if LLM parsing failed
-      return keywordCategory ? { category: keywordCategory } : {};
-    }
+    const measurements = Object.fromEntries(
+      Object.entries(parsed.measurements).filter((entry): entry is [string, string | number] => entry[1] !== null)
+    );
+    return {
+      category: keywordCategory || parsed.category || undefined,
+      subCategory: parsed.subCategory || undefined,
+      colors: nonEmpty(parsed.colors),
+      fabrics: nonEmpty(parsed.fabrics),
+      pattern: parsed.pattern || undefined,
+      silhouettes: nonEmpty(parsed.silhouettes),
+      fit: parsed.fit || undefined,
+      formalities: nonEmpty(parsed.formalities),
+      styleTags: nonEmpty(parsed.styleTags),
+      seasons: nonEmpty(parsed.seasons),
+      occasions: nonEmpty(parsed.occasions),
+      measurements: Object.keys(measurements).length > 0 ? measurements : undefined,
+    };
   } catch (error) {
-    console.error('[ProductSearch] Error extracting metadata:', error);
-    // Return keyword-based category if available, even if LLM extraction failed
-    return keywordCategory ? { category: keywordCategory } : {};
+    // A 400 usually means OpenAI could not download the shop's photo, so try again with the text alone
+    if (imageUrl && error instanceof AIServiceError && (error.cause as { status?: number } | undefined)?.status === 400) {
+      return extractItemMetadata(title, description);
+    }
+    return {
+      ...(keywordCategory ? { category: keywordCategory } : {}),
+      aiWarning: `Details were filled in by keyword matching only. ${toAIServiceError(error).message}`,
+    };
   }
 }
 
-// Main search function - uses Google Custom Search API (primary, FREE 100/day), SerpAPI (optional premium), or Etsy (fallback)
-let searchProvider: ProductSearchProvider | null = null;
-let rakutenProvider: any = null;
+let searchProviders: ProductSearchProvider[] | null = null;
+let rakutenProvider: RakutenProvider | null = null;
 
-function initializeSearchProvider(): ProductSearchProvider {
-  // Prioritize Google Custom Search API (FREE - 100 searches/day) - most reliable
-  console.log('[ProductSearch] Initializing search provider...');
-  console.log(`[ProductSearch] GOOGLE_SEARCH_API_KEY present: ${!!process.env.GOOGLE_SEARCH_API_KEY}`);
-  console.log(`[ProductSearch] GOOGLE_SEARCH_ENGINE_ID present: ${!!process.env.GOOGLE_SEARCH_ENGINE_ID}`);
-  console.log(`[ProductSearch] SERPAPI_KEY present: ${!!process.env.SERPAPI_KEY} (optional - premium)`);
-  console.log(`[ProductSearch] ETSY_API_KEY present: ${!!process.env.ETSY_API_KEY}`);
-  
-  // Use Google Custom Search API as primary (FREE tier: 100 searches/day)
-  if (process.env.GOOGLE_SEARCH_API_KEY && process.env.GOOGLE_SEARCH_ENGINE_ID) {
-    try {
-      const { GoogleShoppingProvider } = require('./productSearchProviders');
-      console.log('[ProductSearch] Using Google Custom Search API (PRIMARY - FREE, 100 searches/day)');
-      return new GoogleShoppingProvider();
-    } catch (error) {
-      console.warn('[ProductSearch] Failed to initialize Google Custom Search provider:', error);
-    }
-  }
-  
-  // Fallback to SerpAPI if Google is not configured (paid, better results but limited quota)
-  if (process.env.SERPAPI_KEY) {
-    try {
-      const { SerpAPIProvider } = require('./productSearchProviders');
-      console.log('[ProductSearch] Using SerpAPI provider (fallback - paid, limited quota)');
-      return new SerpAPIProvider();
-    } catch (error) {
-      console.warn('[ProductSearch] Failed to initialize SerpAPI provider:', error);
-      if (error instanceof Error) {
-        console.warn('[ProductSearch] Error details:', error.message);
-        console.warn('[ProductSearch] Stack:', error.stack);
-      }
-    }
-  }
-
-  // Fallback to Etsy API (good for unique/vintage items)
-  if (process.env.ETSY_API_KEY) {
-    try {
-      const { EtsyProvider } = require('./productSearchProviders');
-      console.log('[ProductSearch] Using Etsy API provider (fallback)');
-      return new EtsyProvider();
-    } catch (error) {
-      console.warn('[ProductSearch] Failed to initialize Etsy provider:', error);
-    }
-  }
-
-  // Fallback to Google Search API (free tier: 100 searches/day, but poor results)
-  if (process.env.GOOGLE_SEARCH_API_KEY && process.env.GOOGLE_SEARCH_ENGINE_ID) {
-    try {
-      const { GoogleShoppingProvider } = require('./productSearchProviders');
-      console.log('[ProductSearch] Using Google Search API (fallback - limited quality)');
-      return new GoogleShoppingProvider();
-    } catch (error) {
-      console.warn('[ProductSearch] Failed to initialize Google Search provider:', error);
-    }
-  }
-
-  // Fallback to placeholder
-  console.warn('[ProductSearch] No product search API configured. Using placeholder provider.');
-  console.warn('[ProductSearch] To enable product search, set:');
-  console.warn('  - GOOGLE_SEARCH_API_KEY + GOOGLE_SEARCH_ENGINE_ID (recommended - FREE, 100 searches/day)');
-  console.warn('  - SERPAPI_KEY (optional premium - better results but limited quota, 200 searches/month)');
-  console.warn('  - ETSY_API_KEY (alternative - good for unique items)');
-  return new PlaceholderProductSearchProvider();
+/** Configured providers, in the order they are tried. */
+export function getConfiguredSearchProviders(): ProductSearchProvider[] {
+  const providers: ProductSearchProvider[] = [];
+  if (process.env.SERPAPI_KEY) providers.push(new SerpAPIProvider());
+  if (isAIConfigured()) providers.push(new OpenAIWebSearchProvider());
+  if (process.env.ETSY_API_KEY) providers.push(new EtsyProvider());
+  return providers;
 }
 
-function initializeRakutenProvider(): any | null {
-  if (process.env.RAKUTEN_APPLICATION_ID) {
-    try {
-      const { RakutenProvider } = require('./productSearchProviders');
-      console.log('[ProductSearch] Rakuten API configured for product enrichment');
-      return new RakutenProvider();
-    } catch (error) {
-      console.warn('[ProductSearch] Failed to initialize Rakuten provider:', error);
-    }
-  } else {
-    console.log('[ProductSearch] Rakuten API not configured (optional for enrichment)');
-  }
-  return null;
+export function setProductSearchProvider(provider: ProductSearchProvider | null): void {
+  searchProviders = provider ? [provider] : null;
 }
 
-export function setProductSearchProvider(provider: ProductSearchProvider): void {
-  searchProvider = provider;
-}
-
-export function setRakutenProvider(provider: any): void {
+export function setRakutenProvider(provider: RakutenProvider | null): void {
   rakutenProvider = provider;
 }
 
 /**
- * Search for products using Google Custom Search API (primary, FREE 100/day), SerpAPI (optional premium), or Etsy (fallback)
+ * Search for products with the first configured provider that responds.
+ * Throws AIServiceError when none is configured or all of them fail, so "no matches" always means no matches.
  */
 export async function searchProducts(query: string, enrichWithRakuten: boolean = false): Promise<ProductSearchResult[]> {
-  // Initialize providers if needed
-  if (!searchProvider) {
-    searchProvider = initializeSearchProvider();
-  }
-  
-  // Re-initialize if we're using the scraper but Google Custom Search is available
-  if (searchProvider && searchProvider.constructor.name === 'GoogleShoppingScraperProvider') {
-    if (process.env.GOOGLE_SEARCH_API_KEY && process.env.GOOGLE_SEARCH_ENGINE_ID) {
-      console.log('[ProductSearch] Re-initializing: switching from scraper to Google Custom Search API');
-      searchProvider = initializeSearchProvider();
-    }
+  const providers = searchProviders ?? getConfiguredSearchProviders();
+  if (providers.length === 0) {
+    throw new AIServiceError(
+      'not_configured',
+      'Product search is not set up on the server. Set OPENAI_API_KEY, SERPAPI_KEY or ETSY_API_KEY.'
+    );
   }
 
-  // Determine which provider is being used
-  // Check the actual provider instance type
-  let providerName = 'Unknown';
-  if (searchProvider) {
-    const providerType = searchProvider.constructor.name;
-    if (providerType === 'GoogleShoppingScraperProvider') {
-      providerName = 'Google Shopping Scraper (FREE)';
-    } else if (providerType === 'GoogleShoppingProvider') {
-      providerName = 'Google Custom Search API';
-    } else if (providerType === 'SerpAPIProvider') {
-      providerName = 'SerpAPI';
-    } else if (providerType === 'EtsyProvider') {
-      providerName = 'Etsy';
+  let initialResults: ProductSearchResult[] | null = null;
+  let lastError: unknown;
+  for (const provider of providers) {
+    try {
+      initialResults = await provider.search(query);
+      console.log(`[ProductSearch] ${provider.constructor.name} returned ${initialResults.length} results`);
+      break;
+    } catch (error) {
+      lastError = error;
+      console.warn(`[ProductSearch] ${provider.constructor.name} failed:`, error);
     }
   }
-  
-  console.log(`[ProductSearch] Searching for: "${query}" using ${providerName}`);
-  let initialResults: ProductSearchResult[] = [];
-  
-  try {
-    initialResults = await searchProvider.search(query);
-    console.log(`[ProductSearch] ${providerName} returned ${initialResults.length} results`);
-    
-    // Only fallback on actual errors, not 0 results (focus on improving scraper)
-    // Fallback code kept but only triggers on exceptions
-  } catch (error) {
-    console.warn('[ProductSearch] Primary provider failed with error, trying fallback:', error);
-    
-    // Try fallback providers in order: Google Custom Search API, then SerpAPI
-    if (providerName.includes('Scraper') && process.env.GOOGLE_SEARCH_API_KEY && process.env.GOOGLE_SEARCH_ENGINE_ID) {
-      try {
-        const { GoogleShoppingProvider } = require('./productSearchProviders');
-        const fallbackProvider = new GoogleShoppingProvider();
-        console.log('[ProductSearch] Using Google Custom Search API as fallback (FREE)');
-        initialResults = await fallbackProvider.search(query);
-      } catch (fallbackError) {
-        console.warn('[ProductSearch] Google Custom Search API fallback also failed, trying SerpAPI:', fallbackError);
-      }
-    }
-    
-    if (initialResults.length === 0 && process.env.SERPAPI_KEY) {
-      try {
-        const { SerpAPIProvider } = require('./productSearchProviders');
-        const fallbackProvider = new SerpAPIProvider();
-        console.log('[ProductSearch] Using SerpAPI as fallback (premium option)');
-        initialResults = await fallbackProvider.search(query);
-      } catch (fallbackError) {
-        console.warn('[ProductSearch] All providers failed:', fallbackError);
-      }
-    }
-    
-    if (initialResults.length === 0) {
-      console.error('[ProductSearch] No fallback provider available or all failed');
-      return [];
-    }
+  if (!initialResults) {
+    throw lastError instanceof AIServiceError
+      ? lastError
+      : new AIServiceError('unavailable', 'Product search is unavailable right now. Please try again.', lastError);
   }
 
   if (initialResults.length === 0) {
@@ -2251,11 +1981,12 @@ export async function searchProducts(query: string, enrichWithRakuten: boolean =
 
   // Optionally enrich with Rakuten if configured
   if (enrichWithRakuten) {
-    if (!rakutenProvider) {
-      rakutenProvider = initializeRakutenProvider();
+    if (!rakutenProvider && process.env.RAKUTEN_APPLICATION_ID) {
+      rakutenProvider = new RakutenProvider();
     }
-    
-    if (rakutenProvider) {
+
+    const rakuten = rakutenProvider;
+    if (rakuten) {
       console.log('[ProductSearch] Enriching results with Rakuten API...');
       const enrichedResults = await Promise.all(
         initialResults.map(async (product, index) => {
@@ -2264,7 +1995,7 @@ export async function searchProducts(query: string, enrichWithRakuten: boolean =
             if (index > 0) {
               await new Promise(resolve => setTimeout(resolve, 200));
             }
-            const enriched = await rakutenProvider.enrichProduct(product);
+            const enriched = await rakuten.enrichProduct(product);
             console.log(`[ProductSearch] Enriched: "${product.title}"`);
             return enriched;
           } catch (error) {

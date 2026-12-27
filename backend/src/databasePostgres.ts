@@ -352,6 +352,11 @@ export async function backfillOutfitItemIds(): Promise<void> {
   }
 }
 
+// Taken inside each schema statement batch so that concurrent initializers (two
+// server instances, or parallel test workers) run one after the other. Without it,
+// "CREATE TABLE IF NOT EXISTS" can fail on an empty database.
+const SCHEMA_LOCK_ID = 727274;
+
 // Initialize database schema
 const APP_TABLES = [
   'users',
@@ -376,15 +381,20 @@ const APP_TABLES = [
  * is not restricted, so security is on with no policies.
  */
 async function secureSchema(): Promise<void> {
-  await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_user_id TEXT');
-  await query('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_auth_user ON users(auth_user_id)');
-  for (const table of APP_TABLES) {
-    await query(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`);
-  }
+  await query(`
+    SELECT pg_advisory_xact_lock(${SCHEMA_LOCK_ID});
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_user_id TEXT;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_auth_user ON users(auth_user_id);
+    ${APP_TABLES.map(table => `ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY;`).join('\n    ')}
+  `);
 }
 
 export async function initializeSchema(): Promise<void> {
+  // Postgres runs a multi-statement query as one transaction, so the lock is held
+  // until every table and index below exists.
   const createTablesQuery = `
+    SELECT pg_advisory_xact_lock(${SCHEMA_LOCK_ID});
+
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -565,6 +575,7 @@ export async function initializeSchema(): Promise<void> {
     await query(`
       DO $$ 
       BEGIN
+        PERFORM pg_advisory_xact_lock(${SCHEMA_LOCK_ID});
         IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'user_profiles' AND column_name = 'waist') THEN
           ALTER TABLE user_profiles ADD COLUMN waist NUMERIC;
         END IF;

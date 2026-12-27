@@ -2,6 +2,7 @@ import request from 'supertest';
 import * as db from '../database';
 import { createTestUser, cleanupTestUser, seedTestData, startTestAuth, type TestAuth } from './helpers';
 import { app } from '../index';
+import * as llmService from '../llmService';
 
 let testUser: { id: string; name: string; createdAt: string } | null = null;
 let auth: TestAuth;
@@ -77,6 +78,10 @@ describe('API Integration Tests', () => {
     });
 
     it('should create items from quick entry text', async () => {
+      jest.spyOn(llmService, 'generateWardrobeItemsFromText').mockResolvedValueOnce([
+        { title: 'Slouchy Burnt Orange Sweater', category: 'Tops' },
+        { title: 'Vintage Dark Rinse Bootcut Jeans', category: 'Bottoms' },
+      ]);
       const response = await apiRequest('POST', '/api/items/batch')
         .send({
           text: 'slouchy burnt orange sweater, vintage dark rinse bootcut jeans'
@@ -97,7 +102,11 @@ describe('API Integration Tests', () => {
       );
     });
 
-    it('should split descriptive sentences into multiple items', async () => {
+    it('should save every item found in a descriptive sentence', async () => {
+      jest.spyOn(llmService, 'generateWardrobeItemsFromText').mockResolvedValueOnce([
+        { title: 'Cropped Pink Faux Fur Jacket', category: 'Outerwear' },
+        { title: 'Black Leather Ankle Boots', category: 'Shoes' },
+      ]);
       const response = await apiRequest('POST', '/api/items/batch')
         .send({
           text: 'I have two items - a cropped pink faux fur jacket and a pair of black leather ankle boots with silver buckles.'
@@ -112,6 +121,14 @@ describe('API Integration Tests', () => {
       expect(categories).toEqual(
         expect.arrayContaining(['Outerwear', 'Shoes'])
       );
+    });
+
+    it('should reject quick entry text that only introduces a list', async () => {
+      jest.spyOn(llmService, 'generateWardrobeItemsFromText').mockResolvedValueOnce([]);
+      const response = await apiRequest('POST', '/api/items/batch')
+        .send({ text: 'I have two items' });
+
+      expect(response.status).toBe(422);
     });
 
     it('should enforce character limit for quick entry text', async () => {
@@ -274,16 +291,13 @@ describe('API Integration Tests', () => {
   });
   
   describe('User Profile', () => {
-    it('should verify we are using PostgreSQL (not SQLite)', () => {
-      // Verify we're using PostgreSQL by checking DATABASE_URL is set
-      expect(process.env.DATABASE_URL).toBeDefined();
-      expect(process.env.DATABASE_URL).toContain('postgresql://');
-      expect(process.env.DATABASE_URL).not.toContain('sqlite');
-      
-      // Verify the database module is using PostgreSQL
-      const dbModule = require('../database');
-      // The database module should be using PostgreSQL when DATABASE_URL is set
-      expect(!!process.env.DATABASE_URL).toBe(true);
+    it('should use PostgreSQL when DATABASE_URL is set, and SQLite otherwise', () => {
+      if (process.env.DATABASE_URL) {
+        expect(process.env.DATABASE_URL).toMatch(/^postgres(ql)?:\/\//);
+        expect(db.isPostgresDatabase()).toBe(true);
+      } else {
+        expect(db.isPostgresDatabase()).toBe(false);
+      }
     });
     
     it('should get user profile with all seeded details', async () => {

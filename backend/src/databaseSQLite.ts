@@ -24,8 +24,9 @@ import {
 } from './outfitFeedback';
 import type { StyleMetrics } from './styleMetricsTypes';
 
-const DB_DIR = path.join(__dirname, '../data');
-const DB_FILE = path.join(DB_DIR, 'wardrobe.db');
+// SQLITE_DB_PATH lets the tests use ':memory:' instead of the development database
+const DB_FILE = process.env.SQLITE_DB_PATH || path.join(__dirname, '../data', 'wardrobe.db');
+const DB_DIR = path.dirname(DB_FILE);
 
 // Ensure data directory exists
 if (!fs.existsSync(DB_DIR)) {

@@ -13,6 +13,7 @@ import {
 } from './adminTypes';
 import * as db from './database';
 import { generateOutfits, evaluateAdminOutfits } from './llmService';
+import { sendAIError } from './aiClient';
 import { computeMetricsFromAdminItems } from './styleMetrics';
 import type { StyleMetrics } from './styleMetricsTypes';
 import { adminAiLimiter } from './security/rateLimits';
@@ -579,6 +580,7 @@ adminRouter.post('/outfits/generate', adminAiLimiter, async (req, res) => {
     });
   } catch (error) {
     console.error('[Admin] Failed to generate outfits:', error);
+    if (sendAIError(res, error)) return;
     res.status(500).json({ error: 'Failed to generate admin outfits' });
   }
 });

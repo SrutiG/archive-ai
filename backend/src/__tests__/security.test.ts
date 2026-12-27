@@ -188,6 +188,20 @@ describe('rate limits', () => {
     }
   });
 
+  it('limits AI generation in the admin portal', async () => {
+    process.env.ADMIN_PASSWORD = 'correct horse';
+    process.env.ADMIN_AI_RATE_LIMIT_PER_HOUR = '1';
+    try {
+      const generate = () =>
+        request(app).post('/api/admin/outfits/generate').set('x-admin-password', 'correct horse').send({});
+      expect((await generate()).status).not.toBe(429);
+      expect((await generate()).status).toBe(429);
+    } finally {
+      delete process.env.ADMIN_PASSWORD;
+      delete process.env.ADMIN_AI_RATE_LIMIT_PER_HOUR;
+    }
+  });
+
   it('limits product search and adding items', async () => {
     process.env.SEARCH_RATE_LIMIT_PER_HOUR = '1';
     process.env.ITEM_RATE_LIMIT_PER_HOUR = '1';

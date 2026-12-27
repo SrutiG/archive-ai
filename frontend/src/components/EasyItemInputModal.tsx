@@ -6,7 +6,7 @@ import { apiPost } from '../utils/api';
 interface EasyItemInputModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onItemsCreated: () => void;
+  onItemsCreated: (aiWarning?: string) => void;
 }
 
 interface GeneratedItem {
@@ -21,6 +21,7 @@ interface GeneratedItem {
 interface BatchCreateResponse {
   createdItems: GeneratedItem[];
   skippedTitles?: string[];
+  aiWarning?: string;
 }
 
 const MAX_CHAR_LIMIT = 800;
@@ -83,7 +84,7 @@ const EasyItemInputModal: React.FC<EasyItemInputModalProps> = ({ isOpen, onClose
       }
       const data: BatchCreateResponse = await response.json();
       setSuccessState(data);
-      onItemsCreated();
+      onItemsCreated(data.aiWarning);
     } catch (submitError) {
       const message =
         submitError instanceof Error ? submitError.message : 'Unexpected error while creating items.';

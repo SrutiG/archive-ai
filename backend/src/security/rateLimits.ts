@@ -38,8 +38,8 @@ export const aiLimiter = hourlyLimit('AI_RATE_LIMIT_PER_HOUR', 30, byUser);
 /** Adding single items, which makes at most one small AI call each. */
 export const itemLimiter = hourlyLimit('ITEM_RATE_LIMIT_PER_HOUR', 120, byUser);
 
-/** Product search, which uses paid or quota-limited search APIs. */
-export const searchLimiter = hourlyLimit('SEARCH_RATE_LIMIT_PER_HOUR', 60, byUser);
+/** Product search, which pays for web searches. */
+export const searchLimiter = hourlyLimit('SEARCH_RATE_LIMIT_PER_HOUR', 30, byUser);
 
 /** AI generation in the admin portal, which has one shared password. */
 export const adminAiLimiter = hourlyLimit('ADMIN_AI_RATE_LIMIT_PER_HOUR', 30, () => 'admin');

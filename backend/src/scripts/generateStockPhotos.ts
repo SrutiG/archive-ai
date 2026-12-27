@@ -2,9 +2,9 @@ import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import fetch from 'node-fetch';
 import OpenAI from 'openai';
 import { createClient } from '@supabase/supabase-js';
+import { STOCK_PHOTO_MODEL } from '../aiConfig';
 
 const ALLOWED_IMAGE_SIZES = new Set([
   '1024x1024',
@@ -14,7 +14,6 @@ const ALLOWED_IMAGE_SIZES = new Set([
 ]);
 
 const DEFAULT_IMAGE_SIZE = '1024x1024' as const;
-const DEFAULT_IMAGE_MODEL = 'dall-e-3';
 const DEFAULT_BUCKET = 'wardrobe-images';
 const DEFAULT_PROMPT_SPEC = 'src/scripts/json/stockPhotoPrompts.json';
 
@@ -47,7 +46,7 @@ if (!supabaseUrl) throw new Error('Missing SUPABASE_URL');
 if (!supabaseServiceKey) throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY');
 
 const IMAGE_SIZE = normalizeImageSize(process.env.IMAGE_SIZE);
-const IMAGE_MODEL = process.env.IMAGE_MODEL || DEFAULT_IMAGE_MODEL;
+const IMAGE_MODEL = process.env.IMAGE_MODEL || STOCK_PHOTO_MODEL;
 const SUPABASE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || DEFAULT_BUCKET;
 const PROMPTS_JSON = process.env.PROMPTS_JSON || DEFAULT_PROMPT_SPEC;
 
@@ -122,28 +121,16 @@ async function generatePng(prompt: string, size: string): Promise<Buffer> {
   const response = await openai.images.generate({
     model: IMAGE_MODEL,
     prompt,
-    size: size as Parameters<typeof openai.images.generate>[0]['size'],
+    size,
+    quality: 'medium',
     n: 1,
   });
 
-  const imageData = response.data?.[0];
-  if (!imageData) {
-    throw new Error('OpenAI image generation returned empty data');
+  const base64 = response.data?.[0]?.b64_json;
+  if (!base64) {
+    throw new Error('OpenAI image generation returned no image');
   }
-
-  if (imageData.b64_json) {
-    return Buffer.from(imageData.b64_json, 'base64');
-  }
-
-  if (imageData.url) {
-    const urlResponse = await fetch(imageData.url);
-    if (!urlResponse.ok) {
-      throw new Error(`Failed to download image from url (${urlResponse.status})`);
-    }
-    return Buffer.from(await urlResponse.arrayBuffer());
-  }
-
-  throw new Error('OpenAI image response missing both b64_json and url');
+  return Buffer.from(base64, 'base64');
 }
 
 async function uploadToSupabase(folder: string, png: Buffer): Promise<string> {
