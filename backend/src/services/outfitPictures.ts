@@ -1,11 +1,14 @@
 import { OUTFIT_PICTURE } from '../aiConfig';
 import * as db from '../database';
 import type { OutfitPicture, WardrobeItem } from '../domain';
-import { canBeDrawn, describePieces, outfitPicturePrompt } from '../domain/outfitPicture';
+import { canBeDrawn, describeSources, inFixedOrder, outfitPicturePrompt } from '../domain/outfitPicture';
+import { log } from '../shared/log';
 import { RequestError } from '../shared/requestError';
 import { requireOutfitItems } from './outfitItems';
 import { countOutfitPicture } from './paidCallQuota';
-import { deletePhoto, storePhoto, withPhotoLinks } from './photos';
+import { loadPhoto } from './photoLoading';
+import { toAIPhoto } from './photoCleaning';
+import { deletePhoto, hasWorkingPhoto, storePhoto, withPhotoLinks } from './photos';
 import { generatePicture } from './pictureGeneration';
 
 /** More than anyone wears at once, and few enough that the prompt stays short. */
@@ -24,6 +27,9 @@ const beingDrawn = new Map<string, Promise<OutfitPicture>>();
 export async function getOutfitPicture(userId: string, { itemIds, redraw }: PictureRequest) {
   const items = requireOutfitItems(await db.getItemsByUser(userId), { itemIds }, 'visualize an outfit');
   const pieces = [...new Set(items)];
+  if (pieces.length > MAX_PIECES) {
+    throw new RequestError(400, `An outfit can have up to ${MAX_PIECES} pieces.`);
+  }
 
   const saved = await db.getOutfitPicture(userId, idsOf(pieces));
   const picture = saved && redraw !== true ? saved : await drawOnce(userId, pieces);
@@ -32,7 +38,12 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw }: Pict
   if (!imageUrl) {
     throw new RequestError(503, "We couldn't open the picture. It is saved, so please try again in a minute.");
   }
-  return { imageUrl, isOutdated: picture.piecesDrawn !== describePieces(pieces) };
+  const { piecesDrawn } = picture;
+  return {
+    imageUrl,
+    isOutdated: piecesDrawn !== describeSources(pieces, photoUrlsOf(pieces.filter(hasWorkingPhoto))),
+    drawnFromPhotos: pieces.filter(piece => piece.imageUrl && piecesDrawn.includes(piece.imageUrl)).map(piece => piece.title),
+  };
 }
 
 function drawOnce(userId: string, pieces: WardrobeItem[]): Promise<OutfitPicture> {
@@ -47,15 +58,18 @@ function drawOnce(userId: string, pieces: WardrobeItem[]): Promise<OutfitPicture
 }
 
 async function draw(userId: string, pieces: WardrobeItem[]): Promise<OutfitPicture> {
-  requireEnoughDetails(pieces);
+  const photos = await loadPhotos(pieces);
+  requireEnoughDetails(pieces.filter(piece => !photos.has(piece)));
   if (!(await countOutfitPicture(userId))) {
     throw new RequestError(429, "You've used all of today's new pictures. Pictures you already have still open.");
   }
 
-  const bytes = await generatePicture(outfitPicturePrompt(pieces), OUTFIT_PICTURE);
+  const withPhotos = [...photos.keys()];
+  const prompt = outfitPicturePrompt(pieces, withPhotos);
+  const bytes = await generatePicture(prompt, OUTFIT_PICTURE, [...photos.values()]);
   const picture: OutfitPicture = {
     imageUrl: await storePhoto({ bytes, contentType: 'image/webp' }, 'outfit.webp'),
-    piecesDrawn: describePieces(pieces),
+    piecesDrawn: describeSources(pieces, photoUrlsOf(withPhotos)),
   };
   const replaced = await db.getOutfitPicture(userId, idsOf(pieces));
   await db.saveOutfitPicture(userId, idsOf(pieces), picture);
@@ -63,15 +77,27 @@ async function draw(userId: string, pieces: WardrobeItem[]): Promise<OutfitPictu
   return picture;
 }
 
-function requireEnoughDetails(pieces: WardrobeItem[]): void {
-  if (pieces.length > MAX_PIECES) {
-    throw new RequestError(400, `An outfit can have up to ${MAX_PIECES} pieces.`);
+/** The photos that can be opened, by piece. One at a time, because the server has little memory. */
+async function loadPhotos(pieces: WardrobeItem[]): Promise<Map<WardrobeItem, string>> {
+  const photos = new Map<WardrobeItem, string>();
+  for (const piece of inFixedOrder(pieces).filter(hasWorkingPhoto)) {
+    try {
+      photos.set(piece, await toAIPhoto({ bytes: await loadPhoto(piece) }));
+    } catch (error) {
+      log.warn('Drew a piece without its photo', error, { itemId: piece.id });
+    }
   }
+  return photos;
+}
+
+const photoUrlsOf = (items: WardrobeItem[]): string[] => items.flatMap(item => item.imageUrl ?? []);
+
+function requireEnoughDetails(pieces: WardrobeItem[]): void {
   const unclear = pieces.filter(piece => !canBeDrawn(piece)).map(piece => piece.title);
   if (unclear.length > 0) {
     throw new RequestError(
       422,
-      `Add a color and a description to these first, so that we know what to draw: ${unclear.join(', ')}.`
+      `Add a photo, or a color and a description, to these first, so that we know what to draw: ${unclear.join(', ')}.`
     );
   }
 }

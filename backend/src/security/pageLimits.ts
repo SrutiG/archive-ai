@@ -33,8 +33,13 @@ interface PageResponse {
 
 /** Reads a response as text, and stops the download once it is over the limit. */
 export async function readPageText(response: PageResponse, maxBytes = MAX_PAGE_BYTES): Promise<string> {
+  return new TextDecoder().decode(await readBytes(response, maxBytes));
+}
+
+/** Reads a response, and stops the download once it is over the limit. */
+export async function readBytes(response: PageResponse, maxBytes: number): Promise<Buffer> {
   if (!response.body) {
-    return '';
+    return Buffer.alloc(0);
   }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -42,12 +47,12 @@ export async function readPageText(response: PageResponse, maxBytes = MAX_PAGE_B
   for (;;) {
     const { done, value } = await reader.read();
     if (done || !value) {
-      return new TextDecoder().decode(Buffer.concat(chunks));
+      return Buffer.concat(chunks);
     }
     size += value.byteLength;
     if (size > maxBytes) {
       await reader.cancel().catch(() => undefined);
-      throw new PageLimitError('This page is too large to read');
+      throw new PageLimitError('This address holds too much to read');
     }
     chunks.push(value);
   }

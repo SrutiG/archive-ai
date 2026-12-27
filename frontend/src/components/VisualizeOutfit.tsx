@@ -8,6 +8,11 @@ interface VisualizeOutfitProps {
   apiUrl: string;
 }
 
+const describeSources = (drawnFromPhotos: string[]): string =>
+  drawnFromPhotos.length > 0
+    ? `Drawn by AI from your photos of: ${drawnFromPhotos.join(', ')}. Any other pieces come from written details, so they can look different from the real ones.`
+    : "Drawn by AI from your items' written details, so pieces can look different from the real ones. Add photos of them to get closer.";
+
 /** A button that shows the outfit on a mannequin. Nothing is paid for until it is pressed. */
 const VisualizeOutfit: React.FC<VisualizeOutfitProps> = ({ itemIds, apiUrl }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -32,10 +37,10 @@ const VisualizeOutfit: React.FC<VisualizeOutfitProps> = ({ itemIds, apiUrl }) =>
             <>
               {/* Without Supabase, the picture is a path on the API's own server */}
               <img src={new URL(picture.imageUrl, apiUrl).href} alt="The outfit on a mannequin" />
-              <p>Drawn by AI from your items' details, so pieces can look a little different from the real ones.</p>
+              <p>{describeSources(picture.drawnFromPhotos)}</p>
             </>
           )}
-          {picture?.isOutdated && <p>You changed an item after this picture was made.</p>}
+          {picture?.isOutdated && <p>We have newer details or photos of these items than this picture shows.</p>}
         </div>
         <footer>
           {picture?.isOutdated && <Button size="small" onClick={redraw}>Update picture</Button>}

@@ -48,6 +48,7 @@ export interface PictureSettings {
   quality: 'low' | 'medium' | 'high';
   output_format: 'webp';
   output_compression: number;
+  background?: 'opaque';
   timeoutMs: number;
 }
 
@@ -61,5 +62,10 @@ export const EXAMPLE_PHOTO: PictureSettings = {
   timeoutMs: 120_000,
 };
 
-/** One picture per outfit, when someone asks for it. Costs 3 to 4 cents, and takes 5 to 10 seconds. */
-export const OUTFIT_PICTURE: PictureSettings = { ...EXAMPLE_PHOTO, size: '1024x1536' };
+/** One picture per outfit, when someone asks for it. Costs 3 to 4 cents, plus up to 1 cent for each photo sent. */
+export const OUTFIT_PICTURE: PictureSettings = {
+  ...EXAMPLE_PHOTO,
+  size: '1024x1536',
+  // Left to choose, the AI cuts the mannequin out when it is given photos
+  background: 'opaque',
+};

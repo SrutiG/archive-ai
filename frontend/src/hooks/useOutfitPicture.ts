@@ -3,8 +3,10 @@ import { apiPost } from '../utils/api';
 
 interface OutfitPicture {
   imageUrl: string;
-  /** An item was changed after the picture was made. */
+  /** An item or its photo changed since, or its photo was not used. */
   isOutdated: boolean;
+  /** Titles of the items that were copied from their photo. */
+  drawnFromPhotos: string[];
 }
 
 async function requestPicture(itemIds: string[], redraw: boolean): Promise<OutfitPicture> {

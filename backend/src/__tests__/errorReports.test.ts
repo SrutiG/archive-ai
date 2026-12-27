@@ -59,9 +59,10 @@ it('leaves out text that a person may have typed', async () => {
   log.error('Two', new Error('Could not open https://shop.example/?q=boots for someone@example.com today'));
 
   const events = await sentEvents();
-  expect(events.map(event => event.exception.values[0].value)).toEqual([
-    'Unexpected token, (hidden)',
+  // Each report is a request of its own, so they can arrive in either order
+  expect(events.map(event => event.exception.values[0].value).sort()).toEqual([
     'Could not open (link) for (email) today',
+    'Unexpected token, (hidden)',
   ]);
 });
 
