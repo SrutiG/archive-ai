@@ -31,9 +31,14 @@ export function addItem(values: ItemFormValues, photo: File | null) {
   return send<{ aiWarning?: string }>(apiUpload('/api/items', toFormData(filledIn, photo)), 'Failed to add item');
 }
 
+interface PhotoChange {
+  file: File | null;
+  isSavedPhotoRemoved: boolean;
+}
+
 /** Sends blanks too, because the server keeps the old value of anything that is not sent. */
-export function updateItem(id: string, values: ItemFormValues, photo: File | null, isPhotoRemoved: boolean) {
-  const form = toFormData(values, photo);
-  form.append('removePhoto', String(isPhotoRemoved));
+export function updateItem(id: string, values: ItemFormValues, photo: PhotoChange) {
+  const form = toFormData(values, photo.file);
+  form.append('removePhoto', String(photo.isSavedPhotoRemoved));
   return send<WardrobeItem>(apiUpload(`/api/items/${id}`, form, 'PUT'), 'Failed to update item');
 }

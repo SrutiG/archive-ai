@@ -20,7 +20,7 @@ The report goes in `<folder>/runs/`. Give several strategies to compare them wit
 
 ## How far to trust the grades
 
-The grader is an AI model that predicts what the user would like. Before relying on it, measure it against what they have already said (about 6 cents):
+The grader is an AI model that predicts what the user would like. Before relying on it, measure it against what they have already said (about 12 cents). It does this twice, with and without the answers from the comparison page, and never shows the grader an answer about the outfit it is grading:
 
 ```bash
 npm run outfit-bench:check-grader -- <folder>

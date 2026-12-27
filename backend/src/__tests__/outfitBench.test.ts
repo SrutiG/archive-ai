@@ -51,18 +51,30 @@ describe('the grader', () => {
   });
   afterAll(() => db.closeDatabase());
 
-  it('sees the request, the item notes and past ratings', async () => {
+  it('sees the request, the item notes, past ratings and past choices', async () => {
     queueAIResponse({ problems: ['boots are in repair'], chance: 10 });
     const rating = {
       id: 'f', itemIds: ['tee'], itemTitles: ['Item tee'], type: 'dislike' as const, feedback: 'Too plain',
       createdAt: '2026-01-01T00:00:00Z',
     };
-    const grade = await gradeOutfit({ stylePreferences: 'Mostly black', feedback: [rating] }, 'Picnic', [tee, jeans, boots]);
+    const comparison = {
+      id: 'c', prompt: 'Office day', choice: 'right' as const, notes: 'A is too plain', createdAt: '2026-01-01T00:00:00Z',
+      leftStrategy: 'stylist', leftOutfits: [['tee', 'jeans']], rightStrategy: 'strongStylist', rightOutfits: [['blouse', 'gone']],
+    };
+    const wholeSets = { ...comparison, notes: 'Hard to say', leftOutfits: [['tee'], ['blouse']] };
+    const grade = await gradeOutfit(
+      { stylePreferences: 'Mostly black', feedback: [rating], comparisons: [comparison, wholeSets] },
+      { prompt: 'Picnic', items: [tee, jeans, boots] },
+      [tee, blouse, jeans, boots]
+    );
 
     expect(grade).toEqual({ problems: ['boots are in repair'], chance: 10 });
     const prompt = fakeCreateCompletion.mock.calls[0][0].messages[1].content;
     expect(prompt).toContain('Mostly black');
     expect(prompt).toContain('Disliked | Item tee | because: Too plain');
+    expect(prompt).toContain(
+      '# Their past choices\nasked for: Office day | A: Item tee + Item jeans | B: Item blouse | B is better | because: A is too plain\n\n'
+    );
     expect(prompt).toContain('# Request\nPicnic');
     expect(prompt).toContain('Item boots | Shoes | In repair');
   });

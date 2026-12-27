@@ -39,7 +39,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
     setLoading(true);
     setError(null);
     try {
-      onItemUpdated(await updateItem(item.id, values, photo.file, photo.isSavedPhotoRemoved));
+      onItemUpdated(await updateItem(item.id, values, photo));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update item');
     } finally {
