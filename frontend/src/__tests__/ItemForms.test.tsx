@@ -1,0 +1,243 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { WardrobeItem } from '../App';
+import AddItemModal from '../components/AddItemModal';
+import ItemEdit from '../components/ItemEdit';
+import ServerData from '../components/ServerData';
+import { stubServer, wardrobeItem } from './fakeServer';
+
+vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
+
+const CATEGORIES = {
+  'GET /api/categories': { body: ['Tops', 'Bottoms', 'Shoes'] },
+  'GET /api/subcategories': { body: { Tops: ['Other', 'Button-Ups', 'Tees'], Bottoms: ['Pants', 'Skirt'] } },
+};
+
+/** jsdom does not download pictures, so this says that every one arrived. */
+class LoadedImage {
+  width = 100;
+  height = 100;
+  onload?: () => void;
+  set src(_url: string) {
+    queueMicrotask(() => this.onload?.());
+  }
+}
+
+beforeEach(() => vi.stubGlobal('Image', LoadedImage));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
+const measurement = (label: string) =>
+  screen.getByText(label).parentElement!.querySelector<HTMLInputElement>('input')!;
+const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+const attribute = (label: string) =>
+  within(screen.getByText(label, { selector: '.attribute-group-title' }).parentElement!);
+const chooseAttribute = async (label: string, option: string) => {
+  await userEvent.click(attribute(label).getByRole('textbox'));
+  await userEvent.click(attribute(label).getByRole('button', { name: option }));
+};
+const choosePhoto = (name: string) =>
+  userEvent.upload(
+    document.querySelector<HTMLInputElement>('input[type="file"]')!,
+    new File(['photo'], name, { type: 'image/png' })
+  );
+const preview = () => screen.queryByAltText<HTMLImageElement>('Preview');
+
+function sentForm(fetchMock: ReturnType<typeof stubServer>) {
+  const form = fetchMock.mock.calls.find(([, options]) => options?.body instanceof FormData)?.[1]?.body as FormData;
+  return Object.fromEntries(form.entries());
+}
+
+describe('adding an item by hand', () => {
+  const openForm = async (reply: { status?: number; body: unknown } = { body: wardrobeItem('1', 'Silk Blouse', 'Tops') }) => {
+    const fetchMock = stubServer({ ...CATEGORIES, 'POST /api/items': reply });
+    const onItemAdded = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <AddItemModal isOpen onClose={onClose} onItemAdded={onItemAdded} apiUrl="" loading={false} setLoading={vi.fn()} />,
+      { wrapper: ServerData }
+    );
+    await userEvent.click(screen.getByText('Add Manually'));
+    await screen.findByRole('option', { name: 'Tops' });
+    return { fetchMock, onItemAdded, onClose };
+  };
+
+  it('sends only what was filled in', async () => {
+    const { fetchMock, onItemAdded, onClose } = await openForm();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add Item' }).disabled).toBe(true);
+    await userEvent.type(field('Item Title *'), 'Silk Blouse');
+    await userEvent.selectOptions(field('Category *'), 'Tops');
+    expect(field('Sub-category').value).toBe('Button-Ups');
+    await click('Add Item');
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(onItemAdded).toHaveBeenCalledTimes(1);
+    expect(sentForm(fetchMock)).toEqual({ title: 'Silk Blouse', category: 'Tops', subCategory: 'Button-Ups' });
+  });
+
+  it('sends every detail', async () => {
+    const { fetchMock, onClose } = await openForm();
+    await userEvent.type(field('Item Title *'), 'Silk Blouse');
+    await userEvent.selectOptions(field('Category *'), 'Tops');
+    await userEvent.selectOptions(field('Sub-category'), 'Tees');
+    await userEvent.type(field('Description'), 'Soft and light');
+    await userEvent.type(measurement('Size (e.g., S, M, L, XL)'), '8');
+    await userEvent.type(measurement('Chest (inches)'), '38');
+    await choosePhoto('blouse.png');
+    await waitFor(() => expect(preview()?.src).toMatch(/^data:/));
+    await click(/additional attributes/);
+    await chooseAttribute('Colors', 'Black');
+    await chooseAttribute('Warmth', 'Lightweight');
+    await userEvent.type(screen.getByPlaceholderText(/Dry clean only/), ' Hand wash ');
+    await click('Add Item');
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const { photo, measurements, ...details } = sentForm(fetchMock);
+    expect((photo as File).name).toBe('blouse.png');
+    expect(JSON.parse(measurements as string)).toEqual({ size: '8', chest: 38 });
+    expect(details).toEqual({
+      title: 'Silk Blouse', category: 'Tops', subCategory: 'Tees', description: 'Soft and light',
+      colors: '["black"]', warmth: 'lightweight', careNotes: 'Hand wash',
+    });
+  });
+
+  it('forgets a photo that was removed, and measurements of another category', async () => {
+    const { fetchMock, onClose } = await openForm();
+    await userEvent.type(field('Item Title *'), 'Trousers');
+    await userEvent.selectOptions(field('Category *'), 'Tops');
+    await userEvent.type(measurement('Chest (inches)'), '38');
+    await userEvent.selectOptions(field('Category *'), 'Bottoms');
+    await choosePhoto('wrong.png');
+    await waitFor(() => expect(preview()).not.toBeNull());
+    await click('Remove');
+    expect(preview()).toBeNull();
+    await click('Add Item');
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(sentForm(fetchMock)).toEqual({ title: 'Trousers', category: 'Bottoms', subCategory: 'Pants' });
+  });
+
+  it('says why an item was not added, and keeps what was typed', async () => {
+    const { onClose } = await openForm({ status: 400, body: { error: 'That file is not a photo.' } });
+    await userEvent.type(field('Item Title *'), 'Silk Blouse');
+    await userEvent.selectOptions(field('Category *'), 'Tops');
+    await click('Add Item');
+
+    await screen.findByText('That file is not a photo.');
+    expect(field('Item Title *').value).toBe('Silk Blouse');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('says so when it cannot use the camera', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await openForm();
+    await click(/Take Photo/);
+    await screen.findByText('Could not access camera. Please check permissions.');
+  });
+});
+
+it('turns the camera off when the form is left', async () => {
+  const stop = vi.fn();
+  vi.stubGlobal('navigator', {
+    ...navigator,
+    mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop }] }) },
+  });
+  stubServer(CATEGORIES);
+  render(
+    <AddItemModal isOpen onClose={vi.fn()} onItemAdded={vi.fn()} apiUrl="" loading={false} setLoading={vi.fn()} />,
+    { wrapper: ServerData }
+  );
+  await userEvent.click(screen.getByText('Add Manually'));
+  await click(/Take Photo/);
+  await screen.findByRole('button', { name: 'Loading...' });
+  expect(stop).not.toHaveBeenCalled();
+
+  cleanup();
+  expect(stop).toHaveBeenCalledTimes(1);
+});
+
+describe('editing an item', () => {
+  const blouse = wardrobeItem('1', 'Silk Blouse', 'Tops', {
+    subCategory: 'Button-Ups', description: 'Soft', colors: ['ivory'], silhouettes: ['v-neck'], fit: 'slim',
+    brand: 'Equipment', careNotes: 'Hand wash', measurements: { size: 'S', chest: 36 }, imageUrl: '/uploads/blouse.jpg',
+  }) as WardrobeItem;
+
+  const openForm = async (item = blouse, reply: { status?: number; body: unknown } = { body: item }) => {
+    const fetchMock = stubServer({ ...CATEGORIES, [`PUT /api/items/${item.id}`]: reply });
+    const onItemUpdated = vi.fn();
+    const onUnsavedChange = vi.fn();
+    render(
+      <ItemEdit item={item} onItemUpdated={onItemUpdated} onCancel={vi.fn()} onUnsavedChange={onUnsavedChange} apiUrl="http://api.test" />,
+      { wrapper: ServerData }
+    );
+    await screen.findByRole('option', { name: 'Bottoms' });
+    const save = async () => {
+      await click('Update Item');
+      await waitFor(() => expect(onItemUpdated).toHaveBeenCalled());
+      const { measurements, ...details } = sentForm(fetchMock);
+      return { ...details, measurements: measurements && JSON.parse(measurements as string) };
+    };
+    return { save, onItemUpdated, onUnsavedChange };
+  };
+
+  it('starts from what is saved, and sends it all', async () => {
+    const { save, onUnsavedChange } = await openForm();
+    await waitFor(() => expect(preview()?.src).toBe('http://api.test/uploads/blouse.jpg'));
+    expect(measurement('Chest (inches)').value).toBe('36');
+    expect(onUnsavedChange).toHaveBeenLastCalledWith(false);
+
+    expect(await save()).toMatchObject({
+      title: 'Silk Blouse', category: 'Tops', subCategory: 'Button-Ups', description: 'Soft', colors: '["ivory"]',
+      fabrics: '[]', silhouettes: '["v-neck"]', formalities: '[]', styleTags: '[]', seasons: '[]', occasions: '[]',
+      pattern: '', fit: 'slim', warmth: '', sheerness: '', brand: 'Equipment', careNotes: 'Hand wash',
+      measurements: { size: 'S', chest: 36 },
+    });
+  });
+
+  it('reads the older single silhouette', async () => {
+    const { save } = await openForm({ ...blouse, silhouettes: undefined, silhouette: 'cropped' });
+    expect(await save()).toMatchObject({ silhouettes: '["cropped"]' });
+  });
+
+  it('replaces the photo', async () => {
+    const { save, onUnsavedChange } = await openForm();
+    await choosePhoto('new.png');
+    await waitFor(() => expect(preview()?.src).toMatch(/^data:/));
+    screen.getByRole('button', { name: 'Remove New Photo' });
+    expect(onUnsavedChange).toHaveBeenLastCalledWith(true);
+    expect(((await save()) as { photo?: File }).photo?.name).toBe('new.png');
+  });
+
+  it('says why a change was not saved', async () => {
+    const { onItemUpdated } = await openForm(blouse, { status: 400, body: { error: 'Please shorten the "title" field.' } });
+    await click('Update Item');
+    await screen.findByText('Please shorten the "title" field.');
+    expect(onItemUpdated).not.toHaveBeenCalled();
+  });
+
+  it('clears what the user empties', async () => {
+    const { save } = await openForm();
+    await userEvent.clear(field('Description'));
+    await userEvent.clear(measurement('Size (e.g., S, M, L, XL)'));
+    await userEvent.clear(measurement('Chest (inches)'));
+    await click(/Add additional attributes/);
+    await click('Clear Brand');
+    await userEvent.clear(screen.getByPlaceholderText(/Dry clean only/));
+    await click(/Hide additional attributes/);
+
+    expect(await save()).toMatchObject({ description: '', brand: '', careNotes: '', measurements: {} });
+  });
+
+  it('removes the photo', async () => {
+    const { save, onUnsavedChange } = await openForm();
+    await screen.findByAltText('Preview');
+    await click('Remove Photo');
+    expect(preview()).toBeNull();
+    expect(onUnsavedChange).toHaveBeenLastCalledWith(true);
+    expect(await save()).toMatchObject({ removePhoto: 'true' });
+  });
+});
