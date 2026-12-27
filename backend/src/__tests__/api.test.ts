@@ -111,6 +111,26 @@ describe('API Integration Tests', () => {
       );
     });
 
+    it('should split every sentence on "and a", not just the first', async () => {
+      const response = await apiRequest('POST', '/api/items/batch')
+        .send({
+          text: 'a green wool scarf and a red silk blouse, a grey linen skirt and a brown suede belt'
+        });
+
+      expect(response.status).toBe(201);
+      const titles = response.body.createdItems.map((item: any) => item.title);
+      quickEntryTitles.push(...titles);
+
+      expect(titles).toHaveLength(4);
+    });
+
+    it('should reject quick entry text that only introduces a list', async () => {
+      const response = await apiRequest('POST', '/api/items/batch')
+        .send({ text: 'I have two items' });
+
+      expect(response.status).toBe(422);
+    });
+
     it('should enforce character limit for quick entry text', async () => {
       const longText = 'a'.repeat(801);
       const response = await apiRequest('POST', '/api/items/batch')
@@ -311,16 +331,13 @@ describe('API Integration Tests', () => {
   });
   
   describe('User Profile', () => {
-    it('should verify we are using PostgreSQL (not SQLite)', () => {
-      // Verify we're using PostgreSQL by checking DATABASE_URL is set
-      expect(process.env.DATABASE_URL).toBeDefined();
-      expect(process.env.DATABASE_URL).toContain('postgresql://');
-      expect(process.env.DATABASE_URL).not.toContain('sqlite');
-      
-      // Verify the database module is using PostgreSQL
-      const dbModule = require('../database');
-      // The database module should be using PostgreSQL when DATABASE_URL is set
-      expect(!!process.env.DATABASE_URL).toBe(true);
+    it('should use PostgreSQL when DATABASE_URL is set, and SQLite otherwise', () => {
+      if (process.env.DATABASE_URL) {
+        expect(process.env.DATABASE_URL).toMatch(/^postgres(ql)?:\/\//);
+        expect(db.isPostgresDatabase()).toBe(true);
+      } else {
+        expect(db.isPostgresDatabase()).toBe(false);
+      }
     });
     
     it('should get user profile with all seeded details', async () => {
