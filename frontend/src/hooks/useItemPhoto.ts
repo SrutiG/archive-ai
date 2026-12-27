@@ -7,7 +7,7 @@ export function useItemPhoto(savedUrl?: string) {
   const [savedPreview, setSavedPreview] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
-  const [isSavedRemoved, setIsSavedRemoved] = useState(false);
+  const [isSavedPhotoRemoved, setIsSavedPhotoRemoved] = useState(false);
 
   // Some saved links are broken, or lead to a 1x1 placeholder, so a saved photo is shown only once it has loaded
   useEffect(() => {
@@ -34,7 +34,7 @@ export function useItemPhoto(savedUrl?: string) {
 
   const remove = () => {
     if (!file) {
-      setIsSavedRemoved(true);
+      setIsSavedPhotoRemoved(true);
     }
     setFile(null);
     setFilePreview(null);
@@ -42,10 +42,10 @@ export function useItemPhoto(savedUrl?: string) {
 
   return {
     file,
-    preview: filePreview ?? (isSavedRemoved ? null : savedPreview),
-    hasSaved: Boolean(savedUrl),
-    isSavedRemoved,
-    hasChanges: file !== null || isSavedRemoved,
+    preview: filePreview ?? (isSavedPhotoRemoved ? null : savedPreview),
+    hasSavedPhoto: Boolean(savedUrl),
+    isSavedPhotoRemoved,
+    hasChanges: file !== null || isSavedPhotoRemoved,
     choose,
     remove,
   };

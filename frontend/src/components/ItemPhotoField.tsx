@@ -12,15 +12,15 @@ interface ItemPhotoFieldProps {
 const ADD_LABELS = { take: 'Take Photo', choose: 'Choose File', removeNew: 'Remove' };
 const REPLACE_LABELS = { take: 'Take New Photo', choose: 'Choose New File', removeNew: 'Remove New Photo' };
 
-const describePhoto = ({ hasSaved, file }: ItemPhoto) => {
-  if (!hasSaved) return 'Photo (Optional)';
+const describePhoto = ({ hasSavedPhoto, file }: ItemPhoto) => {
+  if (!hasSavedPhoto) return 'Photo (Optional)';
   return file ? 'Photo (New photo selected)' : 'Photo (Current photo - optional to change)';
 };
 
 const ItemPhotoField: React.FC<ItemPhotoFieldProps> = ({ photo, disabled }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const camera = useCamera();
-  const labels = photo.hasSaved ? REPLACE_LABELS : ADD_LABELS;
+  const labels = photo.hasSavedPhoto ? REPLACE_LABELS : ADD_LABELS;
 
   const chooseFile = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
