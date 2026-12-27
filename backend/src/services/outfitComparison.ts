@@ -1,12 +1,13 @@
 import { v4 as uuidv4 } from 'uuid';
 import * as db from '../database';
-import type { ComparisonChoice, GeneratorVersion, OutfitComparison } from '../domain';
+import type { ComparisonChoice, GeneratorName, OutfitComparison, WardrobeItem } from '../domain';
 import { findMissingParts } from '../domain/outfitChecks';
 import { RequestError } from '../shared/requestError';
-import { OUTFIT_VERSIONS } from './outfitVersions';
+import { loadTaste } from './outfitGeneration';
+import { OUTFIT_GENERATORS } from './outfitGenerators';
 
 /** The two versions that the page compares now. Answers about any other pair are kept, but not shown. */
-const COMPARED = ['stylist', 'strongStylist'] as const satisfies GeneratorVersion[];
+const COMPARED = ['stylist', 'strongStylist'] as const satisfies GeneratorName[];
 type ComparedVersion = (typeof COMPARED)[number];
 
 const MAX_REQUESTS = 10;
@@ -61,7 +62,7 @@ export async function startNextComparison(userId: string): Promise<ComparisonPro
     throw new RequestError(400, 'Add at least one top, one bottom and one pair of shoes first.');
   }
   const [stylist, strongStylist] = await Promise.all(
-    COMPARED.map(version => OUTFIT_VERSIONS[version](userId, wardrobe, prompt))
+    COMPARED.map(name => answerPastRequest(name, { userId, wardrobe, prompt }))
   );
   // One created time for each, because it is what keeps them in order.
   const startedAt = Date.now();
@@ -74,6 +75,33 @@ export async function startNextComparison(userId: string): Promise<ComparisonPro
     });
   }
   return getComparisonProgress(userId);
+}
+
+interface PastRequest {
+  userId: string;
+  wardrobe: WardrobeItem[];
+  prompt: string;
+}
+
+/**
+ * Each outfit is a list of item ids. What the user said about this request is left out, or the
+ * generator could copy an outfit they already liked.
+ */
+export async function answerPastRequest(
+  name: GeneratorName,
+  { userId, wardrobe, prompt }: PastRequest
+): Promise<string[][]> {
+  const taste = await loadTaste(userId);
+  const isAboutAnotherRequest = (outfit: { prompt?: string }) => outfit.prompt?.trim() !== prompt;
+  const outfits = await OUTFIT_GENERATORS[name].makeOutfits({
+    ...taste,
+    savedOutfits: taste.savedOutfits.filter(isAboutAnotherRequest),
+    feedback: taste.feedback.filter(isAboutAnotherRequest),
+    wardrobe,
+    prompt,
+    selectedItems: [],
+  });
+  return outfits.map(outfit => outfit.items.map(item => item.id));
 }
 
 type OutfitPair = Pick<OutfitComparison, 'leftVersion' | 'leftOutfits' | 'rightVersion' | 'rightOutfits'>;
@@ -118,7 +146,7 @@ async function getCurrentComparisons(userId: string): Promise<OutfitComparison[]
   return comparisons.filter(({ leftVersion, rightVersion }) => isCompared(leftVersion) && isCompared(rightVersion));
 }
 
-const isCompared = (version: GeneratorVersion): version is ComparedVersion =>
+const isCompared = (version: string): version is ComparedVersion =>
   COMPARED.some(compared => compared === version);
 
 /** Past requests that are not compared yet, newest first. */

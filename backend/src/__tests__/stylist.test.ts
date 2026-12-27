@@ -2,8 +2,7 @@ import request from 'supertest';
 import * as db from '../database';
 import { app } from '../app';
 import type { WardrobeItem } from '../domain';
-import { styleOutfits } from '../services/stylist';
-import type { StylistRequest } from '../services/stylistPrompt';
+import { OUTFIT_GENERATORS, type OutfitBrief } from '../services/outfitGenerators';
 import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
@@ -35,9 +34,9 @@ const answer = (...outfits: number[][]) => ({
 });
 
 const style = async (...outfits: number[][]) => styleWith({}, ...outfits);
-const styleWith = async (details: Partial<StylistRequest>, ...outfits: number[][]) => {
+const styleWith = async (details: Partial<OutfitBrief>, ...outfits: number[][]) => {
   queueAIResponse(answer(...outfits));
-  const styled = await styleOutfits({
+  const styled = await OUTFIT_GENERATORS.stylist.makeOutfits({
     wardrobe: WARDROBE, selectedItems: [], savedOutfits: [], feedback: [], recentOutfits: [], ...details,
   });
   return styled.map(outfit => outfit.items.map(({ id }) => id));

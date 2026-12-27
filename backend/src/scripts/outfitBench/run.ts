@@ -2,24 +2,18 @@
 import fs from 'fs';
 import path from 'path';
 import { tokensUsed } from '../../aiClient';
-import { AI_FEATURES, TEXT_MODEL_PRICES } from '../../aiConfig';
+import { TEXT_MODEL_PRICES } from '../../aiConfig';
 import * as db from '../../database';
-import type { GeneratorVersion, WardrobeItem } from '../../domain';
-import { findPastRequests } from '../../services/outfitComparison';
-import { OUTFIT_VERSIONS } from '../../services/outfitVersions';
+import type { GeneratorName, WardrobeItem } from '../../domain';
+import { answerPastRequest, findPastRequests } from '../../services/outfitComparison';
+import { OUTFIT_GENERATORS } from '../../services/outfitGenerators';
 import { findProblems } from './checks';
 import { gradeOutfit, type Taste } from './grader';
 import { mapInParallel } from './mapInParallel';
 import { type BenchAnswer, type BenchRun, writeReport } from './report';
 import { BENCH_USER, loadSnapshot } from './snapshot';
 
-const MODELS: Record<GeneratorVersion, string> = {
-  original: AI_FEATURES.outfitGeneration.model,
-  stylist: AI_FEATURES.outfitStylist.model,
-  strongStylist: AI_FEATURES.strongOutfitStylist.model,
-};
-
-async function runVersion(version: GeneratorVersion): Promise<BenchRun> {
+async function runVersion(version: GeneratorName): Promise<BenchRun> {
   const wardrobe = await db.getItemsByUser(BENCH_USER);
   const itemById = new Map(wardrobe.map(item => [item.id, item]));
   const findItems = (ids: string[]) => ids.flatMap(id => itemById.get(id) ?? []);
@@ -48,14 +42,14 @@ async function runVersion(version: GeneratorVersion): Promise<BenchRun> {
       })),
     };
   });
-  return { version, ranAt: new Date().toISOString(), model: MODELS[version], dollars, answers };
+  return { version, ranAt: new Date().toISOString(), model: OUTFIT_GENERATORS[version].model, dollars, answers };
 }
 
 /** A failure is a finding about the version, so it goes in the report instead of stopping the run. */
-async function makeOutfits(version: GeneratorVersion, wardrobe: WardrobeItem[], prompt: string) {
+async function makeOutfits(version: GeneratorName, wardrobe: WardrobeItem[], prompt: string) {
   try {
-    const outfits = await OUTFIT_VERSIONS[version](BENCH_USER, wardrobe, prompt);
-    return { outfits, failure: outfits.length > 0 ? undefined : 'It turned the request down.' };
+    const outfits = await answerPastRequest(version, { userId: BENCH_USER, wardrobe, prompt });
+    return { outfits };
   } catch (error) {
     return { outfits: [], failure: error instanceof Error ? error.message : String(error) };
   }
@@ -67,13 +61,13 @@ const dollarsSpent = (): number =>
     return total + (prompt * price.prompt + completion * price.completion) / 1_000_000;
   }, 0);
 
-const isVersion = (name: string): name is GeneratorVersion => name in OUTFIT_VERSIONS;
+const isVersion = (name: string): name is GeneratorName => name in OUTFIT_GENERATORS;
 
 async function main() {
   const [folder, ...names] = process.argv.slice(2);
   const versions = names.filter(isVersion);
   if (!folder || versions.length === 0 || versions.length < names.length) {
-    throw new Error(`Give a snapshot folder and one or more of: ${Object.keys(OUTFIT_VERSIONS).join(', ')}`);
+    throw new Error(`Give a snapshot folder and one or more of: ${Object.keys(OUTFIT_GENERATORS).join(', ')}`);
   }
   await loadSnapshot(folder);
 

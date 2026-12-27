@@ -6,14 +6,17 @@ Tries versions of the outfit generator on requests a user made before, without a
 2. Set `OPENAI_API_KEY`, then run this in `backend/`:
 
 ```bash
-npm run outfit-bench -- <folder> original stylist
+npm run outfit-bench -- <folder> stylist
 ```
 
-The report goes in `<folder>/runs/`. The first version is the one the others are compared with. On 15 requests, making the outfits costs about 2 cents a version, and grading them about 4 cents.
+The report goes in `<folder>/runs/`. Name several versions to compare them with the first one. On 15 requests, making the outfits costs about 2 cents a version, and grading them about 4 cents.
 
 ## Adding a version
 
-Add its name to `GeneratorVersion` and its function to `OUTFIT_VERSIONS` in `services/outfitVersions.ts`. The comparison page can then use it too. Keep the old one until the new one has won.
+1. Write a class in `services/outfitGenerators/` that extends `OutfitGenerator`. It only suggests outfits: the base class checks them. If only the model differs, reuse `StylistGenerator`.
+2. Name it after its strategy, in `GeneratorName` and `OUTFIT_GENERATORS`. The bench can now run it.
+3. To let the user judge it, put its name in `COMPARED` in `services/outfitComparison.ts`.
+4. When it wins, point `appGenerator` in `services/outfitGenerators/index.ts` at it, and delete the one that lost.
 
 ## How far to trust the grades
 

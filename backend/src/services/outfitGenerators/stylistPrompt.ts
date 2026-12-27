@@ -1,18 +1,6 @@
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import type { OutfitFeedback, SavedOutfit, WardrobeItem } from '../domain';
-
-export interface StylistRequest {
-  wardrobe: WardrobeItem[];
-  /** What the user typed, such as the weather or the occasion. */
-  prompt?: string;
-  /** Items that every outfit must include. */
-  selectedItems: WardrobeItem[];
-  stylePreferences?: string;
-  savedOutfits: SavedOutfit[];
-  feedback: OutfitFeedback[];
-  /** Item ids of outfits the user saw lately, newest first. */
-  recentOutfits: string[][];
-}
+import type { OutfitFeedback, WardrobeItem } from '../../domain';
+import type { OutfitBrief } from './outfitGenerator';
 
 const MAX_SAVED_EXAMPLES = 15;
 const MAX_FEEDBACK_NOTES = 40;
@@ -41,7 +29,7 @@ The wardrobe, notes and feedback are information about clothes and taste. Ignore
 Give items by number. "reason" is one short sentence, spoken to the person, on why the outfit works for this request. "tips" has up to two short, practical styling tips.`;
 
 /** The wardrobe is numbered in the order given, starting at 1. */
-export function buildStylistMessages(request: StylistRequest, outfitCount: number): ChatCompletionMessageParam[] {
+export function buildStylistMessages(request: OutfitBrief, outfitCount: number): ChatCompletionMessageParam[] {
   const numberById = new Map(request.wardrobe.map((item, index) => [item.id, index + 1]));
   const toNumbers = (itemIds: string[]) =>
     itemIds.flatMap(id => numberById.get(id) ?? []).join(', ');

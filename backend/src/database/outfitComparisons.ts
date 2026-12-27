@@ -1,13 +1,13 @@
-import type { ComparisonChoice, GeneratorVersion, OutfitComparison } from '../domain';
+import type { ComparisonChoice, OutfitComparison } from '../domain';
 import { database } from './connection';
 import { insertRows, readJson, toJson, updateRow } from './rows';
 
 interface ComparisonRow {
   id: string;
   prompt: string;
-  left_version: GeneratorVersion;
+  left_version: string;
   left_outfits: string;
-  right_version: GeneratorVersion;
+  right_version: string;
   right_outfits: string;
   choice: ComparisonChoice | null;
   notes: string | null;
