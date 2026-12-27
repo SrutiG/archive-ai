@@ -8,7 +8,7 @@ import { extractAttributesFromDescription, type ExtractedAttributes } from './at
 import { readItemAttributes, readMeasurements, withoutBlanks, type ItemAttributes } from './itemAttributes';
 import { detectCategoryFromKeywords, extractItemMetadata } from './itemMetadata';
 import { generateWardrobeItemsFromText, type GeneratedWardrobeDraftItem } from './quickEntry';
-import { deletePhoto, externalImageUrl, storePhoto } from './photos';
+import { deletePhoto, externalImageUrl, storePhoto, withPhotoLinks } from './photos';
 
 const MAX_PRODUCT_TITLE_LENGTH = 150;
 const MAX_PRODUCT_DESCRIPTION_LENGTH = 2_000;
@@ -20,6 +20,10 @@ type Photo = Express.Multer.File | undefined;
 type CreatedItem = WardrobeItem & { aiWarning?: string };
 
 export type ProductMetadata = Omit<Awaited<ReturnType<typeof extractItemMetadata>>, 'aiWarning'>;
+
+export async function listItems(userId: string): Promise<WardrobeItem[]> {
+  return withPhotoLinks(await db.getItemsByUser(userId));
+}
 
 export async function getOwnItem(userId: string, itemId: string): Promise<WardrobeItem> {
   const item = await db.getItemById(itemId);
@@ -53,7 +57,8 @@ export async function createItem(
     ...withoutBlanks(attributes),
   };
   await db.insertItem(item, userId);
-  return { ...item, aiWarning };
+  const [created] = await withPhotoLinks([item]);
+  return { ...created, aiWarning };
 }
 
 export async function updateItem(
@@ -89,7 +94,8 @@ export async function updateItem(
   if (photo) {
     await deletePhoto(existing.imageUrl);
   }
-  return getOwnItem(userId, itemId);
+  const [updated] = await withPhotoLinks([await getOwnItem(userId, itemId)]);
+  return updated;
 }
 
 export async function deleteItem(userId: string, itemId: string): Promise<void> {

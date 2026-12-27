@@ -1,0 +1,112 @@
+import request from 'supertest';
+import sharp from 'sharp';
+import { app } from '../app';
+import * as db from '../database';
+import * as storage from '../supabaseStorage';
+import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
+
+jest.mock('../supabaseStorage');
+const { deletePrivatePhoto, isManagedImageUrl, isSupabaseConfigured, savePrivatePhoto, signPrivatePhotos } =
+  jest.mocked(storage);
+
+const SIGNED = 'https://storage.test/sign/';
+
+let auth: TestAuth;
+let user: TestUser;
+let photo: Buffer;
+let stored: Set<string>;
+
+const call = (method: 'get' | 'post' | 'put' | 'delete', url: string) =>
+  request(app)[method](url).set('Authorization', `Bearer ${auth.token(user.id)}`);
+
+const addTee = () =>
+  call('post', '/api/items')
+    .field('title', 'Tee')
+    .field('category', 'Tops')
+    .attach('photo', photo, { filename: 'my tee.jpg', contentType: 'image/jpeg' });
+
+beforeAll(async () => {
+  auth = await startTestAuth();
+  await db.initializeSchema();
+  photo = await sharp({ create: { width: 4, height: 4, channels: 3, background: 'white' } }).jpeg().toBuffer();
+});
+
+beforeEach(async () => {
+  user = await createTestUser('PhotoOwner');
+  stored = new Set();
+  isSupabaseConfigured.mockReturnValue(true);
+  isManagedImageUrl.mockImplementation(url => url.startsWith('https://storage.test/'));
+  savePrivatePhoto.mockImplementation(async (_photo, fileName) => void stored.add(fileName));
+  deletePrivatePhoto.mockImplementation(async fileName => void stored.delete(fileName));
+  signPrivatePhotos.mockImplementation(
+    async fileNames => new Map(fileNames.filter(name => stored.has(name)).map(name => [name, SIGNED + name]))
+  );
+});
+
+afterEach(() => cleanupTestUser(user.id));
+
+afterAll(async () => {
+  await db.closeDatabase();
+  await auth.close();
+});
+
+it('answers with a signed link wherever an item is sent, and stores no address', async () => {
+  const { body: created } = await addTee();
+  const [fileName] = stored;
+  const link = SIGNED + fileName;
+
+  expect(created.imageUrl).toBe(link);
+  expect((await call('get', '/api/items')).body[0].imageUrl).toBe(link);
+  expect((await call('get', '/api/items/by-category')).body.Tops[0].imageUrl).toBe(link);
+  expect((await call('put', `/api/items/${created.id}`).send({ title: 'White tee' })).body.imageUrl).toBe(link);
+  expect((await db.getItemById(created.id))?.imageUrl).toBe(`private-photo:${fileName}`);
+});
+
+it('deletes the photo when it is replaced and when the item is deleted', async () => {
+  const { body: item } = await addTee();
+  const [first] = stored;
+
+  await call('put', `/api/items/${item.id}`).attach('photo', photo, { filename: 'b.jpg', contentType: 'image/jpeg' });
+  expect(stored.size).toBe(1);
+  expect(stored).not.toContain(first);
+
+  await call('delete', `/api/items/${item.id}`);
+  expect(stored.size).toBe(0);
+});
+
+it('still shows the wardrobe when links cannot be made', async () => {
+  await addTee();
+  signPrivatePhotos.mockRejectedValue(new Error('storage is down'));
+
+  const { status, body } = await call('get', '/api/items');
+  expect(status).toBe(200);
+  expect(body).toHaveLength(1);
+  expect(body[0].imageUrl).toBeUndefined();
+});
+
+it('says so when a photo cannot be saved, and adds no item', async () => {
+  savePrivatePhoto.mockRejectedValue(new Error('storage is down'));
+
+  expect((await addTee()).status).toBe(500);
+  expect((await call('get', '/api/items')).body).toEqual([]);
+});
+
+it.each(['https://storage.test/sign/someone-elses.jpeg', 'private-photo:someone-elses.jpeg'])(
+  'does not let an item take over the stored photo %s',
+  async imageUrl => {
+    const { body } = await call('post', '/api/items/from-product').send({
+      product: { title: 'Tee', imageUrl },
+      metadata: { category: 'Tops' },
+    });
+    expect(body.title).toBe('Tee');
+    expect(body.imageUrl).toBeUndefined();
+  }
+);
+
+it('leaves shop photos and photos from before this change as they are', async () => {
+  for (const imageUrl of ['https://shop.example/a.jpg', 'https://storage.test/public/old.jpg']) {
+    await db.insertItem({ id: imageUrl, title: imageUrl, category: 'Tops', imageUrl, createdAt: '2026-01-01' }, user.id);
+  }
+  const { body } = await call('get', '/api/items');
+  expect(body.map((item: { title: string; imageUrl: string }) => item.imageUrl === item.title)).toEqual([true, true]);
+});
