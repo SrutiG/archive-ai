@@ -51,40 +51,6 @@
       "count": 1
     }
   },
-  "src/components/ItemEdit.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 2
-    }
-  },
-  "src/components/ItemInput.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "src/components/ItemList.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -108,20 +74,6 @@
   },
   "src/components/ProfileForm.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/WardrobeAttributeFields.tsx": {
-    "complexity": {
-      "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
@@ -181,11 +133,11 @@
       "count": 1
     }
   },
-  "src/utils/measurementFields.tsx": {
+  "src/utils/itemForm.ts": {
     "complexity": {
       "count": 1
     },
-    "max-lines-per-function": {
+    "max-params": {
       "count": 1
     }
   }
