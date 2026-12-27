@@ -11,12 +11,14 @@ interface ChoiceChipsProps {
   /** Leave out when one of the choices must be picked. */
   onClear?: () => void;
   hint?: string;
+  /** One bar instead of separate chips, for a short scale such as safe to bold. */
+  isJoined?: boolean;
   disabled: boolean;
 }
 
 /** One pick from a short list. */
-const ChoiceChips: React.FC<ChoiceChipsProps> = ({ name, label, choices, value, onChange, onClear, hint, disabled }) => (
-  <fieldset className="ChoiceChips" disabled={disabled}>
+const ChoiceChips: React.FC<ChoiceChipsProps> = ({ name, label, choices, value, onChange, onClear, hint, isJoined, disabled }) => (
+  <fieldset className={isJoined ? 'ChoiceChips ChoiceChips--joined' : 'ChoiceChips'} disabled={disabled}>
     <legend>{label}</legend>
     {hint && <small>{hint}</small>}
     <div className="ChoiceChips__options">

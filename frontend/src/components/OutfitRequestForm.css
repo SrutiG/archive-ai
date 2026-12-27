@@ -1,0 +1,97 @@
+.OutfitRequestForm {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  max-width: 600px;
+  margin: 2rem 0 3rem;
+}
+
+/* The .form-group rules of other pages apply here too */
+.OutfitRequestForm .form-group {
+  max-width: none;
+  margin-bottom: 0;
+}
+
+.OutfitRequestForm .form-group label + small {
+  margin: 0 0 0.5rem;
+}
+
+.OutfitRequestForm .form-group input {
+  max-width: none;
+}
+
+.OutfitRequestForm textarea,
+.OutfitRequestForm select {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #000;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.OutfitRequestForm textarea {
+  resize: vertical;
+}
+
+.OutfitRequestForm__starters {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+}
+
+.OutfitRequestForm__starters button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #000;
+  font-family: inherit;
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  text-decoration: underline;
+  text-transform: none;
+  text-underline-offset: 0.25rem;
+  cursor: pointer;
+}
+
+.OutfitRequestForm__temperature {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.OutfitRequestForm__temperature .form-group {
+  flex: 1;
+  min-width: 0;
+}
+
+.OutfitRequestForm__rain {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  align-self: flex-start;
+  min-height: 2.75rem;
+  margin-top: -1rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.OutfitRequestForm__rain input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: #000;
+}
+
+.OutfitRequestForm__tries {
+  margin: 0;
+  color: #595959;
+  font-size: 0.8125rem;
+}
