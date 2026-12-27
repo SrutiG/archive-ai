@@ -26,7 +26,7 @@ A full-stack wardrobe management application with AI-powered categorization and 
 
 ### Prerequisites
 
-- Node.js 22
+- Node.js 24 (set in the `engines` field of both `package.json` files)
 - npm or yarn
 - OpenAI API key
 - Supabase account (for production) - optional for local development

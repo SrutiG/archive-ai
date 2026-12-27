@@ -22,7 +22,7 @@ interface SingleSelectAutocompleteProps {
   allowCustom?: boolean;
 }
 
-const useOutsideClick = (ref: React.RefObject<HTMLElement>, handler: () => void) => {
+const useOutsideClick = (ref: React.RefObject<HTMLElement | null>, handler: () => void) => {
   useEffect(() => {
     const listener = (event: MouseEvent) => {
       if (!ref.current || ref.current.contains(event.target as Node)) {

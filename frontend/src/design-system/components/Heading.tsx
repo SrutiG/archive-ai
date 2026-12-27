@@ -8,7 +8,7 @@ export interface HeadingProps {
 }
 
 const Heading: React.FC<HeadingProps> = ({ level, children, className = '' }) => {
-  const Component = `h${level}` as keyof JSX.IntrinsicElements;
+  const Component = `h${level}` as keyof React.JSX.IntrinsicElements;
   const classNames = ['ds-heading', `ds-heading--h${level}`, className]
     .filter(Boolean)
     .join(' ');
