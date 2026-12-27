@@ -2,6 +2,10 @@ import http from 'http';
 import type { AddressInfo } from 'net';
 import request from 'supertest';
 
+// setup.ts fakes the OpenAI client. These tests use the real one against a local server,
+// so they also cover the requests it sends and how it reports errors.
+jest.unmock('openai');
+
 type Reply = { status?: number; body: unknown };
 
 // A stand-in for the OpenAI API and for shop pages, so no test needs a key or the network.
@@ -58,6 +62,8 @@ beforeAll(async () => {
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   process.env.OPENAI_BASE_URL = `${baseUrl}/v1`;
 
+  const db = await import('../database');
+  await db.initializeSchema();
   app = (await import('../index')).app;
   llm = await import('../llmService');
   search = await import('../productSearch');
@@ -67,6 +73,7 @@ beforeAll(async () => {
 afterAll(async () => {
   const db = await import('../database');
   await db.deleteUser(userId);
+  await db.closeDatabase();
   await new Promise(resolve => server.close(resolve));
 });
 

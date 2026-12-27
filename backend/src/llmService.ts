@@ -605,7 +605,10 @@ function normalizeCategory(rawCategory: string | undefined, fallbackText: string
   if (/\b(dress|gown)\b/.test(lowerFallback)) {
     return 'Dresses';
   }
-  if (/\b(coat|jacket|blazer|outerwear|cardigan|sweater|sweatshirt|hoodie|top|tops|shirt|tee|t-shirt|tank)\b/.test(lowerFallback)) {
+  if (/\b(coats?|jackets?|blazers?|outerwear)\b/.test(lowerFallback)) {
+    return 'Outerwear';
+  }
+  if (/\b(cardigan|sweater|sweatshirt|hoodie|top|tops|shirt|tee|t-shirt|tank)\b/.test(lowerFallback)) {
     return 'Tops';
   }
   if (/\b(swim|swimsuit|bikini|tankini|rashguard|rash guard|boardshort|board short)\b/.test(lowerFallback)) {

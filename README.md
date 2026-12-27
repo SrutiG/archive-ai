@@ -356,7 +356,18 @@ The test suite covers:
 - ✅ Outfit generation status
 - ✅ Explore suggestions
 
-**Note**: Tests use a separate test user and automatically clean up all test data after completion. They work with both PostgreSQL and SQLite databases.
+**Note**: Tests use a separate test user and clean up their data afterwards. Without `DATABASE_URL` they run on an in-memory SQLite database. If `DATABASE_URL` is set, including in `backend/.env`, they run against that PostgreSQL database, so point it at a throwaway one. OpenAI is always replaced by a fake (`src/__tests__/fakeOpenAI.ts`), so no API keys are needed or used.
+
+#### Frontend Tests
+
+```bash
+cd frontend
+npm test
+```
+
+#### Continuous Integration
+
+`.github/workflows/ci.yml` builds the backend and frontend and runs all tests on every pull request, with the backend tests on both PostgreSQL and SQLite.
 
 #### Manual API Testing
 
