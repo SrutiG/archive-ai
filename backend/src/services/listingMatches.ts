@@ -13,6 +13,9 @@ import { findExactListing } from './productSearch/webSearch';
 /** Few enough to stay well below the limit on requests to the AI service. */
 const ITEMS_PER_SEARCH = 3;
 
+/** Resale sites get new listings all the time, so an item that had none is worth another look. */
+const SEARCH_AGAIN_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+
 /** An item that has a photo and all of these has little to gain from its listing. */
 const DETAILS_WORTH_A_SEARCH = ['colors', 'fabrics', 'formalities', 'seasons', 'occasions'] as const;
 
@@ -24,14 +27,14 @@ export async function listOpenMatches(userId: string): Promise<OfferedMatch[]> {
 }
 
 /**
- * Looks up the next few items that were never looked up. Those with a brand come first, because
+ * Looks up the next few items that were not looked up lately. Those with a brand come first, because
  * "Sheer turtleneck" could be from anywhere, and then those that miss the most.
  * Returns false when the wardrobe has none left. An item whose search fails is tried again later.
  */
 export async function findMoreMatches(userId: string): Promise<boolean> {
   const [items, searchedIds] = await Promise.all([
     db.getItemsByUser(userId),
-    db.getItemIdsWithListingSearch(userId),
+    db.getItemIdsWithListingSearch(userId, new Date(Date.now() - SEARCH_AGAIN_AFTER_MS)),
   ]);
   const batch = items
     .filter(item => !searchedIds.has(item.id) && countMissing(item) > 0)
