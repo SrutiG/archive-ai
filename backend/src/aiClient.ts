@@ -106,6 +106,11 @@ export function toAIServiceError(error: unknown): AIServiceError {
   return new AIServiceError(code, undefined, error);
 }
 
+/** A 400 for a request with a photo usually means that OpenAI could not download it, which many shops block. */
+export function couldNotReadPhoto(error: unknown): boolean {
+  return error instanceof AIServiceError && error.cause instanceof OpenAI.APIError && error.cause.status === 400;
+}
+
 /** Runs one chat request that must answer with JSON matching `schema`. Throws AIServiceError on any failure. */
 export async function requestJson<T>(
   feature: AIFeature,

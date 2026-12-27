@@ -1,3 +1,4 @@
+import OpenAI from 'openai';
 import request from 'supertest';
 import { app } from '../app';
 import * as db from '../database';
@@ -31,6 +32,7 @@ const DETAILS = {
   fit: 'relaxed', warmth: 'medium', sheerness: 'opaque', formalities: ['casual'], styleTags: ['classic'], seasons: ['spring', 'fall'], occasions: ['work'],
   measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null },
 };
+const SAME_PRODUCT = { productName: 'Trench', isSameProduct: 'yes' };
 
 let auth: TestAuth;
 let user: TestUser;
@@ -52,6 +54,7 @@ async function addItem(title: string, details: Partial<Parameters<typeof db.inse
 async function offerTrench(details = {}): Promise<string> {
   const itemId = await addItem('Everlane Trench', details);
   jest.mocked(findExactListing).mockResolvedValueOnce(LISTING);
+  queueAIResponse(SAME_PRODUCT);
   queueAIResponse(DETAILS);
   await findMoreMatches(user.id);
   return itemId;
@@ -135,6 +138,12 @@ it('looks up three items at a time, those that miss the most first, and each onl
   expect(findExactListing).toHaveBeenCalledTimes(4);
 });
 
+it('searches with the material of the item when it is known', async () => {
+  await addItem('Everlane Sling Bag', { fabrics: ['nylon'] });
+  await findMoreMatches(user.id);
+  expect(findExactListing).toHaveBeenCalledWith(expect.stringContaining('Material: nylon'));
+});
+
 it('looks up items with a brand before the others', async () => {
   for (const title of ['One', 'Two', 'Three']) await addItem(title);
   await addItem('Trench', { brand: 'Everlane', colors: ['green'], fabrics: ['cotton'] });
@@ -184,6 +193,47 @@ it('does not offer a listing that has no photo', async () => {
   expect(await openMatches()).toEqual([]);
 });
 
+describe('when the listing may be another product', () => {
+  async function isOffered(check: object, details = {}): Promise<boolean> {
+    await addItem('Everlane Sling Bag', details);
+    jest.mocked(findExactListing).mockResolvedValueOnce(LISTING);
+    queueAIResponse(check);
+    queueAIResponse(DETAILS);
+    await findMoreMatches(user.id);
+    return (await openMatches()).length > 0;
+  }
+
+  it('does not offer it for a name that fits several products of the brand', async () => {
+    expect(await isOffered({ productName: null, isSameProduct: 'yes' })).toBe(false);
+  });
+
+  it('does not count a product name that only the listing has', async () => {
+    expect(await isOffered({ productName: 'The Long Trench', isSameProduct: 'yes' })).toBe(false);
+  });
+
+  it.each(['no', 'unsure'])('does not offer it when the check says %s', async isSameProduct => {
+    expect(await isOffered({ productName: 'Sling', isSameProduct })).toBe(false);
+  });
+
+  it('lets the photo of the item decide', async () => {
+    const ownPhoto = 'https://mine.example/bag.jpg';
+    expect(await isOffered({ productName: null, isSameProduct: 'yes' }, { imageUrl: ownPhoto })).toBe(true);
+    const photos = fakeCreateCompletion.mock.calls[0][0].messages[1].content.flatMap(
+      (part: { image_url?: { url: string } }) => part.image_url?.url ?? []
+    );
+    expect(photos).toEqual([PHOTO, ownPhoto]);
+  });
+
+  it('does not offer it, or pay for another search, when a photo cannot be opened', async () => {
+    await addItem('Everlane Trench');
+    jest.mocked(findExactListing).mockResolvedValueOnce(LISTING);
+    fakeCreateCompletion.mockRejectedValueOnce(new OpenAI.APIError(400, undefined, 'Could not download the image', new Headers()));
+    await findMoreMatches(user.id);
+    expect(await openMatches()).toEqual([]);
+    expect(await findMoreMatches(user.id)).toBe(false);
+  });
+});
+
 it('tries an item again after a failed search', async () => {
   await addItem('Everlane Trench');
   jest.mocked(findExactListing).mockResolvedValueOnce(LISTING);
@@ -191,6 +241,7 @@ it('tries an item again after a failed search', async () => {
   await expect(findMoreMatches(user.id)).rejects.toMatchObject({ code: 'unavailable' });
 
   jest.mocked(findExactListing).mockResolvedValueOnce(LISTING);
+  queueAIResponse(SAME_PRODUCT);
   queueAIResponse(DETAILS);
   await findMoreMatches(user.id);
   expect(await openMatches()).toHaveLength(1);

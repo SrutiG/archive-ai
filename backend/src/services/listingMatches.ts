@@ -5,6 +5,7 @@ import { RequestError } from '../shared/requestError';
 import { withoutBlanks } from './itemAttributes';
 import { extractItemMetadata } from './itemMetadata';
 import { getOwnItem } from './items';
+import { isSureMatch } from './listingCheck';
 import { countListingSearch } from './paidCallQuota';
 import { externalImageUrl, hasWorkingPhoto, withPhotoLinks } from './photos';
 import { findExactListing } from './productSearch/webSearch';
@@ -57,10 +58,11 @@ async function searchForItem(userId: string, item: WardrobeItem): Promise<void> 
 }
 
 async function findListing(item: WardrobeItem): Promise<FoundListing | null> {
-  const listing = await findExactListing(describeItem(item));
+  const itemDescription = describeItem(item);
+  const listing = await findExactListing(itemDescription);
   const imageUrl = externalImageUrl(listing?.imageUrl);
   // Without a photo, the user cannot tell whether it is their item
-  if (!listing || !imageUrl) {
+  if (!listing || !imageUrl || !(await isSureMatch(item, itemDescription, { ...listing, imageUrl }))) {
     return null;
   }
 
@@ -78,12 +80,13 @@ async function findListing(item: WardrobeItem): Promise<FoundListing | null> {
   };
 }
 
-function describeItem({ title, brand, category, colors, description }: WardrobeItem): string {
+function describeItem({ title, brand, category, colors, fabrics, description }: WardrobeItem): string {
   return [
     `Item: ${title}`,
     brand && `Brand: ${brand}`,
     `Category: ${category}`,
     colors?.length && `Color: ${colors.join(', ')}`,
+    fabrics?.length && `Material: ${fabrics.join(', ')}`,
     description && `Owner's notes: ${description}`,
   ]
     .filter(Boolean)

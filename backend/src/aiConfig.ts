@@ -30,6 +30,7 @@ export const AI_FEATURES = {
   attributeExtraction: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 600, timeoutMs: 30_000 },
   quickEntry: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 3_000, timeoutMs: 45_000 },
   productMetadata: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 1_500, timeoutMs: 45_000 },
+  listingCheck: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 3_000, timeoutMs: 45_000 },
   outfitStylist: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 12_000, timeoutMs: 90_000 },
   strongOutfitStylist: { model: STRONG_TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 12_000, timeoutMs: 90_000 },
   outfitGrader: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 4_000, timeoutMs: 90_000 },
