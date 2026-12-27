@@ -7,6 +7,7 @@
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
+    "lint": "eslint .",
     "test": "NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules jest",
     "test:watch": "npm test -- --watch",
     "outfit-bench": "ts-node src/scripts/outfitBench/run.ts",
@@ -55,12 +56,14 @@
     "@types/node": "^24.19.5",
     "@types/proper-lockfile": "^4.1.4",
     "@types/supertest": "^6.0.3",
+    "eslint": "^10.17.0",
     "jest": "^30.2.0",
     "supertest": "^7.1.4",
     "ts-jest": "^29.4.5",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "typescript-eslint": "^8.77.0"
   },
   "overrides": {
     "cheerio": {

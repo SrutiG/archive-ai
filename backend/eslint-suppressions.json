@@ -1,0 +1,248 @@
+{
+  "src/__tests__/aiFeatures.test.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/__tests__/api.test.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 31
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  },
+  "src/__tests__/databaseCertificate.test.ts": {
+    "@typescript-eslint/no-unsafe-function-type": {
+      "count": 1
+    }
+  },
+  "src/__tests__/helpers.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  },
+  "src/__tests__/routes.test.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/__tests__/security.test.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/aiClient.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/auth/requireAuth.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/database/connection.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/database/profiles.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/database/users.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/llmService.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/outfitFeedback.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 3
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 19
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/scripts/backfillFeedbackOutfits.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 4
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/scripts/backfillWardrobeAttributes.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 14
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/scripts/backfillWardrobeCategories.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/scripts/deleteTestUsers.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/scripts/normalizeWardrobeAttributes.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    },
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 2
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "src/scripts/seedData.ts": {
+    "max-depth": {
+      "count": 3
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/scripts/testImageExtraction.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/scripts/testProductIngest.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "src/services/itemMetadata.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/items.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/services/productSearch/etsy.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/services/productSearch/googleShopping.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 5
+    }
+  },
+  "src/services/productSearch/webSearch.ts": {
+    "@typescript-eslint/naming-convention": {
+      "count": 2
+    },
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 2
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/services/userProfile.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/styleMetrics.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/wardrobeSubcategories.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "verify-supabase-setup.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    },
+    "@typescript-eslint/no-require-imports": {
+      "count": 1
+    }
+  }
+}
