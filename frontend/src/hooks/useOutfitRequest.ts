@@ -13,27 +13,37 @@ export function useOutfitRequest(onGenerated: (generated: GeneratedSet) => void)
 
   const changePlan = (changes: Partial<OutfitPlan>) => setPlan(current => ({ ...current, ...changes }));
 
-  const generate = async () => {
+  const makeOutfits = async (requested: OutfitPlan, selectedItemIds: string[]): Promise<boolean> => {
     setIsGenerating(true);
     setError(null);
     try {
-      const prompt = describePlan(plan);
-      const response = await apiPost('/api/outfits/generate', {
-        prompt,
-        selectedItemIds: selectedItems.map(item => item.id),
-      });
+      const prompt = describePlan(requested);
+      const response = await apiPost('/api/outfits/generate', { prompt, selectedItemIds });
       const answer: { outfits: GeneratedOutfit[]; error?: string } = await response.json();
       if (!response.ok) {
         throw new Error(answer.error || 'Failed to generate outfits');
       }
-      onGenerated({ outfits: answer.outfits, prompt });
-      setSelectedItems([]);
+      onGenerated({ outfits: answer.outfits, prompt, plan: requested, selectedItemIds });
+      return true;
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Failed to generate outfits');
+      return false;
     } finally {
       setIsGenerating(false);
     }
   };
 
-  return { plan, changePlan, selectedItems, setSelectedItems, isGenerating, error, generate };
+  const generate = async () => {
+    if (await makeOutfits(plan, selectedItems.map(item => item.id))) {
+      setSelectedItems([]);
+    }
+  };
+
+  /** Makes a set like an earlier one, from a changed plan. The form shows the changed plan. */
+  const regenerate = async (changedPlan: OutfitPlan, selectedItemIds: string[]) => {
+    setPlan(changedPlan);
+    await makeOutfits(changedPlan, selectedItemIds);
+  };
+
+  return { plan, changePlan, selectedItems, setSelectedItems, isGenerating, error, generate, regenerate };
 }

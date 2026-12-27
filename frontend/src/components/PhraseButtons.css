@@ -1,0 +1,20 @@
+.PhraseButtons {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+}
+
+.PhraseButtons button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #000;
+  font-family: inherit;
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  text-decoration: underline;
+  text-transform: none;
+  text-underline-offset: 0.25rem;
+  cursor: pointer;
+}

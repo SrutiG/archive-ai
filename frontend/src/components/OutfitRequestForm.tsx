@@ -7,20 +7,21 @@ import type { OutfitTries } from '../hooks/useOutfitTries';
 import { BOLDNESS_CHOICES, DRESSINESS_CHOICES, meaningOfBoldness } from '../utils/outfitPlan';
 import ChoiceChips from './ChoiceChips';
 import ItemAutocomplete from './ItemAutocomplete';
+import PhraseButtons from './PhraseButtons';
 import TemperatureSelect from './TemperatureSelect';
 
 /** The server takes 2,000 characters for the whole plan. */
 const MAX_ANSWER_LENGTH = 850;
 
-/** Beginnings of a sentence, for the user to finish. */
-const OCCASION_STARTERS = [
-  { label: 'Dinner date', opening: 'Dinner date at ' },
-  { label: 'Day at work', opening: 'A day at work with ' },
-  { label: 'Family lunch', opening: 'Lunch with family at ' },
-  { label: 'Night out', opening: 'A night out at ' },
-  { label: 'Travel day', opening: 'Traveling to ' },
-  { label: 'Wedding', opening: 'A wedding at ' },
-];
+/** Each begins a sentence, for the user to finish. */
+const OCCASION_STARTERS: Record<string, string> = {
+  'Dinner date': 'Dinner date at ',
+  'Day at work': 'A day at work with ',
+  'Family lunch': 'Lunch with family at ',
+  'Night out': 'A night out at ',
+  'Travel day': 'Traveling to ',
+  Wedding: 'A wedding at ',
+};
 
 interface OutfitRequestFormProps {
   items: WardrobeItem[];
@@ -111,8 +112,8 @@ interface OccasionFieldProps {
 const OccasionField: React.FC<OccasionFieldProps> = ({ occasion, onChange, disabled }) => {
   const textarea = useRef<HTMLTextAreaElement>(null);
 
-  const startWith = (opening: string) => {
-    onChange(opening);
+  const startWith = (starter: string) => {
+    onChange(OCCASION_STARTERS[starter]);
     textarea.current?.focus();
   };
 
@@ -133,13 +134,7 @@ const OccasionField: React.FC<OccasionFieldProps> = ({ occasion, onChange, disab
       />
       {/* Hidden once there is text, because a starter would replace it */}
       {!occasion && (
-        <div className="OutfitRequestForm__starters" role="group" aria-label="Start with">
-          {OCCASION_STARTERS.map(({ label, opening }) => (
-            <button key={label} type="button" onClick={() => startWith(opening)} disabled={disabled}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <PhraseButtons label="Start with" phrases={Object.keys(OCCASION_STARTERS)} onPick={startWith} disabled={disabled} />
       )}
     </div>
   );

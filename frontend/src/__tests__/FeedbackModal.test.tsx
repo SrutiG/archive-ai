@@ -38,6 +38,17 @@ describe('FeedbackModal', () => {
     expect(onSubmit).toHaveBeenCalledWith('Great colors');
   });
 
+  it('adds tapped phrases to what is typed', async () => {
+    const { onSubmit } = renderModal({ type: 'dislike' });
+
+    await userEvent.type(screen.getByLabelText(/What was off/), 'The trousers are');
+    await userEvent.click(screen.getByRole('button', { name: 'too plain' }));
+    await userEvent.click(screen.getByRole('button', { name: 'too warm' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Submit Dislike' }));
+
+    expect(onSubmit).toHaveBeenCalledWith('The trousers are too plain, too warm');
+  });
+
   it('closes without submitting when cancelled', async () => {
     const { onSubmit, onClose } = renderModal({ type: 'dislike' });
 
