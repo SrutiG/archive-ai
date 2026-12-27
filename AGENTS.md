@@ -2,7 +2,7 @@
 
 Rules for AI coding tools, and for people. This is a wardrobe app: an Express and TypeScript API in `backend/`, and a React app in `frontend/`. Setup is in [README.md](README.md).
 
-**Every merge to `master` deploys to the live app.** Keep each pull request small enough to review in one sitting, and make it either move code or change behavior. If moving code uncovers a bug, say so in the description.
+**Every merge to `master` deploys to the live app once CI passes.** Keep each pull request small enough to review in one sitting, and make it either move code or change behavior. If moving code uncovers a bug, say so in the description.
 
 ## Commands
 
@@ -12,6 +12,8 @@ Run these in `backend/` or `frontend/`. Both must pass before you open a pull re
 npm run build
 npm test
 ```
+
+`npm run test:browser` in `frontend/` clicks through the built app. Run it if you change sign-in, the wardrobe or outfits.
 
 Backend tests use an in-memory PostgreSQL (PGlite) unless `DATABASE_URL` is set. CI runs them on PGlite and on a PostgreSQL server, so run both if you change a query. Only ever point `DATABASE_URL` at a throwaway database.
 

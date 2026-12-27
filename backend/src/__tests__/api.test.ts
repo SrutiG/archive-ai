@@ -53,6 +53,14 @@ describe('API Integration Tests', () => {
       expect(response.status).toBe(200);
       expect(response.body).toHaveProperty('status', 'ok');
     });
+
+    it('should fail while the database cannot be used', async () => {
+      const initializeSchema = jest.spyOn(db, 'initializeSchema').mockRejectedValueOnce(new Error('No database'));
+      const response = await request(app).get('/api/health');
+      initializeSchema.mockRestore();
+      expect(response.status).toBe(500);
+      expect(response.body).toEqual({ error: 'The database is not ready' });
+    });
   });
 
   describe('Quick entry batch items', () => {
