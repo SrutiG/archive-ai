@@ -1,7 +1,6 @@
 import * as db from '../database';
 import { openLocalDatabase } from '../database/connection';
 import { prepareSchema } from '../database/schema';
-import type { AdminGeneratedOutfitRecord, AdminWardrobeItem, OutfitTrainingRecord } from '../adminTypes';
 import type { ExploreSuggestion, OutfitFeedback, SavedOutfit, WardrobeItem } from '../domain';
 import type { StyleMetrics } from '../styleMetricsTypes';
 import { cleanupTestUser, createTestUser, type TestUser } from './helpers';
@@ -271,97 +270,6 @@ describe('explore', () => {
     await db.upsertExploreUpdate(user.id, EARLIER);
     await db.upsertExploreUpdate(user.id, LATER);
     expect(await db.getExploreUpdate(user.id)).toBe(LATER);
-  });
-});
-
-describe('admin records', () => {
-  const ownRecords = <T extends { id: string }>(records: T[]) => records.filter(({ id }) => id.startsWith(user.id));
-
-  it('keeps generated wardrobe items', async () => {
-    const full: AdminWardrobeItem = {
-      id: newId(),
-      title: 'Wool Coat',
-      description: 'Long',
-      brand: 'COS',
-      category: 'Outerwear',
-      subCategory: 'Coat',
-      colors: ['camel'],
-      fabrics: ['wool'],
-      pattern: 'solid',
-      silhouettes: ['long'],
-      fit: 'relaxed',
-      formalities: ['business-casual'],
-      styleTags: ['classic'],
-      seasons: ['winter'],
-      occasions: ['work'],
-      careNotes: 'Dry clean',
-      imageUrl: 'https://photos.example/coat.jpg',
-      createdAt: LATER,
-    };
-    const bare: AdminWardrobeItem = { id: newId(), title: 'Tee', category: 'Tops', createdAt: EARLIER };
-    await db.insertAdminWardrobeItems([]);
-    await db.insertAdminWardrobeItems([full, bare]);
-
-    const [first, second] = ownRecords(await db.getAdminWardrobeItems());
-    expect(first).toEqual(full);
-    expect(second).toMatchObject({ ...bare, colors: [], seasons: [] });
-
-    await db.clearAdminWardrobeItems();
-    expect(await db.getAdminWardrobeItems()).toEqual([]);
-  });
-
-  it('keeps generated outfits, and replaces one that is saved again', async () => {
-    const generated: AdminGeneratedOutfitRecord = {
-      id: newId(),
-      itemIds: ['a'],
-      itemTitles: ['Coat'],
-      items: [{ id: 'a', title: 'Coat', category: 'Outerwear' }],
-      prompt: 'Winter',
-      context: 'Office',
-      justification: 'Warm',
-      stylingSuggestions: ['Add a scarf'],
-      evaluation: { outfitId: 'a', finalScore: 0.8 },
-      status: 'pending',
-      styleMetrics: METRICS,
-      createdAt: LATER,
-    };
-    const other = { ...generated, id: newId(), evaluation: null, styleMetrics: null, createdAt: EARLIER };
-    await db.insertAdminGeneratedOutfits([generated, other]);
-    await db.insertAdminGeneratedOutfits([{ ...generated, status: 'auto_rejected' }]);
-    expect(ownRecords(await db.listAdminGeneratedOutfits())).toEqual([
-      { ...generated, status: 'auto_rejected' },
-      other,
-    ]);
-
-    await db.updateAdminGeneratedOutfitStyleMetrics(other.id, METRICS);
-    await db.deleteAdminGeneratedOutfit(generated.id);
-    expect(ownRecords(await db.listAdminGeneratedOutfits())).toEqual([{ ...other, styleMetrics: METRICS }]);
-  });
-
-  it('pages through training records', async () => {
-    const record: OutfitTrainingRecord = {
-      id: newId(),
-      itemIds: ['a'],
-      itemTitles: ['Coat'],
-      prompt: 'Winter',
-      context: 'Office',
-      stylingNotes: 'Add a scarf',
-      feedbackType: 'like',
-      feedbackComment: 'Good',
-      anchorItemId: 'a',
-      generationMetadata: { score: 0.8 },
-      createdAt: '2999-01-02T00:00:00.000Z',
-    };
-    const older = { ...record, id: newId(), generationMetadata: null, createdAt: '2999-01-01T00:00:00.000Z' };
-    await db.insertOutfitTrainingRecord(older);
-    await db.insertOutfitTrainingRecord(record);
-
-    expect(await db.listOutfitTrainingData(1, 0)).toEqual([record]);
-    expect(await db.listOutfitTrainingData(1, 1)).toEqual([older]);
-
-    await db.deleteOutfitTrainingRecord(record.id);
-    await db.deleteOutfitTrainingRecord(older.id);
-    expect(ownRecords(await db.listOutfitTrainingData())).toEqual([]);
   });
 });
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import './App.css';
 import { UserProvider, useUser } from './contexts/UserContext';
 import Navigation from './components/Navigation';
@@ -9,7 +9,6 @@ import WardrobePage from './pages/WardrobePage';
 import OutfitsPage from './pages/OutfitsPage';
 import CompareOutfitsPage from './pages/CompareOutfitsPage';
 import ExplorePage from './pages/ExplorePage';
-import AdminPortal from './pages/AdminPortal';
 
 export type WardrobeColorOption =
   | 'black'
@@ -272,17 +271,14 @@ export interface UserProfile {
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 const ProtectedRoutes: React.FC<{ currentUser: ReturnType<typeof useUser>['currentUser'] }> = ({ currentUser }) => {
-  const location = useLocation();
-  const isAdminRoute = location.pathname.startsWith('/admin');
   const isAuthenticated = Boolean(currentUser);
 
   return (
-    <div className={`App${isAdminRoute ? ' App--admin' : ''}`}>
-      {isAuthenticated && !isAdminRoute && <Navigation />}
+    <div className="App">
+      {isAuthenticated && <Navigation />}
 
-      <main className={isAdminRoute ? 'Admin-main' : 'App-main'}>
+      <main className="App-main">
         <Routes>
-          <Route path="/admin" element={<AdminPortal />} />
           <Route
             path="/"
             element={

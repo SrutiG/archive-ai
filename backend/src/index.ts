@@ -28,6 +28,6 @@ startListingSearches();
 
 app.listen(PORT, () => {
   const isSet = (name: string) => `${name}=${process.env[name] ? 'set' : 'missing'}`;
-  const settings = ['DATABASE_URL', 'OPENAI_API_KEY', 'PEXELS_API_KEY', 'SERPAPI_KEY', 'ETSY_API_KEY', 'ADMIN_PASSWORD'];
+  const settings = ['DATABASE_URL', 'OPENAI_API_KEY', 'PEXELS_API_KEY', 'SERPAPI_KEY', 'ETSY_API_KEY'];
   console.log(`Server running on port ${PORT} (${settings.map(isSet).join(', ')})`);
 });

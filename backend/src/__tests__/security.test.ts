@@ -5,7 +5,6 @@ import request from 'supertest';
 import * as db from '../database';
 import { app, SIGNED_IN_ROUTES } from '../app';
 import { getAuthMode, getPublishableKey } from '../auth/authMode';
-import { adminPasswordLimiter } from '../security/rateLimits';
 import { cleanupTestUser, createTestUser, seedTestData, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
 type Method = 'get' | 'post' | 'put' | 'delete';
@@ -44,7 +43,7 @@ describe('requests without a login', () => {
 
   it('knows about every route', () => {
     const mounted = (app as any)._router.stack.filter((layer: any) => layer.name === 'router');
-    expect(mounted).toHaveLength(SIGNED_IN_ROUTES.length + 2); // plus sign-in and the admin portal
+    expect(mounted).toHaveLength(SIGNED_IN_ROUTES.length + 1); // plus sign-in
     expect(routesIn('', (app as any)._router)).toEqual([['get', '/api/health']]);
   });
 
@@ -66,17 +65,6 @@ describe('requests without a login', () => {
     expect((await as(bob, 'get', `/api/users/${alice.id}`)).status).toBe(404);
   });
 
-  it('keeps the admin portal behind its password', async () => {
-    const original = process.env.ADMIN_PASSWORD;
-    process.env.ADMIN_PASSWORD = 'correct horse';
-    expect((await request(app).get('/api/admin/items')).status).toBe(401);
-    expect((await as(bob, 'get', '/api/admin/items')).status).toBe(401);
-    if (original === undefined) {
-      delete process.env.ADMIN_PASSWORD;
-    } else {
-      process.env.ADMIN_PASSWORD = original;
-    }
-  });
 });
 
 describe('login tokens', () => {
@@ -196,20 +184,6 @@ describe('rate limits', () => {
     }
   });
 
-  it('limits AI generation in the admin portal', async () => {
-    process.env.ADMIN_PASSWORD = 'correct horse';
-    process.env.ADMIN_AI_RATE_LIMIT_PER_HOUR = '1';
-    try {
-      const generate = () =>
-        request(app).post('/api/admin/outfits/generate').set('x-admin-password', 'correct horse').send({});
-      expect((await generate()).status).not.toBe(429);
-      expect((await generate()).status).toBe(429);
-    } finally {
-      delete process.env.ADMIN_PASSWORD;
-      delete process.env.ADMIN_AI_RATE_LIMIT_PER_HOUR;
-    }
-  });
-
   it('limits product search and adding items', async () => {
     process.env.SEARCH_RATE_LIMIT_PER_HOUR = '1';
     process.env.ITEM_RATE_LIMIT_PER_HOUR = '1';
@@ -223,43 +197,6 @@ describe('rate limits', () => {
       delete process.env.SEARCH_RATE_LIMIT_PER_HOUR;
       delete process.env.ITEM_RATE_LIMIT_PER_HOUR;
     }
-  });
-});
-
-describe('admin password', () => {
-  const tryPassword = (password: string) =>
-    request(app).get('/api/admin/outfits/pending').set('x-admin-password', password);
-
-  beforeEach(async () => {
-    process.env.ADMIN_PASSWORD = 'correct horse';
-    await adminPasswordLimiter.resetKey('admin');
-  });
-
-  afterEach(async () => {
-    delete process.env.ADMIN_PASSWORD;
-    delete process.env.ADMIN_PASSWORD_ATTEMPTS;
-    await adminPasswordLimiter.resetKey('admin');
-  });
-
-  it('locks after too many wrong guesses, even for the right password', async () => {
-    process.env.ADMIN_PASSWORD_ATTEMPTS = '3';
-    for (let guess = 0; guess < 3; guess++) {
-      expect((await tryPassword(`guess ${guess}`)).status).toBe(401);
-    }
-    expect((await tryPassword('another guess')).status).toBe(429);
-    expect((await tryPassword('correct horse')).status).toBe(429);
-  });
-
-  it('does not count requests with the right password', async () => {
-    process.env.ADMIN_PASSWORD_ATTEMPTS = '2';
-    for (let visit = 0; visit < 5; visit++) {
-      expect((await tryPassword('correct horse')).status).toBe(200);
-    }
-  });
-
-  it('is not accepted in the address, where logs would keep it', async () => {
-    const response = await request(app).get('/api/admin/items?adminPassword=correct%20horse');
-    expect(response.status).toBe(401);
   });
 });
 

@@ -1,9 +1,8 @@
 import 'dotenv/config';
-import { initializeSchema, getAllUsers, getItemsByUser, getAllUserOutfits, updateSavedOutfitStyleMetrics, listAdminGeneratedOutfits, updateAdminGeneratedOutfitStyleMetrics } from '../database';
-import { computeMetricsFromWardrobeItems, computeMetricsFromAdminItems } from '../styleMetrics';
+import { initializeSchema, getAllUsers, getItemsByUser, getAllUserOutfits, updateSavedOutfitStyleMetrics } from '../database';
+import { computeMetricsFromWardrobeItems } from '../styleMetrics';
 import type { StyleMetrics } from '../styleMetricsTypes';
 import type { SavedOutfit, WardrobeItem } from '../domain';
-import type { AdminGeneratedOutfitRecord } from '../adminTypes';
 import type { BasicWardrobeItem } from '../styleMetrics';
 
 async function backfillSavedOutfits(): Promise<number> {
@@ -43,34 +42,15 @@ async function backfillSavedOutfits(): Promise<number> {
   return updated;
 }
 
-async function backfillAdminOutfits(): Promise<number> {
-  const outfits = await listAdminGeneratedOutfits();
-  let updated = 0;
-
-  for (const outfit of outfits as AdminGeneratedOutfitRecord[]) {
-    if (!outfit.items || outfit.items.length === 0) {
-      continue;
-    }
-    const metrics = computeMetricsFromAdminItems(outfit.items);
-    await updateAdminGeneratedOutfitStyleMetrics(outfit.id, metrics as StyleMetrics);
-    updated += 1;
-  }
-
-  return updated;
-}
-
 async function main() {
   console.log(`[StyleMetrics][Backfill] Starting backfill...`);
 
   try {
     await initializeSchema().catch(() => undefined);
 
-    const [savedUpdated, adminUpdated] = await Promise.all([
-      backfillSavedOutfits(),
-      backfillAdminOutfits(),
-    ]);
+    const savedUpdated = await backfillSavedOutfits();
 
-    console.log(`[StyleMetrics][Backfill] Updated ${savedUpdated} saved outfits and ${adminUpdated} admin-generated outfits.`);
+    console.log(`[StyleMetrics][Backfill] Updated ${savedUpdated} saved outfits.`);
     console.log('[StyleMetrics][Backfill] Done.');
     process.exit(0);
   } catch (error) {

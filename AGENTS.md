@@ -36,7 +36,7 @@ Backend tests use an in-memory PostgreSQL (PGlite) unless `DATABASE_URL` is set.
 - **Paid calls** (AI, web search) need a rate limiter from `security/rateLimits.ts`. Model names live only in `aiConfig.ts`.
 - **Other people's data:** check that a record belongs to the signed-in user before you return, change or delete it.
 
-These files at the top of `backend/src` predate this layout and are being split up: `llmService.ts`, `adminRouter.ts`, `outfitFeedback.ts`. Do not add to them. Put new code in the folders above.
+These files at the top of `backend/src` predate this layout and are being split up: `llmService.ts`, `outfitFeedback.ts`. Do not add to them. Put new code in the folders above.
 
 ## Frontend
 

@@ -28,7 +28,6 @@ let requests: Array<{ path: string; body: any }> = [];
 let reply: (path: string, body: any) => Reply;
 
 let app: any;
-let llm: typeof import('../llmService');
 let quickEntry: typeof import('../services/quickEntry');
 let search: typeof import('../services/productSearch');
 let itemMetadata: typeof import('../services/itemMetadata');
@@ -85,7 +84,6 @@ beforeAll(async () => {
   const db = await import('../database');
   await db.initializeSchema();
   app = (await import('../app')).app;
-  llm = await import('../llmService');
   quickEntry = await import('../services/quickEntry');
   search = await import('../services/productSearch');
   itemMetadata = await import('../services/itemMetadata');
@@ -137,14 +135,6 @@ describe('AI requests', () => {
 
     reply = () => ({ status: 429, body: { error: { message: 'Slow down', type: 'requests', code: 'rate_limit_exceeded' } } });
     await expect(quickEntry.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'rate_limited' });
-  });
-
-  it('notes a failed admin review on each outfit', async () => {
-    const [evaluation] = await llm.evaluateAdminOutfits([
-      { id: 'o1', itemIds: [], itemTitles: [], items: [], justification: '', stylingSuggestions: [] },
-    ]);
-    expect(evaluation.aiNotes).toContain('AI review failed');
-    expect(evaluation.autoApproved).toBeUndefined();
   });
 });
 
