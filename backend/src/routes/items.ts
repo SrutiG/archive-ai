@@ -1,7 +1,5 @@
 import express from 'express';
 import { getUserFromRequest } from '../auth/requireAuth';
-import * as db from '../database';
-import type { WardrobeItem } from '../domain';
 import { groupByCategory } from '../domain/categories';
 import { handle } from '../http/handle';
 import { readPhoto } from '../http/photoUpload';
@@ -12,6 +10,7 @@ import {
   createItemFromProduct,
   createItemsFromText,
   deleteItem,
+  listItems,
   updateItem,
 } from '../services/items';
 import { parseText } from '../shared/formFields';
@@ -22,12 +21,11 @@ const QUICK_ENTRY_CHAR_LIMIT = 800;
 const router = express.Router();
 
 router.get('/', handle('Failed to fetch items', async (req, res) => {
-  res.json(await db.getItemsByUser(getUserFromRequest(req)));
+  res.json(await listItems(getUserFromRequest(req)));
 }));
 
 router.get('/by-category', handle('Failed to fetch items by category', async (req, res) => {
-  const items: WardrobeItem[] = await db.getItemsByUser(getUserFromRequest(req));
-  res.json(groupByCategory(items));
+  res.json(groupByCategory(await listItems(getUserFromRequest(req))));
 }));
 
 router.post('/', itemLimiter, readPhoto, limitText, handle('Failed to create item', async (req, res) => {

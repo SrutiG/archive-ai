@@ -18,7 +18,7 @@ A full-stack wardrobe management application with AI-powered categorization and 
 - **Frontend**: React, TypeScript
 - **Backend**: Express, TypeScript
 - **Database**: PostgreSQL (Supabase), and [PGlite](https://pglite.dev) for local development
-- **Image Storage**: Supabase Storage with local file system fallback
+- **Image Storage**: Supabase Storage, or local files without Supabase
 - **AI**: OpenAI GPT-6 Luna (text, image input and web search). Model names live in `backend/src/aiConfig.ts`
 - **File Upload**: Multer
 
@@ -60,7 +60,7 @@ For production deployment, you'll need Supabase for:
 2. Create a new project
 3. Get your connection string from **Settings** → **Database** → **Connection string** (URI format)
 4. Get your API keys from **Settings** → **API**
-5. Create a storage bucket named `wardrobe-images` (or set `SUPABASE_STORAGE_BUCKET`)
+5. Create a public storage bucket named `wardrobe-images` (or set `SUPABASE_STORAGE_BUCKET`) for the example pictures. The backend makes a private one, `wardrobe-photos`, for people's own photos
 6. Set up sign-in as described in [Sign-in](#sign-in)
 
 ### 2. Backend Setup
@@ -109,7 +109,7 @@ EXAMPLE_PHOTOS_PER_DAY=80                # pictures made for clothes without a p
 - If `DATABASE_URL` is not set: Uses PGlite, which is PostgreSQL running inside the backend. It keeps its data in `backend/data/postgres/`. Only one process can use that folder, so stop the backend before you run a database script
 
 **Image Storage Configuration:**
-- If `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set: Uses Supabase Storage
+- If `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set: Uses Supabase Storage. People's own photos are private: each time the app loads, it gets links to them that work for 24 hours
 - If not set: Uses local file system (`backend/uploads/`)
 
 Start the backend server:
@@ -421,6 +421,9 @@ npm test
 ```bash
 # Migrate images to Supabase Storage
 npm run migrate-supabase
+
+# Count photos uploaded before photos were private. Add -- --apply to make them private
+npm run make-photos-private
 
 # Verify Supabase setup
 npm run verify-supabase

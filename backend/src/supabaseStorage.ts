@@ -7,7 +7,16 @@ dotenv.config();
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+/** Open to everyone. Holds the example pictures, and people's photos from before they were private. */
 const STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || 'wardrobe-images';
+
+/** People's own photos. They open only with a signed link, which stops working after a day. */
+const PHOTO_BUCKET = 'wardrobe-photos';
+const PHOTO_LINK_SECONDS = 24 * 60 * 60;
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const MAX_STORED_PHOTO_BYTES = 20 * 1024 * 1024;
+
+const PUBLIC_PREFIX = `${SUPABASE_URL?.replace(/\/+$/, '')}/storage/v1/object/public/${STORAGE_BUCKET}/`;
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
   console.warn('⚠️  Supabase credentials not set. Image uploads will fail.');
@@ -107,31 +116,74 @@ export async function uploadBuffer(
   }
 }
 
-/**
- * Delete a file from Supabase Storage
- * @param filePath Path to the file in storage (relative to bucket)
- */
-export async function deleteFile(filePath: string): Promise<void> {
-  try {
-    const supabase = getSupabaseClient();
-    
-    // Extract path from URL if full URL is provided
-    const storagePath = extractStoragePath(filePath);
-    
-    const { error } = await supabase.storage
-      .from(STORAGE_BUCKET)
-      .remove([storagePath]);
+/** Deletes a file from the public bucket, given its address. */
+export async function deleteFile(publicUrl: string): Promise<void> {
+  await removeFrom(STORAGE_BUCKET, extractStoragePath(publicUrl));
+}
 
-    if (error) {
-      console.warn(`Failed to delete file from Supabase: ${error.message} (file: ${storagePath})`);
-      // Don't throw - file might not exist
-    } else {
-      console.log(`Deleted file from Supabase: ${storagePath}`);
-    }
-  } catch (error) {
-    console.error('Error deleting file from Supabase:', error);
-    // Don't throw - deletion failures shouldn't break the app
+export async function deletePrivatePhoto(fileName: string): Promise<void> {
+  await removeFrom(PHOTO_BUCKET, fileName);
+}
+
+async function removeFrom(bucket: string, filePath: string): Promise<void> {
+  const { data: removed, error } = await getSupabaseClient().storage.from(bucket).remove([filePath]);
+  if (error) {
+    throw error;
   }
+  if (removed.length === 0) {
+    throw new Error(`There was no ${filePath} in ${bucket} to delete`);
+  }
+}
+
+/** Makes the private bucket on the first start. */
+export async function createPhotoBucket(): Promise<void> {
+  const { error } = await getSupabaseClient().storage.createBucket(PHOTO_BUCKET, {
+    public: false,
+    fileSizeLimit: MAX_STORED_PHOTO_BYTES,
+    allowedMimeTypes: PHOTO_TYPES,
+  });
+  if (error && !/already exists/i.test(error.message)) {
+    throw error;
+  }
+}
+
+export async function savePrivatePhoto(photo: Buffer, fileName: string, contentType: string): Promise<void> {
+  const { error } = await getSupabaseClient().storage.from(PHOTO_BUCKET).upload(fileName, photo, { contentType });
+  if (error) {
+    throw error;
+  }
+}
+
+/** Links that open private photos for a day, by file name. A file that is missing gets no link. */
+export async function signPrivatePhotos(fileNames: string[]): Promise<Map<string, string>> {
+  const { data, error } = await getSupabaseClient()
+    .storage.from(PHOTO_BUCKET)
+    .createSignedUrls(fileNames, PHOTO_LINK_SECONDS);
+  if (error) {
+    throw error;
+  }
+  const links = new Map<string, string>();
+  for (const { path: fileName, signedUrl } of data) {
+    if (fileName && signedUrl) {
+      links.set(fileName, signedUrl);
+    }
+  }
+  return links;
+}
+
+/** Copies a photo from the public bucket to the private one. The public copy stays until it is deleted. */
+export async function copyToPrivatePhotos(publicUrl: string, fileName: string): Promise<void> {
+  const { error } = await getSupabaseClient()
+    .storage.from(STORAGE_BUCKET)
+    .copy(extractStoragePath(publicUrl), fileName, { destinationBucket: PHOTO_BUCKET });
+  if (error) {
+    throw error;
+  }
+}
+
+/** True for a photo in the public bucket, where anyone with its address can open it. */
+export function isPublicPhotoUrl(imageUrl: string): boolean {
+  return isSupabaseConfigured() && imageUrl.startsWith(PUBLIC_PREFIX);
 }
 
 /** The public address of a stored file, or null if there is no such file. */
@@ -154,40 +206,17 @@ export async function findNewestFileUrl(folder: string): Promise<string | null> 
   return files?.length ? bucket.getPublicUrl(`${folder}/${files[0].name}`).data.publicUrl : null;
 }
 
-/**
- * True only for images this app stored itself. Items can also hold links to shop images, and
- * those must never be treated as files we may delete.
- */
+/** True for any address in our own storage, signed links included. An item must never adopt one as a shop image. */
 export function isManagedImageUrl(imageUrl: string): boolean {
   if (imageUrl.startsWith('/uploads/')) {
     return true;
   }
-  return (
-    !!SUPABASE_URL &&
-    imageUrl.startsWith(`${SUPABASE_URL.replace(/\/+$/, '')}/storage/v1/object/public/${STORAGE_BUCKET}/`)
-  );
+  return !!SUPABASE_URL && imageUrl.startsWith(`${SUPABASE_URL.replace(/\/+$/, '')}/storage/`);
 }
 
-/**
- * Extract storage path from a Supabase public URL or local path
- */
-function extractStoragePath(filePath: string): string {
-  // If it's a Supabase URL, extract the path
-  if (filePath.includes('supabase.co/storage/v1/object/public/')) {
-    const parts = filePath.split('/object/public/');
-    if (parts.length > 1) {
-      const pathAfterBucket = parts[1].split('/').slice(1); // Remove bucket name
-      return pathAfterBucket.join('/');
-    }
-  }
-  
-  // If it's a local path like /uploads/filename, extract just the filename
-  if (filePath.startsWith('/uploads/')) {
-    return path.basename(filePath);
-  }
-  
-  // Otherwise, assume it's already a storage path (filename only)
-  return path.basename(filePath);
+/** The path of a file in the public bucket. An address has spaces and accents encoded, and the path does not. */
+function extractStoragePath(publicUrl: string): string {
+  return decodeURIComponent(publicUrl.slice(PUBLIC_PREFIX.length));
 }
 
 /**
