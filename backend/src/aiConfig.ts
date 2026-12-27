@@ -6,13 +6,10 @@ import type { ReasoningEffort } from 'openai/resources/shared';
  * Check https://developers.openai.com/api/docs/deprecations before changing one.
  */
 const TEXT_MODEL = 'gpt-6-luna';
-/** Ten times the price. Only for work that no user waits for or repeats. */
-const STRONG_TEXT_MODEL = 'gpt-6.1-terra';
 
 /** US dollars per million tokens. */
 export const TEXT_MODEL_PRICES: Record<string, { prompt: number; completion: number }> = {
   [TEXT_MODEL]: { prompt: 0.1, completion: 0.5 },
-  [STRONG_TEXT_MODEL]: { prompt: 1, completion: 5 },
 };
 
 const IMAGE_MODEL = 'gpt-image-2.6-flare';
@@ -31,7 +28,7 @@ export const AI_FEATURES = {
   productMetadata: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 1_500, timeoutMs: 45_000 },
   outfitGeneration: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 20_000, timeoutMs: 120_000 },
   outfitStylist: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 12_000, timeoutMs: 90_000 },
-  outfitGrader: { model: STRONG_TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 4_000, timeoutMs: 90_000 },
+  outfitGrader: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 4_000, timeoutMs: 90_000 },
   exploreSuggestions: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 8_000, timeoutMs: 60_000 },
   outfitTriage: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 8_000, timeoutMs: 60_000 },
   outfitFinalReview: { model: TEXT_MODEL, reasoningEffort: 'medium', maxOutputTokens: 16_000, timeoutMs: 120_000 },
