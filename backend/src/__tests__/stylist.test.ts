@@ -37,7 +37,7 @@ const style = async (...outfits: number[][]) => styleWith({}, ...outfits);
 const styleWith = async (details: Partial<OutfitBrief>, ...outfits: number[][]) => {
   queueAIResponse(answer(...outfits));
   const styled = await OUTFIT_GENERATORS.stylist.makeOutfits({
-    wardrobe: WARDROBE, selectedItems: [], styleRules: [], savedOutfits: [], feedback: [], recentOutfits: [], ...details,
+    wardrobe: WARDROBE, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], recentOutfits: [], ...details,
   });
   return styled.map(outfit => outfit.items.map(({ id }) => id));
 };
@@ -52,7 +52,17 @@ afterEach(() => {
   delete process.env.OPENAI_API_KEY;
 });
 
-beforeAll(() => db.initializeSchema());
+let auth: TestAuth;
+
+beforeAll(async () => {
+  await db.initializeSchema();
+  auth = await startTestAuth();
+});
+
+afterAll(async () => {
+  await auth.close();
+  await db.closeDatabase();
+});
 
 describe('checks on the AI\'s outfits', () => {
   it('keeps complete outfits, and counts a dress as top and bottom', async () => {
@@ -151,8 +161,38 @@ describe('what the AI is told', () => {
   });
 });
 
+describe('the picks in the profile', () => {
+  it('reach the AI, apart from the ones that say nothing', async () => {
+    const user = await createTestUser();
+    const call = (method: 'get' | 'post', url: string) =>
+      request(app)[method](url).set('Authorization', `Bearer ${auth.token(user.id)}`);
+    const own = [item('own-tee', 'Tops'), item('own-jeans', 'Bottoms'), item('own-boots', 'Shoes')];
+    for (const { id, ...details } of own) {
+      await db.insertItem({ ...details, id: `${user.id}-${id}` }, user.id);
+    }
+
+    const picks = {
+      usualBoldness: 'Safe', favoriteStyles: ['Classic', 'Workwear'], preferredFit: 'Looser', favoriteColors: ['All black', 'rust'],
+      comfortNeeds: ['Flat shoes'], bodyTemperature: 'Cold',
+    };
+    await call('post', '/api/user/profile').send(picks).expect(200);
+    await call('post', '/api/user/profile').send({ height: 65, comfortNeeds: [] }).expect(200);
+    expect((await call('get', '/api/user/profile')).body).toMatchObject({ ...picks, comfortNeeds: [], height: 65 });
+
+    queueAIResponse(answer([1, 2, 3]));
+    await call('post', '/api/outfits/generate').send({});
+    expect(lastPrompt()).toContain(
+      '# What they usually like, unless the request says otherwise\n' +
+        'Styles: Classic, Workwear\n' +
+        'Fit: loose\n' +
+        'Colors they like to wear: All black, rust\n' +
+        'Gets cold easily, so dress them a little warmer than the temperature suggests\n\n'
+    );
+    await cleanupTestUser(user.id);
+  });
+});
+
 describe('comparing two models', () => {
-  let auth: TestAuth;
   let user: TestUser;
   const call = (method: 'get' | 'post' | 'put', url = '', as = user) =>
     request(app)[method](`/api/outfit-comparisons${url}`).set('Authorization', `Bearer ${auth.token(as.id)}`);
@@ -169,14 +209,6 @@ describe('comparing two models', () => {
       return { choices: [{ message: { content: JSON.stringify(reply) } }] };
     });
   let lastWardrobe: WardrobeItem[];
-
-  beforeAll(async () => {
-    auth = await startTestAuth();
-  });
-  afterAll(async () => {
-    await auth.close();
-    await db.closeDatabase();
-  });
 
   beforeEach(async () => {
     user = await createTestUser('Comparer');

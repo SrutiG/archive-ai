@@ -1,6 +1,7 @@
 import * as db from '../database';
 import type { WardrobeItem } from '../domain';
 import { findMissingParts } from '../domain/outfitChecks';
+import { describeTastePicks } from '../domain/userProfile';
 import { RequestError } from '../shared/requestError';
 import { appGenerator, type OutfitBrief } from './outfitGenerators';
 import { MAX_CLICKS_PER_DAY, recordClick, requireClicksLeft } from './outfitQuota';
@@ -8,7 +9,7 @@ import { MAX_CLICKS_PER_DAY, recordClick, requireClicksLeft } from './outfitQuot
 const RECENT_OUTFITS = 20;
 const WORN_ONE_AT_A_TIME = ['Shoes', 'Bags'];
 
-type Taste = Pick<OutfitBrief, 'stylePreferences' | 'styleRules' | 'savedOutfits' | 'feedback' | 'recentOutfits'>;
+type Taste = Pick<OutfitBrief, 'stylePreferences' | 'tastePicks' | 'styleRules' | 'savedOutfits' | 'feedback' | 'recentOutfits'>;
 
 interface OutfitRequest {
   prompt?: string;
@@ -49,7 +50,14 @@ export async function loadTaste(userId: string): Promise<Taste> {
     db.getFeedback(userId),
     db.getRecentlyShownOutfits(userId, RECENT_OUTFITS),
   ]);
-  return { stylePreferences: profile?.stylePreferences, styleRules, savedOutfits, feedback, recentOutfits };
+  return {
+    stylePreferences: profile?.stylePreferences,
+    tastePicks: describeTastePicks(profile ?? {}),
+    styleRules,
+    savedOutfits,
+    feedback,
+    recentOutfits,
+  };
 }
 
 function requireCompleteOutfit(wardrobe: WardrobeItem[]): void {

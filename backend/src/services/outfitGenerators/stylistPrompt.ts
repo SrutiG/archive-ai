@@ -26,6 +26,8 @@ Every outfit:
 - Has at most one bag.
 - Keeps lounge and sports clothes apart from delicate or dressy pieces, unless the contrast is the point.
 
+If the person says what they usually like, every outfit shows it, unless the request asks for something else. Start from pieces in their colors, styles and fit, and take the nearest piece where the wardrobe has none. Meet their comfort needs in every outfit, shoes included, whenever the wardrobe can.
+
 The person's own notes on an item, and their feedback on earlier outfits, come before your taste. Work out the reason behind each note and apply it to similar items. A note about one occasion applies to occasions like it, not to all of them.
 
 Make the outfits clearly different from each other and from the recent ones: change the main pieces, not only the shoes.
@@ -43,6 +45,7 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number):
   const sections = [
     section('Wardrobe', request.wardrobe.map((item, index) => `${index + 1}. ${describeItem(item)}`)),
     section('Style, in their own words', request.stylePreferences ? [request.stylePreferences] : []),
+    section('What they usually like, unless the request says otherwise', request.tastePicks),
     section('Their rules, to follow whenever they apply', request.styleRules.map(rule => describeRule(rule, toNumbers))),
     section(
       'Outfits they saved',

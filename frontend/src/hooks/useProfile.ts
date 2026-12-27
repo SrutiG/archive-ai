@@ -4,7 +4,7 @@ import { apiGet, apiPost } from '../utils/api';
 import { readJson } from '../utils/readJson';
 
 /** A field that is left out keeps its saved value, so an emptied one is sent as null. */
-const withClearedFields = (profile: UserProfile) =>
+const withClearedFields = (profile: Partial<UserProfile>) =>
   Object.fromEntries(Object.entries(profile).map(([field, value]) => [field, value ?? null]));
 
 export function useProfile() {
@@ -15,8 +15,8 @@ export function useProfile() {
     gcTime: 0,
   });
 
-  /** Throws an error whose message can be shown. */
-  const save = async (profile: UserProfile) => {
+  /** Saves the given fields and leaves the others alone. Throws an error whose message can be shown. */
+  const save = async (profile: Partial<UserProfile>) => {
     const response = await apiPost('/api/user/profile', withClearedFields(profile));
     if (!response.ok) {
       const { error } = await response.json();

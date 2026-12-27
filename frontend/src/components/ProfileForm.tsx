@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import type { UserProfile } from '../App';
-import { Button, SectionHeader } from '../design-system';
-import BrandAutocomplete from './BrandAutocomplete';
+import { SectionHeader } from '../design-system';
 import ChoiceChips from './ChoiceChips';
 import FeetAndInchesSelect from './FeetAndInchesSelect';
 import MeasurementInput from './MeasurementInput';
+import SaveFooter from './SaveFooter';
+import { useSaveState } from '../hooks/useSaveState';
 import { APPEARANCE_DETAILS, withoutTypedAppearance } from '../utils/appearanceChoices';
 import { inUnits, roundMeasurements, unitSystemOf } from '../utils/profileUnits';
 
@@ -18,41 +19,36 @@ const BODY_MEASUREMENTS = [
 const US_UNITS = 'Feet, inches and pounds';
 const METRIC_UNITS = 'Centimeters and kilograms';
 
-type SaveState = 'editing' | 'saving' | 'saved';
-
 interface ProfileFormProps {
   saved: UserProfile;
   /** Throws an error whose message can be shown. */
-  onSave: (profile: UserProfile) => Promise<void>;
+  onSave: (profile: Partial<UserProfile>) => Promise<void>;
 }
 
+/** Only what this form shows. The style has its own form, and may have been saved since this one was opened. */
+function bodyFields(profile: UserProfile): Partial<UserProfile> {
+  const { height, weight, heightUnit, weightUnit, measurementsUnit, waist, chest, hips, inseam, shoeSize } = profile;
+  const { hairColor, hairTexture, skinColor, skinUndertone } = profile;
+  return {
+    height, weight, heightUnit, weightUnit, measurementsUnit, waist, chest, hips, inseam, shoeSize,
+    hairColor, hairTexture, skinColor, skinUndertone,
+  };
+}
+
+/** Measurements and appearance. */
 const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
   const [profile, setProfile] = useState(() => inUnits(withoutTypedAppearance(saved), unitSystemOf(saved)));
-  const [saveState, setSaveState] = useState<SaveState>('editing');
-  const [error, setError] = useState<string | null>(null);
-  const isSaving = saveState === 'saving';
+  const saving = useSaveState(() => onSave(bodyFields(roundMeasurements(profile))));
+  const { isSaving } = saving;
   const isMetric = unitSystemOf(profile) === 'metric';
 
   const change = (changes: Partial<UserProfile>) => {
     setProfile(current => ({ ...current, ...changes }));
-    setSaveState('editing');
-  };
-
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setSaveState('saving');
-    setError(null);
-    try {
-      await onSave(roundMeasurements(profile));
-      setSaveState('saved');
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Failed to update profile');
-      setSaveState('editing');
-    }
+    saving.markChanged();
   };
 
   return (
-    <form onSubmit={handleSubmit} className="profile-form">
+    <form onSubmit={saving.submit} className="profile-form">
       <div className="form-section">
         <SectionHeader title="Measurements" />
         <div className="profile-grid">
@@ -119,34 +115,6 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
       </div>
 
       <div className="form-section">
-        <SectionHeader title="Style Preferences" />
-        <div className="form-group">
-          <label htmlFor="brands">Favorite Brands</label>
-          <BrandAutocomplete
-            id="brands"
-            selectedBrands={profile.brands ?? []}
-            onBrandsChange={brands => change({ brands })}
-            disabled={isSaving}
-          />
-          <small>Add brands you love</small>
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="stylePreferences">Personal Style Description</label>
-          <textarea
-            id="stylePreferences"
-            value={profile.stylePreferences ?? ''}
-            onChange={event => change({ stylePreferences: event.target.value })}
-            placeholder="Describe your personal style (e.g., 'Minimalist, monochrome, oversized fits, avant-garde pieces. Prefer structured silhouettes and architectural details.')"
-            rows={5}
-            disabled={isSaving}
-            className="style-preferences-textarea"
-          />
-          <small>This helps the AI generate outfits that match your personal style preferences</small>
-        </div>
-      </div>
-
-      <div className="form-section">
         <SectionHeader title="Appearance (Optional)" />
         <div className="profile-grid">
           {APPEARANCE_DETAILS.map(({ field, label, choices, hint }) => (
@@ -165,12 +133,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
         </div>
       </div>
 
-      {error && <div className="error-message">{error}</div>}
-      {saveState === 'saved' && <div className="success-message" role="status">Profile updated successfully!</div>}
-
-      <Button type="submit" variant="primary" size="large" disabled={isSaving} className="save-btn">
-        {isSaving ? 'Saving...' : 'Save Profile'}
-      </Button>
+      <SaveFooter saving={saving} buttonLabel="Save Profile" savedMessage="Profile updated successfully!" />
     </form>
   );
 };

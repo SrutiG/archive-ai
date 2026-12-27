@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTemperatureUnit } from '../hooks/useTemperatureUnit';
 import type { OutfitPlan } from '../utils/outfitPlan';
 import { convertDegrees, temperatureChoices, type TemperatureUnit } from '../utils/temperature';
 import ChoiceChips from './ChoiceChips';
@@ -11,8 +10,7 @@ interface TemperatureSelectProps {
 }
 
 const TemperatureSelect: React.FC<TemperatureSelectProps> = ({ plan, onChange, disabled }) => {
-  const profileUnit = useTemperatureUnit();
-  const { degrees, temperatureUnit: unit = profileUnit } = plan;
+  const { degrees, temperatureUnit: unit } = plan;
 
   const changeUnit = (next: TemperatureUnit) =>
     onChange({
@@ -28,6 +26,7 @@ const TemperatureSelect: React.FC<TemperatureSelectProps> = ({ plan, onChange, d
           id="temperature"
           value={degrees ?? ''}
           onChange={({ target }) =>
+            // With the unit, in case the profile loads after this and has the other one
             onChange({ temperatureUnit: unit, degrees: target.value === '' ? undefined : Number(target.value) })
           }
           disabled={disabled}

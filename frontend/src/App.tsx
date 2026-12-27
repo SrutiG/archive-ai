@@ -260,6 +260,13 @@ export interface UserProfile {
   weightUnit?: 'lbs' | 'kg';
   stylePreferences?: string;
   brands?: string[]; // Array of favorite brands
+  usualBoldness?: string;
+  favoriteStyles?: string[];
+  preferredFit?: string;
+  favoriteColors?: string[];
+  comfortNeeds?: string[];
+  /** Whether the user runs hot or cold. */
+  bodyTemperature?: string;
   waist?: number;
   chest?: number;
   hips?: number;
