@@ -3,6 +3,7 @@ import path from 'path';
 import request from 'supertest';
 import sharp from 'sharp';
 import { app } from '../app';
+import * as db from '../database';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
 let auth: TestAuth;
@@ -10,8 +11,12 @@ let user: TestUser;
 
 beforeAll(async () => {
   auth = await startTestAuth();
+  await db.initializeSchema();
 });
-afterAll(() => auth.close());
+afterAll(async () => {
+  await db.closeDatabase();
+  await auth.close();
+});
 beforeEach(async () => {
   user = await createTestUser('photos');
 });

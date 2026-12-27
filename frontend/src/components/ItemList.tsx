@@ -1,59 +1,24 @@
 import React, { useState } from 'react';
 import './ItemList.css';
 import { WardrobeItem } from '../App';
-import ItemEdit from './ItemEdit';
-import { Heading } from '../design-system';
-import StockPhotoImage from './StockPhotoImage';
-import { apiDelete } from '../utils/api';
+import { Button, Heading } from '../design-system';
+import { filterItems } from '../utils/filterItems';
+import ItemCard from './ItemCard';
+import ItemDialog from './ItemDialog';
+import WardrobeFilters from './WardrobeFilters';
 
 interface ItemListProps {
   items: WardrobeItem[];
-  onItemDeleted: () => void;
-  onItemUpdated: () => void;
+  onItemDeleted: (id: string) => void;
+  onItemUpdated: (item: WardrobeItem) => void;
   apiUrl: string;
 }
 
 const ItemList: React.FC<ItemListProps> = ({ items, onItemDeleted, onItemUpdated, apiUrl }) => {
   const [viewMode, setViewMode] = useState<'all' | 'category'>('all');
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-
-  const getDisplayCategory = (item: WardrobeItem) => {
-    if (item.subCategory && item.subCategory.toLowerCase() !== 'other') {
-      return item.subCategory;
-    }
-    return item.category;
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this item?')) {
-      return;
-    }
-
-    setDeletingId(id);
-    try {
-      const response = await apiDelete(`/api/items/${id}`);
-
-      if (!response.ok) {
-        throw new Error('Failed to delete item');
-      }
-
-      onItemDeleted();
-    } catch (error) {
-      console.error('Error deleting item:', error);
-      alert('Failed to delete item');
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-  const itemsByCategory = items.reduce((acc, item) => {
-    if (!acc[item.category]) {
-      acc[item.category] = [];
-    }
-    acc[item.category].push(item);
-    return acc;
-  }, {} as Record<string, WardrobeItem[]>);
+  const [search, setSearch] = useState('');
+  const [chosenCategory, setChosenCategory] = useState<string | null>(null);
+  const [openItemId, setOpenItemId] = useState<string | null>(null);
 
   if (items.length === 0) {
     return (
@@ -66,28 +31,30 @@ const ItemList: React.FC<ItemListProps> = ({ items, onItemDeleted, onItemUpdated
     );
   }
 
-  const editingItem = editingId ? items.find(item => item.id === editingId) : null;
+  // The last item of the chosen category may have been deleted or moved to another category
+  const category = items.some(item => item.category === chosenCategory) ? chosenCategory : null;
+  const shownItems = filterItems(items, { search, category });
+  const shownCategories = [...new Set(shownItems.map(item => item.category))];
+  const openItem = items.find(item => item.id === openItemId);
+  const count = shownItems.length === items.length ? `${items.length}` : `${shownItems.length} of ${items.length}`;
 
-  if (editingItem) {
-    return (
-      <div className="ItemList">
-        <ItemEdit
-          item={editingItem}
-          onItemUpdated={() => {
-            setEditingId(null);
-            onItemUpdated();
-          }}
-          onCancel={() => setEditingId(null)}
-          apiUrl={apiUrl}
-        />
-      </div>
-    );
-  }
+  const showEverything = () => {
+    setSearch('');
+    setChosenCategory(null);
+  };
+
+  const renderGrid = (gridItems: WardrobeItem[]) => (
+    <div className="items-grid">
+      {gridItems.map(item => (
+        <ItemCard key={item.id} item={item} onOpen={() => setOpenItemId(item.id)} apiUrl={apiUrl} />
+      ))}
+    </div>
+  );
 
   return (
     <div className="ItemList">
       <div className="ItemList-header">
-        <Heading level={2}>Your Wardrobe ({items.length} items)</Heading>
+        <Heading level={2}>Your Wardrobe ({count} items)</Heading>
         <div className="view-toggle">
           <button
             className={viewMode === 'all' ? 'active' : ''}
@@ -104,89 +71,49 @@ const ItemList: React.FC<ItemListProps> = ({ items, onItemDeleted, onItemUpdated
         </div>
       </div>
 
-      {viewMode === 'all' ? (
-        <div className="items-grid">
-          {items.map((item) => (
-            <div key={item.id} className="item-card" data-item-id={item.id}>
-              <div className="item-image-container">
-                <StockPhotoImage
-                  item={item}
-                  apiUrl={apiUrl}
-                  alt={item.title}
-                  className="item-image"
-                  exampleLabel="Example photo"
-                />
-                <span className="item-category">{getDisplayCategory(item)}</span>
-              </div>
-              <div className="item-info">
-                <h3>{item.title}</h3>
-                {item.description && <p className="item-description">{item.description.substring(0, 60)}...</p>}
-                <div className="item-actions">
-                  <button
-                    className="edit-btn"
-                    onClick={() => setEditingId(item.id)}
-                    disabled={deletingId === item.id || editingId !== null}
-                  >
-                    ✏️ Edit
-                  </button>
-                  <button
-                    className="delete-btn"
-                    onClick={() => handleDelete(item.id)}
-                    disabled={deletingId === item.id || editingId !== null}
-                  >
-                    {deletingId === item.id ? 'Deleting...' : '🗑️ Delete'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+      <WardrobeFilters
+        items={items}
+        search={search}
+        onSearchChange={setSearch}
+        category={category}
+        onCategoryChange={setChosenCategory}
+      />
+
+      {shownItems.length === 0 && (
+        <div className="empty-state">
+          <p>Nothing in your wardrobe matches this search.</p>
+          <Button variant="secondary" onClick={showEverything}>
+            Show all items
+          </Button>
         </div>
+      )}
+
+      {viewMode === 'all' ? (
+        renderGrid(shownItems)
       ) : (
         <div className="items-by-category">
-          {Object.entries(itemsByCategory).map(([category, categoryItems]) => (
-            <div key={category} className="category-section">
-              <Heading level={3} className="category-title">
-                {category} ({categoryItems.length})
-              </Heading>
-              <div className="items-grid">
-                {categoryItems.map((item) => (
-                  <div key={item.id} className="item-card" data-item-id={item.id}>
-                    <div className="item-image-container">
-                      <StockPhotoImage
-                        item={item}
-                        apiUrl={apiUrl}
-                        alt={item.title}
-                        className="item-image"
-                        exampleLabel="Example photo"
-                      />
-                      <span className="item-category">{getDisplayCategory(item)}</span>
-                    </div>
-                    <div className="item-info">
-                      <h3>{item.title}</h3>
-                      {item.description && <p className="item-description">{item.description.substring(0, 60)}...</p>}
-                      <div className="item-actions">
-                        <button
-                          className="edit-btn"
-                          onClick={() => setEditingId(item.id)}
-                          disabled={deletingId === item.id || editingId !== null}
-                        >
-                          ✏️ Edit
-                        </button>
-                        <button
-                          className="delete-btn"
-                          onClick={() => handleDelete(item.id)}
-                          disabled={deletingId === item.id || editingId !== null}
-                        >
-                          {deletingId === item.id ? 'Deleting...' : '🗑️ Delete'}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+          {shownCategories.map(name => {
+            const categoryItems = shownItems.filter(item => item.category === name);
+            return (
+              <div key={name} className="category-section">
+                <Heading level={3} className="category-title">
+                  {name} ({categoryItems.length})
+                </Heading>
+                {renderGrid(categoryItems)}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
+      )}
+
+      {openItem && (
+        <ItemDialog
+          item={openItem}
+          onItemUpdated={onItemUpdated}
+          onItemDeleted={onItemDeleted}
+          onClose={() => setOpenItemId(null)}
+          apiUrl={apiUrl}
+        />
       )}
     </div>
   );

@@ -94,7 +94,7 @@ export async function updateItem(
   if (photo) {
     await deletePhoto(existing.imageUrl);
   }
-  return db.getItemById(itemId);
+  return getOwnItem(userId, itemId);
 }
 
 export async function deleteItem(userId: string, itemId: string): Promise<void> {

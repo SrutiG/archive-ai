@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { initializeSchema, getAllUsers, getItemsByUser, getAllUserOutfits, updateSavedOutfitStyleMetrics, listAdminGeneratedOutfits, updateAdminGeneratedOutfitStyleMetrics, isPostgresDatabase } from '../database';
+import { initializeSchema, getAllUsers, getItemsByUser, getAllUserOutfits, updateSavedOutfitStyleMetrics, listAdminGeneratedOutfits, updateAdminGeneratedOutfitStyleMetrics } from '../database';
 import { computeMetricsFromWardrobeItems, computeMetricsFromAdminItems } from '../styleMetrics';
 import type { StyleMetrics } from '../styleMetricsTypes';
 import type { SavedOutfit, WardrobeItem } from '../domain';
@@ -60,8 +60,7 @@ async function backfillAdminOutfits(): Promise<number> {
 }
 
 async function main() {
-  const dbKind = isPostgresDatabase() ? 'PostgreSQL' : 'SQLite';
-  console.log(`[StyleMetrics][Backfill] Starting backfill using ${dbKind} database...`);
+  console.log(`[StyleMetrics][Backfill] Starting backfill...`);
 
   try {
     await initializeSchema().catch(() => undefined);

@@ -25,7 +25,7 @@ jobs:
         include:
           - database: PostgreSQL
             database_url: postgresql://postgres:postgres@localhost:5432/archive_test
-          - database: SQLite
+          - database: PGlite
             database_url: ''
     services:
       postgres:

@@ -9,14 +9,15 @@ import WardrobeAttributeFields from './WardrobeAttributeFields';
 
 interface ItemEditProps {
   item: WardrobeItem;
-  onItemUpdated: () => void;
+  onItemUpdated: (item: WardrobeItem) => void;
   onCancel: () => void;
+  onUnsavedChange: (hasUnsavedChanges: boolean) => void;
   apiUrl: string;
 }
 
 type Measurements = MeasurementsType;
 
-const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, apiUrl }) => {
+const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUnsavedChange, apiUrl }) => {
   const [title, setTitle] = useState(item.title);
   const [category, setCategory] = useState(item.category);
   const [subCategory, setSubCategory] = useState(item.subCategory || '');
@@ -48,6 +49,18 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, apiU
   const [careNotes, setCareNotes] = useState(item.careNotes || '');
   const [showDetails, setShowDetails] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const entered = JSON.stringify([
+    title, category, subCategory, description, measurements, selectedColors, selectedFabrics, selectedSilhouettes,
+    selectedFormalities, selectedStyleTags, selectedSeasons, selectedOccasions, pattern, fit, brand, careNotes,
+  ]);
+  const [saved] = useState(entered);
+  const hasUnsavedChanges = photo !== null || entered !== saved;
+
+  useEffect(() => {
+    onUnsavedChange(hasUnsavedChanges);
+  }, [hasUnsavedChanges, onUnsavedChange]);
+
   useEffect(() => {
     setSelectedColors(item.colors || []);
     setSelectedFabrics(item.fabrics || []);
@@ -246,10 +259,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, apiU
         throw new Error(errorData.error || 'Failed to update item');
       }
 
-      const updatedItem = await response.json();
-      console.log('Item updated successfully:', updatedItem);
-
-      onItemUpdated();
+      onItemUpdated(await response.json());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update item');
     } finally {

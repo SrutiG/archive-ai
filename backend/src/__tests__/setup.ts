@@ -9,8 +9,8 @@ dotenv.config({ path: path.join(__dirname, '../../.env') });
 process.env.NODE_ENV = 'test';
 process.env.PORT = '3002'; // Use different port for tests
 
-// With no DATABASE_URL, use a throwaway in-memory SQLite database
-process.env.SQLITE_DB_PATH = ':memory:';
+// With no DATABASE_URL, use a throwaway in-memory database
+process.env.LOCAL_DATABASE_PATH = 'memory://';
 
 // Never call paid or external services from tests, even if backend/.env has real keys.
 // Empty strings (not delete) because dotenv does not overwrite variables that are set.

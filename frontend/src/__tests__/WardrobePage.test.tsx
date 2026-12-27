@@ -1,11 +1,22 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import WardrobePage from '../pages/WardrobePage';
 import { stubServer, wardrobeItem } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
 vi.mock('../contexts/UserContext', () => ({ useUser: () => ({ currentUser: { id: 'user-1' } }) }));
+
+// jsdom has the dialog element, but not its opening and closing
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+});
 
 afterEach(cleanup);
 
@@ -47,5 +58,100 @@ describe('WardrobePage', () => {
 
     const label = await screen.findByText('Example photo');
     expect(label.closest('[data-item-id]')?.getAttribute('data-item-id')).toBe('2');
+  });
+
+  describe('with a few items', () => {
+    const blouse = wardrobeItem('1', 'Silk Blouse', 'Tops', { colors: ['ivory'], brand: 'Equipment' });
+    const sandals = wardrobeItem('2', 'Brown Sandals', 'Shoes');
+    const boots = wardrobeItem('3', 'Chelsea Boots', 'Shoes', { colors: ['brown'] });
+
+    const openWardrobe = async (replies: Parameters<typeof stubServer>[0] = {}) => {
+      const fetchMock = stubServer({
+        'GET /api/items': { body: [blouse, sandals, boots] },
+        'GET /api/categories': { body: ['Tops', 'Shoes'] },
+        'GET /api/subcategories': { body: {} },
+        ...replies,
+      });
+      renderPage();
+      await screen.findByText('Your Wardrobe (3 items)');
+      return fetchMock;
+    };
+    const shownTitles = () => screen.queryAllByRole('button', { name: /^Edit / }).map(card => card.getAttribute('aria-label'));
+    const openItem = (title: string) => userEvent.click(screen.getByRole('button', { name: `Edit ${title}` }));
+
+    it('finds items by words in their name, brand or color', async () => {
+      await openWardrobe();
+      const search = screen.getByRole('searchbox');
+
+      await userEvent.type(search, 'BROWN');
+      expect(shownTitles()).toEqual(['Edit Brown Sandals', 'Edit Chelsea Boots']);
+      screen.getByText('Your Wardrobe (2 of 3 items)');
+
+      await userEvent.clear(search);
+      await userEvent.type(search, 'blouse equipment');
+      expect(shownTitles()).toEqual(['Edit Silk Blouse']);
+    });
+
+    it('filters by category, and offers a way back when nothing matches', async () => {
+      await openWardrobe();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Shoes (2)' }));
+      expect(shownTitles()).toEqual(['Edit Brown Sandals', 'Edit Chelsea Boots']);
+
+      await userEvent.type(screen.getByRole('searchbox'), 'silk');
+      expect(shownTitles()).toEqual([]);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Show all items' }));
+      expect(shownTitles()).toHaveLength(3);
+    });
+
+    it('saves an edit without reloading or clearing the search', async () => {
+      const fetchMock = await openWardrobe({ 'PUT /api/items/2': { body: { ...sandals, title: 'Tan Sandals' } } });
+      await userEvent.type(screen.getByRole('searchbox'), 'sandals');
+      await openItem('Brown Sandals');
+      const title = screen.getByLabelText('Item Title *');
+      await userEvent.clear(title);
+      await userEvent.type(title, 'Tan Sandals');
+      await userEvent.click(screen.getByRole('button', { name: 'Update Item' }));
+
+      await screen.findByRole('button', { name: 'Edit Tan Sandals' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(shownTitles()).toEqual(['Edit Tan Sandals']);
+      expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/api/items'))).toHaveLength(1);
+    });
+
+    it('asks before discarding changes, but not when there are none', async () => {
+      const confirm = vi.fn(() => false);
+      vi.stubGlobal('confirm', confirm);
+      await openWardrobe();
+      await openItem('Silk Blouse');
+      await userEvent.type(screen.getByLabelText('Item Title *'), ' II');
+      await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0]);
+
+      expect(confirm).toHaveBeenCalledTimes(1);
+      screen.getByRole('dialog');
+
+      await userEvent.type(screen.getByLabelText('Item Title *'), '{Backspace}{Backspace}{Backspace}');
+      await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0]);
+
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('deletes an item from inside it, and says so when that fails', async () => {
+      vi.stubGlobal('confirm', () => true);
+      await openWardrobe({ 'DELETE /api/items/1': { status: 500, body: {} } });
+      await openItem('Silk Blouse');
+      await userEvent.click(screen.getByRole('button', { name: 'Delete item' }));
+      await screen.findByText(/couldn't delete this item/);
+
+      cleanup();
+      await openWardrobe({ 'DELETE /api/items/1': { body: {} } });
+      await openItem('Silk Blouse');
+      await userEvent.click(screen.getByRole('button', { name: 'Delete item' }));
+
+      await waitFor(() => expect(shownTitles()).toEqual(['Edit Brown Sandals', 'Edit Chelsea Boots']));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 });
