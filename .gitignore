@@ -6,3 +6,7 @@ node_modules/
 dist/
 build/
 uploads/
+
+# Test bench data. It holds private wardrobes.
+snapshot.json
+runs/
