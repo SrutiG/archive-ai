@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import WardrobePage from '../pages/WardrobePage';
+import ServerData from '../components/ServerData';
 import { stubServer, wardrobeItem } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
@@ -20,7 +21,7 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-const renderPage = () => render(<WardrobePage apiUrl="http://api.test" />);
+const renderPage = () => render(<WardrobePage apiUrl="http://api.test" />, { wrapper: ServerData });
 
 describe('WardrobePage', () => {
   it('says the items are safe when they fail to load, and can try again', async () => {
@@ -43,6 +44,19 @@ describe('WardrobePage', () => {
     renderPage();
 
     await screen.findByText(/No items yet/);
+  });
+
+  it('shows the wardrobe at once when the user comes back to it', async () => {
+    const fetchMock = stubServer({ 'GET /api/items': { body: [wardrobeItem('1', 'Silk Blouse', 'Tops')] } });
+    const app = (page: React.ReactNode) => <ServerData>{page}</ServerData>;
+    const { rerender } = render(app(<WardrobePage apiUrl="http://api.test" />));
+    await screen.findByText('Silk Blouse');
+
+    rerender(app(<p>Another page</p>));
+    rerender(app(<WardrobePage apiUrl="http://api.test" />));
+
+    screen.getByText('Silk Blouse');
+    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/api/items'))).toHaveLength(1);
   });
 
   it('labels only the pictures that are not of the item itself', async () => {

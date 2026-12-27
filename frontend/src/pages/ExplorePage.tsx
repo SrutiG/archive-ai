@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import './ExplorePage.css';
-import { WardrobeItem } from '../App';
 import { PageHeader, Button, Text } from '../design-system';
 import { apiGet, apiPost } from '../utils/api';
 import { useUser } from '../contexts/UserContext';
+import { useWardrobeItems } from '../hooks/useWardrobeItems';
 
 interface ExplorePageProps {
   apiUrl: string;
@@ -23,7 +23,7 @@ interface ExploreSuggestion {
 
 const ExplorePage: React.FC<ExplorePageProps> = ({ apiUrl }) => {
   const { currentUser } = useUser();
-  const [items, setItems] = useState<WardrobeItem[]>([]);
+  const { items } = useWardrobeItems();
   const [suggestions, setSuggestions] = useState<ExploreSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
@@ -61,8 +61,6 @@ const ExplorePage: React.FC<ExplorePageProps> = ({ apiUrl }) => {
 
   useEffect(() => {
     if (currentUser) {
-      fetchItems();
-      
       // Load existing suggestions - only auto-generate if none exist for today
       const loadSuggestions = async () => {
         setSuggestionsLoading(true);
@@ -102,16 +100,6 @@ const ExplorePage: React.FC<ExplorePageProps> = ({ apiUrl }) => {
       loadSuggestions();
     }
   }, [currentUser?.id]);
-
-  const fetchItems = async () => {
-    try {
-      const response = await apiGet('/api/items');
-      const data = await response.json();
-      setItems(data);
-    } catch (error) {
-      console.error('Error fetching items:', error);
-    }
-  };
 
   const handleRefresh = () => {
     handleGenerate(true);

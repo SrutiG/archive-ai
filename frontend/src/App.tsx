@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import './App.css';
 import { UserProvider, useUser } from './contexts/UserContext';
 import Navigation from './components/Navigation';
+import ServerData from './components/ServerData';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
 import WardrobePage from './pages/WardrobePage';
@@ -341,7 +342,9 @@ const AppContent: React.FC = () => {
   return (
     <Router>
       {/* A reset link signs the person in, but they still have to choose the new password. */}
-      <ProtectedRoutes currentUser={isResettingPassword ? null : currentUser} />
+      <ServerData key={currentUser?.id}>
+        <ProtectedRoutes currentUser={isResettingPassword ? null : currentUser} />
+      </ServerData>
     </Router>
   );
 };

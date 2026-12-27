@@ -3,7 +3,6 @@ import './WardrobePage.css';
 import ItemList from '../components/ItemList';
 import { Button, PageHeader } from '../design-system';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
-import { useUser } from '../contexts/UserContext';
 import AddItemModal from '../components/AddItemModal';
 import ListingMatches from '../components/ListingMatches';
 import LoadError from '../components/LoadError';
@@ -14,8 +13,7 @@ interface WardrobePageProps {
 }
 
 const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
-  const { currentUser } = useUser();
-  const { items, loading: itemsLoading, loadFailed, reload, replaceItem, removeItem } = useWardrobeItems(currentUser?.id);
+  const { items, loading: itemsLoading, loadFailed, reload, replaceItem, removeItem } = useWardrobeItems();
   const [loading, setLoading] = useState(false);
   const [showAddItemModal, setShowAddItemModal] = useState(false);
   const [aiWarning, setAiWarning] = useState<string | null>(null);
@@ -24,9 +22,6 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
     setAiWarning(warning ?? null);
     reload();
   };
-
-  // A refresh after adding an item keeps the list, with its search and scroll position, on the page
-  const isFirstLoad = itemsLoading && items.length === 0;
 
   return (
     <div className="WardrobePage">
@@ -48,7 +43,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
         </div>
       )}
 
-      {isFirstLoad ? (
+      {itemsLoading ? (
         <div className="loading-container">
           <div className="loading-spinner"></div>
           <p className="loading-text">Loading your wardrobe...</p>
@@ -76,7 +71,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
         setLoading={setLoading}
       />
       
-      {!isFirstLoad && !loadFailed && (
+      {!itemsLoading && !loadFailed && (
         <MissingFieldsButton
           items={items}
           onItemUpdated={replaceItem}

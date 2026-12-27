@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDelete, apiGet } from '../utils/api';
+import { readJson } from '../utils/readJson';
 
 export interface SavedOutfit {
   id: string;
@@ -9,35 +11,18 @@ export interface SavedOutfit {
   prompt?: string;
 }
 
-export function useSavedOutfits(userId: string | undefined) {
-  const [outfits, setOutfits] = useState<SavedOutfit[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
+const SAVED_OUTFITS = ['saved outfits'];
+const NO_OUTFITS: SavedOutfit[] = [];
 
-  const reload = useCallback(async () => {
-    setLoading(true);
-    try {
-      const response = await apiGet('/api/outfits/saved');
-      if (!response.ok) {
-        throw new Error(`Loading saved outfits failed with status ${response.status}`);
-      }
-      const saved: SavedOutfit[] = await response.json();
-      // Outfits saved before items had ids come without them
-      setOutfits(saved.map(outfit => ({ ...outfit, itemIds: outfit.itemIds ?? [], itemTitles: outfit.itemTitles ?? [] })));
-      setLoadFailed(false);
-    } catch (error) {
-      console.error('Could not load saved outfits:', error);
-      setLoadFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+async function loadSavedOutfits(): Promise<SavedOutfit[]> {
+  const saved = await readJson<SavedOutfit[]>(apiGet('/api/outfits/saved'));
+  // Outfits saved before items had ids come without them
+  return saved.map(outfit => ({ ...outfit, itemIds: outfit.itemIds ?? [], itemTitles: outfit.itemTitles ?? [] }));
+}
 
-  useEffect(() => {
-    if (userId) {
-      reload();
-    }
-  }, [userId, reload]);
+export function useSavedOutfits() {
+  const queryClient = useQueryClient();
+  const { data, isFetching, isError, refetch } = useQuery({ queryKey: SAVED_OUTFITS, queryFn: loadSavedOutfits });
 
   /** Returns false if the outfit could not be deleted. */
   const remove = useCallback(async (id: string): Promise<boolean> => {
@@ -46,13 +31,13 @@ export function useSavedOutfits(userId: string | undefined) {
       if (!response.ok) {
         throw new Error(`Deleting a saved outfit failed with status ${response.status}`);
       }
-      setOutfits(current => current.filter(outfit => outfit.id !== id));
+      queryClient.setQueryData<SavedOutfit[]>(SAVED_OUTFITS, outfits => outfits?.filter(outfit => outfit.id !== id));
       return true;
     } catch (error) {
       console.error('Could not delete a saved outfit:', error);
       return false;
     }
-  }, []);
+  }, [queryClient]);
 
-  return { outfits, loading, loadFailed, reload, remove };
+  return { outfits: data ?? NO_OUTFITS, loading: isFetching && !data, loadFailed: isError, reload: refetch, remove };
 }

@@ -37,7 +37,7 @@ interface OutfitFeedback {
 
 const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const { currentUser } = useUser();
-  const { items, loading: itemsLoading, loadFailed: itemsFailed, reload: reloadItems } = useWardrobeItems(currentUser?.id);
+  const { items, loading: itemsLoading, loadFailed: itemsFailed, reload: reloadItems } = useWardrobeItems();
   const {
     outfits: generatedOutfits,
     prompt: generatedPrompt,
@@ -66,7 +66,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const [showFeedbackSection, setShowFeedbackSection] = useState(false);
   const [selectedItems, setSelectedItems] = useState<WardrobeItem[]>([]);
   const [justSaved, setJustSaved] = useState(false);
-  const saved = useSavedOutfits(currentUser?.id);
+  const saved = useSavedOutfits();
   const [searchParams] = useSearchParams();
   const showSaved = searchParams.get('tab') === 'saved';
 

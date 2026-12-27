@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import OutfitsPage from '../pages/OutfitsPage';
 import { forgetGeneratedOutfits } from '../hooks/useGeneratedOutfits';
+import ServerData from '../components/ServerData';
 import { stubServer, wardrobeItem } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
@@ -25,7 +26,8 @@ const renderPage = () =>
   render(
     <MemoryRouter>
       <OutfitsPage apiUrl="http://api.test" />
-    </MemoryRouter>
+    </MemoryRouter>,
+    { wrapper: ServerData }
   );
 const openSaved = async () => userEvent.click(await screen.findByRole('link', { name: /^Saved/ }));
 const generate = async () => userEvent.click(await screen.findByRole('button', { name: 'Generate 5 Outfits' }));
