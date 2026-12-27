@@ -1,6 +1,20 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import './FeedbackModal.css';
 import { Heading, Button } from '../design-system';
+import PhraseButtons from './PhraseButtons';
+
+const QUESTIONS = {
+  like: {
+    question: 'What works?',
+    example: 'The boots make the skirt look less formal',
+    phrases: ['love the colors', 'love the shapes', 'feels like me', 'easy to wear', 'a good surprise'],
+  },
+  dislike: {
+    question: 'What was off?',
+    example: 'The shoes feel too heavy for this skirt',
+    phrases: ['too plain', 'too much', 'too casual', 'too dressy', 'too warm', 'uncomfortable', "don't go together"],
+  },
+};
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -18,8 +32,15 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
   outfitItems 
 }) => {
   const [feedbackText, setFeedbackText] = useState('');
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  const { question, example, phrases } = QUESTIONS[type];
 
   if (!isOpen) return null;
+
+  const addPhrase = (phrase: string) => {
+    setFeedbackText(current => joinPhrase(current.trim(), phrase, phrases));
+    textarea.current?.focus();
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,18 +69,20 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
           <form onSubmit={handleSubmit}>
             <div className="form-group">
               <label htmlFor="feedback">
-                Why do you {type === 'like' ? 'like' : 'dislike'} this outfit? (Optional)
+                {question} (Optional)
               </label>
+              <small id="feedbackHint">A few words are enough. Name the piece if it&apos;s about one piece.</small>
               <textarea
                 id="feedback"
+                ref={textarea}
+                aria-describedby="feedbackHint"
                 value={feedbackText}
                 onChange={(e) => setFeedbackText(e.target.value)}
-                placeholder={type === 'like' 
-                  ? "e.g., 'Love the color combination, fits my style perfectly'"
-                  : "e.g., 'Too casual for this occasion, colors don't work together'"}
-                rows={4}
+                placeholder={example}
+                rows={3}
                 className="feedback-textarea"
               />
+              <PhraseButtons label="Add words" phrases={phrases} onPick={addPhrase} />
             </div>
             
             <div className="modal-actions">
@@ -76,6 +99,12 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
     </div>
   );
 };
+
+/** "The shoes are" and "too plain" make a sentence, but two phrases in a row need a comma. */
+function joinPhrase(text: string, phrase: string, phrases: string[]): string {
+  if (!text) return phrase;
+  return phrases.some(other => text.endsWith(other)) ? `${text}, ${phrase}` : `${text} ${phrase}`;
+}
 
 export default FeedbackModal;
 

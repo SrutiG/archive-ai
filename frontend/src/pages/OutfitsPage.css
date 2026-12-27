@@ -78,6 +78,12 @@
   border: 1px solid #000;
 }
 
+.generated-outfits-section {
+  outline: none;
+  /* Below the bar at the top on a phone */
+  scroll-margin-top: 5rem;
+}
+
 .generated-outfits-section,
 .generated-outfits-section h2,
 .outfits-list {

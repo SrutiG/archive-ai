@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import './OutfitsPage.css';
 import GeneratedOutfits from '../components/GeneratedOutfits';
 import LoadError from '../components/LoadError';
+import OutfitAdjustments from '../components/OutfitAdjustments';
 import OutfitRequestForm from '../components/OutfitRequestForm';
 import SavedOutfits from '../components/SavedOutfits';
 import { useUser } from '../contexts/UserContext';
@@ -12,6 +13,7 @@ import { useOutfitRequest } from '../hooks/useOutfitRequest';
 import { useOutfitTries } from '../hooks/useOutfitTries';
 import { useSavedOutfits } from '../hooks/useSavedOutfits';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
+import type { OutfitPlan } from '../utils/outfitPlan';
 
 interface OutfitsPageProps {
   apiUrl: string;
@@ -24,16 +26,23 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const { tries, loading: triesLoading, reload: reloadTries } = useOutfitTries();
   const generated = useGeneratedOutfits(currentUser?.id ?? '');
   const [justSaved, setJustSaved] = useState(false);
+  const [setsMade, setSetsMade] = useState(0);
   // Kept here, so that a look at the saved outfits does not lose the user's plan
   const request = useOutfitRequest(outfits => {
     generated.setGenerated(outfits);
     setJustSaved(false);
+    setSetsMade(count => count + 1);
   });
   const [searchParams] = useSearchParams();
   const showSaved = searchParams.get('tab') === 'saved';
 
   const handleGenerate = async () => {
     await request.generate();
+    reloadTries();
+  };
+
+  const handleAdjust = async (plan: OutfitPlan) => {
+    await request.regenerate(plan, generated.selectedItemIds ?? []);
     reloadTries();
   };
 
@@ -76,7 +85,23 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
         <>
           {renderRequestForm()}
           {justSaved && <p role="status">Outfit saved. <Link to="?tab=saved">See saved outfits</Link></p>}
-          <GeneratedOutfits generated={generated} items={wardrobe.items} onSaved={handleSaved} apiUrl={apiUrl} />
+          <GeneratedOutfits
+            generated={generated}
+            items={wardrobe.items}
+            setsMade={setsMade}
+            onSaved={handleSaved}
+            apiUrl={apiUrl}
+          >
+            {generated.plan && (
+              <OutfitAdjustments
+                plan={generated.plan}
+                tries={tries}
+                isGenerating={request.isGenerating}
+                error={request.error}
+                onAdjust={handleAdjust}
+              />
+            )}
+          </GeneratedOutfits>
         </>
       )}
     </div>

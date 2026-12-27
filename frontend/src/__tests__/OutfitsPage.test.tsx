@@ -33,12 +33,20 @@ const renderPage = () =>
 const openSaved = async () => userEvent.click(await screen.findByRole('link', { name: /^Saved/ }));
 const generate = async () => userEvent.click(await screen.findByRole('button', { name: 'Make 5 outfits' }));
 
-const requestedPrompt = (fetchMock: ReturnType<typeof stubServer>): unknown => {
-  const call = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/outfits/generate'));
-  return JSON.parse(String(call?.[1]?.body)).prompt;
+const lastRequest = (fetchMock: ReturnType<typeof stubServer>) => {
+  const call = fetchMock.mock.calls.filter(([url]) => url.endsWith('/api/outfits/generate')).pop();
+  return JSON.parse(String(call?.[1]?.body));
 };
 
-beforeEach(() => localStorage.clear());
+const requestedPrompt = (fetchMock: ReturnType<typeof stubServer>): unknown => {
+  return lastRequest(fetchMock).prompt;
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  // jsdom has no layout, so it cannot scroll
+  Element.prototype.scrollIntoView = vi.fn();
+});
 afterEach(cleanup);
 
 describe('OutfitsPage', () => {
@@ -168,6 +176,71 @@ describe('OutfitsPage', () => {
     expect(screen.getByLabelText<HTMLSelectElement>('Temperature').value).toBe('65');
   });
 
+  describe('adjusting a set', () => {
+    const adjust = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
+
+    it('makes a new set from the same plan and items, with one thing changed', async () => {
+      const replies = baseReplies();
+      const fetchMock = stubServer(replies);
+      const page = renderPage();
+      await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner');
+      await userEvent.type(screen.getByPlaceholderText(/Search and add items/), 'silk');
+      await userEvent.click(await screen.findByText('Silk Blouse'));
+      await generate();
+      await screen.findByText('Sharp and simple.');
+      page.unmount();
+      renderPage();
+
+      replies['POST /api/outfits/generate'] = { body: { ...GENERATED, outfits: [{ ...OUTFIT, justification: 'Louder.' }] } };
+      await adjust('Bolder');
+
+      await screen.findByText('Louder.');
+      expect(lastRequest(fetchMock)).toEqual({
+        prompt: 'Dinner. Boldness: bold (unusual pairings and statement pieces)',
+        selectedItemIds: ['1'],
+      });
+      expect(screen.getByLabelText<HTMLTextAreaElement>("What's it for?").value).toBe('Dinner');
+      expect(screen.getByLabelText<HTMLInputElement>('Bold').checked).toBe(true);
+    });
+
+    it('offers only changes that are possible', async () => {
+      stubServer(baseReplies());
+      renderPage();
+      await userEvent.click(await screen.findByLabelText('Safe'));
+      await userEvent.click(screen.getByLabelText('Dressed up'));
+      await generate();
+
+      const options = within(await screen.findByRole('region', { name: 'Not quite right?' })).getAllByRole('button');
+      expect(options.map(option => option.textContent)).toEqual(['Bolder', 'More relaxed', 'Warmer', 'Cooler']);
+    });
+
+    it('replaces an earlier wish to dress cooler', async () => {
+      const fetchMock = stubServer(baseReplies());
+      renderPage();
+      await userEvent.type(await screen.findByLabelText('Anything to avoid or include?'), 'no suede');
+      await generate();
+      await adjust('Cooler');
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Cooler' })).toBeNull());
+      await adjust('Warmer');
+
+      await screen.findByRole('button', { name: 'Cooler' });
+      expect(requestedPrompt(fetchMock)).toBe('Avoid or include: no suede, dress warmer');
+    });
+
+    it('keeps the outfits and says so when a new set cannot be made', async () => {
+      const replies = baseReplies();
+      stubServer(replies);
+      renderPage();
+      await generate();
+      await screen.findByText('Sharp and simple.');
+      replies['POST /api/outfits/generate'] = { status: 503, body: { error: 'The AI is busy.' } };
+      await adjust('Safer');
+
+      await within(screen.getByRole('region', { name: 'Not quite right?' })).findByText('The AI is busy.');
+      screen.getByText('Sharp and simple.');
+    });
+  });
+
   it('keeps the request while the user looks at saved outfits', async () => {
     stubServer(baseReplies());
     renderPage();
@@ -207,7 +280,7 @@ describe('OutfitsPage', () => {
     const LIKED = { id: 'f1', itemIds: ['1', '9'], itemTitles: ['Old name', '- Lost Hat'], type: 'like', feedback: 'So good', prompt: 'Dinner', createdAt: '2026-01-02T12:00:00Z' };
     const rate = async (type: 'Like' | 'Dislike', reason: string) => {
       await userEvent.click(await screen.findByRole('button', { name: new RegExp(` ${type}$`) }));
-      await userEvent.type(screen.getByLabelText(new RegExp(`Why do you ${type.toLowerCase()}`)), reason);
+      await userEvent.type(screen.getByLabelText(type === 'Like' ? /What works/ : /What was off/), reason);
       await userEvent.click(screen.getByRole('button', { name: `Submit ${type}` }));
     };
 
@@ -241,6 +314,7 @@ describe('OutfitsPage', () => {
 
       await waitFor(() => expect(screen.queryByText('Sharp and simple.')).toBeNull());
       expect(screen.queryByRole('button', { name: 'Submit Dislike' })).toBeNull();
+      screen.getByRole('button', { name: 'Bolder' });
     });
 
     it('keeps the outfit and says so when feedback cannot be saved', async () => {
