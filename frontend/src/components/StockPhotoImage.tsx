@@ -1,16 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
+import './StockPhotoImage.css';
 import { getItemImageUrl, getPlaceholderImage } from '../utils/placeholderImages';
 
 interface StockPhotoImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   item: { imageUrl?: string; category: string; subCategory?: string; sub_category?: string };
   apiUrl: string;
+  /** Shown over the picture when it is not a photo of this item. The parent must be positioned. */
+  exampleLabel?: string;
 }
 
 /**
  * Image component that automatically loads stock photos from Supabase
  * Falls back to static placeholder only if stock photo fails to load (network error or 404)
  */
-const StockPhotoImage: React.FC<StockPhotoImageProps> = ({ item, apiUrl, ...imgProps }) => {
+const StockPhotoImage: React.FC<StockPhotoImageProps> = ({ item, apiUrl, exampleLabel, ...imgProps }) => {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const hasTriedPlaceholder = useRef(false);
 
@@ -136,7 +139,9 @@ const StockPhotoImage: React.FC<StockPhotoImageProps> = ({ item, apiUrl, ...imgP
   // Show placeholder while loading, then switch to actual image once loaded
   const displaySrc = imageSrc || getPlaceholderImage(item.category);
 
-  return (
+  const isExample = imageSrc !== null && imageSrc !== item.imageUrl;
+
+  const picture = (
     <img
       {...imgProps}
       src={displaySrc}
@@ -167,6 +172,13 @@ const StockPhotoImage: React.FC<StockPhotoImageProps> = ({ item, apiUrl, ...imgP
         }
       }}
     />
+  );
+
+  return (
+    <>
+      {picture}
+      {exampleLabel && isExample && <span className="example-photo-label">{exampleLabel}</span>}
+    </>
   );
 };
 

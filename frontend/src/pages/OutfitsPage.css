@@ -264,7 +264,14 @@
   max-width: 120px;
 }
 
+.outfit-item-photo {
+  position: relative;
+  width: 100%;
+}
+
 .outfit-item-image {
+  display: block;
+  box-sizing: border-box;
   width: 100%;
   height: 120px;
   object-fit: cover;
@@ -328,6 +335,7 @@
 }
 
 .outfit-category-row-thumb {
+  position: relative;
   width: 70px;
   height: 70px;
   border: 1px solid #000;
@@ -924,6 +932,11 @@
     box-sizing: border-box;
   }
   
+  .outfit-item-photo {
+    width: 60px;
+    flex-shrink: 0;
+  }
+
   .outfit-item-image {
     width: 60px;
     height: 60px;

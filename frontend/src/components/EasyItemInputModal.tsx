@@ -6,6 +6,8 @@ import { apiPost } from '../utils/api';
 interface EasyItemInputModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Closes the summary of what was added. */
+  onDone: () => void;
   onItemsCreated: (aiWarning?: string) => void;
 }
 
@@ -28,7 +30,7 @@ const MAX_CHAR_LIMIT = 800;
 
 const exampleText = `I have a soft gray cashmere sweater, relaxed blue jeans, white leather sneakers, a vintage tan trench coat, chunky silver hoop earrings`;
 
-const EasyItemInputModal: React.FC<EasyItemInputModalProps> = ({ isOpen, onClose, onItemsCreated }) => {
+const EasyItemInputModal: React.FC<EasyItemInputModalProps> = ({ isOpen, onClose, onDone, onItemsCreated }) => {
   const [inputText, setInputText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -186,7 +188,7 @@ const EasyItemInputModal: React.FC<EasyItemInputModalProps> = ({ isOpen, onClose
             )}
 
             <div className="easy-item-modal__actions easy-item-modal__actions--result">
-              <Button onClick={handleClose}>Close</Button>
+              <Button onClick={onDone}>Done</Button>
             </div>
           </div>
         )}

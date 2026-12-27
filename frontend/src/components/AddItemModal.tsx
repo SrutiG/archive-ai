@@ -33,7 +33,36 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
   const [mode, setMode] = useState<AddMode>('select');
   const [loadingMessage, setLoadingMessage] = useState<string>('Adding item to wardrobe...');
 
+  const [hasUnsavedInput, setHasUnsavedInput] = useState(false);
+
   if (!isOpen) return null;
+
+  const showMode = (next: AddMode) => {
+    setHasUnsavedInput(false);
+    setMode(next);
+  };
+
+  const confirmDiscard = () =>
+    !hasUnsavedInput || window.confirm('Discard what you entered? It has not been added to your wardrobe.');
+
+  const goBack = () => {
+    if (confirmDiscard()) {
+      showMode('select');
+    }
+  };
+
+  const closeModal = () => {
+    showMode('select');
+    onClose();
+  };
+
+  const requestClose = () => {
+    if (confirmDiscard()) {
+      closeModal();
+    }
+  };
+
+  const markUnsaved = () => setHasUnsavedInput(true);
 
   const handleProductSelect = async (product: ProductSearchResult) => {
     setLoadingMessage('Adding item to wardrobe...');
@@ -49,9 +78,8 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
       const newItem = await response.json();
       console.log('Product added successfully:', newItem);
 
-      setMode('select');
       onItemAdded(newItem.aiWarning);
-      onClose();
+      closeModal();
     } catch (err) {
       console.error('Error adding product:', err);
       // Use a more user-friendly alert or could be replaced with a toast/notification
@@ -62,20 +90,19 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
     }
   };
 
+  // The form stays open to show what was added and what was skipped.
   const handleItemsCreated = (aiWarning?: string) => {
-    setMode('select');
+    setHasUnsavedInput(false);
     onItemAdded(aiWarning);
-    onClose();
   };
 
   const handleManualItemAdded = (aiWarning?: string) => {
-    setMode('select');
     onItemAdded(aiWarning);
-    onClose();
+    closeModal();
   };
 
   return (
-    <div className="add-item-modal-overlay" onClick={onClose}>
+    <div className="add-item-modal-overlay" onClick={requestClose}>
       {loading && (
         <div className="add-item-modal-loading-overlay">
           <div className="add-item-modal-loading-spinner"></div>
@@ -87,14 +114,14 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
           <>
             <div className="add-item-modal-header">
               <h2>Add Item to Wardrobe</h2>
-              <button className="add-item-modal-close" onClick={onClose}>
+              <button className="add-item-modal-close" onClick={requestClose}>
                 <CloseIcon />
               </button>
             </div>
             <div className="add-item-modal-options">
               <button
                 className="add-item-option"
-                onClick={() => setMode('search')}
+                onClick={() => showMode('search')}
                 disabled={loading}
               >
                 <div className="add-item-option-icon">
@@ -107,7 +134,7 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
               </button>
               <button
                 className="add-item-option"
-                onClick={() => setMode('link')}
+                onClick={() => showMode('link')}
                 disabled={loading}
               >
                 <div className="add-item-option-icon">
@@ -120,7 +147,7 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
               </button>
               <button
                 className="add-item-option"
-                onClick={() => setMode('batch')}
+                onClick={() => showMode('batch')}
                 disabled={loading}
               >
                 <div className="add-item-option-icon">
@@ -133,7 +160,7 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
               </button>
               <button
                 className="add-item-option"
-                onClick={() => setMode('manual')}
+                onClick={() => showMode('manual')}
                 disabled={loading}
               >
                 <div className="add-item-option-icon">
@@ -151,17 +178,17 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
         {mode === 'search' && (
           <div className="add-item-modal-content">
             <div className="add-item-modal-header">
-              <button className="add-item-modal-back" onClick={() => setMode('select')}>
+              <button className="add-item-modal-back" onClick={goBack}>
                 <ArrowBackIcon /> Back
               </button>
               <h2>Search Products</h2>
-              <button className="add-item-modal-close" onClick={onClose}>
+              <button className="add-item-modal-close" onClick={requestClose}>
                 <CloseIcon />
               </button>
             </div>
             <ProductSearch
               onSelectProduct={handleProductSelect}
-              onClose={() => setMode('select')}
+              onClose={goBack}
             />
           </div>
         )}
@@ -169,18 +196,19 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
         {mode === 'batch' && (
           <div className="add-item-modal-content">
             <div className="add-item-modal-header">
-              <button className="add-item-modal-back" onClick={() => setMode('select')}>
+              <button className="add-item-modal-back" onClick={goBack}>
                 <ArrowBackIcon /> Back
               </button>
               <h2>Batch Text Input</h2>
-              <button className="add-item-modal-close" onClick={onClose}>
+              <button className="add-item-modal-close" onClick={requestClose}>
                 <CloseIcon />
               </button>
             </div>
-            <div className="add-item-modal-body">
+            <div className="add-item-modal-body" onChange={markUnsaved}>
               <EasyItemInputModal
                 isOpen={true}
-                onClose={() => setMode('select')}
+                onClose={goBack}
+                onDone={closeModal}
                 onItemsCreated={handleItemsCreated}
               />
             </div>
@@ -190,17 +218,18 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
         {mode === 'manual' && (
           <div className="add-item-modal-content">
             <div className="add-item-modal-header">
-              <button className="add-item-modal-back" onClick={() => setMode('select')}>
+              <button className="add-item-modal-back" onClick={goBack}>
                 <ArrowBackIcon /> Back
               </button>
               <h2>Add Item Manually</h2>
-              <button className="add-item-modal-close" onClick={onClose}>
+              <button className="add-item-modal-close" onClick={requestClose}>
                 <CloseIcon />
               </button>
             </div>
-            <div className="add-item-modal-body">
+            <div className="add-item-modal-body" onChange={markUnsaved}>
               <ItemInput
                 onItemAdded={handleManualItemAdded}
+                onPhotoTaken={markUnsaved}
                 loading={loading}
                 setLoading={setLoading}
                 apiUrl={apiUrl}
@@ -211,8 +240,8 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
 
         {mode === 'link' && (
           <AddFromLink
-            onBack={() => setMode('select')}
-            onClose={onClose}
+            onBack={goBack}
+            onClose={requestClose}
             onSelectProduct={handleProductSelect}
             loading={loading}
             setLoading={setLoading}

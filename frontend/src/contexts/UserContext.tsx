@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
+import { forgetGeneratedOutfits } from '../hooks/useGeneratedOutfits';
 import { apiGet, SESSION_EXPIRED_EVENT } from '../utils/api';
 import {
   forgetLegacyUser,
@@ -104,8 +105,11 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const signOut = useCallback(async () => {
     await endSession();
+    if (currentUser) {
+      forgetGeneratedOutfits(currentUser.id);
+    }
     setCurrentUser(null);
-  }, []);
+  }, [currentUser]);
 
   const finishPasswordReset = useCallback(() => setIsResettingPassword(false), []);
 

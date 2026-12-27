@@ -7,15 +7,12 @@ import { PageHeader, SectionHeader, Button } from '../design-system';
 import StockPhotoImage from '../components/StockPhotoImage';
 import { apiGet, apiPost, apiDelete } from '../utils/api';
 import { useUser } from '../contexts/UserContext';
+import LoadError from '../components/LoadError';
+import { useGeneratedOutfits, type GeneratedOutfit } from '../hooks/useGeneratedOutfits';
+import { useWardrobeItems } from '../hooks/useWardrobeItems';
 
 interface OutfitsPageProps {
   apiUrl: string;
-}
-
-interface GeneratedOutfit {
-  items: string[];
-  justification: string;
-  stylingSuggestions: string[];
 }
 
 interface SavedOutfit {
@@ -243,13 +240,18 @@ const resolveCategoryBucket = (item: WardrobeItem | undefined, title: string): t
 
 const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const { currentUser } = useUser();
-  const [items, setItems] = useState<WardrobeItem[]>([]);
-  const [generatedOutfits, setGeneratedOutfits] = useState<GeneratedOutfit[]>([]);
+  const { items, loading: itemsLoading, loadFailed: itemsFailed, reload: reloadItems } = useWardrobeItems(currentUser?.id);
+  const {
+    outfits: generatedOutfits,
+    prompt: generatedPrompt,
+    setGenerated,
+    updateOutfits,
+  } = useGeneratedOutfits(currentUser?.id ?? '');
   const [savedOutfits, setSavedOutfits] = useState<SavedOutfit[]>([]);
   const [loading, setLoading] = useState(false);
-  const [itemsLoading, setItemsLoading] = useState(false);
   const [statusLoading, setStatusLoading] = useState(false);
   const [savedOutfitsLoading, setSavedOutfitsLoading] = useState(false);
+  const [savedOutfitsFailed, setSavedOutfitsFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [prompt, setPrompt] = useState('');
   const [status, setStatus] = useState<OutfitStatus | null>(null);
@@ -271,40 +273,25 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const [feedbackModalOutfit, setFeedbackModalOutfit] = useState<string[]>([]);
   const [feedbackModalIndex, setFeedbackModalIndex] = useState<number | null>(null);
   const [showFeedbackSection, setShowFeedbackSection] = useState(false);
-  const [likedOutfitIndices, setLikedOutfitIndices] = useState<Set<number>>(new Set());
   const [selectedItems, setSelectedItems] = useState<WardrobeItem[]>([]);
 
   useEffect(() => {
     if (currentUser) {
-      fetchItems();
       fetchSavedOutfits();
       fetchStatus();
       fetchFeedback();
-      // Clear generated outfits when switching users
-      setGeneratedOutfits([]);
-      setLikedOutfitIndices(new Set());
       setSelectedItems([]);
       setPrompt('');
     }
   }, [currentUser?.id]);
 
-  const fetchItems = async () => {
-    setItemsLoading(true);
-    try {
-      const response = await apiGet('/api/items');
-      const data = await response.json();
-      setItems(data);
-    } catch (error) {
-      console.error('Error fetching items:', error);
-    } finally {
-      setItemsLoading(false);
-    }
-  };
-
   const fetchSavedOutfits = async () => {
     setSavedOutfitsLoading(true);
     try {
       const response = await apiGet('/api/outfits/saved');
+      if (!response.ok) {
+        throw new Error(`Loading saved outfits failed with status ${response.status}`);
+      }
       const data = await response.json();
       const outfits = (Array.isArray(data) ? data : []).map((outfit: any) => ({
         ...outfit,
@@ -312,9 +299,10 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
         itemTitles: Array.isArray(outfit.itemTitles) ? outfit.itemTitles : [],
       }));
       setSavedOutfits(outfits);
+      setSavedOutfitsFailed(false);
     } catch (error) {
       console.error('Error fetching saved outfits:', error);
-      setSavedOutfits([]);
+      setSavedOutfitsFailed(true);
     } finally {
       setSavedOutfitsLoading(false);
     }
@@ -356,8 +344,9 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
     setError(null);
 
     try {
+      const requestedPrompt = prompt.trim() || undefined;
       const response = await apiPost('/api/outfits/generate', { 
-        prompt: prompt.trim() || undefined,
+        prompt: requestedPrompt,
         selectedItemIds: selectedItems.map(item => item.id)
       });
 
@@ -386,8 +375,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
         };
       }).filter((outfit: GeneratedOutfit) => outfit.items.length > 0);
 
-      setGeneratedOutfits(outfits);
-      setLikedOutfitIndices(new Set()); // Reset liked outfits when generating new ones
+      setGenerated({ outfits, prompt: requestedPrompt });
       setSelectedItems([]); // Clear selected items after generation
       setStatus({
         clicksUsed: data.clicksUsed || 0,
@@ -401,6 +389,10 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
       setLoading(false);
       fetchStatus();
     }
+  };
+
+  const removeGenerated = (index: number) => {
+    updateOutfits(outfits => outfits.filter((_, i) => i !== index));
   };
 
   const handleSaveOutfit = async (outfit: GeneratedOutfit, index: number) => {
@@ -426,7 +418,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
       const response = await apiPost('/api/outfits/save', {
         itemIds: resolvedItems.map((item) => item.id),
         itemTitles: resolvedItems.map((item) => item.title),
-        prompt: prompt || undefined,
+        prompt: generatedPrompt,
       });
 
       if (!response.ok) {
@@ -435,21 +427,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
       }
 
       await fetchSavedOutfits();
-      // Remove from generated outfits
-      setGeneratedOutfits(prev => prev.filter((_, i) => i !== index));
-      // Remove from liked indices if it was liked, and update indices for items after
-      setLikedOutfitIndices(prev => {
-        const newSet = new Set<number>();
-        prev.forEach(idx => {
-          if (idx < index) {
-            newSet.add(idx);
-          } else if (idx > index) {
-            newSet.add(idx - 1);
-          }
-          // If idx === index, don't add it (it's removed)
-        });
-        return newSet;
-      });
+      removeGenerated(index);
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to save outfit');
     } finally {
@@ -506,7 +484,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
         itemTitles: resolvedItems.map((item) => item.title),
         type: feedbackModalType,
         feedback: feedbackText.trim() || undefined,
-        prompt: prompt || undefined,
+        prompt: generatedPrompt,
       });
 
       if (!response.ok) {
@@ -518,23 +496,11 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
       setShowFeedbackModal(false);
       
       if (feedbackModalType === 'like') {
-        // Mark outfit as liked instead of removing it
-        setLikedOutfitIndices(prev => new Set(prev).add(feedbackModalIndex));
+        updateOutfits(outfits =>
+          outfits.map((outfit, i) => (i === feedbackModalIndex ? { ...outfit, liked: true } : outfit))
+        );
       } else {
-        // Remove disliked outfits from the list
-        setGeneratedOutfits(prev => prev.filter((_, i) => i !== feedbackModalIndex));
-        // Update liked indices to account for removed item
-        setLikedOutfitIndices(prev => {
-          const newSet = new Set<number>();
-          prev.forEach(idx => {
-            if (idx < feedbackModalIndex) {
-              newSet.add(idx);
-            } else if (idx > feedbackModalIndex) {
-              newSet.add(idx - 1);
-            }
-          });
-          return newSet;
-        });
+        removeGenerated(feedbackModalIndex);
       }
       
       setFeedbackModalIndex(null);
@@ -607,6 +573,8 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
             <p className="loading-text">Loading outfit generator...</p>
           </div>
         </div>
+      ) : itemsFailed ? (
+        <LoadError message="We couldn't load your wardrobe. Your items are safe." onRetry={reloadItems} />
       ) : (
       <div className="generate-section">
         <SectionHeader title="Outfit Generator" />
@@ -683,7 +651,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
           <SectionHeader title={`Generated Outfits (${generatedOutfits.length})`} />
           <div className="outfits-list">
             {generatedOutfits.map((outfit, index) => {
-              const isLiked = likedOutfitIndices.has(index);
+              const isLiked = Boolean(outfit.liked);
               return (
               <div key={index} className={`outfit-card ${isLiked ? 'liked' : ''}`}>
                 {isLiked && (
@@ -700,12 +668,15 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
                       <div key={itemIndex} className="outfit-item">
                         {item ? (
                           <>
-                            <StockPhotoImage
-                              item={item}
-                              apiUrl={apiUrl}
-                              alt={itemTitle}
-                              className="outfit-item-image"
-                            />
+                            <div className="outfit-item-photo">
+                              <StockPhotoImage
+                                item={item}
+                                apiUrl={apiUrl}
+                                alt={itemTitle}
+                                className="outfit-item-image"
+                                exampleLabel="Example"
+                              />
+                            </div>
                             <span className="outfit-item-title">{itemTitle}</span>
                           </>
                         ) : (
@@ -785,6 +756,11 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
             <div className="loading-spinner"></div>
             <p className="loading-text">Loading saved outfits...</p>
           </div>
+        </div>
+      ) : savedOutfitsFailed ? (
+        <div className="saved-outfits-section">
+          <SectionHeader title="Saved Outfits" />
+          <LoadError message="We couldn't load your saved outfits. They are safe." onRetry={fetchSavedOutfits} />
         </div>
       ) : savedOutfits.length > 0 && (
         <div className="saved-outfits-section">
@@ -869,6 +845,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
                               apiUrl={apiUrl}
                               alt={title}
                               className="outfit-category-row-image"
+                              exampleLabel="Example"
                             />
                                   ) : (
                                     <div className="outfit-category-row-placeholder">{title}</div>
