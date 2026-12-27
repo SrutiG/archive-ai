@@ -29,3 +29,14 @@ test('signing out hides the wardrobe from the next person', async ({ page }) => 
   await signIn(page, uniqueName('Second person'));
   await expect(page.getByText('No items yet')).toBeVisible();
 });
+
+test('saves an edit made before the category list has loaded', async ({ page }) => {
+  await signIn(page, uniqueName('Fast editor'));
+  await addItem(page, 'Grey Wool Coat', 'Outerwear');
+
+  await page.route(/\/api\/(sub)?categories$/, async route => {
+    await new Promise(resolve => setTimeout(resolve, 2_000));
+    await route.continue();
+  });
+  await renameItem(page, 'Grey Wool Coat', 'Charcoal Wool Coat');
+});
