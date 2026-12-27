@@ -144,6 +144,25 @@ it('searches with the material of the item when it is known', async () => {
   expect(findExactListing).toHaveBeenCalledWith(expect.stringContaining('Material: nylon'));
 });
 
+it('looks again after 30 days when nothing was found, but not after a no', async () => {
+  await answer(await offerTrench(), { isMatch: false });
+  await addItem('Rick Owens Boots');
+  await findMoreMatches(user.id);
+  const searchedDaysAgo = (days: number) =>
+    database.query('UPDATE listing_matches SET created_at = $1 WHERE user_id = $2', [
+      new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString(),
+      user.id,
+    ]);
+
+  await searchedDaysAgo(29);
+  expect(await findMoreMatches(user.id)).toBe(false);
+
+  await searchedDaysAgo(31);
+  jest.mocked(findExactListing).mockClear();
+  expect(await findMoreMatches(user.id)).toBe(true);
+  expect(jest.mocked(findExactListing).mock.calls).toEqual([[expect.stringContaining('Rick Owens Boots')]]);
+});
+
 it('looks up items with a brand before the others', async () => {
   for (const title of ['One', 'Two', 'Three']) await addItem(title);
   await addItem('Trench', { brand: 'Everlane', colors: ['green'], fabrics: ['cotton'] });

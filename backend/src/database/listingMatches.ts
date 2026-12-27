@@ -25,9 +25,12 @@ export async function getOpenListingMatches(userId: string): Promise<OpenMatch[]
   }));
 }
 
-/** Items that were looked up before, whatever came of it. */
-export async function getItemIdsWithListingSearch(userId: string): Promise<Set<string>> {
-  const rows = await database.query<{ item_id: string }>('SELECT item_id FROM listing_matches WHERE user_id = $1', [userId]);
+/** Items that had a listing at any time, or whose search found nothing since `emptySearchesSince`. */
+export async function getItemIdsWithListingSearch(userId: string, emptySearchesSince: Date): Promise<Set<string>> {
+  const rows = await database.query<{ item_id: string }>(
+    "SELECT item_id FROM listing_matches WHERE user_id = $1 AND (status != 'none' OR created_at >= $2)",
+    [userId, emptySearchesSince.toISOString()]
+  );
   return new Set(rows.map(row => row.item_id));
 }
 
