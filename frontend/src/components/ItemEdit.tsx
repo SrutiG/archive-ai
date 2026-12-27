@@ -4,7 +4,8 @@ import type { WardrobeItem } from '../App';
 import { Button, SectionHeader } from '../design-system';
 import { useItemForm } from '../hooks/useItemForm';
 import { useItemPhoto } from '../hooks/useItemPhoto';
-import { toFormValues, updateItem } from '../utils/itemForm';
+import { toFormValues } from '../utils/itemForm';
+import { updateItem } from '../utils/saveItem';
 import ItemDescriptionFields from './ItemDescriptionFields';
 import ItemNameFields from './ItemNameFields';
 import ItemPhotoField from './ItemPhotoField';
@@ -38,7 +39,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
     setLoading(true);
     setError(null);
     try {
-      onItemUpdated(await updateItem(item.id, values, photo.file, photo.isSavedRemoved));
+      onItemUpdated(await updateItem(item.id, values, photo.file, photo.isSavedPhotoRemoved));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update item');
     } finally {
