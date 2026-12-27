@@ -2,19 +2,13 @@ import React, { useState } from 'react';
 import type { UserProfile } from '../App';
 import { SectionHeader } from '../design-system';
 import ChoiceChips from './ChoiceChips';
-import FeetAndInchesSelect from './FeetAndInchesSelect';
+import FeetAndInchesInput from './FeetAndInchesInput';
 import MeasurementInput from './MeasurementInput';
+import MoreMeasurements from './MoreMeasurements';
 import SaveFooter from './SaveFooter';
 import { useSaveState } from '../hooks/useSaveState';
 import { APPEARANCE_DETAILS, withoutTypedAppearance } from '../utils/appearanceChoices';
 import { inUnits, roundMeasurements, unitSystemOf } from '../utils/profileUnits';
-
-const BODY_MEASUREMENTS = [
-  { field: 'waist', label: 'Waist' },
-  { field: 'chest', label: 'Chest' },
-  { field: 'hips', label: 'Hips' },
-  { field: 'inseam', label: 'Inseam' },
-] as const;
 
 const US_UNITS = 'Feet, inches and pounds';
 const METRIC_UNITS = 'Centimeters and kilograms';
@@ -70,8 +64,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
               disabled={isSaving}
             />
           ) : (
-            <FeetAndInchesSelect
-              id="height"
+            <FeetAndInchesInput
               label="Height"
               value={profile.height}
               onChange={height => change({ height })}
@@ -88,18 +81,6 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
             unit={isMetric ? 'kg' : 'lb'}
             disabled={isSaving}
           />
-          {BODY_MEASUREMENTS.map(({ field, label }) => (
-            <MeasurementInput
-              key={`${field}-${profile.measurementsUnit}`}
-              id={field}
-              label={label}
-              value={profile[field]}
-              onChange={value => change({ [field]: value })}
-              unit={isMetric ? 'cm' : 'in'}
-              allowDecimal
-              disabled={isSaving}
-            />
-          ))}
           <div className="form-group">
             <label htmlFor="shoeSize">Shoe Size</label>
             <input
@@ -111,6 +92,12 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
               disabled={isSaving}
             />
           </div>
+          <MoreMeasurements
+            profile={profile}
+            onChange={change}
+            unit={isMetric ? 'cm' : 'in'}
+            disabled={isSaving}
+          />
         </div>
       </div>
 
