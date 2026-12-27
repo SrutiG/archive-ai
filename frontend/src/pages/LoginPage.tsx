@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useUser } from '../contexts/UserContext';
+import { Message } from '../design-system';
 import { signInLocally } from '../utils/auth';
 import './LoginPage.css';
 
@@ -96,9 +97,7 @@ const LoginPage: React.FC = () => {
         <p className="login-subtitle">{COPY[view].subtitle}</p>
 
         {(error || authError) && (
-          <div className="login-error" role="alert">
-            {error || authError}
-          </div>
+          <Message tone="error" className="login-error">{error || authError}</Message>
         )}
         {notice && (
           <div className="login-notice" role="status">

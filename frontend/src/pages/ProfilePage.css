@@ -170,24 +170,6 @@
   color: #000;
 }
 
-.success-message {
-  background: #fff;
-  color: #000;
-  padding: 1rem;
-  border: 1px solid #000;
-  margin-bottom: 1rem;
-  border-radius: 0;
-}
-
-.error-message {
-  background: #fff;
-  color: #000;
-  padding: 1rem;
-  border: 1px solid #000;
-  margin-bottom: 1rem;
-  border-radius: 0;
-}
-
 @media (max-width: 768px) {
   .ProfilePage {
     max-width: 100%;

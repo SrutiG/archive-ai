@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './ExplorePage.css';
-import { PageHeader, Button, Text } from '../design-system';
+import { PageHeader, Button, Message, Text } from '../design-system';
 import { apiGet, apiPost } from '../utils/api';
 import { useUser } from '../contexts/UserContext';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
@@ -142,7 +142,7 @@ const ExplorePage: React.FC<ExplorePageProps> = ({ apiUrl }) => {
         </Button>
       </PageHeader>
 
-      {error && <div className="error-message">{error}</div>}
+      {error && <Message tone="error" className="ExplorePage__error">{error}</Message>}
 
       {(loading || suggestionsLoading) && (
         <div className="loading-container">

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './ItemDialog.css';
 import type { WardrobeItem } from '../App';
-import { Button } from '../design-system';
+import { Button, Message } from '../design-system';
 import { apiDelete } from '../utils/api';
 import ItemEdit from './ItemEdit';
 import { reportFailure } from '../utils/errorReports';
@@ -81,7 +81,7 @@ const ItemDialog: React.FC<ItemDialogProps> = ({ item, onItemUpdated, onItemDele
         apiUrl={apiUrl}
       />
       <div className="ItemDialog__delete">
-        {deleteFailed && <p role="alert">We couldn't delete this item. Please try again.</p>}
+        {deleteFailed && <Message tone="error" inline className="ItemDialog__delete-error">We couldn't delete this item. Please try again.</Message>}
         <Button type="button" variant="secondary" onClick={handleDelete} disabled={deleting}>
           {deleting ? 'Deleting...' : 'Delete item'}
         </Button>

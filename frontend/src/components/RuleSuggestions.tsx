@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
-import { Button, Text } from '../design-system';
+import { Button, Message, Text } from '../design-system';
 import type { StyleRuleDraft } from '../hooks/useStyleRules';
 import RuleText from './RuleText';
 import StyleRuleForm from './StyleRuleForm';
@@ -93,7 +93,7 @@ const RuleSuggestions: React.FC<RuleSuggestionsProps> = ({ items, apiUrl, onSugg
       {foundNone && (
         <Text variant="small">Your notes don't point to a new rule yet. Say why when you like or dislike an outfit, then try again.</Text>
       )}
-      {error && <div className="error-message" role="alert">{error}</div>}
+      {error && <Message tone="error" className="style-rules-error">{error}</Message>}
     </div>
   );
 };

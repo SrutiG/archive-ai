@@ -68,14 +68,6 @@
   color: #666;
 }
 
-.easy-item-modal__error {
-  background: #fbeaea;
-  color: #b61d1d;
-  border: 1px solid #b61d1d;
-  padding: 0.75rem 1rem;
-  font-size: 0.85rem;
-}
-
 .easy-item-modal__actions {
   display: flex;
   gap: 0.75rem;
@@ -136,10 +128,8 @@
   gap: 1.5rem;
 }
 
-.easy-item-modal__success-message {
-  font-size: 1rem;
-  font-weight: 600;
-  text-align: center;
+.easy-item-modal__added {
+  justify-content: center;
 }
 
 .easy-item-modal__result-list {

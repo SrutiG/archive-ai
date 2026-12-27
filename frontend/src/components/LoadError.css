@@ -2,12 +2,16 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
   padding: 4rem 2rem;
   border: 1px solid #000;
   text-align: center;
 }
 
+.LoadError .ds-message-icon {
+  width: 24px;
+  height: 24px;
+}
+
 .LoadError p {
-  margin: 0;
+  margin: 1rem 0 1.5rem;
 }

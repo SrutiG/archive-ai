@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import './EasyItemInputModal.css';
 import type { WardrobeItem } from '../App';
-import { Button, SectionHeader } from '../design-system';
+import { Button, Message, SectionHeader } from '../design-system';
 import { apiPost } from '../utils/api';
 
 interface EasyItemInputModalProps {
@@ -129,7 +129,7 @@ const EasyItemInputModal: React.FC<EasyItemInputModalProps> = ({ isOpen, onClose
               {characterCount}/{MAX_CHAR_LIMIT} characters
             </div>
 
-            {error && <div className="easy-item-modal__error">{error}</div>}
+            {error && <Message tone="error">{error}</Message>}
 
             <div className="easy-item-modal__actions">
               <Button type="button" variant="secondary" onClick={handleClose} disabled={isSubmitting}>
@@ -154,10 +154,10 @@ const EasyItemInputModal: React.FC<EasyItemInputModalProps> = ({ isOpen, onClose
           </form>
         ) : (
           <div className="easy-item-modal__result">
-            <p className="easy-item-modal__success-message">
+            <Message tone="success" inline className="easy-item-modal__added">
               We added {successState.createdItems.length} {successState.createdItems.length === 1 ? 'item' : 'items'} to
               your wardrobe.
-            </p>
+            </Message>
 
             <ul className="easy-item-modal__result-list">
               {successState.createdItems.map((item) => (

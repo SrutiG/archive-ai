@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import './ItemInput.css';
 import type { WardrobeItem } from '../App';
-import { Button, SectionHeader } from '../design-system';
+import { Button, Message, SectionHeader } from '../design-system';
 import { useItemForm } from '../hooks/useItemForm';
 import { useItemPhoto } from '../hooks/useItemPhoto';
 import { toFormValues } from '../utils/itemForm';
@@ -61,7 +61,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
         <ItemDescriptionFields values={values} onChange={change} disabled={loading} />
         <ItemPhotoField photo={photo} disabled={loading} />
 
-        {error && <div className="error-message">{error}</div>}
+        {error && <Message tone="error">{error}</Message>}
 
         <div className="form-actions">
           <Button type="button" variant="secondary" size="medium" onClick={onCancel} disabled={loading}>

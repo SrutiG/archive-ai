@@ -81,7 +81,7 @@ describe('Is this your item?', () => {
     openWardrobe(replies);
     await click('View your matches (1)');
     await click('Yes');
-    await screen.findByText(/couldn't save your answer/);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/couldn't save your answer/);
     screen.getByRole('heading', { name: 'Is this your Blouse 1?' });
 
     replies['POST /api/listing-matches/1'] = { status: 404, body: {} };

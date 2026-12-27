@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button } from '../design-system';
+import { Button, Message } from '../design-system';
 import type { SavedOutfit } from '../hooks/useSavedOutfits';
 import type { OutfitPiece } from '../utils/outfitPieces';
 import StockPhotoImage from './StockPhotoImage';
@@ -51,7 +51,7 @@ const SavedOutfitCard: React.FC<SavedOutfitCardProps> = ({ outfit, pieces, onDel
           <p>{outfit.prompt}</p>
         </details>
       )}
-      {deleteFailed && <p role="alert">We couldn't delete this outfit. Please try again.</p>}
+      {deleteFailed && <Message tone="error" inline>We couldn't delete this outfit. Please try again.</Message>}
       <footer>
         <small>Saved {new Date(outfit.createdAt).toLocaleDateString()}</small>
         <div className="SavedOutfitCard__actions">

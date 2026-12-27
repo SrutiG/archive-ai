@@ -37,8 +37,8 @@
   margin-top: var(--spacing-4);
 }
 
-.style-rule-form .error-message {
-  margin: var(--spacing-4) 0 0;
+.style-rules-error {
+  margin-top: var(--spacing-4);
 }
 
 .style-rule-actions {

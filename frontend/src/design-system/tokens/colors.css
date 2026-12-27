@@ -18,5 +18,7 @@
   --color-border-secondary: var(--color-gray-200);
   --color-background: var(--color-white);
   --color-background-alt: var(--color-gray-100);
+  --color-success: #1b6b3a;
+  --color-error: #b3261e;
 }
 

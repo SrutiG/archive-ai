@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
-import { Button, SectionHeader } from '../design-system';
+import { Button, Message, SectionHeader } from '../design-system';
 import { type StyleRule, useStyleRules } from '../hooks/useStyleRules';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
 import LoadError from './LoadError';
@@ -95,7 +95,7 @@ const SavedRule: React.FC<SavedRuleProps> = ({ rule, items, onEdit, onDelete }) 
   return (
     <>
       <RuleText rule={rule} items={items} />
-      {error && <div className="error-message" role="alert">{error}</div>}
+      {error && <Message tone="error" className="style-rules-error">{error}</Message>}
       <div className="style-rule-actions">
         <Button variant="secondary" size="small" disabled={isDeleting} aria-label={`Edit rule: ${rule.text}`} onClick={onEdit}>
           Edit

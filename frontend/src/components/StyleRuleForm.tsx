@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
-import { Button } from '../design-system';
+import { Button, Message } from '../design-system';
 import type { StyleRuleDraft } from '../hooks/useStyleRules';
 import ItemAutocomplete from './ItemAutocomplete';
 
@@ -73,7 +73,7 @@ const StyleRuleForm: React.FC<StyleRuleFormProps> = ({ saved, items, apiUrl, onS
           <ItemAutocomplete {...itemPicker} id="ruleSecondItems" selectedItems={secondItems} onItemsChange={setSecondItems} />
         </div>
       </fieldset>
-      {error && <div className="error-message" role="alert">{error}</div>}
+      {error && <Message tone="error" className="style-rules-error">{error}</Message>}
       <div className="style-rule-actions">
         <Button type="submit" disabled={isSaving || !text.trim()}>{isSaving ? 'Saving...' : 'Save rule'}</Button>
         <Button type="button" variant="secondary" disabled={isSaving} onClick={onClose}>Cancel</Button>

@@ -43,6 +43,10 @@
   line-height: 1.5;
 }
 
+.VisualizeOutfit__error {
+  margin-top: 0.75rem;
+}
+
 .VisualizeOutfit footer {
   display: flex;
   justify-content: flex-end;

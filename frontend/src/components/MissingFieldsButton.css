@@ -203,6 +203,10 @@
   box-shadow: 0 4px 8px rgba(74, 144, 226, 0.3);
 }
 
+.missing-fields-quiz-error {
+  justify-content: center;
+}
+
 .missing-fields-quiz-actions {
   display: flex;
   justify-content: center;
