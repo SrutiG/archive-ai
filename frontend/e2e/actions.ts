@@ -42,9 +42,10 @@ export async function addItem(page: Page, title: string, category: string) {
 }
 
 export async function renameItem(page: Page, title: string, newTitle: string) {
-  await itemCard(page, title).getByRole('button', { name: /Edit/ }).click();
-  await page.getByLabel('Item Title *').fill(newTitle);
-  await page.getByRole('button', { name: /Save|Update/ }).click();
+  await itemCard(page, title).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Item Title *').fill(newTitle);
+  await dialog.getByRole('button', { name: 'Update Item' }).click();
   await expect(itemCard(page, newTitle)).toBeVisible();
 }
 
@@ -52,7 +53,8 @@ export async function renameItem(page: Page, title: string, newTitle: string) {
 export async function deleteItems(page: Page, title: string) {
   const cards = itemCard(page, title);
   for (let left = await cards.count(); left > 0; left--) {
-    await cards.first().getByRole('button', { name: /Delete/ }).click();
+    await cards.first().click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete item' }).click();
     await expect(cards).toHaveCount(left - 1);
   }
 }
