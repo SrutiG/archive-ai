@@ -35,5 +35,9 @@ export function useWardrobeItems(userId: string | undefined) {
     setItems(current => current.map(item => (item.id === updated.id ? updated : item)));
   }, []);
 
-  return { items, loading, loadFailed, reload, replaceItem };
+  const removeItem = useCallback((id: string) => {
+    setItems(current => current.filter(item => item.id !== id));
+  }, []);
+
+  return { items, loading, loadFailed, reload, replaceItem, removeItem };
 }
