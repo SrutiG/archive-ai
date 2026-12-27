@@ -22,7 +22,8 @@ export interface ProductSearchResult {
 }
 
 interface ProductSearchProps {
-  onSelectProduct: (product: ProductSearchResult) => void;
+  /** Returns what to tell the user if the product was not added. */
+  onSelectProduct: (product: ProductSearchResult) => Promise<string | null>;
   onClose: () => void;
 }
 
@@ -106,10 +107,9 @@ const ProductSearch: React.FC<ProductSearchProps> = ({ onSelectProduct, onClose 
     }
   }, [selectedIndex]);
 
-  const handleSelectProduct = (product: ProductSearchResult) => {
-    onSelectProduct(product);
-    setQuery('');
-    setResults([]);
+  const handleSelectProduct = async (product: ProductSearchResult) => {
+    setError(null);
+    setError(await onSelectProduct(product));
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {

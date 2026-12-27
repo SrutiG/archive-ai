@@ -329,28 +329,39 @@ describe('OutfitsPage', () => {
     });
 
     it('keeps the outfit and says so when feedback cannot be saved', async () => {
-      const alert = vi.fn();
-      vi.stubGlobal('alert', alert);
       stubServer({ ...baseReplies(), 'POST /api/outfits/feedback': { status: 500, body: { error: 'Not saved' } } });
       renderPage();
       await generate();
       await rate('Dislike', 'Too plain');
 
-      await waitFor(() => expect(alert).toHaveBeenCalledWith('Not saved'));
+      expect((await screen.findByRole('alert')).textContent).toBe('Not saved');
+      expect(screen.getByLabelText<HTMLTextAreaElement>(/What was off/).value).toBe('Too plain');
       screen.getByText('Sharp and simple.');
     });
 
     it('does not save an outfit with an item that is gone', async () => {
-      const alert = vi.fn();
-      vi.stubGlobal('alert', alert);
       const outfits = [{ ...OUTFIT, items: ['Silk Blouse', 'Lost Hat'] }];
       const fetchMock = stubServer({ ...baseReplies(), 'POST /api/outfits/generate': { body: { ...GENERATED, outfits } } });
       renderPage();
       await generate();
       await userEvent.click(await screen.findByRole('button', { name: /💾 Save/ }));
 
-      expect(alert).toHaveBeenCalledWith(expect.stringContaining('Lost Hat'));
+      expect((await screen.findByRole('alert')).textContent).toContain('Lost Hat');
       expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/api/outfits/save'))).toBe(false);
+    });
+
+    it('says so when an entry cannot be deleted from the history', async () => {
+      vi.stubGlobal('confirm', () => true);
+      stubServer({
+        ...baseReplies(),
+        'GET /api/outfits/feedback': { body: [LIKED] },
+        'DELETE /api/outfits/feedback/f1': { status: 500, body: {} },
+      });
+      renderPage();
+      await userEvent.click(await screen.findByRole('button', { name: /Feedback History/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+      expect((await screen.findByRole('alert')).textContent).toContain("couldn't delete this feedback");
     });
 
     it('deletes an entry from the history', async () => {

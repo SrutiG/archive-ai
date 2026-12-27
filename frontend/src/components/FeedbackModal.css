@@ -110,6 +110,10 @@
   border-color: #000;
 }
 
+.modal-error {
+  margin-bottom: 1.5rem;
+}
+
 .modal-actions {
   display: flex;
   gap: 1rem;

@@ -34,6 +34,7 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, s
   const { outfits, prompt, updateOutfits } = generated;
   const feedback = useOutfitFeedback();
   const [savingIndex, setSavingIndex] = useState<number | null>(null);
+  const [saveFailure, setSaveFailure] = useState<{ outfit: GeneratedOutfit; message: string } | null>(null);
   const [rating, setRating] = useState<{ index: number; type: FeedbackType } | null>(null);
   const section = useBringIntoView(setsMade);
 
@@ -41,12 +42,14 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, s
 
   const handleSave = async (index: number) => {
     setSavingIndex(index);
+    setSaveFailure(null);
     try {
       await saveOutfit(outfits[index], items, prompt);
       takeOffList(index);
       onSaved();
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to save outfit');
+      const message = error instanceof Error ? error.message : 'Failed to save outfit';
+      setSaveFailure({ outfit: outfits[index], message });
     } finally {
       setSavingIndex(null);
     }
@@ -55,27 +58,19 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, s
   const handleRate = async (reason: string) => {
     if (!rating) return;
     const { index, type } = rating;
-    try {
-      const rated = findOutfitItems(outfits[index].items, items);
-      await feedback.send({ ...rated, type, feedback: reason.trim() || undefined, prompt });
-      setRating(null);
-      if (type === 'dislike') {
-        takeOffList(index);
-        return;
-      }
-      updateOutfits(current => current.map((outfit, i) => (i === index ? { ...outfit, liked: true } : outfit)));
-    } catch (error) {
-      alert(error instanceof Error ? error.message : 'Failed to save feedback');
+    const rated = findOutfitItems(outfits[index].items, items);
+    await feedback.send({ ...rated, type, feedback: reason.trim() || undefined, prompt });
+    setRating(null);
+    if (type === 'dislike') {
+      takeOffList(index);
+      return;
     }
+    updateOutfits(current => current.map((outfit, i) => (i === index ? { ...outfit, liked: true } : outfit)));
   };
 
   const handleDeleteFeedback = async (id: string) => {
     if (!window.confirm('Are you sure you want to delete this feedback?')) return;
-    try {
-      await feedback.remove(id);
-    } catch {
-      alert('Failed to delete feedback');
-    }
+    await feedback.remove(id);
   };
 
   return (
@@ -91,6 +86,7 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, s
                 number={index + 1}
                 items={items}
                 isSaving={savingIndex === index}
+                saveError={saveFailure?.outfit === outfit ? saveFailure.message : undefined}
                 onRate={type => setRating({ index, type })}
                 onSave={() => handleSave(index)}
                 apiUrl={apiUrl}

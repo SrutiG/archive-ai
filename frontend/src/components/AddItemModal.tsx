@@ -65,7 +65,8 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
 
   const markUnsaved = () => setHasUnsavedInput(true);
 
-  const handleProductSelect = async (product: ProductSearchResult) => {
+  /** Returns what to tell the user if the product was not added. */
+  const handleProductSelect = async (product: ProductSearchResult): Promise<string | null> => {
     setLoadingMessage('Adding item to wardrobe...');
     setLoading(true);
     try {
@@ -79,11 +80,10 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
       const { aiWarning, ...item } = await response.json();
       onItemsAdded([item], aiWarning);
       closeModal();
+      return null;
     } catch (err) {
       reportFailure('Could not add a product', err);
-      // Use a more user-friendly alert or could be replaced with a toast/notification
-      const errorMessage = err instanceof Error ? err.message : 'Failed to add product';
-      alert(errorMessage);
+      return err instanceof Error ? err.message : 'Failed to add product';
     } finally {
       setLoading(false);
     }
@@ -256,7 +256,8 @@ export default AddItemModal;
 interface AddFromLinkProps {
   onBack: () => void;
   onClose: () => void;
-  onSelectProduct: (p: ProductSearchResult) => void;
+  /** Returns what to tell the user if the product was not added. */
+  onSelectProduct: (p: ProductSearchResult) => Promise<string | null>;
   loading: boolean;
   setLoading: (b: boolean) => void;
   setLoadingMessage: (message: string) => void;
@@ -266,9 +267,11 @@ const AddFromLink: React.FC<AddFromLinkProps> = ({ onBack, onClose, onSelectProd
   const [url, setUrl] = React.useState('');
   const [product, setProduct] = React.useState<ProductSearchResult | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [addError, setAddError] = React.useState<string | null>(null);
 
   const handleFetch = async () => {
     setError(null);
+    setAddError(null);
     setProduct(null);
     if (!url || !/^https?:\/\//i.test(url)) {
       setError('Please enter a valid URL (http/https).');
@@ -296,7 +299,8 @@ const AddFromLink: React.FC<AddFromLinkProps> = ({ onBack, onClose, onSelectProd
 
   const handleConfirm = async () => {
     if (!product) return;
-    await onSelectProduct(product);
+    setAddError(null);
+    setAddError(await onSelectProduct(product));
   };
 
   return (
@@ -330,6 +334,7 @@ const AddFromLink: React.FC<AddFromLinkProps> = ({ onBack, onClose, onSelectProd
             <div>You can still add this item manually using the "Add Manually" option.</div>
           </Message>
         )}
+        {addError && <Message tone="error" className="add-from-link-error">{addError}</Message>}
         {product && (
           <div className="product-search-result" style={{ marginTop: 12 }}>
             {product.imageUrl && (

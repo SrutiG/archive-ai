@@ -286,6 +286,10 @@
   margin-top: 1.5rem;
 }
 
+.outfit-save-error {
+  margin-top: 1rem;
+}
+
 .like-btn,
 .dislike-btn,
 .save-outfit-btn {
@@ -404,6 +408,10 @@
 .delete-feedback-btn:hover {
   background: #000;
   color: #fff;
+}
+
+.feedback-delete-error {
+  margin-bottom: 1rem;
 }
 
 .feedback-outfit {
