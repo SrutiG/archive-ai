@@ -1,7 +1,7 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
-import type { TestUser } from './helpers';
+import type { TestAuth, TestUser } from './helpers';
 
 // The OpenAI client is only created when a key is present at import time, so the
 // app is loaded after setting a placeholder key. setup.ts replaces the client itself.
@@ -9,17 +9,20 @@ let app: Express;
 let db: typeof import('../database');
 let helpers: typeof import('./helpers');
 let user: TestUser;
+let auth: TestAuth;
 
 beforeAll(async () => {
   process.env.OPENAI_API_KEY = 'fake-key-for-tests';
   db = await import('../database');
   helpers = await import('./helpers');
+  auth = await helpers.startTestAuth();
   ({ app } = await import('../index'));
   await db.initializeSchema();
 });
 
 afterAll(async () => {
   await db.closeDatabase();
+  await auth.close();
 });
 
 beforeEach(async () => {
@@ -32,7 +35,7 @@ afterEach(async () => {
 });
 
 const post = (endpoint: string, body: object) =>
-  request(app).post(endpoint).set('x-user-id', user.id).send(body);
+  request(app).post(endpoint).set('Authorization', `Bearer ${auth.token(user.id)}`).send(body);
 
 describe('Quick entry with AI', () => {
   it('creates the items the AI returns', async () => {

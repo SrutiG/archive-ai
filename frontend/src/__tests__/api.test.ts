@@ -1,41 +1,50 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiGet, apiPost, apiUpload } from '../utils/api';
-import { removeUserCookie, setUserCookie } from '../utils/cookies';
+import { apiGet, apiPost, apiUpload, SESSION_EXPIRED_EVENT } from '../utils/api';
+import { getAccessToken } from '../utils/auth';
 
-const user = { id: 'user-1', name: 'Ana; "A" ñ', createdAt: '2026-01-01T00:00:00.000Z' };
+vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn() }));
+
 const fetchMock = vi.fn();
 
 beforeEach(() => {
-  removeUserCookie();
-  localStorage.clear();
+  vi.mocked(getAccessToken).mockResolvedValue('token-1');
   fetchMock.mockReset().mockResolvedValue(new Response('{}'));
   vi.stubGlobal('fetch', fetchMock);
 });
 
 describe('api helpers', () => {
-  it('identifies the signed-in user from the cookie', async () => {
-    setUserCookie(user);
-
+  it('sends the access token, and no user id', async () => {
     await apiGet('/api/items');
 
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toBe('http://api.test/api/items');
     expect(options.method).toBe('GET');
-    expect(options.headers['X-User-Id']).toBe('user-1');
+    expect(options.headers.Authorization).toBe('Bearer token-1');
+    expect(options.headers).not.toHaveProperty('X-User-Id');
   });
 
-  it('falls back to localStorage when there is no cookie', async () => {
-    localStorage.setItem('archive_current_user', JSON.stringify({ ...user, id: 'user-2' }));
+  it('sends no token when nobody is signed in', async () => {
+    vi.mocked(getAccessToken).mockResolvedValue(null);
 
     await apiGet('/api/items');
 
-    expect(fetchMock.mock.calls[0][1].headers['X-User-Id']).toBe('user-2');
+    expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty('Authorization');
   });
 
-  it('sends no user header when nobody is signed in', async () => {
+  it('never sends the token to another site', async () => {
+    await apiGet('https://elsewhere.example/api/items');
+
+    expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty('Authorization');
+  });
+
+  it('announces when the server refuses the login', async () => {
+    const onExpired = vi.fn();
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired, { once: true });
+    fetchMock.mockResolvedValue(new Response('{}', { status: 401 }));
+
     await apiGet('/api/items');
 
-    expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty('X-User-Id');
+    expect(onExpired).toHaveBeenCalledOnce();
   });
 
   it('sends POST bodies as JSON', async () => {
@@ -54,6 +63,7 @@ describe('api helpers', () => {
 
     const options = fetchMock.mock.calls[0][1];
     expect(options.body).toBe(formData);
+    expect(options.headers.Authorization).toBe('Bearer token-1');
     expect(options.headers).not.toHaveProperty('Content-Type');
   });
 });

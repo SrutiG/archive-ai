@@ -44,6 +44,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
+    auth_user_id TEXT,
     created_at TEXT NOT NULL
   );
 
@@ -316,12 +317,25 @@ try {
   console.log('Migration check for measurement columns:', error instanceof Error ? error.message : String(error));
 }
 
+// Migration: link app users to their login (outside the block above, which hides failures)
+const userColumns = (db.prepare('PRAGMA table_info(users)').all() as any[]).map(col => col.name);
+if (!userColumns.includes('auth_user_id')) {
+  db.exec('ALTER TABLE users ADD COLUMN auth_user_id TEXT');
+}
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_auth_user ON users(auth_user_id)');
+
 // Prepared statements for better performance
 const stmts = {
   // Users
   getUserById: db.prepare('SELECT * FROM users WHERE id = ?'),
   getAllUsers: db.prepare('SELECT * FROM users ORDER BY created_at'),
   createUser: db.prepare('INSERT INTO users (id, name, created_at) VALUES (?, ?, ?)'),
+  getUserByAuthId: db.prepare('SELECT * FROM users WHERE auth_user_id = ?'),
+  createUserForAuth: db.prepare(
+    'INSERT INTO users (id, auth_user_id, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT(auth_user_id) DO NOTHING'
+  ),
+  unlinkAuth: db.prepare('UPDATE users SET auth_user_id = NULL WHERE auth_user_id = ?'),
+  linkAuth: db.prepare('UPDATE users SET auth_user_id = ? WHERE id = ?'),
   deleteUser: db.prepare('DELETE FROM users WHERE id = ?'),
   
   // User data
@@ -720,6 +734,24 @@ export function createUser(id: string, name: string, createdAt: string) {
   });
   transaction();
   return { id, name, createdAt };
+}
+
+export function getUserByAuthId(authUserId: string) {
+  return stmts.getUserByAuthId.get(authUserId);
+}
+
+export function createUserForAuth(id: string, authUserId: string, name: string, createdAt: string) {
+  stmts.createUserForAuth.run(id, authUserId, name, createdAt);
+  return getUserByAuthId(authUserId);
+}
+
+export function linkUserToAuth(userId: string, authUserId: string) {
+  db.transaction(() => {
+    stmts.unlinkAuth.run(authUserId);
+    if (stmts.linkAuth.run(authUserId, userId).changes !== 1) {
+      throw new Error(`No user with id ${userId}`);
+    }
+  })();
 }
 
 export function deleteUser(userId: string) {

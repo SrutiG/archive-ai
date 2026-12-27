@@ -358,6 +358,51 @@ export async function backfillOutfitItemIds(): Promise<void> {
 const SCHEMA_LOCK_ID = 727274;
 
 // Initialize database schema
+const APP_TABLES = [
+  'users',
+  'user_data',
+  'wardrobe_items',
+  'admin_wardrobe_items',
+  'admin_generated_outfits',
+  'outfit_training_data',
+  'user_profiles',
+  'saved_outfits',
+  'outfit_feedback',
+  'user_feedback_summary',
+  'explore_suggestions',
+  'explore_updates',
+];
+
+/**
+ * Links users to their login and closes Supabase's public data API.
+ *
+ * The browser holds the project's publishable key, which can read any public table that has row
+ * level security off. The app reaches its tables only through this server, which owns them and so
+ * is not restricted, so security is on with no policies.
+ */
+async function secureSchema(): Promise<void> {
+  // This runs on every start, next to live traffic. ALTER TABLE locks a table even when there is
+  // nothing to change, so each change is made only if needed, and on one table at a time.
+  await query(`
+    DO $$
+    BEGIN
+      PERFORM pg_advisory_xact_lock(${SCHEMA_LOCK_ID});
+      IF to_regclass('idx_users_auth_user') IS NULL THEN
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_user_id TEXT;
+        CREATE UNIQUE INDEX idx_users_auth_user ON users(auth_user_id);
+      END IF;
+    END $$;
+  `);
+
+  const unprotected = await query(
+    'SELECT name FROM unnest($1::text[]) AS name JOIN pg_class ON pg_class.oid = to_regclass(name) WHERE NOT relrowsecurity',
+    [APP_TABLES]
+  );
+  for (const { name } of unprotected.rows) {
+    await query(`ALTER TABLE ${name} ENABLE ROW LEVEL SECURITY`);
+  }
+}
+
 export async function initializeSchema(): Promise<void> {
   // Postgres runs a multi-statement query as one transaction, so the lock is held
   // until every table and index below exists.
@@ -537,6 +582,7 @@ export async function initializeSchema(): Promise<void> {
   `;
 
   await query(createTablesQuery);
+  await secureSchema();
   
   // Add measurement columns if they don't exist (migration for existing databases)
   try {
@@ -668,6 +714,37 @@ export async function createUser(id: string, name: string, createdAt: string) {
   }
 }
 
+export async function getUserByAuthId(authUserId: string) {
+  const result = await query('SELECT * FROM users WHERE auth_user_id = $1', [authUserId]);
+  return result.rows[0] || null;
+}
+
+export async function createUserForAuth(id: string, authUserId: string, name: string, createdAt: string) {
+  await query(
+    'INSERT INTO users (id, auth_user_id, name, created_at) VALUES ($1, $2, $3, $4) ON CONFLICT (auth_user_id) DO NOTHING',
+    [id, authUserId, name, createdAt]
+  );
+  return getUserByAuthId(authUserId);
+}
+
+export async function linkUserToAuth(userId: string, authUserId: string) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('UPDATE users SET auth_user_id = NULL WHERE auth_user_id = $1', [authUserId]);
+    const linked = await client.query('UPDATE users SET auth_user_id = $1 WHERE id = $2', [authUserId, userId]);
+    if (linked.rowCount !== 1) {
+      throw new Error(`No user with id ${userId}`);
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function deleteUser(userId: string) {
   // CASCADE will automatically delete all related data (items, outfits, feedback, etc.)
   await query('DELETE FROM users WHERE id = $1', [userId]);
@@ -677,7 +754,7 @@ export async function getUserData(userId: string) {
   const result = await query('SELECT * FROM user_data WHERE user_id = $1', [userId]);
   if (!result.rows[0]) {
     // Create default user data if it doesn't exist
-    await query('INSERT INTO user_data (user_id, outfit_generation_clicks, last_click_reset_date) VALUES ($1, $2, $3)',
+    await query('INSERT INTO user_data (user_id, outfit_generation_clicks, last_click_reset_date) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO NOTHING',
       [userId, 0, new Date().toDateString()]);
     const newResult = await query('SELECT * FROM user_data WHERE user_id = $1', [userId]);
     return newResult.rows[0];

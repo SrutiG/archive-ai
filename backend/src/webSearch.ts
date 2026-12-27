@@ -12,6 +12,7 @@ import {
   parseJsonAnswer,
   toAIServiceError,
 } from './aiClient';
+import { safeFetch } from './security/urlGuard';
 import type { ProductSearchProvider, ProductSearchResult } from './productSearch';
 
 type ImageResult = ResponseFunctionWebSearch.ImageResult;
@@ -130,7 +131,7 @@ function findImageForPage(images: ImageResult[], productUrl: string): string | u
 /** Reads the photo a shop publishes for link previews. Many shops block this, so a miss is normal. */
 async function fetchPreviewImage(productUrl: string): Promise<string | undefined> {
   try {
-    const response = await fetch(productUrl, { signal: AbortSignal.timeout(4_000) });
+    const response = await safeFetch(productUrl, { signal: AbortSignal.timeout(4_000) });
     if (!response.ok) return undefined;
     const image = cheerio.load(await response.text())('meta[property="og:image"]').attr('content');
     return image ? new URL(image, productUrl).toString() : undefined;

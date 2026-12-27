@@ -1,4 +1,6 @@
 import type { Page } from 'puppeteer';
+import { getGuardedBrowserArgs } from './security/guardedProxy';
+import { safeFetch } from './security/urlGuard';
 import type { ChatCompletionContentPart } from 'openai/resources/chat/completions';
 import {
   AIServiceError,
@@ -383,6 +385,7 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
         '--disable-features=IsolateOrigins,site-per-process',
         '--disable-blink-features=AutomationControlled',
         '--window-size=1920,1080',
+        ...(await getGuardedBrowserArgs()),
       ];
       
       // Some Gap Inc. sites misbehave over HTTP/2; disable only for those hosts
@@ -535,7 +538,7 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
       }, 10000); // 10 seconds
       
       try {
-        const res = await fetch(normalizedUrl, {
+        const res = await safeFetch(normalizedUrl, {
           signal: controller.signal,
           headers: {
             'User-Agent': ua,

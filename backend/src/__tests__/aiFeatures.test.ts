@@ -1,10 +1,23 @@
 import http from 'http';
 import type { AddressInfo } from 'net';
 import request from 'supertest';
+import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
 // setup.ts fakes the OpenAI client. These tests use the real one against a local server,
 // so they also cover the requests it sends and how it reports errors.
 jest.unmock('openai');
+
+// Shop pages are fetched through the URL guard, which refuses the local test server. This sends
+// one public-looking shop there and leaves the guard in place for every other address.
+const PHOTO_SHOP = 'https://photos.example';
+jest.mock('../security/urlGuard', () => {
+  const actual = jest.requireActual('../security/urlGuard');
+  return {
+    ...actual,
+    safeFetch: (url: string, init?: object) =>
+      url.startsWith(PHOTO_SHOP) ? fetch(url.replace(PHOTO_SHOP, baseUrl), init) : actual.safeFetch(url, init),
+  };
+});
 
 type Reply = { status?: number; body: unknown };
 
@@ -17,7 +30,11 @@ let reply: (path: string, body: any) => Reply;
 let app: any;
 let llm: typeof import('../llmService');
 let search: typeof import('../productSearch');
-let userId: string;
+let auth: TestAuth;
+let user: TestUser;
+let shopVisits = 0;
+
+const as = (req: request.Test) => req.set('Authorization', `Bearer ${auth.token(user.id)}`);
 
 const chatAnswer = (answer: unknown, finishReason = 'stop'): Reply => ({
   body: { choices: [{ finish_reason: finishReason, message: { role: 'assistant', content: JSON.stringify(answer) } }] },
@@ -48,6 +65,7 @@ beforeAll(async () => {
     req.on('data', chunk => (raw += chunk));
     req.on('end', () => {
       if (req.url!.startsWith('/shop/')) {
+        shopVisits++;
         res.setHeader('content-type', 'text/html');
         return res.end('<meta property="og:image" content="/preview.jpg">');
       }
@@ -67,13 +85,15 @@ beforeAll(async () => {
   app = (await import('../index')).app;
   llm = await import('../llmService');
   search = await import('../productSearch');
-  userId = (await request(app).post('/api/users').send({ name: `test_ai_${Date.now()}` })).body.id;
+  auth = await startTestAuth();
+  user = await createTestUser('AI features');
 });
 
 afterAll(async () => {
   const db = await import('../database');
-  await db.deleteUser(userId);
+  await cleanupTestUser(user.id);
   await db.closeDatabase();
+  await auth.close();
   await new Promise(resolve => server.close(resolve));
 });
 
@@ -125,8 +145,6 @@ describe('AI requests', () => {
 });
 
 describe('AI failures reach the browser', () => {
-  const as = (req: request.Test) => req.set('x-user-id', userId);
-
   it('quick entry returns the error instead of guessing', async () => {
     const res = await as(request(app).post('/api/items/batch')).send({ text: 'a coat' });
     expect(res.status).toBe(503);
@@ -135,7 +153,7 @@ describe('AI failures reach the browser', () => {
 
   it('a missing key is named', async () => {
     delete process.env.OPENAI_API_KEY;
-    const res = await request(app).get('/api/products/search?q=boots');
+    const res = await as(request(app).get('/api/products/search?q=boots'));
     expect(res.status).toBe(503);
     expect(res.body.code).toBe('ai_not_configured');
   });
@@ -177,20 +195,28 @@ describe('product search', () => {
   it('keeps only links the search returned and finds photos', async () => {
     reply = () =>
       searchAnswer(
-        [product('https://www.shop.example/p/1'), product(`${baseUrl}/shop/2`), product('https://invented.example/p/9')],
-        ['https://shop.example/p/1/?utm_source=openai', `${baseUrl}/shop/2`],
+        [product('https://www.shop.example/p/1'), product(`${PHOTO_SHOP}/shop/2`), product('https://invented.example/p/9')],
+        ['https://shop.example/p/1/?utm_source=openai', `${PHOTO_SHOP}/shop/2`],
         [{ type: 'image_result', caption: null, image_url: 'https://cdn.example/1.jpg', source_website_url: 'https://shop.example/p/1', thumbnail_url: '' }]
       );
-    const res = await request(app).get('/api/products/search?q=boots');
+    const res = await as(request(app).get('/api/products/search?q=boots'));
 
     expect(res.status).toBe(200);
-    expect(res.body.results.map((r: any) => r.imageUrl)).toEqual(['https://cdn.example/1.jpg', `${baseUrl}/preview.jpg`]);
+    expect(res.body.results.map((r: any) => r.imageUrl)).toEqual(['https://cdn.example/1.jpg', `${PHOTO_SHOP}/preview.jpg`]);
     expect(requests[0].path).toBe('/v1/responses');
     expect(requests[0].body).toMatchObject({ model: 'gpt-6-luna', max_tool_calls: 2, tools: [{ type: 'web_search' }] });
   });
 
+  it('does not open a product link that points at an internal address', async () => {
+    shopVisits = 0;
+    reply = () => searchAnswer([product(`${baseUrl}/shop/2`)], [`${baseUrl}/shop/2`]);
+    const [result] = await search.searchProducts('boots');
+    expect(result.imageUrl).toBeUndefined();
+    expect(shopVisits).toBe(0);
+  });
+
   it('returns an error rather than an empty list when search fails', async () => {
-    const res = await request(app).get('/api/products/search?q=boots');
+    const res = await as(request(app).get('/api/products/search?q=boots'));
     expect(res.status).toBe(503);
   });
 
@@ -216,7 +242,7 @@ describe('product search', () => {
 
     it('falls back to OpenAI web search when SerpAPI fails, such as when its quota runs out', async () => {
       serpReply = () => new Response('quota', { status: 429 });
-      reply = () => searchAnswer([product(`${baseUrl}/shop/2`)], [`${baseUrl}/shop/2`]);
+      reply = () => searchAnswer([product(`${PHOTO_SHOP}/shop/2`)], [`${PHOTO_SHOP}/shop/2`]);
       const results = await search.searchProducts('boots');
       expect(results).toHaveLength(1);
       expect(requests[0].path).toBe('/v1/responses');

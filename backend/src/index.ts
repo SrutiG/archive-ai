@@ -40,6 +40,10 @@ import {
   type ProductSearchResult,
 } from './productSearch';
 import { scrapeProductFromUrl } from './productSearch';
+import authRouter from './auth/authRouter';
+import { getUserFromRequest, requireAuth } from './auth/requireAuth';
+import { aiLimiter, itemLimiter, searchLimiter } from './security/rateLimits';
+import { BlockedUrlError } from './security/urlGuard';
 import { sendAIError } from './aiClient';
 
 // Initialize PostgreSQL schema if using PostgreSQL
@@ -85,7 +89,16 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use('/api/admin', adminRouter);
+app.get('/api/health', (req, res) => {
+  console.log('Health check requested');
+  res.json({ status: 'ok' });
+});
+
+app.use('/api/admin', adminRouter); // has its own password
+app.use('/api/auth', authRouter);
+
+// Every API route below this line needs a signed-in user.
+app.use('/api', requireAuth);
 
 const QUICK_ENTRY_CHAR_LIMIT = 800;
 
@@ -629,17 +642,20 @@ async function rebuildFeedbackSummary(
   return null;
 }
 
-// Middleware to extract user ID from request
-function getUserFromRequest(req: any): string {
-  // Express normalizes headers to lowercase, but check both cases for compatibility
-  const userId = req.headers['x-user-id'] || req.headers['x-user-id'] || req.query.userId || 'default-user';
-  if (!userId || userId === 'default-user') {
-    console.warn(`⚠️  No valid user ID in request. Headers:`, req.headers);
-  }
-  return userId as string;
-}
-
 console.log('Multi-user wardrobe app initialized');
+
+/**
+ * A shop image link, or undefined if it is not a web URL or points at our own storage. An item that
+ * held someone else's stored photo would let its owner delete that photo.
+ */
+function externalImageUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !URL.canParse(value)) {
+    return undefined;
+  }
+  const url = new URL(value);
+  const isWebUrl = url.protocol === 'http:' || url.protocol === 'https:';
+  return isWebUrl && !supabaseStorage.isManagedImageUrl(url.href) ? url.href : undefined;
+}
 
 // Reset click counter if it's a new day
 async function resetClickCounterIfNeeded(userId: string) {
@@ -652,51 +668,14 @@ async function resetClickCounterIfNeeded(userId: string) {
 }
 
 // Routes
-app.get('/api/health', (req, res) => {
-  console.log('Health check requested');
-  res.json({ status: 'ok' });
-});
-
-// User management endpoints
-app.get('/api/users', async (req, res) => {
+// The signed-in user
+app.get('/api/me', async (req, res) => {
   try {
-    const users = await db.getAllUsers();
-    console.log(`Returning ${users.length} users`);
-    res.json(users);
+    const user = await db.getUserById(getUserFromRequest(req));
+    res.json({ id: user.id, name: user.name, createdAt: user.created_at });
   } catch (error) {
-    console.error('Error fetching users:', error);
-    res.status(500).json({ error: 'Failed to fetch users' });
-  }
-});
-
-app.post('/api/users', async (req, res) => {
-  try {
-    const { name } = req.body;
-    if (!name || !name.trim()) {
-      return res.status(400).json({ error: 'User name is required' });
-    }
-    
-    const id = `user-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    const createdAt = new Date().toISOString();
-    const newUser = await db.createUser(id, name, createdAt);
-    res.status(201).json(newUser);
-  } catch (error) {
-    console.error('Error creating user:', error);
-    res.status(500).json({ error: 'Failed to create user' });
-  }
-});
-
-app.get('/api/users/:userId', async (req, res) => {
-  try {
-    const { userId } = req.params;
-    const user = await db.getUserById(userId);
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-    res.json(user);
-  } catch (error) {
-    console.error('Error fetching user:', error);
-    res.status(500).json({ error: 'Failed to fetch user' });
+    console.error('Error fetching the signed-in user:', error);
+    res.status(500).json({ error: 'Failed to load your account' });
   }
 });
 
@@ -722,10 +701,7 @@ app.post('/api/reload', async (req, res) => {
 app.get('/api/items', async (req, res) => {
   try {
   const userId = getUserFromRequest(req);
-    console.log(`📥 GET /api/items - User ID: "${userId}", Headers:`, {
-      'x-user-id': req.headers['x-user-id'],
-      'X-User-Id': req.headers['x-user-id']
-    });
+    console.log(`📥 GET /api/items - User ID: "${userId}"`);
     
     const userData = await getUserData(userId);
     console.log(`✅ Returning ${userData.items.length} wardrobe items for user ${userId}`);
@@ -776,7 +752,7 @@ app.get('/api/items/by-category', async (req, res) => {
 });
 
 // Upload photo and create item
-app.post('/api/items', upload.single('photo'), async (req, res) => {
+app.post('/api/items', itemLimiter, upload.single('photo'), async (req, res) => {
   try {
     console.log('Creating new wardrobe item...');
     
@@ -944,7 +920,7 @@ app.post('/api/items', upload.single('photo'), async (req, res) => {
   }
 });
 
-app.post('/api/items/batch', async (req, res) => {
+app.post('/api/items/batch', aiLimiter, async (req, res) => {
   try {
     const userId = getUserFromRequest(req);
     const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
@@ -1043,7 +1019,7 @@ app.post('/api/items/batch', async (req, res) => {
 });
 
 // Search for products
-app.get('/api/products/search', async (req, res) => {
+app.get('/api/products/search', searchLimiter, async (req, res) => {
   try {
     const query = req.query.q as string;
     if (!query || query.trim().length === 0) {
@@ -1066,7 +1042,7 @@ app.get('/api/products/search', async (req, res) => {
 });
 
 // Ingest a product by URL - scrape and return structured product info
-app.post('/api/products/ingest-url', async (req, res) => {
+app.post('/api/products/ingest-url', aiLimiter, async (req, res) => {
   try {
     const { url } = req.body as { url?: string };
     if (!url || !/^https?:\/\//i.test(url)) {
@@ -1084,6 +1060,9 @@ app.post('/api/products/ingest-url', async (req, res) => {
     console.error('[ProductIngest] Error ingesting product URL:', error);
     
     // Handle specific error types with user-friendly messages
+    if (error instanceof BlockedUrlError) {
+      return res.status(400).json({ error: error.message, errorType: 'blocked_url' });
+    }
     if (error instanceof Error) {
       if (error.message === 'non_product_page') {
         return res.status(404).json({ 
@@ -1104,7 +1083,7 @@ app.post('/api/products/ingest-url', async (req, res) => {
 });
 
 // Add item from product search result
-app.post('/api/items/from-product', async (req, res) => {
+app.post('/api/items/from-product', itemLimiter, async (req, res) => {
   try {
     const userId = getUserFromRequest(req);
     const { product, metadata } = req.body as {
@@ -1132,6 +1111,8 @@ app.post('/api/items/from-product', async (req, res) => {
     console.log(`[ProductSearch] Adding item from product: "${product.title}"`);
     console.log(`[ProductSearch] Product imageUrl: ${product.imageUrl || 'MISSING'}`);
 
+    const productImageUrl = externalImageUrl(product.imageUrl);
+
     // Extract metadata if not provided
     let extractedMetadata: (NonNullable<typeof metadata> & { aiWarning?: string }) | undefined = metadata;
     if (!extractedMetadata) {
@@ -1139,7 +1120,7 @@ app.post('/api/items/from-product', async (req, res) => {
       extractedMetadata = await extractItemMetadata(
         product.title,
         product.description,
-        product.imageUrl
+        productImageUrl
       );
     }
 
@@ -1171,7 +1152,7 @@ app.post('/api/items/from-product', async (req, res) => {
     const newItem: WardrobeItem = {
       id: uuidv4(),
     title: product.title.length > 150 ? product.title.slice(0, 150) : product.title,
-      ...(product.imageUrl && { imageUrl: product.imageUrl }),
+      ...(productImageUrl && { imageUrl: productImageUrl }),
       category,
       ...(resolvedSubCategory ? { subCategory: resolvedSubCategory } : {}),
       ...(product.description && { description: product.description }),
@@ -1225,13 +1206,12 @@ app.post('/api/items/from-product', async (req, res) => {
 });
 
 // Generate outfit combinations
-app.post('/api/outfits/generate', async (req, res) => {
+app.post('/api/outfits/generate', aiLimiter, async (req, res) => {
   try {
     const userId = getUserFromRequest(req);
-    const userData = await getUserData(userId);
-    
     console.log(`Generating outfit combinations for user ${userId}...`);
     await resetClickCounterIfNeeded(userId);
+    const userData = await getUserData(userId);
 
     if (userData.outfitGenerationClicks >= MAX_OUTFIT_CLICKS_PER_DAY) {
       console.log(`Daily limit reached for user ${userId}: ${userData.outfitGenerationClicks}/${MAX_OUTFIT_CLICKS_PER_DAY} clicks used`);
@@ -1510,7 +1490,7 @@ app.put('/api/items/:id', upload.single('photo'), async (req, res) => {
     let imageUrl = existingItem.imageUrl;
     if (req.file) {
       // Delete old image file if it exists
-      if (existingItem.imageUrl) {
+      if (existingItem.imageUrl && supabaseStorage.isManagedImageUrl(existingItem.imageUrl)) {
         if (supabaseStorage.isSupabaseConfigured()) {
           // Delete from Supabase
           try {
@@ -1700,7 +1680,7 @@ app.delete('/api/items/:id', async (req, res) => {
   console.log(`Deleting item for user ${userId}: "${item.title}" (${item.category})`);
   
   // Delete the file if it exists
-  if (item.imageUrl) {
+  if (item.imageUrl && supabaseStorage.isManagedImageUrl(item.imageUrl)) {
       if (supabaseStorage.isSupabaseConfigured()) {
         // Delete from Supabase
         try {
@@ -2318,7 +2298,7 @@ app.get('/api/explore/suggestions', async (req, res) => {
 });
 
 // Generate explore suggestions
-app.post('/api/explore/generate', async (req, res) => {
+app.post('/api/explore/generate', aiLimiter, async (req, res) => {
   try {
     const userId = getUserFromRequest(req);
     const userData = await getUserData(userId);
