@@ -40,6 +40,11 @@ export async function getItemsByUser(userId: string): Promise<WardrobeItem[]> {
   return rows.map(toItem);
 }
 
+export async function getUserIdsWithItems(): Promise<string[]> {
+  const rows = await database.query<{ user_id: string }>('SELECT DISTINCT user_id FROM wardrobe_items');
+  return rows.map(row => row.user_id);
+}
+
 /** Every user's items that have a photo. */
 export async function getAllItems(): Promise<WardrobeItem[]> {
   const rows = await database.query<ItemRow>(

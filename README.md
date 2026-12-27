@@ -63,6 +63,7 @@ These limits keep costs down. All are optional:
 | Setting | Default | Limits |
 | --- | --- | --- |
 | `PAID_CALLS_PER_DAY` | 500 | AI and web search requests for the whole app, per UTC day |
+| `LISTING_SEARCHES_PER_DAY` | 20 | Items that the server looks up in shops by itself, per UTC day |
 | `AI_RATE_LIMIT_PER_HOUR` | 30 | Outfits, Explore, pasted lists and shop links, per user |
 | `ITEM_RATE_LIMIT_PER_HOUR` | 120 | Items added one at a time, per user |
 | `SEARCH_RATE_LIMIT_PER_HOUR` | 30 | Product searches, per user |

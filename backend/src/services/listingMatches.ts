@@ -5,10 +5,11 @@ import { RequestError } from '../shared/requestError';
 import { withoutBlanks } from './itemAttributes';
 import { extractItemMetadata } from './itemMetadata';
 import { getOwnItem } from './items';
+import { countListingSearch } from './paidCallQuota';
 import { externalImageUrl, hasWorkingPhoto, withPhotoLinks } from './photos';
 import { findExactListing } from './productSearch/webSearch';
 
-/** Each item costs a web search, and the user waits for them. */
+/** Few enough to stay well below the limit on requests to the AI service. */
 const ITEMS_PER_SEARCH = 3;
 
 /** An item that has a photo and all of these has little to gain from its listing. */
@@ -22,32 +23,36 @@ export async function listOpenMatches(userId: string): Promise<OfferedMatch[]> {
 }
 
 /**
- * Looks up the next few items that were never looked up, newest first. `itemsLeft` is how many still
- * are not. An item whose search fails is not recorded, so the next call tries it again.
+ * Looks up the next few items that were never looked up, starting with those that miss the most.
+ * Returns false when the wardrobe has none left. An item whose search fails is tried again later.
  */
-export async function findMoreMatches(userId: string): Promise<{ matches: OfferedMatch[]; itemsLeft: number }> {
+export async function findMoreMatches(userId: string): Promise<boolean> {
   const [items, searchedIds] = await Promise.all([
     db.getItemsByUser(userId),
     db.getItemIdsWithListingSearch(userId),
   ]);
-  const waiting = items.filter(item => !searchedIds.has(item.id) && canGainFromListing(item));
-  const batch = waiting.slice(0, ITEMS_PER_SEARCH);
+  const batch = items
+    .filter(item => !searchedIds.has(item.id) && countMissing(item) > 0)
+    .sort((a, b) => countMissing(b) - countMissing(a))
+    .slice(0, ITEMS_PER_SEARCH);
 
-  const searches = await Promise.allSettled(
-    batch.map(async item => db.saveListingSearch(userId, item.id, await findListing(item)))
-  );
-  const failures = searches.filter(search => search.status === 'rejected');
-  if (batch.length > 0 && failures.length === batch.length) {
-    throw failures[0].reason;
+  const searches = await Promise.allSettled(batch.map(item => searchForItem(userId, item)));
+  const failure = searches.find(search => search.status === 'rejected');
+  if (failure) {
+    throw failure.reason;
   }
-  return {
-    matches: await listOpenMatches(userId),
-    itemsLeft: waiting.length - batch.length + failures.length,
-  };
+  return batch.length > 0;
 }
 
-function canGainFromListing(item: WardrobeItem): boolean {
-  return !hasWorkingPhoto(item) || DETAILS_WORTH_A_SEARCH.some(detail => !item[detail]?.length);
+function countMissing(item: WardrobeItem): number {
+  const missing = DETAILS_WORTH_A_SEARCH.filter(detail => !item[detail]?.length);
+  return missing.length + (hasWorkingPhoto(item) ? 0 : 1);
+}
+
+async function searchForItem(userId: string, item: WardrobeItem): Promise<void> {
+  if (await countListingSearch()) {
+    await db.saveListingSearch(userId, item.id, await findListing(item));
+  }
 }
 
 async function findListing(item: WardrobeItem): Promise<FoundListing | null> {

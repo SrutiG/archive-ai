@@ -1,6 +1,9 @@
 import request from 'supertest';
 import { app } from '../app';
 import * as db from '../database';
+import { database } from '../database/connection';
+import { findMoreMatches } from '../services/listingMatches';
+import { searchForOneWardrobe } from '../services/listingSearchSchedule';
 import { findExactListing } from '../services/productSearch/webSearch';
 import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
@@ -9,6 +12,14 @@ jest.mock('../services/productSearch/webSearch', () => ({
   ...jest.requireActual('../services/productSearch/webSearch'),
   findExactListing: jest.fn(),
 }));
+
+// Other test files add wardrobes to the same database at the same time
+jest.mock('../database', () => {
+  const actual = jest.requireActual('../database');
+  const getUserIdsWithItems = async () =>
+    (await actual.getUserIdsWithItems()).filter((id: string) => id === user.id);
+  return { ...actual, getUserIdsWithItems };
+});
 
 const PHOTO = 'https://cdn.example/trench.jpg';
 const LISTING = {
@@ -27,7 +38,7 @@ let other: TestUser;
 
 const call = (method: 'get' | 'post' | 'delete', path: string, as = user) =>
   request(app)[method](path).set('Authorization', `Bearer ${auth.token(as.id)}`);
-const search = () => call('post', '/api/listing-matches/search');
+const openMatches = async (as = user) => (await call('get', '/api/listing-matches', as)).body;
 const answer = (itemId: string, body: object, as = user) => call('post', `/api/listing-matches/${itemId}`, as).send(body);
 
 let itemNumber = 0;
@@ -42,7 +53,7 @@ async function offerTrench(details = {}): Promise<string> {
   const itemId = await addItem('Everlane Trench', details);
   jest.mocked(findExactListing).mockResolvedValueOnce(LISTING);
   queueAIResponse(DETAILS);
-  expect((await search()).status).toBe(200);
+  await findMoreMatches(user.id);
   return itemId;
 }
 
@@ -56,6 +67,8 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   process.env.OPENAI_API_KEY = 'test';
+  delete process.env.LISTING_SEARCHES_PER_DAY;
+  await database.query("DELETE FROM paid_calls WHERE day LIKE '%listing searches'");
   resetFakeAI();
   jest.mocked(findExactListing).mockReset().mockResolvedValue(undefined);
   user = await createTestUser('Owner');
@@ -70,9 +83,9 @@ it('offers the listing it found, without changing the item yet', async () => {
   const itemId = await offerTrench();
   const offered = [{ itemId, listing: { title: LISTING.title, brand: 'Everlane', imageUrl: PHOTO, productUrl: LISTING.productUrl } }];
 
-  expect((await call('get', '/api/listing-matches')).body).toEqual(offered);
+  expect(await openMatches()).toEqual(offered);
   expect((await call('get', '/api/items')).body[0].imageUrl).toBeUndefined();
-  expect((await call('get', '/api/listing-matches', other)).body).toEqual([]);
+  expect(await openMatches(other)).toEqual([]);
 });
 
 it('fills in only what is missing after a yes', async () => {
@@ -87,7 +100,7 @@ it('fills in only what is missing after a yes', async () => {
   expect(response.body.filled.sort()).toEqual(
     ['brand', 'fabrics', 'formalities', 'imageUrl', 'occasions', 'pattern', 'seasons', 'sheerness', 'styleTags', 'warmth']
   );
-  expect((await call('get', '/api/listing-matches')).body).toEqual([]);
+  expect(await openMatches()).toEqual([]);
 });
 
 it('keeps the photo that an item already has', async () => {
@@ -99,54 +112,89 @@ it('remembers a no, and never offers a listing for that item again', async () =>
   const itemId = await offerTrench();
   expect((await answer(itemId, { isMatch: false })).body.filled).toEqual([]);
 
-  expect((await search()).body).toEqual({ matches: [], itemsLeft: 0 });
+  expect(await findMoreMatches(user.id)).toBe(false);
+  expect(await openMatches()).toEqual([]);
   expect(findExactListing).toHaveBeenCalledTimes(1);
   expect((await answer(itemId, { isMatch: true })).status).toBe(404);
 });
 
-it('looks up three items at a time, newest first, and only once each', async () => {
-  for (const title of ['One', 'Two', 'Three', 'Four']) await addItem(title);
-  expect((await search()).body.itemsLeft).toBe(1);
-  expect(jest.mocked(findExactListing).mock.calls.map(([text]) => text.split('\n')[0])).toEqual(['Item: Four', 'Item: Three', 'Item: Two']);
-  expect((await search()).body.itemsLeft).toBe(0);
-  await search();
+it('looks up three items at a time, starting with those that miss the most, and only once each', async () => {
+  await addItem('Has some', { colors: ['black'], fabrics: ['wool'] });
+  await addItem('Has one', { colors: ['black'] });
+  await addItem('Has a photo and one', { colors: ['black'], imageUrl: PHOTO });
+  await addItem('Has nothing');
+
+  await findMoreMatches(user.id);
+  const lookedUp = jest.mocked(findExactListing).mock.calls.map(([text]) => text.split('\n')[0]);
+  expect(lookedUp.slice(0, 2)).toEqual(['Item: Has nothing', 'Item: Has one']);
+  expect(lookedUp).toHaveLength(3);
+
+  expect(await findMoreMatches(user.id)).toBe(true);
+  expect(await findMoreMatches(user.id)).toBe(false);
   expect(findExactListing).toHaveBeenCalledTimes(4);
+});
+
+it('stops at the daily limit, and picks up the rest the next day', async () => {
+  process.env.LISTING_SEARCHES_PER_DAY = '2';
+  for (const title of ['One', 'Two', 'Three']) await addItem(title);
+  await findMoreMatches(user.id);
+  await findMoreMatches(user.id);
+  expect(findExactListing).toHaveBeenCalledTimes(2);
+
+  await database.query("DELETE FROM paid_calls WHERE day LIKE '%listing searches'");
+  await findMoreMatches(user.id);
+  expect(findExactListing).toHaveBeenCalledTimes(3);
+});
+
+it('finds a wardrobe to search by itself, and does nothing without an AI key', async () => {
+  await addItem('Everlane Trench');
+  delete process.env.OPENAI_API_KEY;
+  await searchForOneWardrobe();
+  expect(findExactListing).not.toHaveBeenCalled();
+
+  process.env.OPENAI_API_KEY = 'test';
+  await searchForOneWardrobe();
+  expect(findExactListing).toHaveBeenCalledTimes(1);
+  await searchForOneWardrobe();
+  expect(findExactListing).toHaveBeenCalledTimes(1);
 });
 
 it('skips items that have a photo and all their details', async () => {
   await addItem('Complete', {
     imageUrl: PHOTO, colors: ['black'], fabrics: ['wool'], formalities: ['casual'], seasons: ['fall'], occasions: ['work'],
   });
-  expect((await search()).body).toEqual({ matches: [], itemsLeft: 0 });
+  expect(await findMoreMatches(user.id)).toBe(false);
   expect(findExactListing).not.toHaveBeenCalled();
 });
 
 it('does not offer a listing that has no photo', async () => {
   await addItem('Everlane Trench');
   jest.mocked(findExactListing).mockResolvedValueOnce({ ...LISTING, imageUrl: undefined });
-  expect((await search()).body).toEqual({ matches: [], itemsLeft: 0 });
+  await findMoreMatches(user.id);
+  expect(await openMatches()).toEqual([]);
 });
 
 it('tries an item again after a failed search', async () => {
   await addItem('Everlane Trench');
   jest.mocked(findExactListing).mockResolvedValueOnce(LISTING);
   fakeCreateCompletion.mockRejectedValueOnce(new Error('AI is down'));
-  expect((await search()).status).toBe(503);
+  await expect(findMoreMatches(user.id)).rejects.toMatchObject({ code: 'unavailable' });
 
   jest.mocked(findExactListing).mockResolvedValueOnce(LISTING);
   queueAIResponse(DETAILS);
-  expect((await search()).body.matches).toHaveLength(1);
+  await findMoreMatches(user.id);
+  expect(await openMatches()).toHaveLength(1);
 });
 
 it('refuses an answer about someone else\'s item, or one that is not yes or no', async () => {
   const itemId = await offerTrench();
   expect((await answer(itemId, { isMatch: true }, other)).status).toBe(404);
   expect((await answer(itemId, { isMatch: 'yes' })).status).toBe(400);
-  expect((await call('get', '/api/listing-matches')).body).toHaveLength(1);
+  expect(await openMatches()).toHaveLength(1);
 });
 
 it('forgets a listing when its item is deleted', async () => {
   const itemId = await offerTrench();
   await call('delete', `/api/items/${itemId}`);
-  expect((await call('get', '/api/listing-matches')).body).toEqual([]);
+  expect(await openMatches()).toEqual([]);
 });
