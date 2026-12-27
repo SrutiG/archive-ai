@@ -26,22 +26,34 @@ interface ListingMatchesProps {
   onItemUpdated: (item: WardrobeItem) => void;
 }
 
-/** Asks "Is this your item?" about listings found in shops, one at a time. */
+/** Offers the listings that the server found, then asks "Is this your item?" about one at a time. */
 const ListingMatches: React.FC<ListingMatchesProps> = ({ items, onItemUpdated }) => {
   const { currentUser } = useUser();
-  const { matches, itemsLeft, searching, searchFailed, search, answer } = useListingMatches(currentUser?.id);
+  const { matches, answer } = useListingMatches(currentUser?.id);
+  const [isOpen, setIsOpen] = useState(false);
   const [answering, setAnswering] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-
-  if (!matches || items.length === 0) {
-    return null;
-  }
 
   const questions = matches.flatMap(({ itemId, listing }) => {
     const item = items.find(({ id }) => id === itemId);
     return item ? [{ item, listing }] : [];
   });
   const question = questions[0];
+
+  if (!question && !message) {
+    return null;
+  }
+
+  if (!isOpen) {
+    return (
+      <div className="ListingMatches__open">
+        <Button variant="secondary" size="medium" onClick={() => setIsOpen(true)}>
+          <span className="ListingMatches__mark" aria-hidden="true">!</span>
+          View your matches ({questions.length})
+        </Button>
+      </div>
+    );
+  }
 
   const handleAnswer = async (isMatch: boolean) => {
     setAnswering(true);
@@ -51,42 +63,26 @@ const ListingMatches: React.FC<ListingMatchesProps> = ({ items, onItemUpdated })
       setMessage("We couldn't save your answer. Please try again.");
       return;
     }
-    setMessage(null);
-    if (outcome !== 'already answered' && isMatch) {
-      onItemUpdated(outcome.item);
-      setMessage(describeFilled(outcome.filled, outcome.item.title));
+    if (outcome === 'already answered' || !isMatch) {
+      setMessage(null);
+      return;
     }
-    // Look ahead only for someone who is answering, because every search costs money
-    if (questions.length <= 2 && itemsLeft && !searching) {
-      search();
-    }
+    onItemUpdated(outcome.item);
+    setMessage(describeFilled(outcome.filled, outcome.item.title));
   };
 
-  const handleSearch = () => {
+  const handleClose = () => {
+    setIsOpen(false);
     setMessage(null);
-    search();
-  };
-
-  const status = () => {
-    if (searching) {
-      return 'Looking for your items in shops. This can take a minute or two, and you can keep using the app.';
-    }
-    if (searchFailed) {
-      return "We couldn't look for your items just now. Please try again later.";
-    }
-    if (itemsLeft === 0) {
-      return 'We have looked for all of your items.';
-    }
-    if (itemsLeft) {
-      return `Nothing to check right now. ${itemsLeft} ${itemsLeft === 1 ? 'item is' : 'items are'} left to look for.`;
-    }
-    return 'We can look for your items in shops, to add their real photos and missing details.';
   };
 
   return (
-    <section className="ListingMatches" aria-label="Find your items in shops">
+    <section className="ListingMatches" aria-label="Your matches">
+      <button type="button" className="ListingMatches__close" onClick={handleClose} aria-label="Close your matches">
+        ×
+      </button>
       {message && <p role="status">{message}</p>}
-      {question ? (
+      {question && (
         <div className="ListingMatches__question">
           <img src={question.listing.imageUrl} alt={question.listing.title} referrerPolicy="no-referrer" />
           <div>
@@ -108,15 +104,6 @@ const ListingMatches: React.FC<ListingMatchesProps> = ({ items, onItemUpdated })
               {questions.length > 1 && <small>{questions.length - 1} more to check</small>}
             </div>
           </div>
-        </div>
-      ) : (
-        <div className="ListingMatches__search">
-          <p>{status()}</p>
-          {!searching && itemsLeft !== 0 && (
-            <Button variant="secondary" size="small" onClick={handleSearch}>
-              {itemsLeft === null ? 'Find my items' : 'Look for more'}
-            </Button>
-          )}
         </div>
       )}
     </section>
