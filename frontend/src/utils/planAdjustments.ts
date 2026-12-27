@@ -1,11 +1,11 @@
-import { BOLDNESS_CHOICES, DRESSINESS_CHOICES, type OutfitPlan } from './outfitPlan';
+import { BOLDNESS_CHOICES, FORMALITY_CHOICES, type OutfitPlan } from './outfitPlan';
 
 export interface PlanAdjustment {
   label: string;
   plan: OutfitPlan;
 }
 
-/** Where a scale starts when the user did not answer: Smart and Balanced. */
+/** Where a scale starts when the user did not answer: Dressy casual and Balanced. */
 const MIDDLE = 1;
 
 const DRESS_WARMER = 'dress warmer';
@@ -16,15 +16,15 @@ export function planAdjustments(plan: OutfitPlan): PlanAdjustment[] {
   const changes: Array<{ label: string; change: Partial<OutfitPlan> | null }> = [
     { label: 'Safer', change: withStep(plan, 'boldness', -1) },
     { label: 'Bolder', change: withStep(plan, 'boldness', 1) },
-    { label: 'More relaxed', change: withStep(plan, 'dressiness', -1) },
-    { label: 'Dressier', change: withStep(plan, 'dressiness', 1) },
+    { label: 'More casual', change: withStep(plan, 'formality', -1) },
+    { label: 'More formal', change: withStep(plan, 'formality', 1) },
     { label: 'Warmer', change: withWish(plan, DRESS_WARMER, DRESS_COOLER) },
     { label: 'Cooler', change: withWish(plan, DRESS_COOLER, DRESS_WARMER) },
   ];
   return changes.flatMap(({ label, change }) => (change ? [{ label, plan: { ...plan, ...change } }] : []));
 }
 
-const SCALES = { boldness: BOLDNESS_CHOICES, dressiness: DRESSINESS_CHOICES };
+const SCALES = { boldness: BOLDNESS_CHOICES, formality: FORMALITY_CHOICES };
 
 function withStep(plan: OutfitPlan, scale: keyof typeof SCALES, step: 1 | -1): Partial<OutfitPlan> | null {
   const levels = SCALES[scale].map(({ value }) => value);

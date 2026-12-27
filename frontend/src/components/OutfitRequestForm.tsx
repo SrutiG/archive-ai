@@ -4,7 +4,7 @@ import type { WardrobeItem } from '../App';
 import { Button, Message } from '../design-system';
 import type { useOutfitRequest } from '../hooks/useOutfitRequest';
 import type { OutfitTries } from '../hooks/useOutfitTries';
-import { BOLDNESS_CHOICES, DRESSINESS_CHOICES, meaningOfBoldness } from '../utils/outfitPlan';
+import { BOLDNESS_CHOICES, FORMALITY_CHOICES, meaningOf } from '../utils/outfitPlan';
 import ChoiceChips from './ChoiceChips';
 import ItemAutocomplete from './ItemAutocomplete';
 import PhraseButtons from './PhraseButtons';
@@ -42,12 +42,13 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
         disabled={isGenerating}
       />
       <ChoiceChips
-        name="dressiness"
-        label="How dressed up?"
-        choices={DRESSINESS_CHOICES}
-        value={plan.dressiness}
-        onChange={dressiness => changePlan({ dressiness })}
-        onClear={() => changePlan({ dressiness: undefined })}
+        name="formality"
+        label="How formal?"
+        choices={FORMALITY_CHOICES}
+        value={plan.formality}
+        onChange={formality => changePlan({ formality })}
+        onClear={() => changePlan({ formality: undefined })}
+        hint={meaningOf(plan.formality, FORMALITY_CHOICES) ?? 'Whatever suits the plan'}
         isJoined
         disabled={isGenerating}
       />
@@ -58,7 +59,7 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
         value={plan.boldness}
         onChange={boldness => changePlan({ boldness })}
         onClear={() => changePlan({ boldness: undefined })}
-        hint={meaningOfBoldness(plan.boldness) ?? 'A mix, from easy to daring'}
+        hint={meaningOf(plan.boldness, BOLDNESS_CHOICES) ?? 'A mix, from easy to daring'}
         isJoined
         disabled={isGenerating}
       />
