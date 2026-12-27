@@ -5,7 +5,6 @@ import {
   getFeedback,
   upsertFeedbackSummary,
   deleteFeedbackSummary,
-  isPostgresDatabase,
 } from '../database';
 import {
   summarizeFeedbackSignals,
@@ -16,8 +15,7 @@ import { normalizeTitleKey } from '../domain/titles';
 
 async function backfillFeedbackSummaries(): Promise<void> {
   await initializeSchema().catch(() => undefined);
-  const dbKind = isPostgresDatabase() ? 'PostgreSQL' : 'SQLite';
-  console.log(`[FeedbackSummary] Running backfill on ${dbKind} database...`);
+  console.log('[FeedbackSummary] Running backfill...');
 
   const users = await getAllUsers();
   console.log(`[FeedbackSummary] Processing ${users.length} users`);
