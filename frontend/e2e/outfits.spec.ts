@@ -12,10 +12,10 @@ test('generates an outfit and saves it', async ({ page }) => {
   await expect(page.getByText('Light on top and darker below.')).toBeVisible();
 
   await page.getByRole('button', { name: /Save/ }).click();
-  await expect(page.getByRole('heading', { name: 'Saved Outfits (1)' })).toBeVisible();
+  await page.getByRole('link', { name: 'Saved (1)' }).click();
 
   await page.reload();
-  const savedOutfit = page.locator('.outfit-card.saved');
+  const savedOutfit = page.getByRole('article');
   await expect(savedOutfit).toHaveCount(1);
   await expect(savedOutfit).toContainText('Navy Wool Trousers');
 });

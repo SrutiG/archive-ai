@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import './OutfitsPage.css';
 import { WardrobeItem } from '../App';
 import FeedbackModal from '../components/FeedbackModal';
@@ -9,19 +10,13 @@ import { apiGet, apiPost, apiDelete } from '../utils/api';
 import { useUser } from '../contexts/UserContext';
 import LoadError from '../components/LoadError';
 import { useGeneratedOutfits, type GeneratedOutfit } from '../hooks/useGeneratedOutfits';
+import { useSavedOutfits } from '../hooks/useSavedOutfits';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
+import SavedOutfits from '../components/SavedOutfits';
+import { formatTitleForDisplay, normalizeTitleForMatch } from '../utils/itemTitles';
 
 interface OutfitsPageProps {
   apiUrl: string;
-}
-
-interface SavedOutfit {
-  id: string;
-  itemIds: string[];
-  itemTitles: string[];
-  createdAt: string;
-  prompt?: string;
-  notes?: string;
 }
 
 interface OutfitStatus {
@@ -40,204 +35,6 @@ interface OutfitFeedback {
   prompt?: string;
 }
 
-const CATEGORY_ORDER = [
-  {
-    key: 'tops',
-    label: 'Top',
-    keywords: ['top', 'tops', 'shirt', 'blouse', 'sweater', 'hoodie', 'coat', 'jacket', 'outerwear', 'blazer', 'cardigan', 'sweatshirt', 'pullover', 'tee', 't-shirt'],
-  },
-  {
-    key: 'dresses',
-    label: 'Dress',
-    keywords: ['dress', 'dresses', 'gown', 'gowns', 'jumpsuit', 'jumpsuits', 'romper', 'rompers', 'overall', 'overalls'],
-  },
-  {
-    key: 'bottoms',
-    label: 'Bottom',
-    keywords: ['bottom', 'bottoms', 'pant', 'pants', 'jean', 'jeans', 'short', 'shorts', 'skirt', 'trouser', 'leggings'],
-  },
-  {
-    key: 'shoes',
-    label: 'Shoes',
-    keywords: ['shoe', 'shoes', 'boot', 'boots', 'sneaker', 'sneakers', 'heel', 'heels', 'loafer', 'loafers', 'flat', 'flats', 'sandals', 'sandal'],
-  },
-  {
-    key: 'accessories',
-    label: 'Accessories',
-    keywords: ['accessory', 'accessories', 'bag', 'belt', 'hat', 'scarf', 'jewelry', 'watch', 'tie', 'glove', 'gloves'],
-  },
-] as const;
-
-const CATEGORY_DIRECT_MAP: Record<string, typeof CATEGORY_ORDER[number]['key']> = {
-  Tops: 'tops',
-  Bottoms: 'bottoms',
-  Dresses: 'dresses',
-  Outerwear: 'tops',
-  Shoes: 'shoes',
-  Accessories: 'accessories',
-  Bags: 'accessories',
-  Jewelry: 'accessories',
-  Activewear: 'tops',
-  Underwear: 'bottoms',
-  'Underwear & Sleepwear': 'accessories',
-};
-
-const CATEGORY_BUCKET_MAP: Record<string, typeof CATEGORY_ORDER[number]['key']> = {
-  tops: 'tops',
-  top: 'tops',
-  outerwear: 'tops',
-  coat: 'tops',
-  coats: 'tops',
-  jacket: 'tops',
-  jackets: 'tops',
-  blazer: 'tops',
-  blazers: 'tops',
-  cardigan: 'tops',
-  cardigans: 'tops',
-  sweater: 'tops',
-  sweaters: 'tops',
-  sweatshirt: 'tops',
-  sweatshirts: 'tops',
-  hoodie: 'tops',
-  hoodies: 'tops',
-  shirt: 'tops',
-  shirts: 'tops',
-  blouse: 'tops',
-  blouses: 'tops',
-  tee: 'tops',
-  tees: 'tops',
-  tshirt: 'tops',
-  tshirts: 'tops',
-  't-shirt': 'tops',
-  't-shirts': 'tops',
-  dress: 'dresses',
-  dresses: 'dresses',
-  gown: 'dresses',
-  gowns: 'dresses',
-  jumpsuit: 'dresses',
-  jumpsuits: 'dresses',
-  romper: 'dresses',
-  rompers: 'dresses',
-  overall: 'dresses',
-  overalls: 'dresses',
-  activewear: 'tops',
-
-  bottom: 'bottoms',
-  bottoms: 'bottoms',
-  pant: 'bottoms',
-  pants: 'bottoms',
-  trouser: 'bottoms',
-  trousers: 'bottoms',
-  jean: 'bottoms',
-  jeans: 'bottoms',
-  short: 'bottoms',
-  shorts: 'bottoms',
-  skirt: 'bottoms',
-  skirts: 'bottoms',
-  legging: 'bottoms',
-  leggings: 'bottoms',
-  jogger: 'bottoms',
-  joggers: 'bottoms',
-
-  shoe: 'shoes',
-  shoes: 'shoes',
-  boot: 'shoes',
-  boots: 'shoes',
-  sneaker: 'shoes',
-  sneakers: 'shoes',
-  heel: 'shoes',
-  heels: 'shoes',
-  flat: 'shoes',
-  flats: 'shoes',
-  loafer: 'shoes',
-  loafers: 'shoes',
-  sandal: 'shoes',
-  sandals: 'shoes',
-  mule: 'shoes',
-  mules: 'shoes',
-
-  accessory: 'accessories',
-  accessories: 'accessories',
-  bag: 'accessories',
-  bags: 'accessories',
-  belt: 'accessories',
-  belts: 'accessories',
-  hat: 'accessories',
-  hats: 'accessories',
-  scarf: 'accessories',
-  scarves: 'accessories',
-  jewelry: 'accessories',
-  bracelet: 'accessories',
-  bracelets: 'accessories',
-  necklace: 'accessories',
-  necklaces: 'accessories',
-  earring: 'accessories',
-  earrings: 'accessories',
-  ring: 'accessories',
-  rings: 'accessories',
-  watch: 'accessories',
-  watches: 'accessories',
-  tie: 'accessories',
-  ties: 'accessories',
-  glove: 'accessories',
-  gloves: 'accessories',
-};
-
-const stripLeadingMarkers = (value: string): string =>
-  value.replace(/^[\s]*[-•*·+]+[\s]*/, '');
-
-const normalizeTitleWhitespace = (value: string): string =>
-  value.replace(/\s+/g, ' ').trim();
-
-const normalizeTitleForMatch = (value: string): string =>
-  normalizeTitleWhitespace(stripLeadingMarkers(value)).toLowerCase();
-
-const formatTitleForDisplay = (value: string): string =>
-  normalizeTitleWhitespace(stripLeadingMarkers(value));
-
-const resolveCategoryBucket = (item: WardrobeItem | undefined, title: string): typeof CATEGORY_ORDER[number]['key'] => {
-  const searchValues: string[] = [];
-
-  if (item?.category) {
-    if (CATEGORY_DIRECT_MAP[item.category]) {
-      return CATEGORY_DIRECT_MAP[item.category];
-    }
-    const normalized = item.category.toLowerCase();
-    searchValues.push(normalized);
-    searchValues.push(...normalized.split(/[\s/,-]+/));
-  }
-
-  const normalizedTitle = title.toLowerCase();
-  searchValues.push(normalizedTitle);
-  searchValues.push(...normalizedTitle.split(/[\s/,-]+/));
-
-  for (const value of searchValues) {
-    if (!value) continue;
-    if (CATEGORY_BUCKET_MAP[value]) {
-      return CATEGORY_BUCKET_MAP[value];
-    }
-
-    for (const keyword in CATEGORY_BUCKET_MAP) {
-      if (value.includes(keyword)) {
-        return CATEGORY_BUCKET_MAP[keyword];
-      }
-    }
-  }
-
-  // Fallback to keyword list ordering
-  for (const category of CATEGORY_ORDER) {
-    if (
-      category.keywords.some(
-        (keyword) => normalizedTitle.includes(keyword) || (item?.category || '').toLowerCase().includes(keyword)
-      )
-    ) {
-      return category.key;
-    }
-  }
-
-  return 'accessories';
-};
-
 const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const { currentUser } = useUser();
   const { items, loading: itemsLoading, loadFailed: itemsFailed, reload: reloadItems } = useWardrobeItems(currentUser?.id);
@@ -247,18 +44,13 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
     setGenerated,
     updateOutfits,
   } = useGeneratedOutfits(currentUser?.id ?? '');
-  const [savedOutfits, setSavedOutfits] = useState<SavedOutfit[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusLoading, setStatusLoading] = useState(false);
-  const [savedOutfitsLoading, setSavedOutfitsLoading] = useState(false);
-  const [savedOutfitsFailed, setSavedOutfitsFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [prompt, setPrompt] = useState('');
   const [status, setStatus] = useState<OutfitStatus | null>(null);
   const [savingOutfitId, setSavingOutfitId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<OutfitFeedback[]>([]);
-  const [expandedContexts, setExpandedContexts] = useState<Record<string, boolean>>({});
-  const [contextOverflow, setContextOverflow] = useState<Record<string, boolean>>({});
 
   const itemsById = useMemo(() => {
     const map = new Map<string, WardrobeItem>();
@@ -267,64 +59,25 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
     });
     return map;
   }, [items]);
-  const contextRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [feedbackModalType, setFeedbackModalType] = useState<'like' | 'dislike'>('like');
   const [feedbackModalOutfit, setFeedbackModalOutfit] = useState<string[]>([]);
   const [feedbackModalIndex, setFeedbackModalIndex] = useState<number | null>(null);
   const [showFeedbackSection, setShowFeedbackSection] = useState(false);
   const [selectedItems, setSelectedItems] = useState<WardrobeItem[]>([]);
+  const [justSaved, setJustSaved] = useState(false);
+  const saved = useSavedOutfits(currentUser?.id);
+  const [searchParams] = useSearchParams();
+  const showSaved = searchParams.get('tab') === 'saved';
 
   useEffect(() => {
     if (currentUser) {
-      fetchSavedOutfits();
       fetchStatus();
       fetchFeedback();
       setSelectedItems([]);
       setPrompt('');
     }
   }, [currentUser?.id]);
-
-  const fetchSavedOutfits = async () => {
-    setSavedOutfitsLoading(true);
-    try {
-      const response = await apiGet('/api/outfits/saved');
-      if (!response.ok) {
-        throw new Error(`Loading saved outfits failed with status ${response.status}`);
-      }
-      const data = await response.json();
-      const outfits = (Array.isArray(data) ? data : []).map((outfit: any) => ({
-        ...outfit,
-        itemIds: Array.isArray(outfit.itemIds) ? outfit.itemIds : [],
-        itemTitles: Array.isArray(outfit.itemTitles) ? outfit.itemTitles : [],
-      }));
-      setSavedOutfits(outfits);
-      setSavedOutfitsFailed(false);
-    } catch (error) {
-      console.error('Error fetching saved outfits:', error);
-      setSavedOutfitsFailed(true);
-    } finally {
-      setSavedOutfitsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    const overflowMap: Record<string, boolean> = {};
-    savedOutfits.forEach((outfit) => {
-      const contentEl = contextRefs.current[outfit.id];
-      if (contentEl) {
-        overflowMap[outfit.id] = contentEl.scrollHeight > 160;
-      }
-    });
-    setContextOverflow(overflowMap);
-
-    const currentKeys = new Set(savedOutfits.map((outfit) => outfit.id));
-    Object.keys(contextRefs.current).forEach((key) => {
-      if (!currentKeys.has(key)) {
-        delete contextRefs.current[key];
-      }
-    });
-  }, [savedOutfits]);
 
   const fetchStatus = async () => {
     setStatusLoading(true);
@@ -376,6 +129,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
       }).filter((outfit: GeneratedOutfit) => outfit.items.length > 0);
 
       setGenerated({ outfits, prompt: requestedPrompt });
+      setJustSaved(false);
       setSelectedItems([]); // Clear selected items after generation
       setStatus({
         clicksUsed: data.clicksUsed || 0,
@@ -426,8 +180,9 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
         throw new Error(errorData.error || 'Failed to save outfit');
       }
 
-      await fetchSavedOutfits();
       removeGenerated(index);
+      setJustSaved(true);
+      saved.reload();
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to save outfit');
     } finally {
@@ -528,24 +283,6 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
     }
   };
 
-  const handleDeleteSavedOutfit = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this saved outfit?')) {
-      return;
-    }
-
-    try {
-      const response = await apiDelete(`/api/outfits/saved/${id}`);
-
-      if (!response.ok) {
-        throw new Error('Failed to delete outfit');
-      }
-
-      await fetchSavedOutfits();
-    } catch (err) {
-      alert('Failed to delete outfit');
-    }
-  };
-
   // Check if we have enough items in different categories
   const itemsByCategory = items.reduce((acc, item) => {
     if (!acc[item.category]) {
@@ -565,6 +302,19 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
         description="Generate personalized outfit combinations based on your wardrobe and style preferences"
       />
 
+      <nav className="outfits-tabs" aria-label="Outfits">
+        <Link to="?" aria-current={showSaved ? undefined : 'page'}>
+          Create
+        </Link>
+        <Link to="?tab=saved" aria-current={showSaved ? 'page' : undefined}>
+          Saved{saved.outfits.length > 0 && ` (${saved.outfits.length})`}
+        </Link>
+      </nav>
+
+      {showSaved ? (
+        <SavedOutfits {...saved} items={items} apiUrl={apiUrl} />
+      ) : (
+      <>
       {(itemsLoading || statusLoading) ? (
         <div className="generate-section">
           <SectionHeader title="Outfit Generator" />
@@ -645,6 +395,8 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
         </div>
       </div>
       )}
+
+      {justSaved && <p role="status">Outfit saved. <Link to="?tab=saved">See saved outfits</Link></p>}
 
       {generatedOutfits.length > 0 && (
         <div className="generated-outfits-section">
@@ -749,165 +501,6 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
         outfitItems={feedbackModalOutfit}
       />
 
-      {savedOutfitsLoading ? (
-        <div className="saved-outfits-section">
-          <SectionHeader title="Saved Outfits" />
-          <div className="loading-container">
-            <div className="loading-spinner"></div>
-            <p className="loading-text">Loading saved outfits...</p>
-          </div>
-        </div>
-      ) : savedOutfitsFailed ? (
-        <div className="saved-outfits-section">
-          <SectionHeader title="Saved Outfits" />
-          <LoadError message="We couldn't load your saved outfits. They are safe." onRetry={fetchSavedOutfits} />
-        </div>
-      ) : savedOutfits.length > 0 && (
-        <div className="saved-outfits-section">
-          <SectionHeader title={`Saved Outfits (${savedOutfits.length})`} />
-          <div className="outfits-grid">
-            {savedOutfits.map((outfit) => {
-              const normalizedFallbackTitles = (outfit.itemTitles || []).map((itemTitle: string) =>
-                formatTitleForDisplay(itemTitle)
-              );
-              const outfitItemData =
-                outfit.itemIds && outfit.itemIds.length > 0
-                  ? outfit.itemIds.map((itemId: string, index: number) => {
-                      const matchedItem = itemsById.get(itemId);
-                      const fallbackTitle =
-                        outfit.itemTitles?.[index] ||
-                        normalizedFallbackTitles[index] ||
-                        matchedItem?.title ||
-                        `Item ${index + 1}`;
-
-                      return {
-                        id: itemId,
-                        title: matchedItem?.title || fallbackTitle,
-                        item: matchedItem,
-                      };
-                    })
-                  : (outfit.itemTitles || []).map((itemTitle: string, index: number) => {
-                      const normalizedKey = normalizeTitleForMatch(itemTitle);
-                      const matchedItem = items.find(
-                        (i) => normalizeTitleForMatch(i.title) === normalizedKey
-                      );
-
-                      const displayTitle = matchedItem
-                        ? matchedItem.title
-                        : formatTitleForDisplay(itemTitle);
-
-                      return {
-                        id: matchedItem?.id || `${itemTitle}-${index}`,
-                        title: displayTitle,
-                        item: matchedItem,
-                      };
-                    });
-              const isContextExpanded = expandedContexts[outfit.id] ?? false;
-              const hasContextOverflow = contextOverflow[outfit.id] ?? false;
-
-              const categoryBuckets = CATEGORY_ORDER.map((category) => ({
-                ...category,
-                items: [] as { id: string; title: string; item?: WardrobeItem }[],
-              }));
-
-              outfitItemData.forEach(({ id, title, item }) => {
-                const bucketKey = resolveCategoryBucket(item, title);
-                const targetBucket = categoryBuckets.find((bucket) => bucket.key === bucketKey);
-
-                if (targetBucket) {
-                  targetBucket.items.push({ id, title, item });
-                }
-              });
-
-              const visibleBuckets = categoryBuckets.filter((bucket) => bucket.items.length > 0);
-
-                    return (
-                <div
-                  key={outfit.id}
-                  className="outfit-card saved"
-                >
-                  <div className="outfit-card-content">
-                    <div className="outfit-category-layout">
-                      {visibleBuckets.map((bucket) => (
-                        <div key={bucket.key} className="outfit-category-row">
-                          <span className="outfit-category-row-label">{bucket.label}</span>
-                          <div className="outfit-category-row-items">
-                            {bucket.items.map(({ id, title, item }, itemIndex) => (
-                              <div
-                                key={`${id}-${itemIndex}`}
-                                className="outfit-category-row-item"
-                                data-tooltip={title}
-                              >
-                                <div className="outfit-category-row-thumb">
-                        {item ? (
-                            <StockPhotoImage
-                              item={item}
-                              apiUrl={apiUrl}
-                              alt={title}
-                              className="outfit-category-row-image"
-                              exampleLabel="Example"
-                            />
-                                  ) : (
-                                    <div className="outfit-category-row-placeholder">{title}</div>
-                                  )}
-                                </div>
-                                <span className="outfit-category-row-title">{title}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    {outfit.prompt && (
-                      <div
-                        className={`outfit-context ${isContextExpanded ? 'expanded' : ''} ${
-                          hasContextOverflow ? 'truncated' : ''
-                        }`}
-                      >
-                        <strong>Context:</strong>
-                        <div
-                          className="outfit-context-content"
-                          ref={(el) => {
-                            contextRefs.current[outfit.id] = el;
-                          }}
-                        >
-                          {outfit.prompt}
-                        </div>
-                        {hasContextOverflow && (
-                          <button
-                            type="button"
-                            className="outfit-context-toggle"
-                            onClick={() =>
-                              setExpandedContexts(prev => ({
-                                ...prev,
-                                [outfit.id]: !isContextExpanded,
-                              }))
-                            }
-                          >
-                            {isContextExpanded ? 'Read less' : 'Read more'}
-                          </button>
-                        )}
-                      </div>
-                    )}
-                </div>
-                <div className="outfit-footer">
-                    <small>{new Date(outfit.createdAt).toLocaleDateString()}</small>
-                  <Button
-                    variant="secondary"
-                    size="small"
-                    onClick={() => handleDeleteSavedOutfit(outfit.id)}
-                    className="delete-outfit-btn"
-                  >
-                    🗑️ Delete
-                  </Button>
-                </div>
-              </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {feedback.length > 0 && (
         <div className="feedback-section">
           <button
@@ -971,6 +564,8 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
             </div>
           )}
         </div>
+      )}
+      </>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import OutfitsPage from '../pages/OutfitsPage';
 import { forgetGeneratedOutfits } from '../hooks/useGeneratedOutfits';
@@ -20,7 +21,13 @@ const baseReplies = (): Parameters<typeof stubServer>[0] => ({
   'POST /api/outfits/save': { body: {} },
 });
 
-const renderPage = () => render(<OutfitsPage apiUrl="http://api.test" />);
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <OutfitsPage apiUrl="http://api.test" />
+    </MemoryRouter>
+  );
+const openSaved = async () => userEvent.click(await screen.findByRole('link', { name: /^Saved/ }));
 const generate = async () => userEvent.click(await screen.findByRole('button', { name: 'Generate 5 Outfits' }));
 
 beforeEach(() => localStorage.clear());
@@ -65,7 +72,7 @@ describe('OutfitsPage', () => {
     page.unmount();
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: /Save/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /💾 Save/ }));
 
     await waitFor(() => expect(screen.queryByText('Sharp and simple.')).toBeNull());
     const saveCall = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/outfits/save'));
@@ -95,6 +102,77 @@ describe('OutfitsPage', () => {
     renderPage();
 
     await screen.findByText(/couldn't load your wardrobe/);
+    await openSaved();
     await screen.findByText(/couldn't load your saved outfits/);
+  });
+
+  describe('saved outfits', () => {
+    const LONG_NAME = 'Peter Do Ribbed Merino Turtleneck With Side Slits';
+    const withSaved = () => ({
+      ...baseReplies(),
+      'GET /api/items': {
+        body: [
+          wardrobeItem('1', 'Chelsea Boots', 'Shoes', { colors: ['brown'] }),
+          wardrobeItem('2', LONG_NAME, 'Tops'),
+          wardrobeItem('3', 'Silk Dress', 'Dresses'),
+        ],
+      },
+      'GET /api/outfits/saved': {
+        body: [
+          { id: 'a', itemIds: ['1', '2'], itemTitles: ['Boots', 'Knit'], createdAt: '2026-01-01', prompt: 'Dinner' },
+          { id: 'b', itemTitles: ['- silk dress', 'Lost Hat'], createdAt: '2026-01-02' },
+        ],
+      },
+    });
+    const shownPieces = () => screen.queryAllByRole('article').map(card =>
+      within(card).getAllByRole('listitem').map(piece => piece.textContent)
+    );
+
+    it('shows whole names, tops before shoes, and what was deleted since', async () => {
+      stubServer(withSaved());
+      renderPage();
+      await openSaved();
+
+      await screen.findByText(LONG_NAME);
+      expect(shownPieces()).toEqual([
+        [`Example${LONG_NAME}`, 'ExampleChelsea Boots'],
+        ['ExampleSilk Dress', 'No longer in your wardrobeLost Hat'],
+      ]);
+    });
+
+    it('finds outfits by the details of an item or by what was asked for', async () => {
+      stubServer(withSaved());
+      renderPage();
+      await openSaved();
+      const search = await screen.findByRole('searchbox');
+
+      await userEvent.type(search, 'brown');
+      expect(shownPieces()).toHaveLength(1);
+      await userEvent.clear(search);
+      await userEvent.type(search, 'dinner turtleneck');
+      expect(shownPieces()).toHaveLength(1);
+      await userEvent.clear(search);
+      await userEvent.type(search, 'umbrella');
+      screen.getByText('No saved outfit matches this search.');
+    });
+
+    it('removes a deleted outfit, and says so when deleting fails', async () => {
+      vi.stubGlobal('confirm', () => true);
+      const replies: Parameters<typeof stubServer>[0] = {
+        ...withSaved(),
+        'DELETE /api/outfits/saved/a': { status: 500, body: {} },
+      };
+      stubServer(replies);
+      renderPage();
+      await openSaved();
+      await userEvent.click((await screen.findAllByRole('button', { name: 'Delete' }))[0]);
+      await screen.findByText(/couldn't delete this outfit/);
+
+      replies['DELETE /api/outfits/saved/a'] = { body: {} };
+      await userEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+
+      await screen.findByRole('link', { name: 'Saved (1)' });
+      expect(shownPieces()).toHaveLength(1);
+    });
   });
 });

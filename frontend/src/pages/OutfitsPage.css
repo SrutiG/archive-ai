@@ -39,6 +39,25 @@
   letter-spacing: 0.05em;
 }
 
+.outfits-tabs {
+  display: flex;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid #000;
+}
+
+.outfits-tabs a {
+  padding: 0.75rem 1.5rem;
+  color: #000;
+  font-size: 0.875rem;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+}
+
+.outfits-tabs a[aria-current='page'] {
+  background: #000;
+  color: #fff;
+}
+
 .prompt-textarea {
   width: 100%;
   padding: 0.75rem;
@@ -130,32 +149,10 @@
 }
 
 .generated-outfits-section,
-.saved-outfits-section {
-  margin-top: 3rem;
-  padding-top: 0;
-}
-
 .generated-outfits-section h2,
-.saved-outfits-section h2 {
-  color: #000;
-  margin-bottom: 2rem;
-  font-size: 1.25rem;
-  font-family: 'Playfair Display', serif;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid #f0f0f0;
-}
-
 .outfits-list {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
-}
-
-.outfits-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2rem;
 }
 
@@ -176,18 +173,6 @@
 
 .outfit-card.liked {
   border-color: #000;
-}
-
-.outfit-card.saved {
-  background: #fff;
-  border-color: #000;
-}
-
-.outfit-card-content {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding-bottom: 2.5rem;
 }
 
 .liked-indicator {
@@ -292,185 +277,6 @@
   width: 100%;
 }
 
-.outfit-category-layout {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.outfit-category-row {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-}
-
-.outfit-category-row-label {
-  width: 90px;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #000;
-}
-
-.outfit-category-row-items {
-  display: flex;
-  gap: 0.25rem;
-  flex: 1;
-  overflow: visible;
-}
-
-.outfit-category-row-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  width: 98px;
-  flex-shrink: 0;
-  position: relative;
-  z-index: 0;
-}
-
-.outfit-category-row-item.placeholder {
-  opacity: 0.4;
-}
-
-.outfit-category-row-thumb {
-  position: relative;
-  width: 70px;
-  height: 70px;
-  border: 1px solid #000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #fff;
-  overflow: hidden;
-}
-
-.outfit-category-row-thumb.placeholder {
-  border: 1px dashed #d0d0d0;
-  background: #fafafa;
-}
-
-.outfit-category-row-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.outfit-category-row-placeholder,
-.outfit-category-row-placeholder-text {
-  font-size: 0.6rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #999;
-  text-align: center;
-}
-
-.outfit-category-row-title {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #000;
-  text-align: center;
-  line-height: 1.3;
-  max-width: 90px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.outfit-category-row-item::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  bottom: calc(100% + 0.5rem);
-  left: 50%;
-  transform: translateX(-50%);
-  background: #000;
-  color: #fff;
-  font-size: 0.7rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: 2px;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s ease;
-  z-index: 10;
-}
-
-.outfit-category-row-item::before {
-  content: '';
-  position: absolute;
-  bottom: calc(100% + 0.35rem);
-  left: 50%;
-  transform: translateX(-50%);
-  border: 6px solid transparent;
-  border-top-color: #000;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-  z-index: 10;
-}
-
-.outfit-category-row-item:hover::after,
-.outfit-category-row-item:hover::before {
-  opacity: 1;
-}
-
-.outfit-context {
-  background: #fff;
-  margin-top: auto;
-  padding-top: 1.5rem;
-  font-size: 0.875rem;
-  color: #000;
-  line-height: 1.5;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.outfit-context strong {
-  display: block;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.5rem;
-}
-
-.outfit-context-content {
-  max-height: 200px;
-  overflow: hidden;
-  position: relative;
-}
-
-.outfit-context.expanded .outfit-context-content {
-  max-height: none;
-}
-
-.outfit-context.truncated:not(.expanded) .outfit-context-content::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 32px;
-  background: linear-gradient(180deg, rgba(255,255,255,0) 0%, #fff 80%);
-}
-
-.outfit-context-toggle {
-  align-self: flex-start;
-  background: none;
-  border: none;
-  color: #000;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  cursor: pointer;
-  padding: 0;
-}
-
-.outfit-context-toggle:hover {
-  text-decoration: underline;
-}
-
 .outfit-items-stacked {
   display: flex;
   flex-direction: column;
@@ -570,38 +376,6 @@
 }
 
 .save-outfit-btn:hover:not(:disabled) {
-  background: #000;
-  color: #fff;
-}
-
-.outfit-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: auto;
-  padding-top: 1.75rem;
-  border-top: 1px solid #000;
-}
-
-.outfit-footer small {
-  color: #666;
-  font-size: 0.75rem;
-  font-weight: 300;
-}
-
-.delete-outfit-btn {
-  padding: 0.5rem 1rem;
-  background: #fff;
-  color: #000;
-  border: 1px solid #000;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: 0.75rem;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.delete-outfit-btn:hover {
   background: #000;
   color: #fff;
 }
@@ -854,14 +628,7 @@
     gap: 1.25rem;
   }
   
-  .saved-outfits-section {
-    margin-top: 2rem;
-  }
   
-  .outfits-grid {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
   
   .outfit-card {
     width: 100%;
@@ -869,39 +636,6 @@
     box-sizing: border-box;
   }
 
-  .outfit-category-row {
-    flex-direction: column;
-    align-items: center;
-    gap: 1.25rem;
-  }
-
-  .outfit-category-row-label {
-    width: auto;
-    text-align: center;
-    font-size: 0.9rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    padding-bottom: 0.25rem;
-  }
-
-  .outfit-category-row-items {
-    justify-content: center;
-    align-items: center;
-    gap: 1rem;
-  }
-
-  .outfit-category-row-thumb {
-    width: 60px;
-    height: 60px;
-  }
-
-  .outfit-category-row-item {
-    align-items: center;
-  }
-
-  .outfit-category-row-title {
-    text-align: center;
-  }
   
   .loading-container {
     padding: 3rem 1rem;
