@@ -103,18 +103,12 @@ describe('ProfilePage', () => {
     expect(field('Waist').value).toBe('76.2');
   });
 
-  it('finds the choices that typed details mean', async () => {
-    await openProfile({
-      'GET /api/user/profile': { body: { skinColor: 'Tan - Cool Undertones', hairColor: 'black', hairTexture: 'straight ' } },
-    });
-    expect(['Tan', 'Cool', 'Black', 'Straight'].map(isPicked)).toEqual([true, true, true, true]);
-  });
-
-  it('keeps typed details that match no choice', async () => {
+  it('leaves typed details from before unpicked', async () => {
     const fetchMock = await openProfile({ 'GET /api/user/profile': { body: { ...SAVED, hairTexture: 'Curly - 2C' } } });
-    expect(isPicked('Curly - 2C')).toBe(true);
+    expect(screen.queryByText('Curly - 2C')).toBeNull();
+    await pick('Wavy 2C');
     await save();
-    expect(sentProfile(fetchMock)).toMatchObject({ hairTexture: 'Curly - 2C' });
+    expect(sentProfile(fetchMock)).toMatchObject({ hairTexture: 'Wavy 2C', hairColor: 'Black' });
   });
 
   it('says why a profile was not saved', async () => {

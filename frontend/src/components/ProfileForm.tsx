@@ -5,7 +5,7 @@ import BrandAutocomplete from './BrandAutocomplete';
 import ChoiceChips from './ChoiceChips';
 import FeetAndInchesSelect from './FeetAndInchesSelect';
 import MeasurementInput from './MeasurementInput';
-import { APPEARANCE_DETAILS, readAppearance } from '../utils/appearanceChoices';
+import { APPEARANCE_DETAILS, withoutTypedAppearance } from '../utils/appearanceChoices';
 import { inUnits, roundMeasurements, unitSystemOf } from '../utils/profileUnits';
 
 const BODY_MEASUREMENTS = [
@@ -27,7 +27,7 @@ interface ProfileFormProps {
 }
 
 const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
-  const [profile, setProfile] = useState(() => inUnits(readAppearance(saved), unitSystemOf(saved)));
+  const [profile, setProfile] = useState(() => inUnits(withoutTypedAppearance(saved), unitSystemOf(saved)));
   const [saveState, setSaveState] = useState<SaveState>('editing');
   const [error, setError] = useState<string | null>(null);
   const isSaving = saveState === 'saving';

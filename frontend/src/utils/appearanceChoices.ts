@@ -49,27 +49,13 @@ export const APPEARANCE_DETAILS = [
   { field: 'hairTexture', label: 'Hair texture', choices: HAIR_TEXTURES, hint: 'Pick a type such as 2C if you know yours.' },
 ] as const;
 
-const findChoice = (choices: Choice[], text?: string): string | undefined =>
-  choices.find(({ value }) => value.toLowerCase() === text?.trim().toLowerCase())?.value;
-
-/**
- * These details used to be typed, so a saved one can be "straight " or "Tan - Cool Undertones". Picks the
- * choices that it clearly means, and keeps the words of anything else.
- */
-export function readAppearance(profile: UserProfile): UserProfile {
-  const read = { ...profile };
-  const typedSkin = /^(.+?)\s*[-,]\s*(\w+) undertones?$/i.exec(profile.skinColor?.trim() ?? '');
-  const tone = findChoice(SKIN_TONES, typedSkin?.[1]);
-  const undertone = findChoice(UNDERTONES, typedSkin?.[2]);
-  if (tone && undertone && !profile.skinUndertone) {
-    read.skinColor = tone;
-    read.skinUndertone = undertone;
-  }
+/** These details used to be typed. Text that is not one of the choices starts as not picked. */
+export function withoutTypedAppearance(profile: UserProfile): UserProfile {
+  const known = { ...profile };
   for (const { field, choices } of APPEARANCE_DETAILS) {
-    const choice = findChoice(choices, read[field]);
-    if (choice) {
-      read[field] = choice;
+    if (!choices.some(({ value }) => value === profile[field])) {
+      known[field] = undefined;
     }
   }
-  return read;
+  return known;
 }
