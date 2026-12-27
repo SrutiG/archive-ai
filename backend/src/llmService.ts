@@ -588,7 +588,13 @@ const QUICK_ENTRY_FILLER_PATTERNS = [
   /^my\s+/i,
 ];
 
-const QUICK_ENTRY_ARTICLE_SPLIT_REGEX = /\band\s+(?=(?:a|an|the)\s)/gi;
+// No "g" flag: .test() on a global regex remembers its position between calls,
+// which made every other sentence skip the split.
+const QUICK_ENTRY_ARTICLE_SPLIT_REGEX = /\band\s+(?=(?:a|an|the)\s)/i;
+
+// Lead-ins such as "two items" or "a few things" announce a list; they are not items.
+const QUICK_ENTRY_LIST_INTRO_REGEX =
+  /^(?:(?:the|these|a|an|few|couple|of|some|several|many|following|new|\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+)*(?:items?|things|pieces)[:.]?$/i;
 
 const QUICK_ENTRY_DIRECT_CATEGORY_MAP: Record<string, string> = {
   dress: 'Dresses',
@@ -617,7 +623,10 @@ function normalizeCategory(rawCategory: string | undefined, fallbackText: string
   if (/\b(dress|gown)\b/.test(lowerFallback)) {
     return 'Dresses';
   }
-  if (/\b(coat|jacket|blazer|outerwear|cardigan|sweater|sweatshirt|hoodie|top|tops|shirt|tee|t-shirt|tank)\b/.test(lowerFallback)) {
+  if (/\b(coats?|jackets?|blazers?|outerwear)\b/.test(lowerFallback)) {
+    return 'Outerwear';
+  }
+  if (/\b(cardigan|sweater|sweatshirt|hoodie|top|tops|shirt|tee|t-shirt|tank)\b/.test(lowerFallback)) {
     return 'Tops';
   }
   if (/\b(swim|swimsuit|bikini|tankini|rashguard|rash guard|boardshort|board short)\b/.test(lowerFallback)) {
@@ -1012,6 +1021,10 @@ function fallbackGenerateWardrobeItems(input: string): GeneratedWardrobeDraftIte
 
   const drafts: GeneratedWardrobeDraftItem[] = [];
   for (const segment of segments) {
+    if (QUICK_ENTRY_LIST_INTRO_REGEX.test(segment)) {
+      continue;
+    }
+
     const title = formatQuickEntryTitle(segment);
     if (!title) {
       continue;

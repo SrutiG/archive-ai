@@ -2130,8 +2130,8 @@ app.post('/api/outfits/feedback', async (req, res) => {
 
     const newFeedback: OutfitFeedback = {
       id: uuidv4(),
-      itemIds: [],
-      itemTitles: [],
+      itemIds: feedbackOutfit.itemIds,
+      itemTitles: feedbackOutfit.itemTitles,
       type,
       feedback: feedback || undefined,
       createdAt: feedbackOutfit.createdAt,
