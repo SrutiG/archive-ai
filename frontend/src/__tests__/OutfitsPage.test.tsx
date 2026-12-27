@@ -95,6 +95,141 @@ describe('OutfitsPage', () => {
     expect(screen.queryByText('Sharp and simple.')).toBeNull();
   });
 
+  it('sends the chosen items and the request, and shows the tries that are left', async () => {
+    const replies = baseReplies();
+    const fetchMock = stubServer(replies);
+    renderPage();
+    await screen.findByText('10 / 10 clicks remaining today');
+    await userEvent.type(screen.getByLabelText(/Additional Context/), 'Dinner');
+    await userEvent.type(screen.getByPlaceholderText(/Search and add items/), 'silk');
+    await userEvent.click(await screen.findByText('Silk Blouse'));
+
+    replies['GET /api/outfits/status'] = { body: { clicksUsed: 1, maxClicks: 10, remaining: 9 } };
+    await generate();
+
+    await screen.findByText('9 / 10 clicks remaining today');
+    const call = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/outfits/generate'));
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ prompt: 'Dinner', selectedItemIds: ['1'] });
+    expect(screen.getByLabelText<HTMLTextAreaElement>(/Additional Context/).value).toBe('Dinner');
+  });
+
+  it('keeps the request while the user looks at saved outfits', async () => {
+    stubServer(baseReplies());
+    renderPage();
+    await userEvent.type(await screen.findByLabelText(/Additional Context/), 'Dinner');
+
+    await openSaved();
+    await userEvent.click(screen.getByRole('link', { name: 'Create' }));
+
+    expect(screen.getByLabelText<HTMLTextAreaElement>(/Additional Context/).value).toBe('Dinner');
+  });
+
+  it('says why outfits could not be made', async () => {
+    stubServer({ ...baseReplies(), 'POST /api/outfits/generate': { status: 503, body: { error: 'The AI is busy.' } } });
+    renderPage();
+    await generate();
+
+    await screen.findByText('The AI is busy.');
+  });
+
+  it('stops at the daily limit', async () => {
+    stubServer({ ...baseReplies(), 'GET /api/outfits/status': { body: { clicksUsed: 10, maxClicks: 10, remaining: 0 } } });
+    renderPage();
+
+    const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Daily Limit Reached' });
+    expect(button.disabled).toBe(true);
+  });
+
+  it('explains what is missing when the wardrobe is too small', async () => {
+    stubServer({ ...baseReplies(), 'GET /api/items': { body: [wardrobeItem('1', 'Silk Blouse', 'Tops')] } });
+    renderPage();
+
+    await screen.findByText('Need at least 2 different categories to generate outfits.');
+    screen.getByText('Current: 1 items in 1 categories');
+  });
+
+  describe('feedback', () => {
+    const LIKED = { id: 'f1', itemIds: ['1', '9'], itemTitles: ['Old name', '- Lost Hat'], type: 'like', feedback: 'So good', prompt: 'Dinner', createdAt: '2026-01-02T12:00:00Z' };
+    const rate = async (type: 'Like' | 'Dislike', reason: string) => {
+      await userEvent.click(await screen.findByRole('button', { name: new RegExp(` ${type}$`) }));
+      await userEvent.type(screen.getByLabelText(new RegExp(`Why do you ${type.toLowerCase()}`)), reason);
+      await userEvent.click(screen.getByRole('button', { name: `Submit ${type}` }));
+    };
+
+    it('marks a liked outfit and adds it to the history', async () => {
+      const replies: Parameters<typeof stubServer>[0] = { ...baseReplies(), 'POST /api/outfits/feedback': { body: {} } };
+      const fetchMock = stubServer(replies);
+      renderPage();
+      await generate();
+      replies['GET /api/outfits/feedback'] = { body: [LIKED] };
+      await rate('Like', 'So good');
+
+      await screen.findByText('Liked');
+      await userEvent.click(await screen.findByRole('button', { name: /Feedback History \(1\)/ }));
+      screen.getByText('Silk Blouse + Lost Hat');
+      screen.getByText('"So good"');
+      screen.getByText('Context: Dinner');
+      const call = fetchMock.mock.calls.find(([url, options]) => url.endsWith('/feedback') && options?.method === 'POST');
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+        itemIds: ['1', '2'],
+        itemTitles: ['Silk Blouse', 'Wool Trousers'],
+        type: 'like',
+        feedback: 'So good',
+      });
+    });
+
+    it('takes a disliked outfit off the list', async () => {
+      stubServer({ ...baseReplies(), 'POST /api/outfits/feedback': { body: {} } });
+      renderPage();
+      await generate();
+      await rate('Dislike', 'Too plain');
+
+      await waitFor(() => expect(screen.queryByText('Sharp and simple.')).toBeNull());
+      expect(screen.queryByRole('button', { name: 'Submit Dislike' })).toBeNull();
+    });
+
+    it('keeps the outfit and says so when feedback cannot be saved', async () => {
+      const alert = vi.fn();
+      vi.stubGlobal('alert', alert);
+      stubServer({ ...baseReplies(), 'POST /api/outfits/feedback': { status: 500, body: { error: 'Not saved' } } });
+      renderPage();
+      await generate();
+      await rate('Dislike', 'Too plain');
+
+      await waitFor(() => expect(alert).toHaveBeenCalledWith('Not saved'));
+      screen.getByText('Sharp and simple.');
+    });
+
+    it('does not save an outfit with an item that is gone', async () => {
+      const alert = vi.fn();
+      vi.stubGlobal('alert', alert);
+      const outfits = [{ ...OUTFIT, items: ['Silk Blouse', 'Lost Hat'] }];
+      const fetchMock = stubServer({ ...baseReplies(), 'POST /api/outfits/generate': { body: { ...GENERATED, outfits } } });
+      renderPage();
+      await generate();
+      await userEvent.click(await screen.findByRole('button', { name: /💾 Save/ }));
+
+      expect(alert).toHaveBeenCalledWith(expect.stringContaining('Lost Hat'));
+      expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/api/outfits/save'))).toBe(false);
+    });
+
+    it('deletes an entry from the history', async () => {
+      vi.stubGlobal('confirm', () => true);
+      const replies: Parameters<typeof stubServer>[0] = {
+        ...baseReplies(),
+        'GET /api/outfits/feedback': { body: [LIKED] },
+        'DELETE /api/outfits/feedback/f1': { body: {} },
+      };
+      stubServer(replies);
+      renderPage();
+      await userEvent.click(await screen.findByRole('button', { name: /Feedback History/ }));
+      replies['GET /api/outfits/feedback'] = { body: [] };
+      await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+      await waitFor(() => expect(screen.queryByRole('button', { name: /Feedback History/ })).toBeNull());
+    });
+  });
+
   it('says so when items or saved outfits fail to load', async () => {
     stubServer({
       ...baseReplies(),
