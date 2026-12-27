@@ -17,10 +17,11 @@ router.get('/subcategories', (req, res) => {
 });
 
 router.get('/stock-photo/:category', handle('Failed to fetch stock photo', async (req, res) => {
-  const { subcategory } = req.query;
+  const { subcategory, color } = req.query;
   const url = await getStockPhotoUrl(
     req.params.category,
-    typeof subcategory === 'string' ? subcategory : undefined
+    typeof subcategory === 'string' ? subcategory : undefined,
+    typeof color === 'string' ? color : undefined
   );
   res.json({ url });
 }));

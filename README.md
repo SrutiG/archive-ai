@@ -101,6 +101,7 @@ SEARCH_RATE_LIMIT_PER_HOUR=30
 ADMIN_AI_RATE_LIMIT_PER_HOUR=30          # shared by everyone using the admin portal
 ADMIN_PASSWORD_ATTEMPTS=10               # wrong admin passwords allowed in 15 minutes
 PAID_CALLS_PER_DAY=500                   # AI and web search requests for the whole app, per UTC day
+EXAMPLE_PHOTOS_PER_DAY=80                 # Pictures made for clothes without a photo, about 4 cents each
 ```
 
 **Database Configuration:**
