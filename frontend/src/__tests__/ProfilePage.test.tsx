@@ -19,13 +19,16 @@ const SAVED = {
   stylePreferences: 'Minimal',
 };
 
+const NO_RULES = { 'GET /api/style-rules': { body: [] }, 'GET /api/items': { body: [] } };
+
 const openProfile = async (replies: Parameters<typeof stubServer>[0] = {}) => {
   const fetchMock = stubServer({
+    ...NO_RULES,
     'GET /api/user/profile': { body: SAVED },
     'POST /api/user/profile': { body: SAVED },
     ...replies,
   });
-  render(<ProfilePage />, { wrapper: ServerData });
+  render(<ProfilePage apiUrl="http://api.test" />, { wrapper: ServerData });
   await screen.findByRole('button', { name: 'Save Profile' });
   return fetchMock;
 };
@@ -130,9 +133,9 @@ describe('ProfilePage', () => {
   });
 
   it('says so when the profile fails to load, instead of showing an empty form', async () => {
-    const replies: Parameters<typeof stubServer>[0] = { 'GET /api/user/profile': { status: 500, body: {} } };
+    const replies: Parameters<typeof stubServer>[0] = { ...NO_RULES, 'GET /api/user/profile': { status: 500, body: {} } };
     stubServer(replies);
-    render(<ProfilePage />, { wrapper: ServerData });
+    render(<ProfilePage apiUrl="http://api.test" />, { wrapper: ServerData });
     await screen.findByText(/couldn't load your profile/);
     expect(screen.queryByRole('button', { name: 'Save Profile' })).toBeNull();
 
