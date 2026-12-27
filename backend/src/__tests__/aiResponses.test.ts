@@ -56,6 +56,21 @@ describe('Quick entry with AI', () => {
     expect(fakeCreateCompletion).toHaveBeenCalled();
   });
 
+  it('tidies the titles, and lists each item once', async () => {
+    queueAIResponse({
+      items: [
+        { title: '- red  wool coat.', category: 'Outerwear', description: '' },
+        { title: 'Red Wool Coat', category: 'Outerwear', description: 'The same coat' },
+        { title: '  ', category: 'Tops', description: 'No name' },
+      ],
+    });
+
+    const { body } = await post('/api/items/batch', { text: 'red wool coat, and my red wool coat' });
+
+    expect(body.createdItems.map((item: { title: string }) => item.title)).toEqual(['Red Wool Coat']);
+    expect(body.createdItems[0].description).toBe('Red Wool Coat');
+  });
+
   it.each([
     ['fails', () => undefined, 503],
     ['returns invalid JSON', () => queueAIResponse('Sure! Here are your items:'), 502],

@@ -29,6 +29,7 @@ let reply: (path: string, body: any) => Reply;
 
 let app: any;
 let llm: typeof import('../llmService');
+let quickEntry: typeof import('../services/quickEntry');
 let search: typeof import('../productSearch');
 let auth: TestAuth;
 let user: TestUser;
@@ -84,6 +85,7 @@ beforeAll(async () => {
   await db.initializeSchema();
   app = (await import('../app')).app;
   llm = await import('../llmService');
+  quickEntry = await import('../services/quickEntry');
   search = await import('../productSearch');
   auth = await startTestAuth();
   user = await createTestUser('AI features');
@@ -108,7 +110,7 @@ beforeEach(() => {
 describe('AI requests', () => {
   it('sends the configured model without parameters GPT-6 rejects', async () => {
     reply = () => chatAnswer({ items: [{ title: 'red wool coat', category: 'Outerwear', description: 'A red coat' }] });
-    const items = await llm.generateWardrobeItemsFromText('a red wool coat');
+    const items = await quickEntry.generateWardrobeItemsFromText('a red wool coat');
 
     expect(items).toEqual([expect.objectContaining({ title: 'Red Wool Coat', category: 'Outerwear' })]);
     expect(requests[0].path).toBe('/v1/chat/completions');
@@ -119,20 +121,20 @@ describe('AI requests', () => {
 
   it('rejects an answer that was cut off', async () => {
     reply = () => chatAnswer({ items: [] }, 'length');
-    await expect(llm.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'bad_response' });
+    await expect(quickEntry.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'bad_response' });
   });
 
   it('reports a retired model as unavailable', async () => {
     reply = () => ({ status: 404, body: { error: { message: 'gone', code: 'model_not_found' } } });
-    await expect(llm.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'model_unavailable' });
+    await expect(quickEntry.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'model_unavailable' });
   });
 
   it('tells an empty account apart from a busy service', async () => {
     reply = () => ({ status: 429, body: { error: { message: 'No credits', type: 'insufficient_quota', code: 'credit_balance_exhausted' } } });
-    await expect(llm.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'quota' });
+    await expect(quickEntry.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'quota' });
 
     reply = () => ({ status: 429, body: { error: { message: 'Slow down', type: 'requests', code: 'rate_limit_exceeded' } } });
-    await expect(llm.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'rate_limited' });
+    await expect(quickEntry.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'rate_limited' });
   });
 
   it('notes a failed admin review on each outfit', async () => {
