@@ -9,7 +9,7 @@
   font-size: var(--font-size-base);
 }
 
-/* Side by side on phones too, so that the sets can be compared without scrolling back. */
+/* Side by side on phones too, so that the outfits can be compared without scrolling back. */
 .compare-sides {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -19,7 +19,7 @@
 
 .compare-outfit {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: var(--spacing-3);
   margin: 0;
   padding: var(--spacing-4) 0;

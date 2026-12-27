@@ -127,13 +127,13 @@ describe('comparing the two generators', () => {
   const own = (id: string) => `${user.id}-${id}`;
 
   /** The two versions run side by side, so the reply depends on which one is asking. */
-  const answerBoth = () =>
+  const answerBoth = (stylistOutfits = [['tee', 'jeans', 'boots']], originalCount = 1) =>
     fakeCreateCompletion.mockImplementation(async ({ response_format }) => {
       const isStylist = response_format.json_schema.name === 'outfitStylist';
       const numberOf = (id: string) => lastWardrobe.findIndex(({ id: itemId }) => itemId === own(id)) + 1;
       const reply = isStylist
-        ? answer([numberOf('tee'), numberOf('jeans'), numberOf('boots')])
-        : { outfits: [{ items: ['Item blouse', 'Item skirt', 'Item heels'], justification: '', stylingSuggestions: [] }] };
+        ? answer(...stylistOutfits.map(ids => ids.map(numberOf)))
+        : { outfits: Array(originalCount).fill({ items: ['Item blouse', 'Item skirt', 'Item heels'], justification: '', stylingSuggestions: [] }) };
       return { choices: [{ message: { content: JSON.stringify(reply) } }] };
     });
   let lastWardrobe: WardrobeItem[];
@@ -172,13 +172,45 @@ describe('comparing the two generators', () => {
       expect(body.results).toBeUndefined();
 
       // The original generator adds random items, but its outfit always has the blouse.
-      const stylistSide = body.open.left[0].includes(own('blouse')) ? 'right' : 'left';
+      const stylistSide = body.open.left.includes(own('blouse')) ? 'right' : 'left';
       const judged = await call('put', `/${body.open.id}/choice`).send({ choice: stylistSide });
       expect(judged.status).toBe(200);
     }
     expect((await call('get')).body).toEqual({
       total: 2, judged: 2, results: { original: 0, stylist: 2, tie: 0 },
     });
+  });
+
+  it('judges the outfits of a request one at a time', async () => {
+    answerBoth([['tee', 'jeans', 'boots'], ['tee', 'skirt', 'heels'], ['blouse', 'jeans', 'heels']], 2);
+    const first = (await call('post')).body;
+    expect(first.open).toMatchObject({ prompt: 'Picnic', outfitNumber: 1, outfitCount: 2 });
+    expect([first.open.left, first.open.right]).toContainEqual([own('tee'), own('jeans'), own('boots')]);
+
+    const second = (await call('put', `/${first.open.id}/choice`).send({ choice: 'left' })).body;
+    expect(second).toMatchObject({ judged: 0, open: { prompt: 'Picnic', outfitNumber: 2, outfitCount: 2 } });
+    expect([second.open.left, second.open.right]).toContainEqual([own('tee'), own('skirt'), own('heels')]);
+
+    const done = (await call('put', `/${second.open.id}/choice`).send({ choice: 'tie' })).body;
+    expect(done).toEqual({ total: 2, judged: 1 });
+  });
+
+  it('keeps answers about whole sets, and makes an unanswered set again', async () => {
+    const outfits = [[own('tee')], [own('blouse')]];
+    const set = {
+      leftVersion: 'stylist' as const, leftOutfits: outfits, rightVersion: 'original' as const, rightOutfits: outfits,
+      createdAt: '2026-01-01T00:00:00Z',
+    };
+    await db.insertOutfitComparison(user.id, { ...set, id: own('answered'), prompt: 'Picnic' });
+    await db.insertOutfitComparison(user.id, { ...set, id: own('open'), prompt: 'Office day' });
+    await call('put', `/${own('answered')}/choice`).send({ choice: 'left' });
+    expect((await call('get')).body).toEqual({ total: 2, judged: 1 });
+
+    answerBoth();
+    const { open } = (await call('post')).body;
+    expect(open).toMatchObject({ prompt: 'Office day', outfitCount: 1 });
+    const { results } = (await call('put', `/${open.id}/choice`).send({ choice: 'tie' })).body;
+    expect(results).toEqual({ original: 0, stylist: 1, tie: 1 });
   });
 
   it('does not show the new version what the user saved for the same request', async () => {

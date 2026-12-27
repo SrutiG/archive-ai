@@ -22,7 +22,7 @@ const CompareOutfitsPage: React.FC<CompareOutfitsPageProps> = ({ apiUrl }) => {
     <div className="CompareOutfitsPage">
       <PageHeader
         title="Compare outfits"
-        description="Two ways of making outfits answer requests you made before. Pick the set you would rather wear. You find out which is which at the end."
+        description="Two ways of making outfits answer requests you made before. Pick the outfit you would rather wear. You find out which is which at the end."
       >
         <Link to="/outfits">Back to outfits</Link>
       </PageHeader>
@@ -44,7 +44,7 @@ const ComparisonStep: React.FC<ComparisonStepProps> = ({ apiUrl, wardrobe, compa
     return <LoadError message="We couldn't load your wardrobe. Your items are safe." onRetry={wardrobe.reload} />;
   }
   if (isMakingOutfits) {
-    return <p role="status">Making two sets of outfits. This can take up to a minute.</p>;
+    return <p role="status">Making outfits for the next request. This can take up to a minute.</p>;
   }
   if (!progress) {
     return error ? <LoadError message={error} onRetry={load} /> : <p role="status">Loading...</p>;
@@ -70,36 +70,35 @@ const ComparisonStep: React.FC<ComparisonStepProps> = ({ apiUrl, wardrobe, compa
   return (
     <section>
       <Text>
-        Request {progress.judged + 1} of {progress.total}
+        Request {progress.judged + 1} of {progress.total}, outfit {open.outfitNumber} of {open.outfitCount}
       </Text>
       <Heading level={2}>{open.prompt}</Heading>
       {error && <p role="alert">{error}</p>}
       <div className="compare-sides">
-        <OutfitSet name="Set A" outfits={open.left} items={wardrobe.items} apiUrl={apiUrl} />
-        <OutfitSet name="Set B" outfits={open.right} items={wardrobe.items} apiUrl={apiUrl} />
+        <Outfit name="Outfit A" itemIds={open.left} items={wardrobe.items} apiUrl={apiUrl} />
+        <Outfit name="Outfit B" itemIds={open.right} items={wardrobe.items} apiUrl={apiUrl} />
       </div>
       <div className="compare-choices">
-        <Button disabled={isSaving} onClick={() => choose(open.id, 'left')}>Set A is better</Button>
+        <Button disabled={isSaving} onClick={() => choose(open.id, 'left')}>Outfit A is better</Button>
         <Button disabled={isSaving} variant="secondary" onClick={() => choose(open.id, 'tie')}>About the same</Button>
-        <Button disabled={isSaving} onClick={() => choose(open.id, 'right')}>Set B is better</Button>
+        <Button disabled={isSaving} onClick={() => choose(open.id, 'right')}>Outfit B is better</Button>
       </div>
     </section>
   );
 };
 
-interface OutfitSetProps {
+interface OutfitProps {
   name: string;
-  outfits: string[][];
+  itemIds: string[] | null;
   items: WardrobeItem[];
   apiUrl: string;
 }
 
-const OutfitSet: React.FC<OutfitSetProps> = ({ name, outfits, items, apiUrl }) => (
+const Outfit: React.FC<OutfitProps> = ({ name, itemIds, items, apiUrl }) => (
   <section aria-label={name}>
     <Heading level={3}>{name}</Heading>
-    {outfits.length === 0 && <Text>No outfits for this request.</Text>}
-    {outfits.map((itemIds, index) => (
-      <ul key={index} className="compare-outfit" aria-label={`${name}, outfit ${index + 1}`}>
+    {itemIds ? (
+      <ul className="compare-outfit">
         {items
           .filter(item => itemIds.includes(item.id))
           .map(item => (
@@ -109,7 +108,9 @@ const OutfitSet: React.FC<OutfitSetProps> = ({ name, outfits, items, apiUrl }) =
             </li>
           ))}
       </ul>
-    ))}
+    ) : (
+      <Text>No outfits for this request.</Text>
+    )}
   </section>
 );
 

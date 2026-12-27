@@ -14,35 +14,41 @@ const CHOICES: ComparisonChoice[] = ['left', 'right', 'tie'];
 interface OpenComparison {
   id: string;
   prompt: string;
-  left: string[][];
-  right: string[][];
+  /** Item ids. Null if this version made no outfits for the request. */
+  left: string[] | null;
+  right: string[] | null;
+  /** Which of the request's outfits this is, starting at 1. */
+  outfitNumber: number;
+  outfitCount: number;
 }
 
 export interface ComparisonProgress {
+  /** Counts requests. Each has several outfits to judge. */
   total: number;
   judged: number;
   open?: OpenComparison;
-  /** How often each version was preferred. Only there once every request is judged. */
+  /** How often each version's outfit was preferred. Only there once every request is judged. */
   results?: Record<GeneratorVersion | 'tie', number>;
 }
 
 export async function getComparisonProgress(userId: string): Promise<ComparisonProgress> {
-  const comparisons = await db.getOutfitComparisons(userId);
-  const total = comparisons.length + (await findRequestsLeft(userId, comparisons)).length;
-  const open = comparisons.find(comparison => !comparison.choice);
-  const judged = comparisons.filter(comparison => comparison.choice);
+  const comparisons = await getUsableComparisons(userId);
+  const requests = new Set(comparisons.map(comparison => comparison.prompt));
+  const unjudged = comparisons.filter(comparison => !comparison.choice);
+  const total = requests.size + (await findRequestsLeft(userId, requests)).length;
+  const judged = requests.size - new Set(unjudged.map(comparison => comparison.prompt)).size;
 
-  if (open) {
-    return { total, judged: judged.length, open: hideVersions(open) };
+  if (unjudged.length > 0) {
+    return { total, judged, open: describeOpen(unjudged[0], comparisons) };
   }
-  const isFinished = total > 0 && judged.length === total;
-  return { total, judged: judged.length, results: isFinished ? countChoices(judged) : undefined };
+  const isFinished = total > 0 && judged === total;
+  return { total, judged, results: isFinished ? countChoices(comparisons) : undefined };
 }
 
-/** Makes outfits with both versions for the next past request, unless one is still waiting for an answer. */
+/** Makes outfits with both versions for the next past request, unless some are still waiting for an answer. */
 export async function startNextComparison(userId: string): Promise<ComparisonProgress> {
-  const comparisons = await db.getOutfitComparisons(userId);
-  const [prompt] = await findRequestsLeft(userId, comparisons);
+  const comparisons = await getUsableComparisons(userId);
+  const [prompt] = await findRequestsLeft(userId, new Set(comparisons.map(comparison => comparison.prompt)));
   if (comparisons.some(comparison => !comparison.choice) || !prompt) {
     return getComparisonProgress(userId);
   }
@@ -55,18 +61,32 @@ export async function startNextComparison(userId: string): Promise<ComparisonPro
     makeOriginalOutfits(userId, wardrobe, prompt),
     makeStylistOutfits(userId, wardrobe, prompt),
   ]);
-  const isStylistLeft = Math.random() < 0.5;
-
-  await db.insertOutfitComparison(userId, {
-    id: uuidv4(),
-    prompt,
-    leftVersion: isStylistLeft ? 'stylist' : 'original',
-    leftOutfits: isStylistLeft ? stylist : original,
-    rightVersion: isStylistLeft ? 'original' : 'stylist',
-    rightOutfits: isStylistLeft ? original : stylist,
-    createdAt: new Date().toISOString(),
-  });
+  // One created time for each, because it is what keeps them in order.
+  const startedAt = Date.now();
+  for (const [index, pair] of pairOutfits(original, stylist).entries()) {
+    await db.insertOutfitComparison(userId, {
+      ...pair,
+      id: uuidv4(),
+      prompt,
+      createdAt: new Date(startedAt + index).toISOString(),
+    });
+  }
   return getComparisonProgress(userId);
+}
+
+type OutfitPair = Pick<OutfitComparison, 'leftVersion' | 'leftOutfits' | 'rightVersion' | 'rightOutfits'>;
+
+/** Picks the sides again for each pair, so that one answer does not give away the next. */
+function pairOutfits(original: string[][], stylist: string[][]): OutfitPair[] {
+  // A version without outfits still has to be judged once.
+  const pairCount = Math.max(1, Math.min(original.length, stylist.length));
+  return Array.from({ length: pairCount }, (_, index): OutfitPair => {
+    const originalOutfit = original.slice(index, index + 1);
+    const stylistOutfit = stylist.slice(index, index + 1);
+    return Math.random() < 0.5
+      ? { leftVersion: 'stylist', leftOutfits: stylistOutfit, rightVersion: 'original', rightOutfits: originalOutfit }
+      : { leftVersion: 'original', leftOutfits: originalOutfit, rightVersion: 'stylist', rightOutfits: stylistOutfit };
+  });
 }
 
 export async function judgeComparison(userId: string, id: string, choice: unknown): Promise<ComparisonProgress> {
@@ -82,14 +102,21 @@ export async function judgeComparison(userId: string, id: string, choice: unknow
   return getComparisonProgress(userId);
 }
 
+/** Leaves out unanswered comparisons of whole sets, from before outfits were judged one by one. */
+async function getUsableComparisons(userId: string): Promise<OutfitComparison[]> {
+  const comparisons = await db.getOutfitComparisons(userId);
+  return comparisons.filter(({ choice, leftOutfits, rightOutfits }) =>
+    choice || (leftOutfits.length <= 1 && rightOutfits.length <= 1)
+  );
+}
+
 /** Past requests that are not compared yet, newest first. */
-async function findRequestsLeft(userId: string, comparisons: OutfitComparison[]): Promise<string[]> {
-  const compared = new Set(comparisons.map(comparison => comparison.prompt));
+async function findRequestsLeft(userId: string, compared: Set<string>): Promise<string[]> {
   const outfits = await db.getAllUserOutfits(userId);
   const prompts = new Set(outfits.flatMap(outfit => outfit.prompt?.trim() || []));
   return [...prompts]
     .filter(prompt => !compared.has(prompt) && !refersToSelectedItems(prompt))
-    .slice(0, Math.max(0, MAX_REQUESTS - comparisons.length));
+    .slice(0, Math.max(0, MAX_REQUESTS - compared.size));
 }
 
 /** "Outfits with these shoes" cannot be asked again, because the chosen items were not kept. */
@@ -129,8 +156,16 @@ async function makeStylistOutfits(userId: string, wardrobe: WardrobeItem[], prom
   return outfits.map(outfit => outfit.items.map(item => item.id));
 }
 
-function hideVersions({ id, prompt, leftOutfits, rightOutfits }: OutfitComparison): OpenComparison {
-  return { id, prompt, left: leftOutfits, right: rightOutfits };
+function describeOpen(open: OutfitComparison, comparisons: OutfitComparison[]): OpenComparison {
+  const sameRequest = comparisons.filter(comparison => comparison.prompt === open.prompt);
+  return {
+    id: open.id,
+    prompt: open.prompt,
+    left: open.leftOutfits[0] ?? null,
+    right: open.rightOutfits[0] ?? null,
+    outfitNumber: sameRequest.indexOf(open) + 1,
+    outfitCount: sameRequest.length,
+  };
 }
 
 function countChoices(judged: OutfitComparison[]): Record<GeneratorVersion | 'tie', number> {
