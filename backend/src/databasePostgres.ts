@@ -381,12 +381,26 @@ const APP_TABLES = [
  * is not restricted, so security is on with no policies.
  */
 async function secureSchema(): Promise<void> {
+  // This runs on every start, next to live traffic. ALTER TABLE locks a table even when there is
+  // nothing to change, so each change is made only if needed, and on one table at a time.
   await query(`
-    SELECT pg_advisory_xact_lock(${SCHEMA_LOCK_ID});
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_user_id TEXT;
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_auth_user ON users(auth_user_id);
-    ${APP_TABLES.map(table => `ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY;`).join('\n    ')}
+    DO $$
+    BEGIN
+      PERFORM pg_advisory_xact_lock(${SCHEMA_LOCK_ID});
+      IF to_regclass('idx_users_auth_user') IS NULL THEN
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_user_id TEXT;
+        CREATE UNIQUE INDEX idx_users_auth_user ON users(auth_user_id);
+      END IF;
+    END $$;
   `);
+
+  const unprotected = await query(
+    'SELECT name FROM unnest($1::text[]) AS name JOIN pg_class ON pg_class.oid = to_regclass(name) WHERE NOT relrowsecurity',
+    [APP_TABLES]
+  );
+  for (const { name } of unprotected.rows) {
+    await query(`ALTER TABLE ${name} ENABLE ROW LEVEL SECURITY`);
+  }
 }
 
 export async function initializeSchema(): Promise<void> {
