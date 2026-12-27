@@ -1,0 +1,117 @@
+import { AIServiceError } from '../aiClient';
+import * as db from '../database';
+import type { FoundListing, ListedDetails, WardrobeItem } from '../domain';
+import { RequestError } from '../shared/requestError';
+import { withoutBlanks } from './itemAttributes';
+import { extractItemMetadata } from './itemMetadata';
+import { getOwnItem } from './items';
+import { externalImageUrl, hasWorkingPhoto, withPhotoLinks } from './photos';
+import { findExactListing } from './productSearch/webSearch';
+
+/** Each item costs a web search, and the user waits for them. */
+const ITEMS_PER_SEARCH = 3;
+
+/** An item that has a photo and all of these has little to gain from its listing. */
+const DETAILS_WORTH_A_SEARCH = ['colors', 'fabrics', 'formalities', 'seasons', 'occasions'] as const;
+
+type OfferedMatch = Pick<db.OpenMatch, 'itemId' | 'listing'>;
+
+export async function listOpenMatches(userId: string): Promise<OfferedMatch[]> {
+  const matches = await db.getOpenListingMatches(userId);
+  return matches.map(({ itemId, listing }) => ({ itemId, listing }));
+}
+
+/**
+ * Looks up the next few items that were never looked up, newest first. `itemsLeft` is how many still
+ * are not. An item whose search fails is not recorded, so the next call tries it again.
+ */
+export async function findMoreMatches(userId: string): Promise<{ matches: OfferedMatch[]; itemsLeft: number }> {
+  const [items, searchedIds] = await Promise.all([
+    db.getItemsByUser(userId),
+    db.getItemIdsWithListingSearch(userId),
+  ]);
+  const waiting = items.filter(item => !searchedIds.has(item.id) && canGainFromListing(item));
+  const batch = waiting.slice(0, ITEMS_PER_SEARCH);
+
+  const searches = await Promise.allSettled(
+    batch.map(async item => db.saveListingSearch(userId, item.id, await findListing(item)))
+  );
+  const failures = searches.filter(search => search.status === 'rejected');
+  if (batch.length > 0 && failures.length === batch.length) {
+    throw failures[0].reason;
+  }
+  return {
+    matches: await listOpenMatches(userId),
+    itemsLeft: waiting.length - batch.length + failures.length,
+  };
+}
+
+function canGainFromListing(item: WardrobeItem): boolean {
+  return !hasWorkingPhoto(item) || DETAILS_WORTH_A_SEARCH.some(detail => !item[detail]?.length);
+}
+
+async function findListing(item: WardrobeItem): Promise<FoundListing | null> {
+  const listing = await findExactListing(describeItem(item));
+  const imageUrl = externalImageUrl(listing?.imageUrl);
+  // Without a photo, the user cannot tell whether it is their item
+  if (!listing || !imageUrl) {
+    return null;
+  }
+
+  const metadata = await extractItemMetadata(listing.title, listing.description, imageUrl);
+  if (metadata.aiWarning) {
+    throw new AIServiceError('unavailable');
+  }
+  const { colors, fabrics, pattern, silhouettes, fit, formalities, styleTags, seasons, occasions } = metadata;
+  return {
+    listing: { title: listing.title, brand: listing.brand, imageUrl, productUrl: listing.productUrl },
+    details: withoutBlanks({
+      brand: listing.brand as WardrobeItem['brand'], colors, fabrics, pattern, silhouettes, fit, formalities, styleTags, seasons, occasions,
+    }),
+  };
+}
+
+function describeItem({ title, brand, category, colors, description }: WardrobeItem): string {
+  return [
+    `Item: ${title}`,
+    brand && `Brand: ${brand}`,
+    `Category: ${category}`,
+    colors?.length && `Color: ${colors.join(', ')}`,
+    description && `Owner's notes: ${description}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/**
+ * Records the user's answer to "Is this your item?". A yes fills in what the item is missing and never
+ * changes what the user wrote. `filled` names the fields that were filled in.
+ */
+export async function answerMatch(
+  userId: string,
+  itemId: string,
+  isMatch: boolean
+): Promise<{ item: WardrobeItem; filled: string[] }> {
+  const item = await getOwnItem(userId, itemId);
+  const match = (await db.getOpenListingMatches(userId)).find(open => open.itemId === itemId);
+  if (!match || !(await db.answerListingMatch(itemId, isMatch ? 'accepted' : 'rejected'))) {
+    throw new RequestError(404, 'There is no listing waiting for an answer for this item.');
+  }
+
+  const missing = isMatch ? missingDetails(item, match) : {};
+  await db.updateItem(itemId, missing);
+  const [updated] = await withPhotoLinks([await getOwnItem(userId, itemId)]);
+  return { item: updated, filled: Object.keys(missing) };
+}
+
+function missingDetails(item: WardrobeItem, { listing, details }: FoundListing): Partial<WardrobeItem> {
+  // `silhouette` is the older, single-value field, and an item can have only that one
+  const known = withoutBlanks({ ...item, silhouettes: item.silhouettes ?? item.silhouette });
+  const missing: ListedDetails & { imageUrl?: string } = Object.fromEntries(
+    Object.entries(details).filter(([field]) => !(field in known))
+  );
+  if (!hasWorkingPhoto(item)) {
+    missing.imageUrl = listing.imageUrl;
+  }
+  return missing;
+}

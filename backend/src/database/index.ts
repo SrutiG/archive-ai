@@ -5,6 +5,7 @@ export * from './admin';
 export * from './explore';
 export * from './feedback';
 export * from './items';
+export * from './listingMatches';
 export * from './outfits';
 export * from './outfitComparisons';
 export * from './paidCalls';

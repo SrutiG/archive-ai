@@ -19,6 +19,11 @@ fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 /** How an item refers to a private photo in the database. It is not an address, so it opens nothing by itself. */
 const PRIVATE_PHOTO = 'private-photo:';
 
+/** Photos from before the app used Supabase were kept on a disk that is gone, so their links open nothing. */
+export function hasWorkingPhoto({ imageUrl }: { imageUrl?: string }): boolean {
+  return Boolean(imageUrl) && !(isSupabaseConfigured() && imageUrl!.startsWith('/uploads/'));
+}
+
 /** Keeps an uploaded photo, without its hidden details, and returns how the item should refer to it. */
 export async function storePhoto(file: Express.Multer.File): Promise<string> {
   const { bytes, contentType } = await cleanPhoto(file.buffer);
