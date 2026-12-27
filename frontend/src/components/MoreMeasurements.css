@@ -4,12 +4,18 @@
 }
 
 .MoreMeasurements summary {
-  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem;
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  cursor: pointer;
+}
+
+.MoreMeasurements summary:hover {
+  background: #f5f5f5;
 }
 
 .MoreMeasurements summary small {
@@ -22,7 +28,7 @@
 }
 
 .MoreMeasurements .profile-grid {
-  padding: 0.5rem 1rem 1rem;
+  padding: 0.5rem 0.75rem 0.75rem;
 }
 
 @media (max-width: 768px) {

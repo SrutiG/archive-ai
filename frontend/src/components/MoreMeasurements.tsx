@@ -17,11 +17,13 @@ interface MoreMeasurementsProps {
   disabled: boolean;
 }
 
-/** The measurements that few people know offhand, closed until asked for. */
+/** Every measurement except height and weight. Few people fill them in, so they are closed until asked for. */
 const MoreMeasurements: React.FC<MoreMeasurementsProps> = ({ profile, onChange, unit, disabled }) => (
   <details className="MoreMeasurements">
     <summary>
-      More measurements <small>Waist, chest, hips and inseam</small>
+      <span>
+        More measurements <small>Waist, chest, hips, inseam and shoe size</small>
+      </span>
     </summary>
     <div className="profile-grid">
       {BODY_MEASUREMENTS.map(({ field, label }) => (
@@ -37,6 +39,17 @@ const MoreMeasurements: React.FC<MoreMeasurementsProps> = ({ profile, onChange, 
           disabled={disabled}
         />
       ))}
+      <div className="form-group">
+        <label htmlFor="shoeSize">Shoe Size</label>
+        <input
+          type="text"
+          id="shoeSize"
+          value={profile.shoeSize ?? ''}
+          onChange={event => onChange({ shoeSize: event.target.value })}
+          placeholder="7 or 42 EU"
+          disabled={disabled}
+        />
+      </div>
     </div>
   </details>
 );
