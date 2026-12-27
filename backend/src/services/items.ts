@@ -220,7 +220,7 @@ async function detectMissingAttributes(
   form: Record<string, any>,
   sent: ItemAttributes
 ): Promise<ExtractedAttributes> {
-  const detectable = ['colors', 'pattern', 'fit', 'silhouettes'] as const;
+  const detectable = ['colors', 'fabrics', 'pattern', 'fit', 'silhouettes'] as const;
   const isComplete = detectable.every(field => field in sent);
   if (!form.description || isComplete) {
     return {};
