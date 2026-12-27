@@ -61,6 +61,9 @@ export const NUMBER: JsonSchema = { type: 'number' };
 export const BOOLEAN: JsonSchema = { type: 'boolean' };
 export const NULLABLE_STRING: JsonSchema = { type: ['string', 'null'] };
 
+/** Slow enough that a second attempt would outlast the browser's patience. */
+const SLOW_FEATURES: AIFeature[] = ['outfitGeneration', 'outfitStylist'];
+
 let client: OpenAI | null = null;
 
 export function isAIConfigured(): boolean {
@@ -117,8 +120,7 @@ export async function requestJson<T>(
         max_completion_tokens: config.maxOutputTokens,
         response_format: { type: 'json_schema', json_schema: { name: feature, strict: true, schema } },
       },
-      // Outfit generation is slow enough that a second attempt would outlast the browser's patience.
-      { timeout: config.timeoutMs, ...(feature === 'outfitGeneration' ? { maxRetries: 0 } : {}) }
+      { timeout: config.timeoutMs, ...(SLOW_FEATURES.includes(feature) ? { maxRetries: 0 } : {}) }
     );
 
     const usage = response.usage;

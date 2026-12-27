@@ -85,6 +85,24 @@ const TABLES: Record<string, Columns> = {
     style_metrics: 'JSONB',
     created_at: 'TEXT NOT NULL',
   },
+  shown_outfits: {
+    id: 'TEXT PRIMARY KEY',
+    user_id: `TEXT NOT NULL ${OWNER}`,
+    item_ids: 'TEXT NOT NULL',
+    prompt: 'TEXT',
+    created_at: 'TEXT NOT NULL',
+  },
+  outfit_comparisons: {
+    id: 'TEXT PRIMARY KEY',
+    user_id: `TEXT NOT NULL ${OWNER}`,
+    prompt: 'TEXT NOT NULL',
+    left_version: 'TEXT NOT NULL',
+    left_outfits: 'TEXT NOT NULL',
+    right_version: 'TEXT NOT NULL',
+    right_outfits: 'TEXT NOT NULL',
+    choice: 'TEXT',
+    created_at: 'TEXT NOT NULL',
+  },
   user_feedback_summary: {
     user_id: `TEXT PRIMARY KEY ${OWNER}`,
     summary: 'JSONB NOT NULL',
@@ -164,6 +182,8 @@ const INDEXES: Record<string, string> = {
   idx_wardrobe_items_user: 'INDEX idx_wardrobe_items_user ON wardrobe_items(user_id)',
   idx_saved_outfits_user: 'INDEX idx_saved_outfits_user ON saved_outfits(user_id)',
   idx_outfit_feedback_user: 'INDEX idx_outfit_feedback_user ON outfit_feedback(user_id)',
+  idx_shown_outfits_user: 'INDEX idx_shown_outfits_user ON shown_outfits(user_id, created_at)',
+  idx_outfit_comparisons_user: 'INDEX idx_outfit_comparisons_user ON outfit_comparisons(user_id)',
   idx_explore_suggestions_user: 'INDEX idx_explore_suggestions_user ON explore_suggestions(user_id)',
   idx_admin_wardrobe_items_category:
     'INDEX idx_admin_wardrobe_items_category ON admin_wardrobe_items(category)',

@@ -8,11 +8,7 @@ import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type Tes
 
 type Method = 'get' | 'post' | 'put' | 'delete';
 
-// One white pixel.
-const PHOTO = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
-  'base64'
-);
+const PHOTO = Buffer.from('not really a photo');
 
 let auth: TestAuth;
 let user: TestUser;
