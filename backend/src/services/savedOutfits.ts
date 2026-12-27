@@ -1,0 +1,46 @@
+import { v4 as uuidv4 } from 'uuid';
+import * as db from '../database';
+import type { SavedOutfit } from '../domain';
+import { RequestError } from '../shared/requestError';
+import { computeMetricsFromWardrobeItems } from '../styleMetrics';
+import type { StyleMetrics } from '../styleMetricsTypes';
+import { createReferenceRefresher, requireOutfitItems, type ItemReferences } from './outfitItems';
+
+interface OutfitToSave extends ItemReferences {
+  prompt?: string;
+  notes?: string;
+  styleMetrics?: StyleMetrics;
+}
+
+export async function listSavedOutfits(userId: string): Promise<SavedOutfit[]> {
+  const outfits: SavedOutfit[] = await db.getSavedOutfits(userId);
+  const refresh = createReferenceRefresher(await db.getItemsByUser(userId));
+  return outfits.map(outfit => ({ ...outfit, ...refresh(outfit) }));
+}
+
+export async function saveOutfit(userId: string, request: OutfitToSave): Promise<SavedOutfit> {
+  const items = requireOutfitItems(await db.getItemsByUser(userId), request, 'save an outfit');
+  const { styleMetrics } = request;
+
+  const outfit: SavedOutfit = {
+    id: uuidv4(),
+    itemIds: items.map(item => item.id),
+    itemTitles: items.map(item => item.title),
+    createdAt: new Date().toISOString(),
+    prompt: request.prompt || undefined,
+    notes: request.notes || undefined,
+    styleMetrics:
+      styleMetrics && typeof styleMetrics === 'object' ? styleMetrics : computeMetricsFromWardrobeItems(items),
+    saved: true,
+  };
+  await db.insertSavedOutfit(userId, outfit);
+  return outfit;
+}
+
+export async function deleteSavedOutfit(userId: string, outfitId: string): Promise<void> {
+  const outfits: SavedOutfit[] = await db.getSavedOutfits(userId);
+  if (!outfits.some(outfit => outfit.id === outfitId)) {
+    throw new RequestError(404, 'Outfit not found');
+  }
+  await db.deleteSavedOutfit(outfitId);
+}

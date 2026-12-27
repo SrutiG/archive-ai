@@ -264,7 +264,12 @@ Outfits, explore suggestions, quick entry and product search return an error tha
 wardrobe-app/
 ├── backend/
 │   ├── src/
-│   │   ├── index.ts              # Express server
+│   │   ├── index.ts              # Starts the server
+│   │   ├── app.ts                # Express app and list of routes
+│   │   ├── routes/               # One file per API resource
+│   │   ├── services/             # What the app does with items, outfits and so on
+│   │   ├── domain/               # Types and rules about clothes and outfits
+│   │   ├── http/                 # Error handling, uploads, request log
 │   │   ├── aiConfig.ts           # AI model names and limits
 │   │   ├── aiClient.ts           # OpenAI client and error handling
 │   │   ├── llmService.ts         # AI features
@@ -359,6 +364,8 @@ wardrobe-app/
    - `VITE_API_URL` - Your backend API URL (e.g., `https://your-backend.onrender.com`)
 
 ## Development
+
+Conventions for writing code here, by hand or with AI tools, are in [AGENTS.md](AGENTS.md).
 
 ### Running Tests
 

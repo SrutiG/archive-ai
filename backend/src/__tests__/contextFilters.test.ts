@@ -1,5 +1,5 @@
 import { extractContextFilters, filterItemsForContext } from '../llmService';
-import { WardrobeItem } from '../index';
+import { WardrobeItem } from '../domain';
 
 const buildItem = (overrides: Partial<WardrobeItem>): WardrobeItem => ({
   id: overrides.id || `item-${Math.random().toString(36).slice(2, 8)}`,

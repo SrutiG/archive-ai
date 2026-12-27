@@ -1,0 +1,274 @@
+import fs from 'fs';
+import path from 'path';
+import request from 'supertest';
+import * as db from '../database';
+import { app } from '../app';
+import { queueAIResponse, resetFakeAI } from './fakeOpenAI';
+import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
+
+type Method = 'get' | 'post' | 'put' | 'delete';
+
+const PHOTO = Buffer.from('not really a photo');
+
+let auth: TestAuth;
+let user: TestUser;
+
+const call = (method: Method, url: string) =>
+  request(app)[method](url).set('Authorization', `Bearer ${auth.token(user.id)}`);
+
+const uploadedFile = (imageUrl: string) => path.join(__dirname, '../../uploads', path.basename(imageUrl));
+
+const addItem = async (title: string, category: string) =>
+  (await call('post', '/api/items').send({ title, category })).body;
+
+beforeAll(async () => {
+  auth = await startTestAuth();
+  if (db.isPostgresDatabase()) {
+    await db.initializeSchema();
+  }
+});
+
+beforeEach(async () => {
+  user = await createTestUser('RouteTester');
+});
+
+afterEach(async () => {
+  await cleanupTestUser(user.id);
+  resetFakeAI();
+  delete process.env.OPENAI_API_KEY;
+});
+
+afterAll(async () => {
+  await db.closeDatabase();
+  await auth.close();
+});
+
+describe('adding and editing an item', () => {
+  it('reads every field of the form', async () => {
+    const response = await call('post', '/api/items')
+      .field('title', 'Silk Blouse')
+      .field('category', 'Tops')
+      .field('colors', '["ivory","ivory"," black "]')
+      .field('fabrics', 'silk, cotton')
+      .field('seasons', '["spring"]')
+      .field('occasions', '["work"]')
+      .field('formalities', '["smart-casual"]')
+      .field('styleTags', '["classic"]')
+      .field('silhouettes', '["V-Neck","cropped"]')
+      .field('pattern', ' solid ')
+      .field('fit', 'slim')
+      .field('brand', 'COS')
+      .field('careNotes', 'Hand wash')
+      .field('measurements', '{"size":"M"}');
+
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({
+      title: 'Silk Blouse',
+      category: 'Tops',
+      colors: ['ivory', 'black'],
+      fabrics: ['silk', 'cotton'],
+      seasons: ['spring'],
+      occasions: ['work'],
+      formalities: ['smart-casual'],
+      styleTags: ['classic'],
+      silhouettes: ['v-neck', 'cropped'],
+      silhouette: 'v-neck',
+      pattern: 'solid',
+      fit: 'slim',
+      brand: 'COS',
+      careNotes: 'Hand wash',
+      measurements: { size: 'M' },
+    });
+    expect((await call('get', '/api/items')).body[0]).toMatchObject({ colors: ['ivory', 'black'], fit: 'slim' });
+  });
+
+  it('fills in missing attributes from the description', async () => {
+    const response = await call('post', '/api/items').send({
+      title: 'Coat',
+      category: 'Outerwear',
+      description: 'A black oversized coat',
+      fit: 'tailored',
+    });
+    expect(response.body).toMatchObject({ colors: ['black'], fit: 'tailored' });
+  });
+
+  it('needs a title and a category', async () => {
+    expect((await call('post', '/api/items').send({ category: 'Tops' })).body.error).toBe('Title is required');
+    expect((await call('post', '/api/items').send({ title: 'Tee' })).body.error).toBe('Category is required');
+  });
+
+  it('ignores measurements it cannot read', async () => {
+    const response = await call('post', '/api/items').send({ title: 'Tee', category: 'Tops', measurements: '{oops' });
+    expect(response.status).toBe(201);
+    expect(response.body.measurements).toBeUndefined();
+  });
+
+  it('changes only the fields that were sent', async () => {
+    const { body: item } = await call('post', '/api/items').send({
+      title: 'Tee', category: 'Tops', colors: ['black'], brand: 'COS', fit: 'slim', description: 'Soft black tee',
+    });
+    const { body: updated } = await call('put', `/api/items/${item.id}`).send({ careNotes: '', colors: ['white'] });
+    expect(updated).toMatchObject({ title: 'Tee', category: 'Tops', colors: ['white'], fit: 'slim', description: 'Soft black tee' });
+  });
+
+  it('stores a photo, replaces it, and removes it with the item', async () => {
+    const { body: item } = await call('post', '/api/items')
+      .field('title', 'Tee')
+      .field('category', 'Tops')
+      .attach('photo', PHOTO, { filename: 'tee.png', contentType: 'image/png' });
+    expect(item.imageUrl).toMatch(/^\/uploads\/.+-tee\.png$/);
+    expect(fs.existsSync(uploadedFile(item.imageUrl))).toBe(true);
+
+    const { body: updated } = await call('put', `/api/items/${item.id}`)
+      .attach('photo', PHOTO, { filename: 'new.png', contentType: 'image/png' });
+    expect(fs.existsSync(uploadedFile(item.imageUrl))).toBe(false);
+    expect(fs.existsSync(uploadedFile(updated.imageUrl))).toBe(true);
+
+    await call('delete', `/api/items/${item.id}`);
+    expect(fs.existsSync(uploadedFile(updated.imageUrl))).toBe(false);
+  });
+
+  it('refuses files that are not images', async () => {
+    const response = await call('post', '/api/items')
+      .field('title', 'Tee')
+      .field('category', 'Tops')
+      .attach('photo', PHOTO, { filename: 'tee.txt', contentType: 'text/plain' });
+    expect(response.status).toBe(500);
+    expect((await call('get', '/api/items')).body).toEqual([]);
+  });
+
+  it('adds a product from search with its details', async () => {
+    const response = await call('post', '/api/items/from-product').send({
+      product: { title: 'Wool trousers', brand: 'COS', description: 'Grey', imageUrl: 'https://shop.example/a.jpg' },
+      metadata: { colors: ['gray'], silhouettes: ['wide-leg', 'long'], fit: 'relaxed', measurements: { size: 'S' } },
+    });
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({
+      title: 'Wool trousers',
+      category: 'Bottoms',
+      brand: 'COS',
+      imageUrl: 'https://shop.example/a.jpg',
+      colors: ['gray'],
+      silhouettes: ['wide-leg', 'long'],
+      silhouette: 'wide-leg',
+      fit: 'relaxed',
+      measurements: { size: 'S' },
+    });
+  });
+});
+
+describe('quick entry', () => {
+  it('skips items that are already in the wardrobe', async () => {
+    process.env.OPENAI_API_KEY = 'test';
+    await addItem('Black Tee', 'Tops');
+    const items = [
+      { title: 'black tee', category: 'Tops', description: '' },
+      { title: 'white tee', category: 'Tops', description: '' },
+    ];
+    queueAIResponse({ items });
+    const first = await call('post', '/api/items/batch').send({ text: 'black tee and white tee' });
+    expect(first.status).toBe(201);
+    expect(first.body.createdItems.map((item: any) => item.title)).toEqual(['White Tee']);
+    expect(first.body.skippedTitles).toEqual(['Black Tee']);
+
+    queueAIResponse({ items });
+    const second = await call('post', '/api/items/batch').send({ text: 'black tee and white tee' });
+    expect(second.status).toBe(422);
+    expect(second.body.skippedTitles).toEqual(['Black Tee', 'White Tee']);
+  });
+});
+
+describe('outfits', () => {
+  it('names the categories that are missing', async () => {
+    await addItem('Black Tee', 'Tops');
+    const response = await call('post', '/api/outfits/generate').send({});
+    expect(response.status).toBe(400);
+    expect(response.body.missingCategories).toEqual(['bottoms', 'shoes']);
+  });
+
+  it('stops at the daily limit, and starts again the next day', async () => {
+    await db.getUserData(user.id);
+    await db.updateUserData(user.id, 10, new Date().toDateString());
+    const response = await call('post', '/api/outfits/generate').send({});
+    expect(response.status).toBe(429);
+    expect(response.body).toMatchObject({ clicksUsed: 10, maxClicks: 10 });
+
+    await db.updateUserData(user.id, 10, 'Thu Jan 01 2026');
+    expect((await call('get', '/api/outfits/status')).body).toEqual({ clicksUsed: 0, maxClicks: 10, remaining: 10 });
+  });
+
+  it('does not use up a click when the AI fails', async () => {
+    process.env.OPENAI_API_KEY = 'test';
+    await addItem('Black Tee', 'Tops');
+    await addItem('Blue Jeans', 'Bottoms');
+    await addItem('White Sneakers', 'Shoes');
+    const response = await call('post', '/api/outfits/generate').send({ prompt: 'brunch' });
+    expect(response.status).toBe(503);
+    expect(response.body.code).toBe('ai_unavailable');
+    expect((await call('get', '/api/outfits/status')).body.clicksUsed).toBe(0);
+  });
+
+  it('shows current titles, and keeps the old title of a deleted item', async () => {
+    const tee = await addItem('Black Tee', 'Tops');
+    const jeans = await addItem('Blue Jeans', 'Bottoms');
+    const itemIds = [tee.id, jeans.id];
+    expect((await call('post', '/api/outfits/save').send({ itemIds })).status).toBe(201);
+    expect((await call('post', '/api/outfits/feedback').send({ itemIds, type: 'like' })).status).toBe(201);
+
+    await call('put', `/api/items/${tee.id}`).send({ title: 'Faded Tee' });
+    await call('delete', `/api/items/${jeans.id}`);
+
+    const [saved] = (await call('get', '/api/outfits/saved')).body;
+    expect(saved).toMatchObject({ itemIds, itemTitles: ['Faded Tee', 'Blue Jeans'] });
+    const [feedback] = (await call('get', '/api/outfits/feedback')).body;
+    expect(feedback).toMatchObject({ itemIds, itemTitles: ['Faded Tee', 'Blue Jeans'] });
+    expect(feedback.outfit.itemTitles).toEqual(['Faded Tee', 'Blue Jeans']);
+  });
+
+  it('refuses unknown items and unknown feedback types', async () => {
+    const tee = await addItem('Black Tee', 'Tops');
+    const byId = await call('post', '/api/outfits/save').send({ itemIds: [tee.id, 'missing'] });
+    expect(byId.status).toBe(400);
+    expect(byId.body.missingItemIds).toEqual(['missing']);
+    const byTitle = await call('post', '/api/outfits/feedback').send({ itemTitles: ['- black TEE', 'Gone'], type: 'like' });
+    expect(byTitle.status).toBe(400);
+    expect(byTitle.body.invalidItems).toEqual(['Gone']);
+    expect((await call('post', '/api/outfits/feedback').send({ itemIds: [tee.id], type: 'meh' })).status).toBe(400);
+  });
+});
+
+describe('explore suggestions', () => {
+  it('saves new suggestions and reuses them for the rest of the day', async () => {
+    process.env.OPENAI_API_KEY = 'test';
+    await addItem('Black Tee', 'Tops');
+    queueAIResponse({
+      suggestions: [
+        { title: 'Ankle Boots', category: 'Shoes', description: 'Black boots', brand: 'COS', pairsWellWith: ['Black Tee'] },
+      ],
+    });
+
+    const generated = await call('post', '/api/explore/generate');
+    expect(generated.status).toBe(200);
+    expect(generated.body.suggestions[0]).toMatchObject({ title: 'Ankle Boots', brand: 'COS' });
+
+    const stored = (await call('get', '/api/explore/suggestions')).body;
+    expect(stored.shouldUpdate).toBe(false);
+    expect(stored.suggestions[0].title).toBe('Ankle Boots');
+    expect(typeof stored.suggestions[0].id).toBe('string');
+
+    const again = await call('post', '/api/explore/generate');
+    expect(again.body.message).toBe('Suggestions already generated today');
+  });
+});
+
+describe('catalog', () => {
+  it('lists categories and their subcategories', async () => {
+    expect((await call('get', '/api/categories')).body).toContain('Tops');
+    expect((await call('get', '/api/subcategories')).body).toHaveProperty('Tops');
+    expect(Array.isArray((await call('get', '/api/subcategories?category=Tops')).body)).toBe(true);
+  });
+
+  it('reports that stock photos need Supabase', async () => {
+    expect((await call('get', '/api/stock-photo/Tops')).status).toBe(503);
+  });
+});

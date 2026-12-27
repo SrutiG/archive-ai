@@ -82,7 +82,7 @@ beforeAll(async () => {
 
   const db = await import('../database');
   await db.initializeSchema();
-  app = (await import('../index')).app;
+  app = (await import('../app')).app;
   llm = await import('../llmService');
   search = await import('../productSearch');
   auth = await startTestAuth();

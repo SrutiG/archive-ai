@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import OpenAI from 'openai';
 import { createClient } from '@supabase/supabase-js';
 import { STOCK_PHOTO_MODEL } from '../aiConfig';
+import { slugify } from '../domain/slugs';
 
 const ALLOWED_IMAGE_SIZES = new Set([
   '1024x1024',
@@ -53,16 +54,6 @@ const PROMPTS_JSON = process.env.PROMPTS_JSON || DEFAULT_PROMPT_SPEC;
 const openai = new OpenAI({ apiKey: openaiApiKey });
 // Use service role key to bypass RLS for storage uploads
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-function slugify(text: string): string {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/&/g, 'and')
-    .replace(/[\/\\]/g, ' ')
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9\-_]/g, '');
-}
 
 function buildPrompt(base: string, gender: string, imageType?: string): string {
   const genderString = gender || 'unisex';

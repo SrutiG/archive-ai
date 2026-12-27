@@ -16,7 +16,7 @@ beforeAll(async () => {
   db = await import('../database');
   helpers = await import('./helpers');
   auth = await helpers.startTestAuth();
-  ({ app } = await import('../index'));
+  ({ app } = await import('../app'));
   await db.initializeSchema();
 });
 

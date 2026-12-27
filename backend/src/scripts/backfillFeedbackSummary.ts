@@ -9,10 +9,10 @@ import {
 } from '../database';
 import {
   summarizeFeedbackSignals,
-  defaultNormalizeTitleKey,
   type OutfitFeedback,
   type FeedbackSignalSummary,
 } from '../outfitFeedback';
+import { normalizeTitleKey } from '../domain/titles';
 
 async function backfillFeedbackSummaries(): Promise<void> {
   await initializeSchema().catch(() => undefined);
@@ -37,7 +37,7 @@ async function backfillFeedbackSummaries(): Promise<void> {
 
     const summary: FeedbackSignalSummary | null = summarizeFeedbackSignals(
       feedbackEntries,
-      defaultNormalizeTitleKey
+      normalizeTitleKey
     );
 
     if (summary) {

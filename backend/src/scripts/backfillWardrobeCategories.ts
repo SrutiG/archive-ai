@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import * as db from '../database';
-import { WardrobeItem } from '../index';
+import { WardrobeItem } from '../domain';
 
 dotenv.config();
 

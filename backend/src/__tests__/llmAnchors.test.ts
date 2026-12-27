@@ -1,5 +1,5 @@
 import { __test__ } from '../llmService';
-import { WardrobeItem } from '../index';
+import { WardrobeItem } from '../domain';
 
 describe('LLM anchor selection utilities', () => {
   const buildItem = (id: string, title: string, category: string): WardrobeItem => ({

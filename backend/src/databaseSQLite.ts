@@ -7,7 +7,8 @@ import {
   UserProfile,
   ExploreSuggestion,
   SavedOutfit
-} from './index';
+} from './domain';
+import { normalizeTitleKey } from './domain/titles';
 import {
   AdminGeneratedOutfitRecord,
   AdminOutfitItemSummary,
@@ -497,18 +498,6 @@ function safeParseStringArray(value: unknown): string[] {
     return [trimmed];
   }
   return [];
-}
-
-function stripLeadingMarkers(value: string): string {
-  return value.replace(/^[\s]*[-•*·+]+[\s]*/, '');
-}
-
-function normalizeWhitespace(value: string): string {
-  return value.replace(/\s+/g, ' ').trim();
-}
-
-function normalizeTitleKey(value: string): string {
-  return normalizeWhitespace(stripLeadingMarkers(value || '')).toLowerCase();
 }
 
 function serializeStringArray(value?: string[] | null): string | null {

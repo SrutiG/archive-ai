@@ -10,7 +10,9 @@ import {
   WardrobeSeasonOption,
   WardrobeStyleTagOption,
   SavedOutfit,
-} from './index';
+} from './domain';
+import { CATEGORIES } from './domain/categories';
+import { normalizeTitleKey, normalizeWhitespace, stripLeadingMarkers } from './domain/titles';
 import {
   AdminOutfitCandidate,
   AdminOutfitEvaluation,
@@ -35,20 +37,6 @@ import {
 } from './aiClient';
 
 dotenv.config();
-
-const CATEGORIES = [
-  'Tops',
-  'Bottoms',
-  'Dresses',
-  'Outerwear',
-  'Shoes',
-  'Accessories',
-  'Bags',
-  'Jewelry',
-  'Activewear',
-  'Underwear & Sleepwear',
-  'Swimwear',
-];
 
 export type CoreCategory = 'tops' | 'bottoms' | 'shoes' | 'accessories';
 
@@ -873,14 +861,6 @@ IMPORTANT RULES:
   return result;
 }
 
-function stripLeadingMarkers(value: string): string {
-  return value.replace(/^[\s]*[-•*·+]+[\s]*/, '');
-}
-
-function normalizeWhitespace(value: string): string {
-  return value.replace(/\s+/g, ' ').trim();
-}
-
 function removeTrailingPunctuation(value: string): string {
   return value.replace(/[,\.;:\-]+$/g, '').trim();
 }
@@ -1071,8 +1051,6 @@ export async function generateOutfits(
   const generationCount = Math.max(targetOutfitCount * 2, targetOutfitCount + 2);
   const selectedList = selectedItems ?? [];
   const savedOutfitList = savedOutfits ?? [];
-  const normalizeTitleKey = (value: string): string =>
-    normalizeWhitespace(stripLeadingMarkers(value || '')).toLowerCase();
 
   const allItemsList = Object.values(itemsByCategory).flat();
   const allItemsMap = new Map<string, WardrobeItem>();

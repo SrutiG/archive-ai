@@ -1,11 +1,5 @@
 import type { ItemTraitSource, StyleMetrics } from './styleMetricsTypes';
-
-const stripLeadingMarkers = (value: string): string => value.replace(/^[\s]*[-•*·+]+[\s]*/, '');
-const normalizeWhitespace = (value: string): string => value.replace(/\s+/g, ' ').trim();
-
-export function defaultNormalizeTitleKey(value: string): string {
-  return normalizeWhitespace(stripLeadingMarkers(value || '')).toLowerCase();
-}
+import { normalizeWhitespace } from './domain/titles';
 
 export interface OutfitFeedback {
   id: string;

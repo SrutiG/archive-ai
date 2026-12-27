@@ -134,6 +134,19 @@ export async function deleteFile(filePath: string): Promise<void> {
   }
 }
 
+/** The public address of the last file added to a folder, or null if there is none. */
+export async function findNewestFileUrl(folder: string): Promise<string | null> {
+  const bucket = getSupabaseClient().storage.from(STORAGE_BUCKET);
+  const { data: files, error } = await bucket.list(folder, {
+    limit: 1,
+    sortBy: { column: 'created_at', order: 'desc' },
+  });
+  if (error) {
+    console.error(`Could not list the storage folder "${folder}":`, error);
+  }
+  return files?.length ? bucket.getPublicUrl(`${folder}/${files[0].name}`).data.publicUrl : null;
+}
+
 /**
  * True only for images this app stored itself. Items can also hold links to shop images, and
  * those must never be treated as files we may delete.
