@@ -6,7 +6,7 @@ import LoadError from '../components/LoadError';
 import OutfitRequestForm from '../components/OutfitRequestForm';
 import SavedOutfits from '../components/SavedOutfits';
 import { useUser } from '../contexts/UserContext';
-import { PageHeader, SectionHeader } from '../design-system';
+import { PageHeader } from '../design-system';
 import { useGeneratedOutfits } from '../hooks/useGeneratedOutfits';
 import { useOutfitRequest } from '../hooks/useOutfitRequest';
 import { useOutfitTries } from '../hooks/useOutfitTries';
@@ -24,7 +24,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const { tries, loading: triesLoading, reload: reloadTries } = useOutfitTries();
   const generated = useGeneratedOutfits(currentUser?.id ?? '');
   const [justSaved, setJustSaved] = useState(false);
-  // Kept here, so that a look at the saved outfits does not lose what the user typed
+  // Kept here, so that a look at the saved outfits does not lose the user's plan
   const request = useOutfitRequest(outfits => {
     generated.setGenerated(outfits);
     setJustSaved(false);
@@ -58,7 +58,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
     <div className="OutfitsPage">
       <PageHeader
         title="Outfits"
-        description="Generate personalized outfit combinations based on your wardrobe and style preferences"
+        description={showSaved ? 'The outfits you kept.' : 'Tell us the plan. Everything here is optional.'}
       />
 
       <nav className="outfits-tabs" aria-label="Outfits">
@@ -84,12 +84,9 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
 };
 
 const LoadingGenerator: React.FC = () => (
-  <div className="generate-section">
-    <SectionHeader title="Outfit Generator" />
-    <div className="loading-container">
-      <div className="loading-spinner"></div>
-      <p className="loading-text">Loading outfit generator...</p>
-    </div>
+  <div className="loading-container">
+    <div className="loading-spinner"></div>
+    <p className="loading-text">Loading outfit generator...</p>
   </div>
 );
 

@@ -73,3 +73,26 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+.ChoiceChips--joined .ChoiceChips__options {
+  gap: 0;
+}
+
+.ChoiceChips--joined .ChoiceChips__options label {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.5rem;
+  white-space: nowrap;
+}
+
+.ChoiceChips--joined .ChoiceChips__options label + label {
+  border-left: none;
+}
+
+.ChoiceChips--joined .ChoiceChips__options button {
+  flex: 0 0 100%;
+  padding-left: 0;
+  text-align: left;
+}

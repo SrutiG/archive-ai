@@ -15,6 +15,7 @@ const GENERATED = { outfits: [OUTFIT], clicksUsed: 1, maxClicks: 10 };
 
 const baseReplies = (): Parameters<typeof stubServer>[0] => ({
   'GET /api/items': { body: [wardrobeItem('1', 'Silk Blouse', 'Tops'), wardrobeItem('2', 'Wool Trousers', 'Bottoms')] },
+  'GET /api/user/profile': { body: {} },
   'GET /api/outfits/saved': { body: [] },
   'GET /api/outfits/feedback': { body: [] },
   'GET /api/outfits/status': { body: { clicksUsed: 0, maxClicks: 10, remaining: 10 } },
@@ -30,7 +31,12 @@ const renderPage = () =>
     { wrapper: ServerData }
   );
 const openSaved = async () => userEvent.click(await screen.findByRole('link', { name: /^Saved/ }));
-const generate = async () => userEvent.click(await screen.findByRole('button', { name: 'Generate 5 Outfits' }));
+const generate = async () => userEvent.click(await screen.findByRole('button', { name: 'Make 5 outfits' }));
+
+const requestedPrompt = (fetchMock: ReturnType<typeof stubServer>): unknown => {
+  const call = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/outfits/generate'));
+  return JSON.parse(String(call?.[1]?.body)).prompt;
+};
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -68,7 +74,7 @@ describe('OutfitsPage', () => {
   it('saves an outfit with the request it was made for, then takes it off the list', async () => {
     const fetchMock = stubServer(baseReplies());
     const page = renderPage();
-    await userEvent.type(await screen.findByLabelText(/Additional Context/), 'Dinner');
+    await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner');
     await generate();
     await screen.findByText('Sharp and simple.');
     page.unmount();
@@ -91,7 +97,7 @@ describe('OutfitsPage', () => {
     forgetGeneratedOutfits('user-1');
     renderPage();
 
-    await screen.findByRole('button', { name: 'Generate 5 Outfits' });
+    await screen.findByRole('button', { name: 'Make 5 outfits' });
     expect(screen.queryByText('Sharp and simple.')).toBeNull();
   });
 
@@ -99,29 +105,78 @@ describe('OutfitsPage', () => {
     const replies = baseReplies();
     const fetchMock = stubServer(replies);
     renderPage();
-    await screen.findByText('10 / 10 clicks remaining today');
-    await userEvent.type(screen.getByLabelText(/Additional Context/), 'Dinner');
+    await screen.findByText('10 tries left today');
+    await userEvent.type(screen.getByLabelText("What's it for?"), 'Dinner');
     await userEvent.type(screen.getByPlaceholderText(/Search and add items/), 'silk');
     await userEvent.click(await screen.findByText('Silk Blouse'));
 
     replies['GET /api/outfits/status'] = { body: { clicksUsed: 1, maxClicks: 10, remaining: 9 } };
     await generate();
 
-    await screen.findByText('9 / 10 clicks remaining today');
+    await screen.findByText('9 tries left today');
     const call = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/outfits/generate'));
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ prompt: 'Dinner', selectedItemIds: ['1'] });
-    expect(screen.getByLabelText<HTMLTextAreaElement>(/Additional Context/).value).toBe('Dinner');
+    expect(screen.getByLabelText<HTMLTextAreaElement>("What's it for?").value).toBe('Dinner');
+  });
+
+  it('puts every answer into the request, in words', async () => {
+    const fetchMock = stubServer(baseReplies());
+    renderPage();
+    await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner with friends.');
+    await userEvent.click(screen.getByLabelText('Dressed up'));
+    await userEvent.click(screen.getByLabelText('Bold'));
+    await userEvent.selectOptions(screen.getByLabelText('Temperature'), '65°F, mild');
+    await userEvent.click(screen.getByLabelText('It might rain'));
+    await userEvent.type(screen.getByLabelText('Anything to avoid or include?'), 'no suede');
+    await generate();
+
+    await screen.findByText('Sharp and simple.');
+    expect(requestedPrompt(fetchMock)).toBe(
+      'Dinner with friends. Dressiness: dressed up. Boldness: bold (unusual pairings and statement pieces). ' +
+        'Temperature: 65°F. It might rain. Avoid or include: no suede'
+    );
+  });
+
+  it('leaves out an answer that was cleared', async () => {
+    const fetchMock = stubServer(baseReplies());
+    renderPage();
+    await userEvent.click(await screen.findByLabelText('Safe'));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear how bold?' }));
+    await generate();
+
+    await screen.findByText('Sharp and simple.');
+    expect(requestedPrompt(fetchMock)).toBeUndefined();
+  });
+
+  it('begins the plan with a starter, and hides the starters once there is text to lose', async () => {
+    stubServer(baseReplies());
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Dinner date' }));
+    await userEvent.keyboard('home');
+
+    expect(screen.getByLabelText<HTMLTextAreaElement>("What's it for?").value).toBe('Dinner date at home');
+    expect(screen.queryByRole('button', { name: 'Wedding' })).toBeNull();
+  });
+
+  it('starts in the unit of the profile, and converts the temperature when the unit changes', async () => {
+    stubServer({ ...baseReplies(), 'GET /api/user/profile': { body: { heightUnit: 'cm' } } });
+    renderPage();
+    await screen.findByRole('option', { name: '18°C, mild' });
+    await userEvent.selectOptions(screen.getByLabelText('Temperature'), '18°C, mild');
+    await userEvent.click(screen.getByLabelText('°F'));
+
+    expect(screen.getByLabelText<HTMLSelectElement>('Temperature').value).toBe('65');
   });
 
   it('keeps the request while the user looks at saved outfits', async () => {
     stubServer(baseReplies());
     renderPage();
-    await userEvent.type(await screen.findByLabelText(/Additional Context/), 'Dinner');
+    await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner');
 
     await openSaved();
     await userEvent.click(screen.getByRole('link', { name: 'Create' }));
 
-    expect(screen.getByLabelText<HTMLTextAreaElement>(/Additional Context/).value).toBe('Dinner');
+    expect(screen.getByLabelText<HTMLTextAreaElement>("What's it for?").value).toBe('Dinner');
   });
 
   it('says why outfits could not be made', async () => {
@@ -136,8 +191,8 @@ describe('OutfitsPage', () => {
     stubServer({ ...baseReplies(), 'GET /api/outfits/status': { body: { clicksUsed: 10, maxClicks: 10, remaining: 0 } } });
     renderPage();
 
-    const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Daily Limit Reached' });
-    expect(button.disabled).toBe(true);
+    await screen.findByText(/No tries left today/);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Make 5 outfits' }).disabled).toBe(true);
   });
 
   it('explains what is missing when the wardrobe is too small', async () => {

@@ -8,7 +8,10 @@ test('generates an outfit and saves it', async ({ page }) => {
   await addItem(page, 'Brown Leather Loafers', 'Shoes');
 
   await page.getByRole('link', { name: 'Outfits' }).click();
-  await page.getByRole('button', { name: /^Generate/ }).click();
+  await page.getByLabel("What's it for?").fill('Lunch in the park');
+  await page.getByText('Safe', { exact: true }).click();
+  await page.getByLabel('Temperature').selectOption('70');
+  await page.getByRole('button', { name: 'Make 5 outfits' }).click();
   await expect(page.getByText('Light on top and darker below.')).toBeVisible();
 
   await page.getByRole('button', { name: /Save/ }).click();
@@ -18,4 +21,5 @@ test('generates an outfit and saves it', async ({ page }) => {
   const savedOutfit = page.getByRole('article');
   await expect(savedOutfit).toHaveCount(1);
   await expect(savedOutfit).toContainText('Navy Wool Trousers');
+  await expect(savedOutfit).toContainText('Lunch in the park. Boldness: safe (easy, familiar combinations). Temperature: 70°F');
 });
