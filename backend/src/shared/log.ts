@@ -11,27 +11,29 @@ export const log = {
   info: (message: string, details?: Details) => write('info', message, details),
 
   /** Something failed, and the app carried on without it. */
-  warn: (message: string, error?: unknown, details?: Details) => writeFailure('warn', message, error, details),
+  warn: (message: string, error?: unknown, details?: Details) => write('warn', message, { ...details, error }),
 
   /** Something failed, and someone did not get what they asked for. */
-  error: (message: string, error?: unknown, details?: Details) => writeFailure('error', message, error, details),
+  error: (message: string, error?: unknown, details?: Details) => write('error', message, { ...details, error }),
 };
 
-/** An error that is passed on after it was logged is not logged a second time. */
-function writeFailure(level: Level, message: string, error: unknown, details?: Details): void {
-  if (error instanceof Error) {
-    if (loggedErrors.has(error)) return;
-    loggedErrors.add(error);
+function write(level: Level, message: string, { error, ...details }: Record<string, unknown> = {}): void {
+  if (wasLogged(error)) return;
+
+  const allDetails = error === undefined ? details : { ...details, error: describeError(error) };
+  if (process.env.NODE_ENV === 'production') {
+    console[level](JSON.stringify({ level, message, ...allDetails }));
+  } else {
+    console[level](message, ...(Object.keys(allDetails).length > 0 ? [allDetails] : []));
   }
-  write(level, message, { ...details, ...(error === undefined ? undefined : { error: describeError(error) }) });
 }
 
-function write(level: Level, message: string, details: Record<string, unknown> = {}): void {
-  if (process.env.NODE_ENV === 'production') {
-    console[level](JSON.stringify({ level, message, ...details }));
-  } else {
-    console[level](message, ...(Object.keys(details).length > 0 ? [details] : []));
-  }
+/** True for an error that was logged before and then passed on, so that it is not logged twice. */
+function wasLogged(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  if (loggedErrors.has(error)) return true;
+  loggedErrors.add(error);
+  return false;
 }
 
 /** Picks fields by name, because errors from libraries can also hold request headers and rows of data. */

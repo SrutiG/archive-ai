@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * Quick test script to validate product URL scraping quality.
  * Usage (from backend/): ts-node src/scripts/testProductIngest.ts
