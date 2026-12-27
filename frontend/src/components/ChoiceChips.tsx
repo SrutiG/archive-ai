@@ -1,0 +1,44 @@
+import React from 'react';
+import './ChoiceChips.css';
+import type { Choice } from '../utils/appearanceChoices';
+
+interface ChoiceChipsProps {
+  name: string;
+  label: string;
+  choices: readonly Choice[];
+  value?: string;
+  onChange: (value: string) => void;
+  /** Leave out when one of the choices must be picked. */
+  onClear?: () => void;
+  hint?: string;
+  disabled: boolean;
+}
+
+/** One pick from a short list. */
+const ChoiceChips: React.FC<ChoiceChipsProps> = ({ name, label, choices, value, onChange, onClear, hint, disabled }) => (
+  <fieldset className="ChoiceChips" disabled={disabled}>
+    <legend>{label}</legend>
+    {hint && <small>{hint}</small>}
+    <div className="ChoiceChips__options">
+      {choices.map(choice => (
+        <label key={choice.value}>
+          <input
+            type="radio"
+            name={name}
+            checked={value === choice.value}
+            onChange={() => onChange(choice.value)}
+          />
+          {choice.swatch && <span className="ChoiceChips__swatch" style={{ background: choice.swatch }} />}
+          {choice.value}
+        </label>
+      ))}
+      {onClear && value && (
+        <button type="button" onClick={onClear} aria-label={`Clear ${label.toLowerCase()}`}>
+          Clear
+        </button>
+      )}
+    </div>
+  </fieldset>
+);
+
+export default ChoiceChips;

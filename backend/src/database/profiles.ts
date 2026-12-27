@@ -19,6 +19,7 @@ interface ProfileRow {
   hair_color: string | null;
   hair_texture: string | null;
   skin_color: string | null;
+  skin_undertone: string | null;
 }
 
 const readNumber = (value: string | null) => (value === null ? undefined : Number(value));
@@ -44,6 +45,7 @@ export async function getProfile(userId: string): Promise<UserProfile | null> {
     hairColor: row.hair_color ?? undefined,
     hairTexture: row.hair_texture ?? undefined,
     skinColor: row.skin_color ?? undefined,
+    skinUndertone: row.skin_undertone ?? undefined,
   };
 }
 
@@ -66,6 +68,7 @@ export async function upsertProfile(userId: string, profile: UserProfile): Promi
     hair_color: profile.hairColor,
     hair_texture: profile.hairTexture,
     skin_color: profile.skinColor,
+    skin_undertone: profile.skinUndertone,
   };
   await insertRows('user_profiles', [row], { replaceOn: 'user_id' });
 }

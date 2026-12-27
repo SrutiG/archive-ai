@@ -1,0 +1,75 @@
+.ChoiceChips {
+  min-width: 0;
+  border: none;
+}
+
+.ChoiceChips legend {
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.ChoiceChips small {
+  display: block;
+  margin-bottom: 0.75rem;
+  color: #666;
+  font-size: 0.75rem;
+}
+
+.ChoiceChips__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ChoiceChips__options label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid #000;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+/* Covers the chip instead of being hidden, so that the keyboard and screen readers still find it */
+.ChoiceChips__options input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ChoiceChips__options label:has(input:checked) {
+  background: #000;
+  color: #fff;
+}
+
+.ChoiceChips__options label:has(input:focus-visible) {
+  outline: 2px solid #000;
+  outline-offset: 2px;
+}
+
+.ChoiceChips__swatch {
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid #999;
+  border-radius: 50%;
+}
+
+.ChoiceChips__options button {
+  padding: 0.625rem 0.5rem;
+  border: none;
+  background: none;
+  color: #000;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -50,14 +50,6 @@
   margin-bottom: 3rem;
 }
 
-.section-description {
-  font-size: 0.875rem;
-  color: #666;
-  margin-bottom: 1.5rem;
-  line-height: 1.6;
-  font-weight: 400;
-}
-
 .form-section:last-of-type {
   margin-bottom: 2rem;
 }
@@ -103,17 +95,20 @@
   border-radius: 0;
 }
 
-.input-with-unit select {
+.input-with-unit span {
+  align-self: center;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+.form-group select {
+  max-width: 400px;
   border: 1px solid #000;
   border-radius: 0;
   background: #fff;
-  min-width: 100px;
-  max-width: 120px;
-  flex-shrink: 0;
 }
 
-.input-with-unit input:focus,
-.input-with-unit select:focus {
+.input-with-unit input:focus {
   outline: none;
   border-color: #000;
 }
