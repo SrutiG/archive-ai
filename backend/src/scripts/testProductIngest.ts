@@ -3,7 +3,7 @@
  * Quick test script to validate product URL scraping quality.
  * Usage (from backend/): ts-node src/scripts/testProductIngest.ts
  */
-import { scrapeProductFromUrl } from '../productSearch';
+import { scrapeProductFromUrl } from '../services/productPage';
 
 type Check = {
   url: string;

@@ -1,6 +1,4 @@
-import { loadPage } from '../../security/pageLimits';
-
-type Page = ReturnType<typeof loadPage>;
+import { loadPage, type LoadedPage } from '../../security/pageLimits';
 
 const MIN_PAGE_LENGTH = 500;
 const MIN_TEXT_LENGTH = 500;
@@ -28,7 +26,7 @@ export function needsBrowser(html: string, host: string): boolean {
   return headings.length === 0 ? isShellWithoutHeading($, html.length, host) : isShellWithHeading($, headings, host);
 }
 
-function isShellWithoutHeading($: Page, htmlLength: number, host: string): boolean {
+function isShellWithoutHeading($: LoadedPage, htmlLength: number, host: string): boolean {
   const title = textOf($, 'title') || $('meta[property="og:title"]').attr('content') || '';
   if (isOnlyShopName(title, host)) {
     return true;
@@ -38,7 +36,7 @@ function isShellWithoutHeading($: Page, htmlLength: number, host: string): boole
   return isMostlyCode || textLength <= MIN_TEXT_LENGTH;
 }
 
-function isShellWithHeading($: Page, headings: string[], host: string): boolean {
+function isShellWithHeading($: LoadedPage, headings: string[], host: string): boolean {
   const hostStart = host.split('.')[0];
   const title = textOf($, 'title');
   const hasGenericTitle =
@@ -85,4 +83,4 @@ function namesAnError(text: string): boolean {
   return ERROR_PHRASES.some(phrase => lowerText.includes(phrase));
 }
 
-const textOf = ($: Page, selector: string): string => $(selector).first().text().trim();
+const textOf = ($: LoadedPage, selector: string): string => $(selector).first().text().trim();

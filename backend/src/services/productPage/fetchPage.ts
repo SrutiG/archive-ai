@@ -1,7 +1,7 @@
 import { readPageText } from '../../security/pageLimits';
 import { safeFetch } from '../../security/urlGuard';
 import { readPageInBrowser } from './browser';
-import { isGapShop } from './gapShops';
+import { isGapShop } from './shops';
 import { needsBrowser } from './pageChecks';
 
 const FETCH_TIMEOUT_MS = 10_000;

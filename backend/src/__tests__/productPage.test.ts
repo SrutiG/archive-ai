@@ -1,4 +1,4 @@
-import { scrapeProductFromUrl } from '../productSearch';
+import { scrapeProductFromUrl } from '../services/productPage';
 import { safeFetch } from '../security/urlGuard';
 import { closeDatabase, initializeSchema } from '../database';
 import { findProductDetails } from '../services/productSearch/webSearch';
@@ -174,6 +174,13 @@ describe('pages that are hard to read', () => {
     expect(await read('https://www2.hm.com/en_us/productpage.0983240057.html')).toMatchObject({ title: 'En Us', brand: 'H&M' });
     expect(await read('https://store.example/p/unknown-thing')).toBeNull();
     expect(mockLaunch).not.toHaveBeenCalled();
+  });
+
+  it('fills in details for an SSENSE item that it only knows from the address', async () => {
+    shopSendsTooManyHeaders();
+    expect(
+      await scrapeProductFromUrl('https://www.ssense.com/en-us/women/product/by-far/brown-wool-sweater/123')
+    ).toMatchObject({ title: 'Brown Wool Sweater', category: 'Tops', colors: ['brown'] });
   });
 
   it('looks for the photo on the web when the page has none', async () => {

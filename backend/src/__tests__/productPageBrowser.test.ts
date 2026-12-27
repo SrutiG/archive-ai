@@ -1,4 +1,4 @@
-import { scrapeProductFromUrl } from '../productSearch';
+import { scrapeProductFromUrl } from '../services/productPage';
 import { safeFetch } from '../security/urlGuard';
 
 jest.mock('../security/urlGuard', () => ({ ...jest.requireActual('../security/urlGuard'), safeFetch: jest.fn() }));

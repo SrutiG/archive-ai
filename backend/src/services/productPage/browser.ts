@@ -2,7 +2,7 @@ import fs from 'fs';
 import type { Browser, HTTPRequest, LaunchOptions, Page } from 'puppeteer';
 import { getGuardedBrowserArgs } from '../../security/guardedProxy';
 import { MAX_PAGE_BYTES, PageLimitError } from '../../security/pageLimits';
-import { isGapShop } from './gapShops';
+import { isGapShop } from './shops';
 
 const PAGE_TIMEOUT_MS = 45_000;
 const NAVIGATION_TIMEOUT_MS = 30_000;

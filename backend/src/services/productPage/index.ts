@@ -1,0 +1,130 @@
+import { isAIConfigured } from '../../aiClient';
+import type { ProductListing } from '../../domain';
+import { loadPage } from '../../security/pageLimits';
+import { extractItemMetadata } from '../itemMetadata';
+import { findProductDetails } from '../productSearch/webSearch';
+import {
+  brandFromAddress,
+  listingFromAddress,
+  menuCategoryOf,
+  productNameFromAddress,
+  searchTermsFromAddress,
+} from './address';
+import { chooseCategory, guessCategory } from './category';
+import { findPageColors } from './colors';
+import { fetchPage } from './fetchPage';
+import { isErrorPage } from './pageChecks';
+import { findPhoto, isUsablePhoto } from './photo';
+import { readProductData } from './productData';
+import { isShop, ownBrandOf, shopSlugOf } from './shops';
+import { findTitle, shortenTitle } from './title';
+
+const MAX_DESCRIPTION_LENGTH = 2_000;
+const MIN_SEARCH_LENGTH = 4;
+
+/**
+ * Reads a product from its page in a shop. Returns null when neither the page nor its address says
+ * enough, and throws `non_product_page` when the shop shows an error in place of a product.
+ */
+export async function scrapeProductFromUrl(productUrl: string): Promise<ProductListing | null> {
+  const [pageUrl] = productUrl.split('#');
+  const html = await fetchPage(pageUrl);
+  if (!html) {
+    return findUnreadableProduct(productUrl);
+  }
+  if (isErrorPage(html)) {
+    throw new Error('non_product_page');
+  }
+
+  const listing = readListing(html, productUrl);
+  if (!listing.imageUrl) {
+    Object.assign(listing, await findPhotoOnWeb(listing, productUrl));
+  }
+  return addDetails(listing);
+}
+
+function readListing(html: string, productUrl: string): ProductListing {
+  const $ = loadPage(html);
+  const url = new URL(productUrl);
+  const published = readProductData($, html, productUrl);
+  const title = findTitle($, published.name, url);
+  const description = ($('meta[property="og:description"]').attr('content') ?? '')
+    .trim()
+    .slice(0, MAX_DESCRIPTION_LENGTH);
+  const productText = `${title} ${description}`;
+
+  return {
+    title: shortenTitle(title) || productUrl,
+    brand:
+      ownBrandOf(url.hostname) ||
+      $('meta[name="brand"]').attr('content') ||
+      $('meta[property="product:brand"]').attr('content') ||
+      published.brand ||
+      shopSlugOf(url.hostname),
+    description,
+    imageUrl: findPhoto($, published.image, productUrl),
+    productUrl,
+    category: guessCategory(`${productText} ${url.pathname}`),
+    colors: findPageColors($, productText, published.color),
+    rawMetadata: { source: 'page' },
+  };
+}
+
+async function addDetails(listing: ProductListing): Promise<ProductListing> {
+  const details = await extractItemMetadata(listing.title, listing.description, listing.imageUrl);
+  return {
+    ...listing,
+    category: chooseCategory(details.category, listing.category),
+    materials: details.fabrics,
+    colors: details.colors || listing.colors,
+  };
+}
+
+async function findPhotoOnWeb(
+  { title, brand = '' }: ProductListing,
+  productUrl: string
+): Promise<Pick<ProductListing, 'imageUrl' | 'rawMetadata'>> {
+  const isUntitled = title === productUrl || title.toLowerCase() === brand.toLowerCase();
+  const itemName = isUntitled ? menuCategoryOf(new URL(productUrl)) ?? '' : title;
+  const { imageUrl } = await searchWebForProduct(`${brand} ${itemName}`.trim(), productUrl);
+  return imageUrl ? { imageUrl, rawMetadata: { source: 'page', webSearchFallback: true } } : {};
+}
+
+/** Falls back to a web search, and then to what the address says. */
+async function findUnreadableProduct(productUrl: string): Promise<ProductListing | null> {
+  const url = new URL(productUrl);
+  const found = await searchWebForProduct(searchTermsFromAddress(url), productUrl);
+  if (found.imageUrl) {
+    const brand = brandFromAddress(url);
+    return {
+      title: shortenTitle(found.title || productNameFromAddress(url) || brand),
+      brand,
+      imageUrl: found.imageUrl,
+      productUrl,
+      rawMetadata: { source: 'web_search', webSearchFallback: true },
+    };
+  }
+  const listing = listingFromAddress(url);
+  if (!listing) {
+    return null;
+  }
+  // Only SSENSE's addresses say enough about the item to be worth a paid AI call
+  const isDescriptive = isShop(url.hostname, 'ssense.com');
+  return isDescriptive ? addDetails({ ...listing, productUrl }) : { ...listing, productUrl };
+}
+
+/** Costs a web search. The product is still useful without what it finds, so a failure is only logged. */
+async function searchWebForProduct(
+  searchTerms: string,
+  productUrl: string
+): Promise<{ title?: string; imageUrl?: string }> {
+  if (!isAIConfigured() || searchTerms.length < MIN_SEARCH_LENGTH) {
+    return {};
+  }
+  try {
+    return await findProductDetails(searchTerms, productUrl, isUsablePhoto);
+  } catch (error) {
+    console.warn('Could not look up a product on the web:', error);
+    return {};
+  }
+}
