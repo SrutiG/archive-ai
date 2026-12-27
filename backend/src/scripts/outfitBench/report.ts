@@ -1,5 +1,6 @@
 /** One outfit that a strategy made, with what the checks and the grader said about it. */
 export interface BenchOutfit {
+  itemIds: string[];
   titles: string[];
   problems: string[];
   graderProblems: string[];
@@ -13,6 +14,8 @@ export interface BenchAnswer {
   /** Why the strategy made no outfits. */
   failure?: string;
   outfits: BenchOutfit[];
+  /** How far each outfit's grade is above the first strategy's outfit, judged side by side. */
+  leads?: number[];
 }
 
 export interface BenchRun {
@@ -59,11 +62,10 @@ const gradeOf = (answer: BenchAnswer): number => average(answer.outfits.map(outf
 
 /** Resamples the requests, because a few lucky ones can make either strategy look better. */
 function describeDifference(baseline: BenchRun, run: BenchRun): string {
-  const gradeByPrompt = new Map(baseline.answers.map(answer => [answer.prompt, gradeOf(answer)]));
-  const differences = run.answers.flatMap(answer => {
-    const before = gradeByPrompt.get(answer.prompt);
-    return before === undefined ? [] : [gradeOf(answer) - before];
-  });
+  const differences = run.answers.flatMap(({ leads }) => (leads?.length ? [average(leads)] : []));
+  if (differences.length === 0) {
+    return `**${run.strategy} against ${baseline.strategy}:** no request was answered by both.`;
+  }
   const resampled = Array.from({ length: RESAMPLES }, () =>
     average(differences.map(() => differences[Math.floor(Math.random() * differences.length)]))
   ).sort((a, b) => a - b);
@@ -71,8 +73,8 @@ function describeDifference(baseline: BenchRun, run: BenchRun): string {
   const high = resampled[Math.floor(RESAMPLES * 0.975)];
   const verdict = low > 0 || high < 0 ? 'The grader sees a clear difference.' : 'Too close to call.';
   return (
-    `**${run.strategy} against ${baseline.strategy}:** ${signed(average(differences))} points ` +
-    `(95% range ${signed(low)} to ${signed(high)}, ${differences.length} requests). ${verdict}`
+    `**${run.strategy} against ${baseline.strategy}, side by side:** ${signed(average(differences))} points ` +
+    `(95% range ${signed(low)} to ${signed(high)}, ${differences.length} requests that both answered). ${verdict}`
   );
 }
 

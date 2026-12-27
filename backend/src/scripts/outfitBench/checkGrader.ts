@@ -1,11 +1,9 @@
 /** Measures how often the grader agrees with what the user already said. See README.md. */
 import * as db from '../../database';
-import type { OutfitComparison } from '../../domain';
-import { gradeOutfit, type Taste } from './grader';
+import type { WardrobeItem } from '../../domain';
+import { gradeOutfit, gradeSideBySide, type Taste } from './grader';
 import { mapInParallel } from './mapInParallel';
-import { BENCH_USER, loadSnapshot } from './snapshot';
-
-type GradeIds = (ids: string[], prompt: string | undefined, taste: Taste) => Promise<number>;
+import { BENCH_USER, findItems, loadSnapshot, loadTaste } from './snapshot';
 
 async function main() {
   const [folder] = process.argv.slice(2);
@@ -14,22 +12,9 @@ async function main() {
   }
   await loadSnapshot(folder);
   const wardrobe = await db.getItemsByUser(BENCH_USER);
-  const itemById = new Map(wardrobe.map(item => [item.id, item]));
-  const grade: GradeIds = async (ids, prompt, taste) => {
-    const items = ids.flatMap(id => itemById.get(id) ?? []);
-    return (await gradeOutfit(taste, { prompt, items }, wardrobe)).chance;
-  };
-
-  const taste: Taste = {
-    stylePreferences: (await db.getProfile(BENCH_USER))?.stylePreferences,
-    feedback: await db.getFeedback(BENCH_USER),
-    comparisons: await db.getOutfitComparisons(BENCH_USER),
-  };
-  const withoutComparisons: Taste = { ...taste, comparisons: [] };
-  console.log(`Without the comparison page. ${await checkRatings(withoutComparisons, grade)}`);
-  console.log(`With the comparison page. ${await checkRatings(taste, grade)}`);
-  console.log(`Without the comparison page. ${await checkChoices(taste.comparisons, withoutComparisons, grade)}`);
-  console.log(`With the comparison page. ${await checkChoices(taste.comparisons, taste, grade)}`);
+  const taste = await loadTaste();
+  console.log(await checkRatings(taste, wardrobe));
+  console.log(await checkChoices(taste, wardrobe));
   await db.closeDatabase();
 }
 
@@ -46,11 +31,12 @@ function hideAnswers({ feedback, comparisons, ...taste }: Taste, outfits: string
   };
 }
 
-async function checkRatings(taste: Taste, grade: GradeIds): Promise<string> {
-  const graded = await mapInParallel(taste.feedback, async ({ type, itemIds, prompt }) => ({
-    type,
-    chance: await grade(itemIds, prompt, hideAnswers(taste, [itemIds])),
-  }));
+async function checkRatings(taste: Taste, wardrobe: WardrobeItem[]): Promise<string> {
+  const graded = await mapInParallel(taste.feedback, async ({ type, itemIds, prompt }) => {
+    const known = hideAnswers(taste, [itemIds]);
+    const { chance } = await gradeOutfit(known, { prompt, items: findItems(itemIds, wardrobe) }, wardrobe);
+    return { type, chance };
+  });
   const liked = graded.filter(({ type }) => type === 'like');
   const disliked = graded.filter(({ type }) => type === 'dislike');
   const wins = liked.flatMap(like =>
@@ -63,20 +49,20 @@ async function checkRatings(taste: Taste, grade: GradeIds): Promise<string> {
   );
 }
 
-async function checkChoices(comparisons: OutfitComparison[], taste: Taste, grade: GradeIds): Promise<string> {
-  const decided = comparisons.filter(({ choice, leftOutfits, rightOutfits }) =>
-    (choice === 'left' || choice === 'right') && leftOutfits.length > 0 && rightOutfits.length > 0
+/** Leaves out ties, and choices between whole sets, which do not say which outfit was the good one. */
+async function checkChoices(taste: Taste, wardrobe: WardrobeItem[]): Promise<string> {
+  const decided = taste.comparisons.filter(({ choice, leftOutfits, rightOutfits }) =>
+    (choice === 'left' || choice === 'right') && leftOutfits.length === 1 && rightOutfits.length === 1
   );
-  const agreements = await mapInParallel(decided, async ({ choice, prompt, leftOutfits, rightOutfits }) => {
-    const known = hideAnswers(taste, [...leftOutfits, ...rightOutfits]);
-    const averageGrade = async (outfits: string[][]) => {
-      const grades = await Promise.all(outfits.map(ids => grade(ids, prompt, known)));
-      return grades.reduce((sum, chance) => sum + chance, 0) / grades.length;
-    };
-    const [left, right] = await Promise.all([averageGrade(leftOutfits), averageGrade(rightOutfits)]);
-    return choice === 'left' ? left > right : right > left;
+  const agreements = await mapInParallel(decided, async ({ choice, prompt, leftOutfits: [leftIds], rightOutfits: [rightIds] }) => {
+    const [left, right] = await gradeSideBySide(
+      hideAnswers(taste, [leftIds, rightIds]),
+      { prompt, pair: [findItems(leftIds, wardrobe), findItems(rightIds, wardrobe)] },
+      wardrobe
+    );
+    return choice === 'left' ? left.chance > right.chance : right.chance > left.chance;
   });
-  return `Choices: agrees with ${agreements.filter(Boolean).length} of ${agreements.length} choices.`;
+  return `Choices: agrees with ${agreements.filter(Boolean).length} of ${agreements.length} choices (guessing is half).`;
 }
 
 main().catch(error => {

@@ -8,28 +8,21 @@ import type { OutfitStrategy, WardrobeItem } from '../../domain';
 import { answerPastRequest, findPastRequests } from '../../services/outfitComparison';
 import { OUTFIT_GENERATORS } from '../../services/outfitGenerators';
 import { findProblems } from './checks';
-import { gradeOutfit, type Taste } from './grader';
+import { gradeOutfit, gradeSideBySide } from './grader';
 import { mapInParallel } from './mapInParallel';
 import { type BenchAnswer, type BenchRun, writeReport } from './report';
-import { BENCH_USER, loadSnapshot } from './snapshot';
+import { BENCH_USER, findItems, loadSnapshot, loadTaste } from './snapshot';
 
 async function runStrategy(strategy: OutfitStrategy): Promise<BenchRun> {
   const wardrobe = await db.getItemsByUser(BENCH_USER);
-  const itemById = new Map(wardrobe.map(item => [item.id, item]));
-  const findItems = (ids: string[]) => ids.flatMap(id => itemById.get(id) ?? []);
-  const feedback = await db.getFeedback(BENCH_USER);
-  const taste: Taste = {
-    stylePreferences: (await db.getProfile(BENCH_USER))?.stylePreferences,
-    feedback,
-    comparisons: await db.getOutfitComparisons(BENCH_USER),
-  };
-  const disliked = feedback.filter(entry => entry.type === 'dislike').map(entry => findItems(entry.itemIds));
+  const taste = await loadTaste();
+  const disliked = taste.feedback.filter(entry => entry.type === 'dislike').map(entry => findItems(entry.itemIds, wardrobe));
 
   const spentBefore = dollarsSpent();
   const made = await mapInParallel(await findPastRequests(BENCH_USER), async prompt => {
     const startedAt = Date.now();
     const { outfits, failure } = await makeOutfits(strategy, wardrobe, prompt);
-    return { prompt, seconds: (Date.now() - startedAt) / 1000, failure, outfits: outfits.map(findItems) };
+    return { prompt, seconds: (Date.now() - startedAt) / 1000, failure, outfits: outfits.map(ids => findItems(ids, wardrobe)) };
   });
   const dollars = dollarsSpent() - spentBefore;
 
@@ -41,6 +34,7 @@ async function runStrategy(strategy: OutfitStrategy): Promise<BenchRun> {
     return {
       ...answer,
       outfits: outfits.map((outfit, index) => ({
+        itemIds: outfit.map(item => item.id),
         titles: outfit.map(item => item.title),
         problems: problems[index],
         graderProblems: grades[index].problems,
@@ -49,6 +43,26 @@ async function runStrategy(strategy: OutfitStrategy): Promise<BenchRun> {
     };
   });
   return { strategy, ranAt: new Date().toISOString(), model: OUTFIT_GENERATORS[strategy].model, dollars, answers };
+}
+
+/** Has the grader judge each outfit next to the baseline's outfit for the same request. */
+async function judgeAgainst(baseline: BenchRun, run: BenchRun): Promise<BenchRun> {
+  const wardrobe = await db.getItemsByUser(BENCH_USER);
+  const taste = await loadTaste();
+  const answers = await mapInParallel(run.answers, async answer => {
+    const rivals = baseline.answers.find(({ prompt }) => prompt === answer.prompt)?.outfits ?? [];
+    const leads = await Promise.all(answer.outfits.slice(0, rivals.length).map(async (outfit, index) => {
+      const ours = findItems(outfit.itemIds, wardrobe);
+      const theirs = findItems(rivals[index].itemIds, wardrobe);
+      // Takes turns going first, so that a habit of preferring the first outfit cancels out.
+      const isFirst = index % 2 === 0;
+      const pair: [WardrobeItem[], WardrobeItem[]] = isFirst ? [ours, theirs] : [theirs, ours];
+      const [first, second] = await gradeSideBySide(taste, { prompt: answer.prompt, pair }, wardrobe);
+      return isFirst ? first.chance - second.chance : second.chance - first.chance;
+    }));
+    return { ...answer, leads };
+  });
+  return { ...run, answers };
 }
 
 /** A failure is a finding about the strategy, so it goes in the report instead of stopping the run. */
@@ -81,10 +95,15 @@ async function main() {
   for (const strategy of strategies) {
     runs.push(await runStrategy(strategy));
   }
+  const [baseline, ...others] = runs;
+  const judged = [baseline];
+  for (const run of others) {
+    judged.push(await judgeAgainst(baseline, run));
+  }
   const runFolder = path.join(folder, 'runs', new Date().toISOString().replace(/:/g, '-').slice(0, 19));
   fs.mkdirSync(runFolder, { recursive: true });
-  fs.writeFileSync(path.join(runFolder, 'runs.json'), JSON.stringify(runs, null, 2));
-  fs.writeFileSync(path.join(runFolder, 'report.md'), writeReport(runs));
+  fs.writeFileSync(path.join(runFolder, 'runs.json'), JSON.stringify(judged, null, 2));
+  fs.writeFileSync(path.join(runFolder, 'report.md'), writeReport(judged));
   console.log(`Wrote ${runFolder}/report.md. Spent $${dollarsSpent().toFixed(2)}, with grading.`);
   await db.closeDatabase();
 }
