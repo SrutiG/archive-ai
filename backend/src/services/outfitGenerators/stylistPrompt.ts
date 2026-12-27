@@ -1,5 +1,5 @@
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import type { OutfitFeedback, WardrobeItem } from '../../domain';
+import type { OutfitFeedback, StyleRule, WardrobeItem } from '../../domain';
 import type { OutfitBrief } from './outfitGenerator';
 
 const MAX_SAVED_EXAMPLES = 15;
@@ -37,6 +37,7 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number):
   const sections = [
     section('Wardrobe', request.wardrobe.map((item, index) => `${index + 1}. ${describeItem(item)}`)),
     section('Style, in their own words', request.stylePreferences ? [request.stylePreferences] : []),
+    section('Their rules, to follow whenever they apply', request.styleRules.map(rule => describeRule(rule, toNumbers))),
     section(
       'Outfits they saved',
       request.savedOutfits.slice(0, MAX_SAVED_EXAMPLES).map(outfit => toNumbers(outfit.itemIds))
@@ -78,6 +79,13 @@ function describeItem(item: WardrobeItem): string {
   ];
   const written = details.filter(([, value]) => value && value.length > 0);
   return [item.title, kind, ...written.map(([name, value]) => `${name}: ${value}`)].join(' | ');
+}
+
+function describeRule({ text, neverTogether }: StyleRule, toNumbers: (itemIds: string[]) => string): string {
+  if (!neverTogether) return text;
+  const [first, second] = neverTogether.map(toNumbers);
+  // A side is empty once all of its items have left the wardrobe
+  return first && second ? `${text} (never ${first} with ${second})` : text;
 }
 
 /** Only feedback with a note. A bare like or dislike does not say what it is about. */

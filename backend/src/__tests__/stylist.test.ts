@@ -37,7 +37,7 @@ const style = async (...outfits: number[][]) => styleWith({}, ...outfits);
 const styleWith = async (details: Partial<OutfitBrief>, ...outfits: number[][]) => {
   queueAIResponse(answer(...outfits));
   const styled = await OUTFIT_GENERATORS.stylist.makeOutfits({
-    wardrobe: WARDROBE, selectedItems: [], savedOutfits: [], feedback: [], recentOutfits: [], ...details,
+    wardrobe: WARDROBE, selectedItems: [], styleRules: [], savedOutfits: [], feedback: [], recentOutfits: [], ...details,
   });
   return styled.map(outfit => outfit.items.map(({ id }) => id));
 };
@@ -90,6 +90,39 @@ describe('checks on the AI\'s outfits', () => {
 
   it('reports a failure when no outfit is usable', async () => {
     await expect(style([TEE])).rejects.toMatchObject({ code: 'bad_response' });
+  });
+});
+
+describe('style rules', () => {
+  const rule = (text: string, neverTogether?: [string[], string[]]) =>
+    ({ id: text, text, neverTogether, createdAt: '2026-01-01T00:00:00Z' });
+
+  it('never shows an outfit that breaks a rule, even as a repeat', async () => {
+    const styleRules = [rule('No boots with jeans', [['jeans'], ['boots', 'gone']])];
+    const styled = await styleWith({ styleRules }, [TEE, JEANS, BOOTS], [BLOUSE, JEANS, HEELS]);
+    expect(styled).toEqual([['blouse', 'jeans', 'heels']]);
+
+    resetFakeAI();
+    await expect(styleWith({ styleRules }, [TEE, JEANS, BOOTS])).rejects.toMatchObject({ code: 'bad_response' });
+  });
+
+  it('allows one item of a group that may not be combined', async () => {
+    const styleRules = [rule('Never two tops', [['tee', 'blouse'], ['tee', 'blouse']])];
+    const styled = await styleWith({ styleRules }, [TEE, BLOUSE, JEANS, BOOTS], [DRESS, TEE, HEELS]);
+    expect(styled).toEqual([['dress', 'tee', 'heels']]);
+  });
+
+  it('gives way to items the user selected together', async () => {
+    const styleRules = [rule('No boots with jeans', [['jeans'], ['boots']])];
+    const selectedItems = [WARDROBE[JEANS - 1], WARDROBE[BOOTS - 1]];
+    expect(await styleWith({ styleRules, selectedItems }, [TEE, JEANS, BOOTS])).toHaveLength(1);
+    expect(lastPrompt()).not.toContain('No boots with jeans');
+  });
+
+  it('tells the AI every rule', async () => {
+    const styleRules = [rule('No heels at family lunches'), rule('No boots with jeans', [['jeans'], ['boots']])];
+    await styleWith({ styleRules }, [TEE, JEANS, HEELS]);
+    expect(lastPrompt()).toContain('# Their rules, to follow whenever they apply\nNo heels at family lunches\nNo boots with jeans (never 3 with 5)\n');
   });
 });
 

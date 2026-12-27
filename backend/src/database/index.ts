@@ -10,6 +10,7 @@ export * from './outfitComparisons';
 export * from './paidCalls';
 export * from './profiles';
 export * from './shownOutfits';
+export * from './styleRules';
 export * from './users';
 
 let schemaReady: Promise<void> | null = null;
