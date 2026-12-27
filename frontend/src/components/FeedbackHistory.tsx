@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
-import { Button, SectionHeader } from '../design-system';
+import { Button, Message, SectionHeader } from '../design-system';
 import type { OutfitFeedback } from '../hooks/useOutfitFeedback';
 import { formatTitleForDisplay } from '../utils/itemTitles';
 
 interface FeedbackHistoryProps {
   history: OutfitFeedback[];
   items: WardrobeItem[];
-  onDelete: (id: string) => void;
+  onDelete: (id: string) => Promise<void>;
 }
 
 /** What the items are called now. Items deleted since, and older entries without ids, keep their saved titles. */
@@ -23,10 +23,20 @@ const currentTitles = ({ itemIds, itemTitles }: OutfitFeedback, items: WardrobeI
 
 const FeedbackHistory: React.FC<FeedbackHistoryProps> = ({ history, items, onDelete }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [notDeletedId, setNotDeletedId] = useState<string | null>(null);
 
   if (history.length === 0) {
     return null;
   }
+
+  const handleDelete = async (id: string) => {
+    setNotDeletedId(null);
+    try {
+      await onDelete(id);
+    } catch {
+      setNotDeletedId(id);
+    }
+  };
 
   return (
     <div className="feedback-section">
@@ -43,10 +53,15 @@ const FeedbackHistory: React.FC<FeedbackHistoryProps> = ({ history, items, onDel
                 <div className="feedback-header">
                   <span className={`feedback-type ${entry.type}`}>{entry.type === 'like' ? '✓ Liked' : '✗ Disliked'}</span>
                   <span className="feedback-date">{new Date(entry.createdAt).toLocaleDateString()}</span>
-                  <Button variant="secondary" size="small" onClick={() => onDelete(entry.id)} className="delete-feedback-btn">
+                  <Button variant="secondary" size="small" onClick={() => handleDelete(entry.id)} className="delete-feedback-btn">
                     Delete
                   </Button>
                 </div>
+                {entry.id === notDeletedId && (
+                  <Message tone="error" inline className="feedback-delete-error">
+                    We couldn't delete this feedback. Please try again.
+                  </Message>
+                )}
                 <div className="feedback-outfit">{currentTitles(entry, items).join(' + ')}</div>
                 {entry.feedback && <div className="feedback-text">"{entry.feedback}"</div>}
                 {entry.prompt && (

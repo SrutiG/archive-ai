@@ -78,4 +78,36 @@ describe('AddItemModal', () => {
     expect(confirm).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps the search results and says so when a product cannot be added', async () => {
+    // jsdom has no scrollIntoView
+    Element.prototype.scrollIntoView = vi.fn();
+    stubServer({
+      'GET /api/products/search': { body: { results: [{ title: 'Ribbed Turtleneck' }] } },
+      'POST /api/items/from-product': { status: 500, body: { error: 'Not added' } },
+    });
+    const { onClose } = openModal();
+    await userEvent.click(screen.getByText('Search Products'));
+    await userEvent.type(screen.getByRole('textbox'), 'turtleneck{Enter}');
+    await userEvent.click(await screen.findByText('Ribbed Turtleneck'));
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Not added');
+    screen.getByText('Ribbed Turtleneck');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('says so when a product from a link cannot be added', async () => {
+    stubServer({
+      'POST /api/products/ingest-url': { body: { product: { title: 'Ribbed Turtleneck' } } },
+      'POST /api/items/from-product': { status: 500, body: { error: 'Not added' } },
+    });
+    openModal();
+    await userEvent.click(screen.getByText('Add from Link'));
+    await userEvent.type(screen.getByRole('textbox'), 'https://shop.test/a');
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm & Add' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Not added');
+    screen.getByText('Ribbed Turtleneck');
+  });
 });

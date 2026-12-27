@@ -1,6 +1,6 @@
 import React from 'react';
 import type { WardrobeItem } from '../App';
-import { Button } from '../design-system';
+import { Button, Message } from '../design-system';
 import type { GeneratedOutfit } from '../hooks/useGeneratedOutfits';
 import type { FeedbackType } from '../hooks/useOutfitFeedback';
 import StockPhotoImage from './StockPhotoImage';
@@ -11,6 +11,7 @@ interface GeneratedOutfitCardProps {
   number: number;
   items: WardrobeItem[];
   isSaving: boolean;
+  saveError?: string;
   onRate: (type: FeedbackType) => void;
   onSave: () => void;
   apiUrl: string;
@@ -21,6 +22,7 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
   number,
   items,
   isSaving,
+  saveError,
   onRate,
   onSave,
   apiUrl,
@@ -68,6 +70,7 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
           {isSaving ? 'Saving...' : '💾 Save'}
         </Button>
       </div>
+      {saveError && <Message tone="error" inline className="outfit-save-error">{saveError}</Message>}
       {outfit.justification && (
         <div className="outfit-justification">
           <strong>Why this combination:</strong> {outfit.justification}

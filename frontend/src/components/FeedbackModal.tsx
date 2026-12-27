@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import './FeedbackModal.css';
-import { Heading, Button } from '../design-system';
+import { Button, Heading, Message } from '../design-system';
 import PhraseButtons from './PhraseButtons';
 
 const QUESTIONS = {
@@ -19,7 +19,8 @@ const QUESTIONS = {
 interface FeedbackModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (feedback: string) => void;
+  /** Throws an error whose message can be shown. */
+  onSubmit: (feedback: string) => Promise<void>;
   type: 'like' | 'dislike';
   outfitItems: string[];
 }
@@ -32,6 +33,7 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
   outfitItems 
 }) => {
   const [feedbackText, setFeedbackText] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const { question, example, phrases } = QUESTIONS[type];
 
@@ -42,14 +44,20 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
     textarea.current?.focus();
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(feedbackText);
-    setFeedbackText('');
+    setError(null);
+    try {
+      await onSubmit(feedbackText);
+      setFeedbackText('');
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Failed to save feedback');
+    }
   };
 
   const handleClose = () => {
     setFeedbackText('');
+    setError(null);
     onClose();
   };
 
@@ -85,6 +93,7 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
               <PhraseButtons label="Add words" phrases={phrases} onPick={addPhrase} />
             </div>
             
+            {error && <Message tone="error" className="modal-error">{error}</Message>}
             <div className="modal-actions">
               <Button type="button" variant="secondary" size="medium" onClick={handleClose}>
                 Cancel
