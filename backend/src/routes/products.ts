@@ -1,10 +1,10 @@
 import express from 'express';
 import type { ProductListing } from '../domain';
 import { handle } from '../http/handle';
-import { scrapeProductFromUrl } from '../productSearch';
 import { PageLimitError } from '../security/pageLimits';
 import { aiLimiter, searchLimiter } from '../security/rateLimits';
 import { BlockedUrlError } from '../security/urlGuard';
+import { scrapeProductFromUrl } from '../services/productPage';
 import { searchProducts } from '../services/productSearch';
 import { parseText } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';

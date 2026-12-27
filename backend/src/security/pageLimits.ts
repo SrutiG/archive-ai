@@ -67,8 +67,10 @@ export function findAssignedObject(html: string, assignment: RegExp): string | u
   return html[start] === '{' && end !== -1 ? html.slice(start, end + 1) : undefined;
 }
 
+export type LoadedPage = cheerio.CheerioAPI;
+
 /** cheerio.load for pages we do not control. Stops in the middle of parsing when a limit is reached. */
-export function loadPage(html: string): cheerio.CheerioAPI {
+export function loadPage(html: string): LoadedPage {
   let nodes = 0;
   let textWork = 0;
   const refuse = () => {

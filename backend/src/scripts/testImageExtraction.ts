@@ -8,7 +8,7 @@ import * as dotenv from 'dotenv';
 import { resolve } from 'path';
 dotenv.config({ path: resolve(__dirname, '../../.env') });
 
-import { scrapeProductFromUrl } from '../productSearch';
+import { scrapeProductFromUrl } from '../services/productPage';
 
 type TestCase = {
   url: string;
