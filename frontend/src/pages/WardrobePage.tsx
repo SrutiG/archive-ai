@@ -14,7 +14,7 @@ interface WardrobePageProps {
 
 const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
   const { currentUser } = useUser();
-  const { items, loading: itemsLoading, loadFailed, reload, replaceItem } = useWardrobeItems(currentUser?.id);
+  const { items, loading: itemsLoading, loadFailed, reload, replaceItem, removeItem } = useWardrobeItems(currentUser?.id);
   const [loading, setLoading] = useState(false);
   const [showAddItemModal, setShowAddItemModal] = useState(false);
   const [aiWarning, setAiWarning] = useState<string | null>(null);
@@ -24,11 +24,14 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
     reload();
   };
 
+  // A refresh after adding an item keeps the list, with its search and scroll position, on the page
+  const isFirstLoad = itemsLoading && items.length === 0;
+
   return (
     <div className="WardrobePage">
       <PageHeader
         title="Your Wardrobe"
-        description="Manage your wardrobe items. Add, edit, or delete items organized by category."
+        description="Search your items, or choose one to edit or delete it."
       />
 
       <div className="WardrobePage__actions">
@@ -44,7 +47,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
         </div>
       )}
 
-      {itemsLoading ? (
+      {isFirstLoad ? (
         <div className="loading-container">
           <div className="loading-spinner"></div>
           <p className="loading-text">Loading your wardrobe...</p>
@@ -54,8 +57,8 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
       ) : (
         <ItemList 
           items={items} 
-          onItemDeleted={reload}
-          onItemUpdated={reload}
+          onItemDeleted={removeItem}
+          onItemUpdated={replaceItem}
           apiUrl={apiUrl}
         />
       )}
@@ -69,7 +72,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
         setLoading={setLoading}
       />
       
-      {!itemsLoading && !loadFailed && (
+      {!isFirstLoad && !loadFailed && (
         <MissingFieldsButton
           items={items}
           onItemUpdated={replaceItem}
