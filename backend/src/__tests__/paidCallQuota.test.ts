@@ -1,5 +1,6 @@
 import { requestJson, objectSchema, STRING } from '../aiClient';
 import * as db from '../database';
+import { database } from '../database/connection';
 import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
 
 const TODAY = '2031-05-01';
@@ -9,6 +10,8 @@ const ask = () => requestJson('categorization', objectSchema({ category: STRING 
 
 beforeAll(async () => {
   await db.initializeSchema();
+  // A database that has run this test before still has the count.
+  await database.query('DELETE FROM paid_calls WHERE day IN ($1, $2)', [TODAY, TOMORROW]);
   process.env.OPENAI_API_KEY = 'test-key';
   process.env.PAID_CALLS_PER_DAY = '2';
 });
