@@ -50,6 +50,9 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
   const [showDetails, setShowDetails] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Until the list has loaded, the item's own category must be a choice, or the browser refuses to save
+  const categoryOptions = categories.length > 0 ? categories : [item.category];
+
   const entered = JSON.stringify([
     title, category, subCategory, description, measurements, selectedColors, selectedFabrics, selectedSilhouettes,
     selectedFormalities, selectedStyleTags, selectedSeasons, selectedOccasions, pattern, fit, brand, careNotes,
@@ -312,7 +315,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
             required
           >
             <option value="">Select a category</option>
-            {categories.map(cat => (
+            {categoryOptions.map(cat => (
               <option key={cat} value={cat}>{cat}</option>
             ))}
           </select>
