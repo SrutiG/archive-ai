@@ -432,6 +432,16 @@ describe('API Integration Tests', () => {
       expect(verifyResponse.body.weight).toBe(130);
     });
     
+    it('clears a field that is sent as null', async () => {
+      await apiRequest('POST', '/api/user/profile').send({ waist: 28, hips: 37, hairColor: 'Black' });
+      await apiRequest('POST', '/api/user/profile').send({ waist: null, hairColor: null });
+
+      const { body } = await apiRequest('GET', '/api/user/profile');
+      expect(body).not.toHaveProperty('waist');
+      expect(body).not.toHaveProperty('hairColor');
+      expect(body.hips).toBe(37);
+    });
+    
     it('should handle measurements with decimal values', async () => {
       const profileWithDecimals = {
         waist: 28.5,

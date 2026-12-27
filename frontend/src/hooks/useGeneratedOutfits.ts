@@ -7,7 +7,7 @@ export interface GeneratedOutfit {
   liked?: boolean;
 }
 
-interface GeneratedSet {
+export interface GeneratedSet {
   outfits: GeneratedOutfit[];
   /** The request the outfits answer. Saved with an outfit and with feedback about it. */
   prompt?: string;
