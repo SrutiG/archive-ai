@@ -18,7 +18,11 @@ async function runStrategy(strategy: OutfitStrategy): Promise<BenchRun> {
   const itemById = new Map(wardrobe.map(item => [item.id, item]));
   const findItems = (ids: string[]) => ids.flatMap(id => itemById.get(id) ?? []);
   const feedback = await db.getFeedback(BENCH_USER);
-  const taste: Taste = { stylePreferences: (await db.getProfile(BENCH_USER))?.stylePreferences, feedback };
+  const taste: Taste = {
+    stylePreferences: (await db.getProfile(BENCH_USER))?.stylePreferences,
+    feedback,
+    comparisons: await db.getOutfitComparisons(BENCH_USER),
+  };
   const disliked = feedback.filter(entry => entry.type === 'dislike').map(entry => findItems(entry.itemIds));
 
   const spentBefore = dollarsSpent();
@@ -31,7 +35,9 @@ async function runStrategy(strategy: OutfitStrategy): Promise<BenchRun> {
 
   const answers = await mapInParallel(made, async ({ outfits, ...answer }): Promise<BenchAnswer> => {
     const problems = findProblems(outfits, disliked);
-    const grades = await Promise.all(outfits.map(outfit => gradeOutfit(taste, answer.prompt, outfit)));
+    const grades = await Promise.all(
+      outfits.map(items => gradeOutfit(taste, { prompt: answer.prompt, items }, wardrobe))
+    );
     return {
       ...answer,
       outfits: outfits.map((outfit, index) => ({
