@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './UserProfile.css';
 import { UserProfile } from '../App';
+import { apiGet, apiPost } from '../utils/api';
 
 interface UserProfileProps {
   apiUrl: string;
@@ -18,7 +19,7 @@ const UserProfileComponent: React.FC<UserProfileProps> = ({ apiUrl }) => {
 
   const fetchProfile = async () => {
     try {
-      const response = await fetch(`${apiUrl}/api/user/profile`);
+      const response = await apiGet(`${apiUrl}/api/user/profile`);
       const data = await response.json();
       setProfile(data);
     } catch (err) {
@@ -33,13 +34,7 @@ const UserProfileComponent: React.FC<UserProfileProps> = ({ apiUrl }) => {
     setSuccess(false);
 
     try {
-      const response = await fetch(`${apiUrl}/api/user/profile`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(profile),
-      });
+      const response = await apiPost(`${apiUrl}/api/user/profile`, profile);
 
       if (!response.ok) {
         const errorData = await response.json();

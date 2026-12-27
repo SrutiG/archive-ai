@@ -1,46 +1,39 @@
-import { getUserCookie } from './cookies';
+import { getAccessToken } from './auth';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
-// Get current user ID from cookie or localStorage
-const getCurrentUserId = (): string | null => {
-  try {
-    // Try cookie first (faster)
-    const cookieUser = getUserCookie();
-    if (cookieUser) {
-      return cookieUser.id;
-    }
-    
-    // Fallback to localStorage
-    const storedUser = localStorage.getItem('archive_current_user');
-    if (storedUser) {
-      const user = JSON.parse(storedUser);
-      return user.id;
-    }
-  } catch (error) {
-    console.error('Error getting current user ID:', error);
+// Sent when the server refuses a login that this browser thought was good
+export const SESSION_EXPIRED_EVENT = 'archive:session-expired';
+
+const toOrigin = (url: string): string => new URL(url, window.location.href).origin;
+
+const authorizedFetch = async (
+  endpoint: string,
+  options: RequestInit,
+  headers: Record<string, string>
+): Promise<Response> => {
+  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
+  // The access token must never go to another site.
+  const token = toOrigin(url) === toOrigin(API_BASE_URL) ? await getAccessToken() : null;
+
+  const response = await fetch(url, {
+    ...options,
+    headers: { ...headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  if (token && response.status === 401) {
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
   }
-  return null;
+  return response;
 };
 
-// Make an API request with user ID header
+// Make an API request as the signed-in user
 export const apiRequest = async (
   endpoint: string,
   options: RequestInit = {}
 ): Promise<Response> => {
-  const userId = getCurrentUserId();
-  
-  const headers = {
+  return authorizedFetch(endpoint, options, {
     'Content-Type': 'application/json',
-    ...(options.headers || {}),
-    ...(userId ? { 'X-User-Id': userId } : {}),
-  };
-
-  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
-
-  return fetch(url, {
-    ...options,
-    headers,
+    ...((options.headers as Record<string, string>) || {}),
   });
 };
 
@@ -76,19 +69,6 @@ export const apiUpload = async (
   formData: FormData,
   method: 'POST' | 'PUT' = 'POST'
 ): Promise<Response> => {
-  const userId = getCurrentUserId();
-  
-  const headers: HeadersInit = {
-    ...(userId ? { 'X-User-Id': userId } : {}),
-    // Don't set Content-Type for FormData - let browser set it with boundary
-  };
-
-  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
-
-  return fetch(url, {
-    method,
-    headers,
-    body: formData,
-  });
+  // Don't set Content-Type for FormData - let browser set it with boundary
+  return authorizedFetch(endpoint, { method, body: formData }, {});
 };
-

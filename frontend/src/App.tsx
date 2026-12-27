@@ -323,7 +323,7 @@ const ProtectedRoutes: React.FC<{ currentUser: ReturnType<typeof useUser>['curre
 };
 
 const AppContent: React.FC = () => {
-  const { currentUser, isLoading } = useUser();
+  const { currentUser, isLoading, isResettingPassword } = useUser();
 
   if (isLoading) {
     return (
@@ -335,7 +335,8 @@ const AppContent: React.FC = () => {
 
   return (
     <Router>
-      <ProtectedRoutes currentUser={currentUser} />
+      {/* A reset link signs the person in, but they still have to choose the new password. */}
+      <ProtectedRoutes currentUser={isResettingPassword ? null : currentUser} />
     </Router>
   );
 };

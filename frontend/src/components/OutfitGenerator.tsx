@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './OutfitGenerator.css';
+import { apiGet, apiPost } from '../utils/api';
 import { WardrobeItem } from '../App';
 import StockPhotoImage from './StockPhotoImage';
 
@@ -22,7 +23,7 @@ const OutfitGenerator: React.FC<OutfitGeneratorProps> = ({ items, apiUrl }) => {
 
   const fetchStatus = async () => {
     try {
-      const response = await fetch(`${apiUrl}/api/outfits/status`);
+      const response = await apiGet(`${apiUrl}/api/outfits/status`);
       const data = await response.json();
       setStatus(data);
     } catch (err) {
@@ -39,9 +40,7 @@ const OutfitGenerator: React.FC<OutfitGeneratorProps> = ({ items, apiUrl }) => {
     setError(null);
 
     try {
-      const response = await fetch(`${apiUrl}/api/outfits/generate`, {
-        method: 'POST',
-      });
+      const response = await apiPost(`${apiUrl}/api/outfits/generate`);
 
       const data = await response.json();
 

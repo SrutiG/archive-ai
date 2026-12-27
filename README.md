@@ -26,7 +26,7 @@ A full-stack wardrobe management application with AI-powered categorization and 
 
 ### Prerequisites
 
-- Node.js (v16 or higher)
+- Node.js (v20.18.1 or higher)
 - npm or yarn
 - OpenAI API key
 - Supabase account (for production) - optional for local development
@@ -61,6 +61,7 @@ For production deployment, you'll need Supabase for:
 3. Get your connection string from **Settings** → **Database** → **Connection string** (URI format)
 4. Get your API keys from **Settings** → **API**
 5. Create a storage bucket named `wardrobe-images` (or set `SUPABASE_STORAGE_BUCKET`)
+6. Set up sign-in as described in [Sign-in](#sign-in)
 
 ### 2. Backend Setup
 
@@ -84,6 +85,16 @@ DATABASE_URL=postgresql://postgres:password@host:5432/postgres
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 SUPABASE_STORAGE_BUCKET=wardrobe-images
+
+# Sign-in: use one of these two
+SUPABASE_ANON_KEY=your_publishable_key   # real accounts, together with SUPABASE_URL
+AUTH_MODE=local                          # local development only, no passwords
+
+# Optional hourly limits per user (defaults shown)
+AI_RATE_LIMIT_PER_HOUR=30
+ITEM_RATE_LIMIT_PER_HOUR=120
+SEARCH_RATE_LIMIT_PER_HOUR=60
+ADMIN_AI_RATE_LIMIT_PER_HOUR=30          # shared by everyone using the admin portal
 ```
 
 **Database Configuration:**
@@ -112,7 +123,7 @@ npm install
 Create a `.env` file in the `frontend` directory (optional, defaults to localhost:3001):
 
 ```env
-REACT_APP_API_URL=http://localhost:3001
+VITE_API_URL=http://localhost:3001
 ```
 
 Start the frontend development server:
@@ -122,6 +133,37 @@ npm start
 ```
 
 The frontend will run on `http://localhost:3000`
+
+## Sign-in
+
+Every API route except `/api/health` and `/api/auth/*` needs a login. The admin portal keeps its own password. The backend tells the frontend which sign-in to use, so the frontend needs no extra settings.
+
+### Real accounts (Supabase Auth)
+
+Used when `SUPABASE_URL` and `SUPABASE_ANON_KEY` are set. It works with PostgreSQL and with SQLite. `SUPABASE_ANON_KEY` is sent to the browser, so it must be the publishable (`sb_publishable_...`) or legacy `anon` key, never a secret key.
+
+In the Supabase dashboard:
+
+1. **Authentication → URL Configuration**: set the Site URL to the frontend's address, and add it (and `http://localhost:3000` for development) to the redirect URLs.
+2. **Authentication → Sign In / Providers → Email**: keep email sign-in and "Confirm email" on, and set the minimum password length to 8.
+3. **Authentication → Emails → SMTP Settings**: add your own email provider. Supabase's built-in one only delivers to members of your Supabase organization, and only a couple of messages an hour.
+4. To keep the app private, turn off new sign-ups once everyone has an account.
+
+On startup the backend turns on row level security for its PostgreSQL tables, with no policies. That closes Supabase's public data API, which the publishable key could otherwise use to read them. The backend must connect as the role that owns the tables, which it does if it created them.
+
+### Moving existing users to real accounts
+
+Users from before sign-in existed keep their data, but nobody can open it until you link it to a login. Ask the person to sign up and confirm their email, then:
+
+```bash
+cd backend
+npm run link-user                                          # list users and their ids
+npm run link-user -- --user <user-id> --email <their email>
+```
+
+### Local development without Supabase
+
+Set `AUTH_MODE=local` to sign in with only a name. An existing name opens that user's wardrobe. It is refused in production, on Render, with PostgreSQL, and from other computers.
 
 ## Database Migration
 
@@ -162,26 +204,26 @@ This will:
 ## API Endpoints
 
 - `GET /api/health` - Health check
-- `GET /api/users` - Get all users
-- `POST /api/users` - Create a new user
-- `GET /api/users/:userId` - Get user by ID
-- `GET /api/items` - Get all wardrobe items (requires `x-user-id` header)
-- `GET /api/items/by-category` - Get items grouped by category (requires `x-user-id` header)
-- `POST /api/items` - Create a new item (requires photo and title, `x-user-id` header)
-- `PUT /api/items/:id` - Update an item (requires `x-user-id` header)
-- `DELETE /api/items/:id` - Delete an item (requires `x-user-id` header)
-- `POST /api/outfits/generate` - Generate outfit combinations (limited to 10 clicks per day, requires `x-user-id` header)
-- `GET /api/outfits/status` - Get outfit generation status (requires `x-user-id` header)
-- `GET /api/outfits/saved` - Get saved outfits (requires `x-user-id` header)
-- `POST /api/outfits/save` - Save an outfit (requires `x-user-id` header)
-- `GET /api/outfits/feedback` - Get outfit feedback (requires `x-user-id` header)
-- `POST /api/outfits/feedback` - Submit outfit feedback (requires `x-user-id` header)
-- `GET /api/user/profile` - Get user profile (requires `x-user-id` header)
-- `POST /api/user/profile` - Update user profile (requires `x-user-id` header)
-- `GET /api/explore/suggestions` - Get explore suggestions (requires `x-user-id` header)
-- `POST /api/explore/generate` - Generate explore suggestions (requires `x-user-id` header)
+- `GET /api/auth/config` - How to sign in
+- `POST /api/auth/local` - Sign in by name (only with `AUTH_MODE=local`)
+- `GET /api/me` - Get the signed-in user
+- `GET /api/items` - Get all wardrobe items
+- `GET /api/items/by-category` - Get items grouped by category
+- `POST /api/items` - Create a new item (requires photo and title)
+- `PUT /api/items/:id` - Update an item
+- `DELETE /api/items/:id` - Delete an item
+- `POST /api/outfits/generate` - Generate outfit combinations (limited to 10 clicks per day)
+- `GET /api/outfits/status` - Get outfit generation status
+- `GET /api/outfits/saved` - Get saved outfits
+- `POST /api/outfits/save` - Save an outfit
+- `GET /api/outfits/feedback` - Get outfit feedback
+- `POST /api/outfits/feedback` - Submit outfit feedback
+- `GET /api/user/profile` - Get user profile
+- `POST /api/user/profile` - Update user profile
+- `GET /api/explore/suggestions` - Get explore suggestions
+- `POST /api/explore/generate` - Generate explore suggestions
 
-**Note**: All endpoints except `/api/health` and `/api/users` require the `x-user-id` header to identify the user.
+**Note**: All endpoints except `/api/health` and `/api/auth/*` need an `Authorization: Bearer <access token>` header, and return 401 without one. Endpoints that cost money return 429 when a user goes over the hourly limit.
 
 ## Cost Considerations
 
@@ -245,9 +287,9 @@ wardrobe-app/
 
 ## Usage
 
-1. **Login/Select User**: 
-   - On first visit, create a new user or select an existing one
-   - Your user selection is saved in localStorage and cookies
+1. **Sign In**: 
+   - On first visit, create an account and confirm your email
+   - You stay signed in on that browser until you sign out
 
 2. **Add Items**: 
    - Enter a title for your item
@@ -288,6 +330,7 @@ wardrobe-app/
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `SUPABASE_STORAGE_BUCKET`
+   - `SUPABASE_ANON_KEY` (see [Sign-in](#sign-in))
 
 3. **Important Notes**:
    - No persistent disk needed when using PostgreSQL
@@ -309,7 +352,7 @@ wardrobe-app/
    - Or any static hosting service
 
 3. **Set Environment Variable**:
-   - `REACT_APP_API_URL` - Your backend API URL (e.g., `https://your-backend.onrender.com`)
+   - `VITE_API_URL` - Your backend API URL (e.g., `https://your-backend.onrender.com`)
 
 ## Development
 
@@ -343,7 +386,7 @@ This will watch for file changes and automatically re-run tests.
 
 The test suite covers:
 - ✅ Health check endpoint
-- ✅ User management (create, get all)
+- ✅ Sign-in, separation between users, rate limits and blocked URLs
 - ✅ Item CRUD operations (create, read, update, delete)
 - ✅ Items grouped by category
 - ✅ User profile (get, update)
@@ -385,8 +428,8 @@ npm run verify-supabase
 ### Frontend Not Showing Items
 
 1. Check browser console for errors
-2. Verify user ID is set in localStorage: `localStorage.getItem('archive_current_user')`
-3. Check Network tab to see if `x-user-id` header is being sent
+2. Sign out and in again
+3. Check Network tab to see if the `Authorization` header is being sent
 4. Verify backend is running and accessible
 5. Check backend logs for user ID being used
 

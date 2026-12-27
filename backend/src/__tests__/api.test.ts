@@ -1,11 +1,13 @@
 import request from 'supertest';
 import * as db from '../database';
-import { createTestUser, cleanupTestUser, seedTestData } from './helpers';
+import { createTestUser, cleanupTestUser, seedTestData, startTestAuth, type TestAuth } from './helpers';
 import { app } from '../index';
 
 let testUser: { id: string; name: string; createdAt: string } | null = null;
+let auth: TestAuth;
 
 beforeAll(async () => {
+  auth = await startTestAuth();
   // Initialize database schema if using PostgreSQL
   if (process.env.DATABASE_URL && typeof db.initializeSchema === 'function') {
     await db.initializeSchema();
@@ -26,6 +28,7 @@ afterAll(async () => {
     console.log(`✅ Cleaned up test user: ${testUser.id}`);
   }
   await db.closeDatabase();
+  await auth.close();
 });
 
 describe('API Integration Tests', () => {
@@ -37,7 +40,7 @@ describe('API Integration Tests', () => {
     
     const methodLower = method.toLowerCase() as 'get' | 'post' | 'put' | 'delete';
     let req = request(app)[methodLower](endpoint)
-      .set('x-user-id', testUser.id);
+      .set('Authorization', `Bearer ${auth.token(testUser.id)}`);
     
     if (body) {
       req = req.send(body);
@@ -68,7 +71,7 @@ describe('API Integration Tests', () => {
       for (const item of matched) {
         await request(app)
           .delete(`/api/items/${item.id}`)
-          .set('x-user-id', testUser!.id);
+          .set('Authorization', `Bearer ${auth.token(testUser!.id)}`);
       }
       quickEntryTitles.length = 0;
     });
@@ -129,58 +132,18 @@ describe('API Integration Tests', () => {
     });
   });
   
-  describe('Users', () => {
-    it('should get all users with correct structure', async () => {
-      const response = await request(app).get('/api/users');
+  describe('Signed-in user', () => {
+    it('should return only the signed-in user', async () => {
+      const response = await apiRequest('GET', '/api/me');
       expect(response.status).toBe(200);
-      expect(Array.isArray(response.body)).toBe(true);
-      expect(response.body.length).toBeGreaterThan(0);
-      
-      // Verify test user is in the list
-      const testUserInList = response.body.find((user: any) => user.id === testUser!.id);
-      expect(testUserInList).toBeDefined();
-      expect(testUserInList).toHaveProperty('name', 'IntegrationTestUser');
-      // API returns created_at (snake_case) or createdAt (camelCase) depending on format
-      expect(testUserInList).toHaveProperty(testUserInList.created_at ? 'created_at' : 'createdAt');
-      
-      // Verify all users have required fields
-      response.body.forEach((user: any) => {
-        expect(user).toHaveProperty('id');
-        expect(user).toHaveProperty('name');
-        const createdAtField = user.created_at ? 'created_at' : 'createdAt';
-        expect(user).toHaveProperty(createdAtField);
-        expect(typeof user.id).toBe('string');
-        expect(typeof user.name).toBe('string');
-        expect(typeof user[createdAtField]).toBe('string');
+      expect(response.body).toEqual({
+        id: testUser!.id,
+        name: testUser!.name,
+        createdAt: testUser!.createdAt,
       });
     });
-    
-    it('should create a new user with correct details', async () => {
-      const userName = 'NewTestUser';
-      const response = await request(app)
-        .post('/api/users')
-        .send({ name: userName });
-      
-      expect(response.status).toBe(201);
-      expect(response.body).toHaveProperty('id');
-      expect(typeof response.body.id).toBe('string');
-      expect(response.body.id.length).toBeGreaterThan(0);
-      expect(response.body).toHaveProperty('name', userName);
-      expect(response.body).toHaveProperty('createdAt');
-      expect(typeof response.body.createdAt).toBe('string');
-      
-      // Verify user can be retrieved
-      const getResponse = await request(app).get(`/api/users/${response.body.id}`);
-      expect(getResponse.status).toBe(200);
-      expect(getResponse.body).toHaveProperty('name', userName);
-      
-      // Clean up
-      if (response.body.id) {
-        await cleanupTestUser(response.body.id);
-      }
-    });
   });
-  
+
   describe('Items', () => {
     it('should get all items for test user with correct details', async () => {
       const response = await apiRequest('GET', '/api/items');

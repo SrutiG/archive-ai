@@ -135,6 +135,20 @@ export async function deleteFile(filePath: string): Promise<void> {
 }
 
 /**
+ * True only for images this app stored itself. Items can also hold links to shop images, and
+ * those must never be treated as files we may delete.
+ */
+export function isManagedImageUrl(imageUrl: string): boolean {
+  if (imageUrl.startsWith('/uploads/')) {
+    return true;
+  }
+  return (
+    !!SUPABASE_URL &&
+    imageUrl.startsWith(`${SUPABASE_URL.replace(/\/+$/, '')}/storage/v1/object/public/${STORAGE_BUCKET}/`)
+  );
+}
+
+/**
  * Extract storage path from a Supabase public URL or local path
  */
 function extractStoragePath(filePath: string): string {

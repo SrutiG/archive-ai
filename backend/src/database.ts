@@ -36,9 +36,16 @@ if (USE_POSTGRES) {
 }
 
 // Unified async interface
-export async function initializeSchema() {
+let schemaReady: Promise<void> | null = null;
+
+export async function initializeSchema(): Promise<void> {
   if (USE_POSTGRES && pgDb) {
-    return pgDb.initializeSchema();
+    // Shared, because two runs at once can both try to create the same index
+    schemaReady ??= (pgDb.initializeSchema() as Promise<void>).catch(error => {
+      schemaReady = null;
+      throw error;
+    });
+    return schemaReady;
   }
   return Promise.resolve();
 }
@@ -62,6 +69,29 @@ export async function createUser(id: string, name: string, createdAt: string) {
     return pgDb.createUser(id, name, createdAt);
   }
   return Promise.resolve(sqliteDb.createUser(id, name, createdAt));
+}
+
+export async function getUserByAuthId(authUserId: string) {
+  if (USE_POSTGRES && pgDb) {
+    return pgDb.getUserByAuthId(authUserId);
+  }
+  return Promise.resolve(sqliteDb.getUserByAuthId(authUserId));
+}
+
+/** Creates the app user for a login. If a parallel request already did, returns that one. */
+export async function createUserForAuth(id: string, authUserId: string, name: string, createdAt: string) {
+  if (USE_POSTGRES && pgDb) {
+    return pgDb.createUserForAuth(id, authUserId, name, createdAt);
+  }
+  return Promise.resolve(sqliteDb.createUserForAuth(id, authUserId, name, createdAt));
+}
+
+/** Moves a login to an existing user, detaching it from any user it was attached to before. */
+export async function linkUserToAuth(userId: string, authUserId: string) {
+  if (USE_POSTGRES && pgDb) {
+    return pgDb.linkUserToAuth(userId, authUserId);
+  }
+  return Promise.resolve(sqliteDb.linkUserToAuth(userId, authUserId));
 }
 
 export async function deleteUser(userId: string) {

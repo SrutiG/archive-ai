@@ -1,3 +1,5 @@
+import { apiRequest } from './api';
+
 // Cache for stock photo URLs to avoid repeated API calls
 const stockPhotoCache: Record<string, string> = {};
 
@@ -23,7 +25,7 @@ async function fetchStockPhotoUrl(category: string, subcategory?: string, apiUrl
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
     
-    const response = await fetch(url, {
+    const response = await apiRequest(url, {
       signal: controller.signal,
     });
     

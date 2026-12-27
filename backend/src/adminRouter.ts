@@ -15,6 +15,7 @@ import * as db from './database';
 import { generateOutfits, evaluateAdminOutfits } from './llmService';
 import { computeMetricsFromAdminItems } from './styleMetrics';
 import type { StyleMetrics } from './styleMetricsTypes';
+import { adminAiLimiter } from './security/rateLimits';
 
 const MAX_ITEM_GENERATION = 200;
 const MAX_OUTFIT_REQUEST = 40;
@@ -256,7 +257,7 @@ function selectAdminGenerationPool(allItems: AdminWardrobeItem[]): AdminWardrobe
   return shuffleArray(selected).slice(0, totalTarget);
 }
 
-adminRouter.post('/outfits/generate', async (req, res) => {
+adminRouter.post('/outfits/generate', adminAiLimiter, async (req, res) => {
   const rawCount = Number(req.body?.count ?? 12);
   const count = Number.isFinite(rawCount)
     ? Math.max(1, Math.min(Math.floor(rawCount), MAX_OUTFIT_REQUEST))

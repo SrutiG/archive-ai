@@ -1,5 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
-import { getUserCookie, setUserCookie, removeUserCookie } from '../utils/cookies';
+import React, { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
+import { apiGet, SESSION_EXPIRED_EVENT } from '../utils/api';
+import {
+  forgetLegacyUser,
+  getAccessToken,
+  getAuthClient,
+  signOut as endSession,
+  type AuthClient,
+} from '../utils/auth';
 
 export interface User {
   id: string;
@@ -9,125 +16,110 @@ export interface User {
 
 interface UserContextType {
   currentUser: User | null;
-  setCurrentUser: (user: User | null) => void;
-  users: User[];
-  loadUsers: () => Promise<void>;
-  createUser: (name: string) => Promise<User>;
-  switchUser: (user: User) => void;
+  /** Null until the server has said how people sign in. */
+  authClient: AuthClient | null;
+  /** True after someone opens a password reset link, until they choose a new password. */
+  isResettingPassword: boolean;
+  finishPasswordReset: () => void;
+  /** Loads the account for the current session. */
+  refreshUser: () => Promise<void>;
+  signOut: () => Promise<void>;
   isLoading: boolean;
-  usersLoading: boolean;
+  /** Why the app could not connect to sign-in or load the account. */
+  authError: string | null;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
-const USER_STORAGE_KEY = 'archive_current_user';
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-
 export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [currentUser, setCurrentUserState] = useState<User | null>(null);
-  const [users, setUsers] = useState<User[]>([]);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [authClient, setAuthClient] = useState<AuthClient | null>(null);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [usersLoading, setUsersLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
-  // Load current user from cookie or localStorage on mount
+  const refreshUser = useCallback(async () => {
+    if (!(await getAccessToken())) {
+      setCurrentUser(null);
+      return;
+    }
+    const response = await apiGet('/api/me');
+    if (response.status === 401) {
+      setCurrentUser(null);
+      return;
+    }
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to load your account');
+    }
+    setAuthError(null);
+    setCurrentUser(data);
+  }, []);
+
   useEffect(() => {
-    // Try cookie first (faster, no flash)
-    let user: User | null = getUserCookie();
-    
-    // Fallback to localStorage if cookie not found
-    if (!user) {
-      const storedUser = localStorage.getItem(USER_STORAGE_KEY);
-      if (storedUser) {
-        try {
-          user = JSON.parse(storedUser);
-          // Sync to cookie for future use
-          if (user) {
-            setUserCookie(user);
-          }
-        } catch (error) {
-          console.error('Error parsing stored user:', error);
-          localStorage.removeItem(USER_STORAGE_KEY);
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+
+    const start = async () => {
+      forgetLegacyUser();
+      try {
+        const client = await getAuthClient();
+        if (cancelled) {
+          return;
+        }
+        setAuthClient(client);
+        if (client.mode === 'supabase') {
+          // Supabase holds a lock while this runs, so it must not call back into the client.
+          const { data } = client.supabase.auth.onAuthStateChange(event => {
+            if (event === 'PASSWORD_RECOVERY') {
+              setIsResettingPassword(true);
+            } else if (event === 'SIGNED_OUT') {
+              setCurrentUser(null);
+            }
+          });
+          unsubscribe = () => data.subscription.unsubscribe();
+        }
+        await refreshUser();
+      } catch (error) {
+        console.error('Error starting sign-in:', error);
+        if (!cancelled) {
+          setAuthError('Could not connect to sign-in. Please reload the page to try again.');
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
         }
       }
-    } else {
-      // Sync to localStorage for backward compatibility
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-    }
-    
-    setCurrentUserState(user);
-    setIsLoading(false);
+    };
+    start();
+
+    const handleExpired = () => setCurrentUser(null);
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleExpired);
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+      window.removeEventListener(SESSION_EXPIRED_EVENT, handleExpired);
+    };
+  }, [refreshUser]);
+
+  const signOut = useCallback(async () => {
+    await endSession();
+    setCurrentUser(null);
   }, []);
 
-  // Load users list - memoized to prevent infinite loops
-  const loadUsers = useCallback(async () => {
-    setUsersLoading(true);
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/users`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch users');
-      }
-      const data = await response.json();
-      setUsers(data);
-    } catch (error) {
-      console.error('Error loading users:', error);
-    } finally {
-      setUsersLoading(false);
-    }
-  }, []); // Empty dependency array - function doesn't depend on any props or state
-
-  // Create a new user
-  const createUser = async (name: string): Promise<User> => {
-    const response = await fetch(`${API_BASE_URL}/api/users`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ name }),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || 'Failed to create user');
-    }
-
-    const newUser = await response.json();
-    setUsers((prev) => [...prev, newUser]);
-    return newUser;
-  };
-
-  // Set current user and save to cookie and localStorage
-  const setCurrentUser = (user: User | null) => {
-    setCurrentUserState(user);
-    if (user) {
-      setUserCookie(user);
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-    } else {
-      removeUserCookie();
-      localStorage.removeItem(USER_STORAGE_KEY);
-    }
-  };
-
-  // Switch to a different user
-  const switchUser = (user: User) => {
-    setCurrentUser(user);
-  };
-
-  // Load users on mount
-  useEffect(() => {
-    loadUsers();
-  }, []);
+  const finishPasswordReset = useCallback(() => setIsResettingPassword(false), []);
 
   return (
     <UserContext.Provider
       value={{
         currentUser,
-        setCurrentUser,
-        users,
-        loadUsers,
-        createUser,
-        switchUser,
+        authClient,
+        isResettingPassword,
+        finishPasswordReset,
+        refreshUser,
+        signOut,
         isLoading,
-        usersLoading,
+        authError,
       }}
     >
       {children}
@@ -142,4 +134,3 @@ export const useUser = () => {
   }
   return context;
 };
-
