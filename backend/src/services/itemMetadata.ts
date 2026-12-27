@@ -9,6 +9,7 @@ import {
   FABRICS,
   FITS,
   FORMALITIES,
+  GUESSABLE_FABRICS,
   OCCASIONS,
   PATTERNS,
   SEASONS,
@@ -17,12 +18,14 @@ import {
   STYLE_TAGS,
   WARMTHS,
 } from '../domain/attributeOptions';
+import { LIKELY_FABRICS_RULE } from './likelyFabrics';
 
 const ITEM_METADATA = z.object({
   category: z.enum(CATEGORIES).nullable(),
   subCategory: z.string().nullable(),
   colors: z.array(z.enum(COLORS)),
   fabrics: z.array(z.enum(FABRICS)),
+  likelyFabrics: z.array(z.enum(GUESSABLE_FABRICS)),
   pattern: z.enum(PATTERNS).nullable(),
   silhouettes: z.array(z.enum(SILHOUETTES)),
   fit: z.enum(FITS).nullable(),
@@ -47,7 +50,7 @@ const nonEmpty = <T>(values: T[]): T[] | undefined => (values.length > 0 ? value
 type ItemMetadata = Partial<
   Pick<
     WardrobeItem,
-    | 'category' | 'colors' | 'fabrics' | 'pattern' | 'silhouettes' | 'fit' | 'warmth' | 'sheerness'
+    | 'category' | 'colors' | 'fabrics' | 'likelyFabrics' | 'pattern' | 'silhouettes' | 'fit' | 'warmth' | 'sheerness'
     | 'formalities' | 'styleTags' | 'seasons' | 'occasions' | 'measurements'
   >
 > & {
@@ -73,7 +76,8 @@ ${imageUrl ? 'The photo is attached. Use it for details such as neckline, sleeve
 - category: What the item is, judged from the title, the description and the photo together. Names can mislead: a "Day Glove" with a rubber sole is a shoe. Skirts, shorts and trousers are Bottoms, never Tops.
 - subCategory: Specific subcategory (e.g., "T-Shirts", "Jeans", "Skirts", "Ankle Boots", "Rings", "Belts")
 - colors: The most specific options that fit, such as olive rather than green
-- fabrics: What it is made of
+- fabrics: What the title or description says it is made of
+- likelyFabrics: Only when fabrics is empty. ${LIKELY_FABRICS_RULE}
 - pattern: "solid" if it has no pattern
 - silhouettes: Neckline, sleeve length, length, rise, leg and shape, whichever apply to this kind of item
 - fit: How closely it is cut to the body
@@ -100,6 +104,7 @@ ${imageUrl ? 'The photo is attached. Use it for details such as neckline, sleeve
       subCategory: parsed.subCategory || undefined,
       colors: nonEmpty(parsed.colors),
       fabrics: nonEmpty(parsed.fabrics),
+      likelyFabrics: nonEmpty(parsed.likelyFabrics),
       pattern: parsed.pattern || undefined,
       silhouettes: nonEmpty(parsed.silhouettes),
       fit: parsed.fit || undefined,

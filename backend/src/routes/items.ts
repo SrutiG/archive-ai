@@ -13,6 +13,7 @@ import {
   listItems,
   updateItem,
 } from '../services/items';
+import { guessFabrics } from '../services/likelyFabrics';
 import { parseText } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';
 
@@ -49,6 +50,10 @@ router.post('/from-product', itemLimiter, limitText, handle('Failed to add item 
     throw new RequestError(400, 'Product data is required');
   }
   res.status(201).json(await createItemFromProduct(getUserFromRequest(req), product, metadata));
+}));
+
+router.post('/likely-fabrics', aiLimiter, handle('Failed to guess what your items are made of', async (req, res) => {
+  res.json(await guessFabrics(getUserFromRequest(req)));
 }));
 
 router.put('/:id', readPhoto, limitText, handle('Failed to update item', async (req, res) => {

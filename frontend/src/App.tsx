@@ -229,6 +229,8 @@ export interface WardrobeItem {
   silhouettes?: WardrobeSilhouetteOption[];
   colors?: WardrobeColorOption[];
   fabrics?: WardrobeFabricOption[];
+  /** A guess to confirm. Empty when there is nothing to ask. */
+  likelyFabrics?: WardrobeFabricOption[];
   pattern?: WardrobePatternOption;
   silhouette?: WardrobeSilhouetteOption;
   fit?: WardrobeFitOption;

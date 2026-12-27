@@ -4,6 +4,7 @@ import { parseJson, parseStringList, parseText } from '../shared/formFields';
 const LIST_FIELDS = [
   'colors',
   'fabrics',
+  'likelyFabrics',
   'formalities',
   'styleTags',
   'seasons',

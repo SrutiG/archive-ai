@@ -60,7 +60,7 @@ describe('WardrobePage', () => {
   });
 
   it('asks for the details that a new bag still misses', async () => {
-    const bag = wardrobeItem('9', 'Everlane Sling Bag', 'Bags', { colors: ['black'] });
+    const bag = wardrobeItem('9', 'Everlane Sling Bag', 'Bags', { colors: ['black'], likelyFabrics: ['nylon', 'synthetic'] });
     const fetchMock = stubServer({
       'GET /api/items': { body: [] },
       'POST /api/items/batch': { body: { createdItems: [bag] } },
@@ -74,9 +74,8 @@ describe('WardrobePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add items' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Done' }));
 
-    screen.getByText("What's the material of Everlane Sling Bag?");
-    expect(screen.queryByRole('button', { name: 'Denim' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Nylon' }));
+    screen.getByText('Everlane Sling Bag is probably made of nylon and synthetic fibers. Is that right?');
+    await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
     await screen.findByText("What's the size of Everlane Sling Bag?");
     await userEvent.click(screen.getByRole('button', { name: 'Small' }));
 
@@ -84,7 +83,40 @@ describe('WardrobePage', () => {
     const saved = fetchMock.mock.calls
       .filter(([, options]) => options?.method === 'PUT')
       .map(([, options]) => JSON.parse(String(options?.body)));
-    expect(saved).toEqual([{ fabrics: ['nylon'] }, { measurements: { size: 'Small' } }]);
+    expect(saved).toEqual([{ fabrics: ['nylon', 'synthetic'] }, { measurements: { size: 'Small' } }]);
+  });
+
+  describe('with a guess at the material', () => {
+    const jeans = wardrobeItem('1', 'Black Jeans', 'Shoes', { colors: ['black'] });
+    const openQuestion = async () => {
+      const fetchMock = stubServer({
+        'GET /api/items': { body: [jeans] },
+        'POST /api/items/likely-fabrics': { body: { 1: ['cotton'] } },
+        'PUT /api/items/1': { body: {} },
+      });
+      renderPage();
+      await userEvent.click(await screen.findByRole('button', { name: /Fill in missing details \(1\)/ }));
+      const savedAnswer = () => JSON.parse(String(fetchMock.mock.calls.find(([, options]) => options?.method === 'PUT')?.[1]?.body));
+      return { savedAnswer };
+    };
+
+    it('lets the user turn the guess into a blend', async () => {
+      const { savedAnswer } = await openQuestion();
+      await userEvent.click(screen.getByRole('button', { name: 'Change it' }));
+      await userEvent.type(screen.getByRole('combobox', { name: 'Materials' }), 'lin{Enter}');
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(savedAnswer()).toEqual({ fabrics: ['cotton', 'linen'] });
+    });
+
+    it('stops asking when the user is not sure', async () => {
+      const { savedAnswer } = await openQuestion();
+      await userEvent.click(screen.getByRole('button', { name: 'Not sure' }));
+
+      await waitFor(() => expect(screen.queryByRole('button', { name: /Fill in missing details/ })).toBeNull());
+      expect(savedAnswer()).toEqual({ likelyFabrics: [] });
+    });
   });
 
   it('asks nothing about a new item that has everything', async () => {

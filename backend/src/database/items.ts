@@ -20,6 +20,7 @@ const TEXT_COLUMNS = {
 const LIST_COLUMNS = {
   colors: 'color_palette',
   fabrics: 'fabric',
+  likelyFabrics: 'likely_fabric',
   silhouettes: 'silhouettes',
   formalities: 'formalities',
   styleTags: 'style_tags',

@@ -28,6 +28,7 @@ export interface AIFeatureConfig {
 
 export const AI_FEATURES = {
   attributeExtraction: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 600, timeoutMs: 30_000 },
+  likelyFabrics: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 4_000, timeoutMs: 45_000 },
   quickEntry: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 3_000, timeoutMs: 45_000 },
   productMetadata: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 1_500, timeoutMs: 45_000 },
   listingCheck: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 3_000, timeoutMs: 45_000 },

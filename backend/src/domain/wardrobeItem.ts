@@ -92,6 +92,8 @@ export interface WardrobeItem {
   silhouettes?: WardrobeSilhouetteOption[];
   colors?: WardrobeColorOption[];
   fabrics?: WardrobeFabricOption[];
+  /** A guess that waits for the user's yes. Empty when there is nothing to ask, or they are not sure. */
+  likelyFabrics?: WardrobeFabricOption[];
   pattern?: WardrobePatternOption;
   silhouette?: WardrobeSilhouetteOption; // legacy single value
   fit?: WardrobeFitOption;

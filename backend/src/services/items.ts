@@ -194,6 +194,7 @@ export async function createItemFromProduct(
       brand,
       colors: metadata.colors,
       fabrics: metadata.fabrics,
+      likelyFabrics: metadata.likelyFabrics,
       pattern: metadata.pattern,
       silhouettes: metadata.silhouettes,
       silhouette: metadata.silhouettes?.[0],

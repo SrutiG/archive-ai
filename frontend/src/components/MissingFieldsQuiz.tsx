@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
 import { apiPut } from '../utils/api';
 import { checkMissingFields } from '../utils/checkMissingFields';
-import { getAnswerOptions, toItemChange } from '../utils/missingFieldAnswers';
+import { getAnswerOptions, toItemChange, type ChoiceField } from '../utils/missingFieldAnswers';
+import MaterialQuestion from './MaterialQuestion';
 import StockPhotoImage from './StockPhotoImage';
 import { reportFailure } from '../utils/errorReports';
 import './MissingFieldsButton.css';
@@ -16,6 +17,33 @@ async function saveChange(itemId: string, change: Partial<WardrobeItem>): Promis
     throw new Error(`Saving the answer failed with status ${response.status}`);
   }
 }
+
+interface ChoiceQuestionProps {
+  item: WardrobeItem;
+  field: ChoiceField;
+  onAnswer: (change: Partial<WardrobeItem>) => void;
+  disabled: boolean;
+}
+
+const ChoiceQuestion: React.FC<ChoiceQuestionProps> = ({ item, field, onAnswer, disabled }) => (
+  <>
+    <div className="missing-fields-quiz-question">
+      What's the {field} of {item.title}?
+    </div>
+    <div className="missing-fields-quiz-options">
+      {getAnswerOptions(field, item.category).map(option => (
+        <button
+          key={option.value}
+          className="quiz-option-button"
+          onClick={() => onAnswer(toItemChange(item, field, option.value))}
+          disabled={disabled}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  </>
+);
 
 interface MissingFieldsQuizProps {
   intro: string;
@@ -49,8 +77,7 @@ const MissingFieldsQuiz: React.FC<MissingFieldsQuizProps> = ({ intro, items, onI
     }
   };
 
-  const handleAnswer = async (answer: string) => {
-    const change = toItemChange(item, question.field, answer);
+  const answerWith = async (change: Partial<WardrobeItem>) => {
     setSaving(true);
     setSaveFailed(false);
     try {
@@ -85,26 +112,28 @@ const MissingFieldsQuiz: React.FC<MissingFieldsQuizProps> = ({ intro, items, onI
           <div className="missing-fields-quiz-item-image">
             <StockPhotoImage item={item} apiUrl={apiUrl} />
           </div>
-          <div className="missing-fields-quiz-question">
-            What's the {question.field} of {item.title}?
-          </div>
-          <div className="missing-fields-quiz-options">
-            {getAnswerOptions(question.field, item.category).map(option => (
-              <button
-                key={option.value}
-                className="quiz-option-button"
-                onClick={() => handleAnswer(option.value)}
-                disabled={saving}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+          {question.field === 'material' ? (
+            <MaterialQuestion
+              key={item.id}
+              title={item.title}
+              likelyFabrics={item.likelyFabrics ?? []}
+              onAnswer={answerWith}
+              disabled={saving}
+            />
+          ) : (
+            <ChoiceQuestion item={item} field={question.field} onAnswer={answerWith} disabled={saving} />
+          )}
           {saveFailed && <p role="alert">That answer wasn't saved. Please try again.</p>}
           <div className="missing-fields-quiz-actions">
-            <button className="skip-button" onClick={showNextQuestion} disabled={saving}>
-              Skip
-            </button>
+            {question.field === 'material' ? (
+              <button className="skip-button" onClick={() => answerWith({ likelyFabrics: [] })} disabled={saving}>
+                Not sure
+              </button>
+            ) : (
+              <button className="skip-button" onClick={showNextQuestion} disabled={saving}>
+                Skip
+              </button>
+            )}
           </div>
         </div>
       </div>
