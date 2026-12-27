@@ -24,6 +24,7 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
         <div className="form-group">
           <label htmlFor="selectedItems">Build Outfit Around Specific Items (Optional, max 3)</label>
           <ItemAutocomplete
+            id="selectedItems"
             items={items}
             selectedItems={selectedItems}
             onItemsChange={setSelectedItems}

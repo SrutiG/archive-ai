@@ -140,7 +140,7 @@ describe('WardrobePage', () => {
       await userEvent.click(screen.getByRole('button', { name: /additional attributes/ }));
       const choose = async (label: string, option: string) => {
         const field = screen.getByText(label, { selector: '.attribute-group-title' }).closest('.attribute-autocomplete') as HTMLElement;
-        await userEvent.click(within(field).getByRole('textbox'));
+        await userEvent.click(within(field).getByRole('combobox'));
         await userEvent.click(within(field).getByText(option));
       };
       await choose('Warmth', 'Lightweight');

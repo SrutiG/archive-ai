@@ -1,17 +1,65 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useMemo } from 'react';
+import useAutocomplete from '@mui/material/useAutocomplete';
+import Suggestions from './Suggestions';
 
 export interface AutocompleteOption {
   value: string;
   label: string;
 }
 
+const isSameOption = (option: AutocompleteOption, other: AutocompleteOption) => option.value === other.value;
+const getKey = (option: AutocompleteOption) => option.value;
+const getLabel = (option: AutocompleteOption) => option.label;
+
+/** A saved value may be missing from the list, and then it is shown as it was saved. */
+const findOption = (options: AutocompleteOption[], value: string): AutocompleteOption =>
+  options.find(option => option.value === value) ?? { value, label: value };
+
 interface MultiSelectAutocompleteProps {
   label: string;
   options: AutocompleteOption[];
   values: string[];
   onChange: (values: string[]) => void;
-  placeholder?: string;
 }
+
+export const MultiSelectAutocomplete: React.FC<MultiSelectAutocompleteProps> = ({ label, options, values, onChange }) => {
+  // MUI empties the search field whenever it gets a new list, so this one must stay the same between renders
+  const selected = useMemo(() => values.map(value => findOption(options, value)), [values, options]);
+  const autocomplete = useAutocomplete({
+    multiple: true,
+    options,
+    value: selected,
+    onChange: (_event, chosen) => onChange(chosen.map(getKey)),
+    isOptionEqualToValue: isSameOption,
+    filterSelectedOptions: true,
+    autoHighlight: true,
+    openOnFocus: true,
+  });
+  const { getRootProps, getInputLabelProps, getInputProps, getItemProps, setAnchorEl } = autocomplete;
+
+  return (
+    <div className="attribute-autocomplete">
+      <label className="attribute-group-title" {...getInputLabelProps()}>{label}</label>
+      <div className="attribute-autocomplete-control" ref={setAnchorEl} {...getRootProps()}>
+        <div className="attribute-chips">
+          {selected.map((option, index) => {
+            const { key: _key, onDelete, ...chipProps } = getItemProps({ index });
+            return (
+              <span className="attribute-chip" key={option.value} {...chipProps}>
+                {option.label}
+                <button type="button" onClick={onDelete} aria-label={`Remove ${option.label}`}>
+                  ×
+                </button>
+              </span>
+            );
+          })}
+          <input type="text" placeholder={selected.length === 0 ? 'Start typing…' : ''} {...getInputProps()} />
+        </div>
+        <Suggestions autocomplete={autocomplete} getKey={getKey} renderOption={getLabel} />
+      </div>
+    </div>
+  );
+};
 
 interface SingleSelectAutocompleteProps {
   label: string;
@@ -19,230 +67,38 @@ interface SingleSelectAutocompleteProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  allowCustom?: boolean;
 }
 
-const useOutsideClick = (ref: React.RefObject<HTMLElement | null>, handler: () => void) => {
-  useEffect(() => {
-    const listener = (event: MouseEvent) => {
-      if (!ref.current || ref.current.contains(event.target as Node)) {
-        return;
-      }
-      handler();
-    };
-    document.addEventListener('mousedown', listener);
-    return () => {
-      document.removeEventListener('mousedown', listener);
-    };
-  }, [ref, handler]);
-};
-
-const MultiSelectAutocomplete: React.FC<MultiSelectAutocompleteProps> = ({
-  label,
-  options,
-  values,
-  onChange,
-  placeholder = 'Start typing…',
-}) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [inputValue, setInputValue] = useState('');
-  const [isOpen, setIsOpen] = useState(false);
-
-  useOutsideClick(containerRef, () => setIsOpen(false));
-
-  const availableOptions = options.filter(
-    (option) =>
-      option.label.toLowerCase().includes(inputValue.toLowerCase()) &&
-      !values.includes(option.value)
-  );
-
-  const getLabel = (value: string): string =>
-    options.find((option) => option.value === value)?.label || value;
-
-  const handleAdd = (value: string) => {
-    if (!value || values.includes(value)) {
-      return;
-    }
-    onChange([...values, value]);
-    setInputValue('');
-    setIsOpen(false);
-    if (inputRef.current) {
-      inputRef.current.focus();
-    }
-  };
-
-  const handleRemove = (value: string) => {
-    onChange(values.filter((item) => item !== value));
-  };
-
-  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Backspace' && inputValue === '' && values.length > 0) {
-      event.preventDefault();
-      handleRemove(values[values.length - 1]);
-    }
-  };
-
-  return (
-    <div className="attribute-autocomplete" ref={containerRef}>
-      <span className="attribute-group-title">{label}</span>
-      <div className="attribute-autocomplete-control">
-        <div
-          className="attribute-chips"
-          tabIndex={0}
-          onClick={() => {
-            inputRef.current?.focus();
-            setIsOpen(true);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              inputRef.current?.focus();
-              setIsOpen(true);
-            }
-          }}
-        >
-          {values.map((value) => (
-            <span className="attribute-chip" key={value}>
-              {getLabel(value)}
-              <button
-                type="button"
-                onClick={() => handleRemove(value)}
-                aria-label={`Remove ${getLabel(value)}`}
-              >
-                ×
-              </button>
-            </span>
-          ))}
-          <input
-            ref={inputRef}
-            type="text"
-            value={inputValue}
-            onChange={(event) => {
-              setInputValue(event.target.value);
-              setIsOpen(true);
-            }}
-            onFocus={() => setIsOpen(true)}
-            onKeyDown={handleInputKeyDown}
-            placeholder={values.length === 0 ? placeholder : ''}
-          />
-        </div>
-        {isOpen && availableOptions.length > 0 && (
-          <ul className="attribute-suggestions">
-            {availableOptions.map((option) => (
-              <li key={option.value}>
-                <button
-                  type="button"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => handleAdd(option.value)}
-                >
-                  {option.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {isOpen && availableOptions.length === 0 && inputValue.trim() !== '' && (
-          <div className="attribute-suggestions attribute-suggestions--empty">
-            <span>No matches</span>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
-const SingleSelectAutocomplete: React.FC<SingleSelectAutocompleteProps> = ({
+export const SingleSelectAutocomplete: React.FC<SingleSelectAutocompleteProps> = ({
   label,
   options,
   value,
   onChange,
   placeholder = 'Start typing…',
-  allowCustom = false,
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [inputValue, setInputValue] = useState('');
-  const [isOpen, setIsOpen] = useState(false);
-
-  useEffect(() => {
-    const selectedLabel =
-      options.find((option) => option.value === value)?.label || value;
-    setInputValue(selectedLabel);
-  }, [value, options]);
-
-  useOutsideClick(containerRef, () => setIsOpen(false));
-
-  const filteredOptions = options.filter((option) =>
-    option.label.toLowerCase().includes(inputValue.toLowerCase())
-  );
-
-  const handleSelect = (newValue: string) => {
-    onChange(newValue);
-    setIsOpen(false);
-    if (inputRef.current) {
-      inputRef.current.blur();
-    }
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter' && allowCustom && inputValue.trim()) {
-      event.preventDefault();
-      handleSelect(inputValue.trim());
-    }
-  };
+  const selected = useMemo(() => (value ? findOption(options, value) : null), [value, options]);
+  const autocomplete = useAutocomplete({
+    options: selected && !options.includes(selected) ? [...options, selected] : options,
+    value: selected,
+    onChange: (_event, option) => onChange(option?.value ?? ''),
+    isOptionEqualToValue: isSameOption,
+    autoHighlight: true,
+    openOnFocus: true,
+  });
+  const { getRootProps, getInputLabelProps, getInputProps, setAnchorEl } = autocomplete;
 
   return (
-    <div className="attribute-autocomplete" ref={containerRef}>
-      <span className="attribute-group-title">{label}</span>
-      <div className="attribute-autocomplete-control">
-        <input
-          ref={inputRef}
-          type="text"
-          value={inputValue}
-          onChange={(event) => {
-            setInputValue(event.target.value);
-            setIsOpen(true);
-          }}
-          onFocus={() => setIsOpen(true)}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          className="attribute-single-input"
-        />
+    <div className="attribute-autocomplete">
+      <label className="attribute-group-title" {...getInputLabelProps()}>{label}</label>
+      <div className="attribute-autocomplete-control" ref={setAnchorEl} {...getRootProps()}>
+        <input type="text" className="attribute-single-input" placeholder={placeholder} {...getInputProps()} />
         {value && (
-          <button
-            type="button"
-            className="attribute-clear"
-            onClick={() => handleSelect('')}
-            aria-label={`Clear ${label}`}
-          >
+          <button type="button" className="attribute-clear" onClick={() => onChange('')} aria-label={`Clear ${label}`}>
             ×
           </button>
         )}
-        {isOpen && filteredOptions.length > 0 && (
-          <ul className="attribute-suggestions">
-            {filteredOptions.map((option) => (
-              <li key={option.value}>
-                <button
-                  type="button"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => handleSelect(option.value)}
-                >
-                  {option.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {isOpen && filteredOptions.length === 0 && inputValue.trim() !== '' && (
-          <div className="attribute-suggestions attribute-suggestions--empty">
-            <span>No matches</span>
-          </div>
-        )}
+        <Suggestions autocomplete={autocomplete} getKey={getKey} renderOption={getLabel} />
       </div>
     </div>
   );
 };
-
-export { MultiSelectAutocomplete, SingleSelectAutocomplete };
-

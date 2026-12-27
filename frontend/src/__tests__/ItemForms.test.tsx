@@ -37,8 +37,8 @@ const click = (name: string | RegExp) => userEvent.click(screen.getByRole('butto
 const attribute = (label: string) =>
   within(screen.getByText(label, { selector: '.attribute-group-title' }).parentElement!);
 const chooseAttribute = async (label: string, option: string) => {
-  await userEvent.click(attribute(label).getByRole('textbox'));
-  await userEvent.click(attribute(label).getByRole('button', { name: option }));
+  await userEvent.click(attribute(label).getByRole('combobox'));
+  await userEvent.click(attribute(label).getByRole('option', { name: option }));
 };
 const choosePhoto = (name: string) =>
   userEvent.upload(

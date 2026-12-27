@@ -1,9 +1,12 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { WardrobeItem } from '../App';
+import React from 'react';
+import useAutocomplete from '@mui/material/useAutocomplete';
+import type { WardrobeItem } from '../App';
 import './ItemAutocomplete.css';
 import StockPhotoImage from './StockPhotoImage';
+import Suggestions from './Suggestions';
 
 interface ItemAutocompleteProps {
+  id: string;
   items: WardrobeItem[];
   selectedItems: WardrobeItem[];
   onItemsChange: (items: WardrobeItem[]) => void;
@@ -12,116 +15,48 @@ interface ItemAutocompleteProps {
   apiUrl: string;
 }
 
-const ItemAutocomplete: React.FC<ItemAutocompleteProps> = ({ 
-  items, 
-  selectedItems, 
+const getKey = (item: WardrobeItem) => item.id;
+
+const ItemAutocomplete: React.FC<ItemAutocompleteProps> = ({
+  id,
+  items,
+  selectedItems,
   onItemsChange,
   maxItems = 3,
   disabled = false,
-  apiUrl
+  apiUrl,
 }) => {
-  const [inputValue, setInputValue] = useState('');
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [filteredItems, setFilteredItems] = useState<WardrobeItem[]>([]);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const canAddMore = selectedItems.length < maxItems;
-
-  useEffect(() => {
-    const selectedIds = new Set(selectedItems.map(item => item.id));
-    let filtered: WardrobeItem[];
-    
-    if (inputValue.trim()) {
-      // Filter by search term
-      filtered = items.filter(item =>
-        item.title.toLowerCase().includes(inputValue.toLowerCase()) &&
-        !selectedIds.has(item.id)
-      );
-    } else {
-      // Show all available items when no search term
-      filtered = items.filter(item => !selectedIds.has(item.id));
-    }
-    
-    setFilteredItems(filtered);
-    // Only show suggestions if input is focused and there are items available
-    // Don't automatically show suggestions on mount or when inputValue changes
-  }, [inputValue, selectedItems, items, canAddMore, maxItems]);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setShowSuggestions(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setInputValue(value);
-    // Show suggestions when typing if there are items available
-    if (canAddMore) {
-      const selectedIds = new Set(selectedItems.map(item => item.id));
-      let filtered: WardrobeItem[];
-      
-      if (value.trim()) {
-        filtered = items.filter(item =>
-          item.title.toLowerCase().includes(value.toLowerCase()) &&
-          !selectedIds.has(item.id)
-        );
-      } else {
-        filtered = items.filter(item => !selectedIds.has(item.id));
-      }
-      
-      setFilteredItems(filtered);
-      setShowSuggestions(filtered.length > 0);
-    }
-  };
-
-  const handleSelectItem = (item: WardrobeItem) => {
-    if (selectedItems.length < maxItems && !selectedItems.find(i => i.id === item.id)) {
-      onItemsChange([...selectedItems, item]);
-    }
-    setInputValue('');
-    setShowSuggestions(false);
-    inputRef.current?.focus();
-  };
-
-  const handleRemoveItem = (itemToRemove: WardrobeItem) => {
-    onItemsChange(selectedItems.filter(item => item.id !== itemToRemove.id));
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && filteredItems.length > 0) {
-      e.preventDefault();
-      handleSelectItem(filteredItems[0]);
-    } else if (e.key === 'Escape') {
-      setShowSuggestions(false);
-      inputRef.current?.blur();
-    }
-  };
+  const isFull = selectedItems.length >= maxItems;
+  const autocomplete = useAutocomplete({
+    id,
+    multiple: true,
+    options: items,
+    value: selectedItems,
+    onChange: (_event, selected) => onItemsChange(selected),
+    getOptionLabel: item => item.title,
+    getOptionKey: getKey,
+    isOptionEqualToValue: (item, selected) => item.id === selected.id,
+    filterSelectedOptions: true,
+    autoHighlight: true,
+    openOnFocus: true,
+    disabled: disabled || isFull,
+  });
+  const { getRootProps, getInputProps, getItemProps, setAnchorEl } = autocomplete;
+  const placeholder = isFull
+    ? `Maximum ${maxItems} items selected`
+    : `Search and add items (${selectedItems.length}/${maxItems})...`;
 
   return (
-    <div className="item-autocomplete" ref={containerRef}>
+    <div className="item-autocomplete" {...getRootProps()}>
       {selectedItems.length > 0 && (
         <div className="selected-items">
-          {selectedItems.map((item) => (
+          {selectedItems.map((item, index) => (
             <span key={item.id} className="item-tag">
-              <StockPhotoImage
-                item={item}
-                apiUrl={apiUrl}
-                alt={item.title}
-                className="item-tag-image"
-              />
+              <StockPhotoImage item={item} apiUrl={apiUrl} alt={item.title} className="item-tag-image" />
               <span className="item-tag-title">{item.title}</span>
               <button
                 type="button"
-                onClick={() => handleRemoveItem(item)}
+                onClick={getItemProps({ index }).onDelete}
                 className="item-remove"
                 disabled={disabled}
                 aria-label={`Remove ${item.title}`}
@@ -132,63 +67,24 @@ const ItemAutocomplete: React.FC<ItemAutocompleteProps> = ({
           ))}
         </div>
       )}
-      <div className="item-input-wrapper">
-        <input
-          ref={inputRef}
-          type="text"
-          value={inputValue}
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
-          onFocus={() => {
-            // Show suggestions when focused if there are items available
-            if (canAddMore) {
-              const selectedIds = new Set(selectedItems.map(item => item.id));
-              const availableItems = items.filter(item => !selectedIds.has(item.id));
-              setFilteredItems(availableItems);
-              setShowSuggestions(availableItems.length > 0);
-            }
-          }}
-          onClick={() => {
-            // Show suggestions when clicked if there are items available
-            if (canAddMore) {
-              const selectedIds = new Set(selectedItems.map(item => item.id));
-              const availableItems = items.filter(item => !selectedIds.has(item.id));
-              setFilteredItems(availableItems);
-              setShowSuggestions(availableItems.length > 0);
-            }
-          }}
-          placeholder={canAddMore ? `Search and add items (${selectedItems.length}/${maxItems})...` : `Maximum ${maxItems} items selected`}
-          disabled={disabled || !canAddMore}
-          className="item-input"
+      <div className="item-input-wrapper" ref={setAnchorEl}>
+        <input type="text" className="item-input" placeholder={placeholder} {...getInputProps()} />
+        <Suggestions
+          autocomplete={autocomplete}
+          getKey={getKey}
+          renderOption={item => (
+            <div className="item-suggestion-content">
+              <StockPhotoImage item={item} apiUrl={apiUrl} alt="" className="item-suggestion-image" />
+              <div className="item-suggestion-text">
+                <span className="item-suggestion-title">{item.title}</span>
+                <span className="item-suggestion-category">{item.category}</span>
+              </div>
+            </div>
+          )}
         />
-        {showSuggestions && filteredItems.length > 0 && canAddMore && (
-          <ul className="item-suggestions">
-            {filteredItems.map((item) => (
-              <li
-                key={item.id}
-                onClick={() => handleSelectItem(item)}
-                className="item-suggestion-item"
-              >
-                <div className="item-suggestion-content">
-                  <StockPhotoImage
-                    item={item}
-                    apiUrl={apiUrl}
-                    alt={item.title}
-                    className="item-suggestion-image"
-                  />
-                  <div className="item-suggestion-text">
-                    <span className="item-suggestion-title">{item.title}</span>
-                    <span className="item-suggestion-category">{item.category}</span>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
     </div>
   );
 };
 
 export default ItemAutocomplete;
-

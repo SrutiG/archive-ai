@@ -123,6 +123,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
         <div className="form-group">
           <label htmlFor="brands">Favorite Brands</label>
           <BrandAutocomplete
+            id="brands"
             selectedBrands={profile.brands ?? []}
             onBrandsChange={brands => change({ brands })}
             disabled={isSaving}
