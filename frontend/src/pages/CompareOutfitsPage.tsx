@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { WardrobeItem } from '../App';
 import LoadError from '../components/LoadError';
 import StockPhotoImage from '../components/StockPhotoImage';
 import { Button, Heading, PageHeader, Text } from '../design-system';
-import { type ComparisonProgress, useOutfitComparison } from '../hooks/useOutfitComparison';
+import { type ComparisonChoice, type ComparisonProgress, useOutfitComparison } from '../hooks/useOutfitComparison';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
 import './CompareOutfitsPage.css';
 
@@ -20,7 +20,7 @@ const CompareOutfitsPage: React.FC<CompareOutfitsPageProps> = ({ apiUrl }) => {
     <div className="CompareOutfitsPage">
       <PageHeader
         title="Compare outfits"
-        description="Two ways of making outfits answer requests you made before. Pick the outfit you would rather wear. You find out which is which at the end."
+        description="Two AI models, the one the app uses and a stronger one that costs more, answer requests you made before. Pick the outfit you would rather wear, and say why if you can. You find out which is which at the end."
       >
         <Link to="/outfits">Back to outfits</Link>
       </PageHeader>
@@ -76,12 +76,36 @@ const ComparisonStep: React.FC<ComparisonStepProps> = ({ apiUrl, wardrobe, compa
         <Outfit name="Outfit A" itemIds={open.left} items={wardrobe.items} apiUrl={apiUrl} />
         <Outfit name="Outfit B" itemIds={open.right} items={wardrobe.items} apiUrl={apiUrl} />
       </div>
-      <div className="compare-choices">
-        <Button disabled={isSaving} onClick={() => choose(open.id, 'left')}>Outfit A is better</Button>
-        <Button disabled={isSaving} variant="secondary" onClick={() => choose(open.id, 'tie')}>About the same</Button>
-        <Button disabled={isSaving} onClick={() => choose(open.id, 'right')}>Outfit B is better</Button>
-      </div>
+      <Answer key={open.id} isSaving={isSaving} onChoose={(choice, notes) => choose(open.id, choice, notes)} />
     </section>
+  );
+};
+
+interface AnswerProps {
+  isSaving: boolean;
+  onChoose: (choice: ComparisonChoice, notes: string) => void;
+}
+
+const Answer: React.FC<AnswerProps> = ({ isSaving, onChoose }) => {
+  const [notes, setNotes] = useState('');
+  return (
+    <>
+      <label className="compare-notes">
+        What works, and what would you change? (optional)
+        <textarea
+          value={notes}
+          onChange={event => setNotes(event.target.value)}
+          placeholder="Example: A is too plain. I like the skirt in B, but not with those boots."
+          maxLength={1000}
+          rows={3}
+        />
+      </label>
+      <div className="compare-choices">
+        <Button disabled={isSaving} onClick={() => onChoose('left', notes)}>Outfit A is better</Button>
+        <Button disabled={isSaving} variant="secondary" onClick={() => onChoose('tie', notes)}>About the same</Button>
+        <Button disabled={isSaving} onClick={() => onChoose('right', notes)}>Outfit B is better</Button>
+      </div>
+    </>
   );
 };
 
@@ -116,8 +140,8 @@ const Results: React.FC<{ results: NonNullable<ComparisonProgress['results']> }>
   <section>
     <Heading level={2}>Your result</Heading>
     <ul className="compare-results">
-      <li>New version preferred: {results.stylist}</li>
-      <li>Current version preferred: {results.original}</li>
+      <li>Stronger model preferred: {results.strongStylist}</li>
+      <li>Current model preferred: {results.stylist}</li>
       <li>About the same: {results.tie}</li>
     </ul>
   </section>

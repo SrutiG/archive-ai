@@ -63,7 +63,7 @@ export const BOOLEAN: JsonSchema = { type: 'boolean' };
 export const NULLABLE_STRING: JsonSchema = { type: ['string', 'null'] };
 
 /** Slow enough that a second attempt would outlast the browser's patience. */
-const SLOW_FEATURES: AIFeature[] = ['outfitGeneration', 'outfitStylist'];
+const SLOW_FEATURES: AIFeature[] = ['outfitGeneration', 'outfitStylist', 'strongOutfitStylist'];
 
 /** Tokens used by this process so far, by model. The test bench turns them into a cost. */
 export const tokensUsed: Record<string, { prompt: number; completion: number }> = {};

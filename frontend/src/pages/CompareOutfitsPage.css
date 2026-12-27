@@ -39,6 +39,22 @@
   overflow-wrap: anywhere;
 }
 
+.compare-notes {
+  display: block;
+  max-width: 700px;
+  margin: 0 auto var(--spacing-4);
+}
+
+.compare-notes textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: var(--spacing-2);
+  padding: var(--spacing-3);
+  border: var(--border-width-thin) solid var(--color-border-primary);
+  font: inherit;
+}
+
 .compare-choices {
   position: sticky;
   bottom: 0;

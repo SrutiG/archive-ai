@@ -10,6 +10,7 @@ interface ComparisonRow {
   right_version: GeneratorVersion;
   right_outfits: string;
   choice: ComparisonChoice | null;
+  notes: string | null;
   created_at: string;
 }
 
@@ -37,8 +38,8 @@ export async function insertOutfitComparison(userId: string, comparison: OutfitC
   ]);
 }
 
-export async function updateComparisonChoice(id: string, choice: ComparisonChoice): Promise<void> {
-  await updateRow('outfit_comparisons', id, { choice });
+export async function updateComparisonChoice(id: string, choice: ComparisonChoice, notes: string): Promise<void> {
+  await updateRow('outfit_comparisons', id, { choice, notes: notes || null });
 }
 
 function toComparison(row: ComparisonRow): OutfitComparison {
@@ -50,6 +51,7 @@ function toComparison(row: ComparisonRow): OutfitComparison {
     rightVersion: row.right_version,
     rightOutfits: readJson<string[][]>(row.right_outfits) ?? [],
     choice: row.choice ?? undefined,
+    notes: row.notes ?? undefined,
     createdAt: row.created_at,
   };
 }

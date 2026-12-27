@@ -112,6 +112,7 @@ const TABLES: Record<string, Columns> = {
     right_version: 'TEXT NOT NULL',
     right_outfits: 'TEXT NOT NULL',
     choice: 'TEXT',
+    notes: 'TEXT',
     created_at: 'TEXT NOT NULL',
   },
   user_feedback_summary: {

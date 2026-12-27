@@ -10,7 +10,7 @@ vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('tok
 vi.mock('../contexts/UserContext', () => ({ useUser: () => ({ currentUser: { id: 'user-1' } }) }));
 
 const OPEN = { id: 'c1', prompt: 'Family lunch', left: ['1', '2'], right: ['3', '2'], outfitNumber: 1, outfitCount: 5 };
-const RESULTS = { original: 1, stylist: 6, tie: 3 };
+const RESULTS = { stylist: 1, strongStylist: 6, tie: 3 };
 
 const baseReplies = (): Parameters<typeof stubServer>[0] => ({
   'GET /api/items': {
@@ -45,12 +45,13 @@ describe('CompareOutfitsPage', () => {
     await screen.findByText('Family lunch');
     expect(within(screen.getByRole('region', { name: 'Outfit A' })).getByText('Silk Blouse')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Outfit B' })).getByText('Grey Hoodie')).toBeTruthy();
-    expect(screen.queryByText(/version preferred/)).toBeNull();
+    expect(screen.queryByText(/model preferred/)).toBeNull();
 
+    await userEvent.type(screen.getByRole('textbox'), 'A is too plain');
     await click('Outfit B is better');
-    await screen.findByText('New version preferred: 6');
+    await screen.findByText('Stronger model preferred: 6');
     const save = fetchMock.mock.calls.find(([, options]) => options?.method === 'PUT');
-    expect(JSON.parse(String(save?.[1]?.body))).toEqual({ choice: 'right' });
+    expect(JSON.parse(String(save?.[1]?.body))).toEqual({ choice: 'right', notes: 'A is too plain' });
   });
 
   it('goes on to the next request after a choice', async () => {
@@ -75,8 +76,10 @@ describe('CompareOutfitsPage', () => {
     };
     const fetchMock = stubServer(replies);
     renderPage();
+    await userEvent.type(await screen.findByRole('textbox'), 'B is too plain');
     await click('Outfit A is better');
     await screen.findByText('Request 1 of 10, outfit 2 of 5');
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('');
     expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
   });
 

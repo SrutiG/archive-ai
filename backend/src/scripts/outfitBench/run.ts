@@ -16,6 +16,7 @@ import { BENCH_USER, loadSnapshot } from './snapshot';
 const MODELS: Record<GeneratorVersion, string> = {
   original: AI_FEATURES.outfitGeneration.model,
   stylist: AI_FEATURES.outfitStylist.model,
+  strongStylist: AI_FEATURES.strongOutfitStylist.model,
 };
 
 async function runVersion(version: GeneratorVersion): Promise<BenchRun> {

@@ -13,6 +13,9 @@ interface OutfitAnswer {
   outfits: Array<{ items: number[]; reason: string; tips: string[] }>;
 }
 
+/** The same prompt and checks with different models. */
+export type StylistFeature = 'outfitStylist' | 'strongOutfitStylist';
+
 export const OUTFITS_SHOWN = 5;
 
 /** One spare, because the checks below may turn an outfit down. */
@@ -25,9 +28,12 @@ const ANSWER_SCHEMA = objectSchema({
 });
 
 /** Asks the AI for outfits and keeps those that pass our own checks, which it cannot be trusted to follow. */
-export async function styleOutfits(request: StylistRequest): Promise<StyledOutfit[]> {
+export async function styleOutfits(
+  request: StylistRequest,
+  feature: StylistFeature = 'outfitStylist'
+): Promise<StyledOutfit[]> {
   const { outfits } = await requestJson<OutfitAnswer>(
-    'outfitStylist',
+    feature,
     ANSWER_SCHEMA,
     buildStylistMessages(request, OUTFITS_REQUESTED)
   );
