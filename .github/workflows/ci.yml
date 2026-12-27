@@ -44,8 +44,6 @@ jobs:
     defaults:
       run:
         working-directory: backend
-    env:
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -81,8 +79,6 @@ jobs:
     name: Browser
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

@@ -1,17 +1,9 @@
-import http from 'http';
-import net, { type AddressInfo } from 'net';
 import { Response } from 'undici';
-import { createGuardedProxy } from '../security/guardedProxy';
 import { assertPublicUrl, BlockedUrlError, createSafeFetch, isPublicAddress, type Resolver } from '../security/urlGuard';
 
 const PUBLIC = [{ address: '93.184.215.14', family: 4 }];
 const LOOPBACK = [{ address: '127.0.0.1', family: 4 }];
 const publicResolver: Resolver = async () => PUBLIC;
-
-const listen = async (server: http.Server): Promise<number> => {
-  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-  return (server.address() as AddressInfo).port;
-};
 
 describe('isPublicAddress', () => {
   it.each([
@@ -92,46 +84,4 @@ describe('safeFetch', () => {
     await expect(createSafeFetch({ resolver })('http://shop.example/')).rejects.toBeInstanceOf(BlockedUrlError);
     expect(resolver).toHaveBeenCalledTimes(2);
   });
-});
-
-describe('guarded browser proxy', () => {
-  const hits = jest.fn();
-  const internal = http.createServer((_req, res) => {
-    hits();
-    res.end('internal secret');
-  });
-  const proxy = createGuardedProxy();
-  let internalPort: number;
-  let proxyPort: number;
-
-  beforeAll(async () => {
-    internalPort = await listen(internal);
-    proxyPort = await listen(proxy);
-  });
-  afterAll(() => {
-    internal.close();
-    proxy.close();
-  });
-
-  it('refuses plain requests to internal hosts', async () => {
-    const status = await new Promise(resolve => {
-      http.get({ host: '127.0.0.1', port: proxyPort, path: `http://127.0.0.1:${internalPort}/` }, res => {
-        res.resume();
-        resolve(res.statusCode);
-      });
-    });
-    expect(status).toBe(403);
-    expect(hits).not.toHaveBeenCalled();
-  });
-
-  it.each(['127.0.0.1:443', 'localhost:443', '169.254.169.254:80', '[::1]:443', '8.8.8.8:22'])(
-    'refuses a tunnel to %s',
-    async target => {
-      const reply = await new Promise<string>(resolve => {
-        const socket = net.connect(proxyPort, '127.0.0.1', () => socket.write(`CONNECT ${target} HTTP/1.1\r\n\r\n`));
-        socket.once('data', data => resolve(data.toString()));
-      });
-      expect(reply).toMatch(/^HTTP\/1\.1 403/);
-    }
-  );
 });

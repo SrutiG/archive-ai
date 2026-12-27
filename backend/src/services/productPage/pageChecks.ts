@@ -19,14 +19,24 @@ const ERROR_PHRASES = [
 /** What shops show in place of a page while something is wrong. "." stands for either kind of apostrophe. */
 const NOTICE = /we.re working on it|be right back|something went wrong|under maintenance/i;
 
-/** Whether the page looks like an empty shell that scripts fill in, so that only a browser can read it. */
-export function needsBrowser(html: string, host: string): boolean {
+/** Whether the page looks like an empty shell that scripts fill in, so that it says nothing about the product. */
+export function isEmptyShell(html: string, host: string): boolean {
   if (html.length < MIN_PAGE_LENGTH) {
     return true;
   }
   const $ = loadPage(html);
+  if (hasLinkPreview($, host)) {
+    return false;
+  }
   const headings = $('h1').map((_, heading) => $(heading).text().trim()).get().filter(Boolean);
   return headings.length === 0 ? isShellWithoutHeading($, html.length, host) : isShellWithHeading($, headings, host);
+}
+
+/** Shops whose pages are built by scripts often still name and show the product for link previews. */
+function hasLinkPreview($: LoadedPage, host: string): boolean {
+  const title = $('meta[property="og:title"]').attr('content') ?? '';
+  const photo = $('meta[property="og:image"]').attr('content');
+  return Boolean(title && photo) && !isOnlyShopName(title, host);
 }
 
 function isShellWithoutHeading($: LoadedPage, htmlLength: number, host: string): boolean {
