@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import WardrobePage from '../pages/WardrobePage';
+import ServerData from '../components/ServerData';
 import { stubServer, wardrobeItem } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
@@ -23,7 +24,7 @@ const match = (itemId: string) => ({
 const openWardrobe = (replies: Parameters<typeof stubServer>[0]) => {
   replies['GET /api/items'] = { body: items };
   const fetchMock = stubServer(replies);
-  render(<WardrobePage apiUrl="http://api.test" />);
+  render(<WardrobePage apiUrl="http://api.test" />, { wrapper: ServerData });
   return fetchMock;
 };
 const click = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));

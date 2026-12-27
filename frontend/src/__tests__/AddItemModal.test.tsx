@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AddItemModal from '../components/AddItemModal';
+import ServerData from '../components/ServerData';
 import { stubServer, wardrobeItem } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
@@ -14,7 +15,8 @@ const openModal = (answerToConfirm = false) => {
   const onClose = vi.fn();
   const onItemAdded = vi.fn();
   const { container } = render(
-    <AddItemModal isOpen onClose={onClose} onItemAdded={onItemAdded} apiUrl="" loading={false} setLoading={vi.fn()} />
+    <AddItemModal isOpen onClose={onClose} onItemAdded={onItemAdded} apiUrl="" loading={false} setLoading={vi.fn()} />,
+    { wrapper: ServerData }
   );
   const clickOutside = () => userEvent.click(container.querySelector('.add-item-modal-overlay')!);
   return { confirm, onClose, onItemAdded, clickOutside };

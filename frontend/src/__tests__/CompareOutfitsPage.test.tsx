@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import CompareOutfitsPage from '../pages/CompareOutfitsPage';
+import ServerData from '../components/ServerData';
 import { stubServer, wardrobeItem } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
@@ -28,7 +29,8 @@ const renderPage = () =>
   render(
     <MemoryRouter>
       <CompareOutfitsPage apiUrl="http://api.test" />
-    </MemoryRouter>
+    </MemoryRouter>,
+    { wrapper: ServerData }
   );
 const click = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
 

@@ -18,7 +18,8 @@ const ItemList: React.FC<ItemListProps> = ({ items, onItemDeleted, onItemUpdated
   const [viewMode, setViewMode] = useState<'all' | 'category'>('all');
   const [search, setSearch] = useState('');
   const [chosenCategory, setChosenCategory] = useState<string | null>(null);
-  const [openItemId, setOpenItemId] = useState<string | null>(null);
+  // The item as it was when opened, so that a refresh of the list cannot undo what the user is typing
+  const [openItem, setOpenItem] = useState<WardrobeItem | null>(null);
 
   if (items.length === 0) {
     return (
@@ -35,7 +36,6 @@ const ItemList: React.FC<ItemListProps> = ({ items, onItemDeleted, onItemUpdated
   const category = items.some(item => item.category === chosenCategory) ? chosenCategory : null;
   const shownItems = filterItems(items, { search, category });
   const shownCategories = [...new Set(shownItems.map(item => item.category))];
-  const openItem = items.find(item => item.id === openItemId);
   const count = shownItems.length === items.length ? `${items.length}` : `${shownItems.length} of ${items.length}`;
 
   const showEverything = () => {
@@ -46,7 +46,7 @@ const ItemList: React.FC<ItemListProps> = ({ items, onItemDeleted, onItemUpdated
   const renderGrid = (gridItems: WardrobeItem[]) => (
     <div className="items-grid">
       {gridItems.map(item => (
-        <ItemCard key={item.id} item={item} onOpen={() => setOpenItemId(item.id)} apiUrl={apiUrl} />
+        <ItemCard key={item.id} item={item} onOpen={() => setOpenItem(item)} apiUrl={apiUrl} />
       ))}
     </div>
   );
@@ -111,7 +111,7 @@ const ItemList: React.FC<ItemListProps> = ({ items, onItemDeleted, onItemUpdated
           item={openItem}
           onItemUpdated={onItemUpdated}
           onItemDeleted={onItemDeleted}
-          onClose={() => setOpenItemId(null)}
+          onClose={() => setOpenItem(null)}
           apiUrl={apiUrl}
         />
       )}

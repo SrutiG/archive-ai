@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import './ListingMatches.css';
 import type { WardrobeItem } from '../App';
-import { useUser } from '../contexts/UserContext';
 import { Button } from '../design-system';
 import { useListingMatches } from '../hooks/useListingMatches';
 
@@ -28,8 +27,7 @@ interface ListingMatchesProps {
 
 /** Offers the listings that the server found, then asks "Is this your item?" about one at a time. */
 const ListingMatches: React.FC<ListingMatchesProps> = ({ items, onItemUpdated }) => {
-  const { currentUser } = useUser();
-  const { matches, answer } = useListingMatches(currentUser?.id);
+  const { matches, answer } = useListingMatches();
   const [isOpen, setIsOpen] = useState(false);
   const [answering, setAnswering] = useState(false);
   const [message, setMessage] = useState<string | null>(null);

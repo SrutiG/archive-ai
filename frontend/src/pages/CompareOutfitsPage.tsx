@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import type { WardrobeItem } from '../App';
 import LoadError from '../components/LoadError';
 import StockPhotoImage from '../components/StockPhotoImage';
-import { useUser } from '../contexts/UserContext';
 import { Button, Heading, PageHeader, Text } from '../design-system';
 import { type ComparisonProgress, useOutfitComparison } from '../hooks/useOutfitComparison';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
@@ -14,8 +13,7 @@ interface CompareOutfitsPageProps {
 }
 
 const CompareOutfitsPage: React.FC<CompareOutfitsPageProps> = ({ apiUrl }) => {
-  const { currentUser } = useUser();
-  const wardrobe = useWardrobeItems(currentUser?.id);
+  const wardrobe = useWardrobeItems();
   const comparison = useOutfitComparison();
 
   return (

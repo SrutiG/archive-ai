@@ -4,7 +4,8 @@ import { WardrobeItem } from '../App';
 import { SectionHeader, Button } from '../design-system';
 import { getMeasurementFields, Measurements as MeasurementsType } from '../utils/measurementFields';
 import { useCamera } from '../hooks/useCamera';
-import { apiGet, apiUpload } from '../utils/api';
+import { useCategories } from '../hooks/useCategories';
+import { apiUpload } from '../utils/api';
 import WardrobeAttributeFields from './WardrobeAttributeFields';
 
 interface ItemEditProps {
@@ -22,8 +23,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
   const [category, setCategory] = useState(item.category);
   const [subCategory, setSubCategory] = useState(item.subCategory || '');
   const [description, setDescription] = useState(item.description || '');
-  const [categories, setCategories] = useState<string[]>([]);
-  const [subcategories, setSubcategories] = useState<Record<string, string[]>>({});
+  const { categories, subcategories } = useCategories();
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [previewLoaded, setPreviewLoaded] = useState(false);
@@ -66,29 +66,6 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
     onUnsavedChange(hasUnsavedChanges);
   }, [hasUnsavedChanges, onUnsavedChange]);
 
-  useEffect(() => {
-    setSelectedColors(item.colors || []);
-    setSelectedFabrics(item.fabrics || []);
-    setSelectedSilhouettes(
-      item.silhouettes && item.silhouettes.length > 0
-        ? item.silhouettes
-        : item.silhouette
-        ? [item.silhouette]
-        : []
-    );
-    setSelectedFormalities(item.formalities || []);
-    setSelectedStyleTags(item.styleTags || []);
-    setSelectedSeasons(item.seasons || []);
-    setSelectedOccasions(item.occasions || []);
-    setPattern(item.pattern || '');
-    setFit(item.fit || '');
-    setWarmth(item.warmth || '');
-    setSheerness(item.sheerness || '');
-    setBrand(item.brand || '');
-    setCareNotes(item.careNotes || '');
-  }, [item]);
-
-  
   const {
     isCameraOpen,
     isVideoReady,
@@ -108,20 +85,6 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
       setError(cameraError);
     }
   }, [cameraError]);
-
-  // Fetch categories on mount
-  useEffect(() => {
-    Promise.all([apiGet('/api/categories'), apiGet('/api/subcategories')])
-      .then(async ([categoriesRes, subcategoriesRes]) => {
-        const [categoriesData, subcategoriesData] = await Promise.all([
-          categoriesRes.json(),
-          subcategoriesRes.json()
-        ]);
-        setCategories(categoriesData);
-        setSubcategories(subcategoriesData);
-      })
-      .catch(err => console.error('Error fetching categories or subcategories:', err));
-  }, []);
 
   useEffect(() => {
     if (!category || subCategory) {

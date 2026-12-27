@@ -1,43 +1,44 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { WardrobeItem } from '../App';
 import { apiGet } from '../utils/api';
+import { readJson } from '../utils/readJson';
 
-/** Loads the signed-in user's items. A failed load sets `loadFailed`, so it never looks like an empty wardrobe. */
-export function useWardrobeItems(userId: string | undefined) {
-  const [items, setItems] = useState<WardrobeItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
+const ITEMS = ['items'];
+const NO_ITEMS: WardrobeItem[] = [];
+/** Every load makes new links for private photos, so the browser downloads them all again. */
+const FRESH_MS = 5 * 60 * 1000;
 
-  const reload = useCallback(async () => {
-    setLoading(true);
-    try {
-      const response = await apiGet('/api/items');
-      if (!response.ok) {
-        throw new Error(`Loading items failed with status ${response.status}`);
-      }
-      setItems(await response.json());
-      setLoadFailed(false);
-    } catch (error) {
-      console.error('Could not load the wardrobe:', error);
-      setLoadFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+/** The signed-in user's items. A failed load sets `loadFailed`, so it never looks like an empty wardrobe. */
+export function useWardrobeItems() {
+  const queryClient = useQueryClient();
+  const { data, isFetching, isError, refetch } = useQuery({
+    queryKey: ITEMS,
+    queryFn: () => readJson<WardrobeItem[]>(apiGet('/api/items')),
+    staleTime: FRESH_MS,
+  });
 
-  useEffect(() => {
-    if (userId) {
-      reload();
-    }
-  }, [userId, reload]);
+  const changeItems = useCallback(
+    (change: (items: WardrobeItem[]) => WardrobeItem[]) => {
+      queryClient.setQueryData<WardrobeItem[]>(ITEMS, items => items && change(items));
+    },
+    [queryClient]
+  );
+  const replaceItem = useCallback(
+    (updated: WardrobeItem) => changeItems(items => items.map(item => (item.id === updated.id ? updated : item))),
+    [changeItems]
+  );
+  const removeItem = useCallback(
+    (id: string) => changeItems(items => items.filter(item => item.id !== id)),
+    [changeItems]
+  );
 
-  const replaceItem = useCallback((updated: WardrobeItem) => {
-    setItems(current => current.map(item => (item.id === updated.id ? updated : item)));
-  }, []);
-
-  const removeItem = useCallback((id: string) => {
-    setItems(current => current.filter(item => item.id !== id));
-  }, []);
-
-  return { items, loading, loadFailed, reload, replaceItem, removeItem };
+  return {
+    items: data ?? NO_ITEMS,
+    loading: isFetching && !data,
+    loadFailed: isError,
+    reload: refetch,
+    replaceItem,
+    removeItem,
+  };
 }

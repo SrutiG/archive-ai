@@ -3,7 +3,8 @@ import './ItemInput.css';
 import { Button } from '../design-system';
 import { getMeasurementFields, Measurements as MeasurementsType } from '../utils/measurementFields';
 import { useCamera } from '../hooks/useCamera';
-import { apiGet, apiUpload } from '../utils/api';
+import { useCategories } from '../hooks/useCategories';
+import { apiUpload } from '../utils/api';
 import WardrobeAttributeFields from './WardrobeAttributeFields';
 
 interface ItemInputProps {
@@ -21,8 +22,7 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onPhotoTaken, loadin
   const [category, setCategory] = useState('');
   const [subCategory, setSubCategory] = useState('');
   const [description, setDescription] = useState('');
-  const [categories, setCategories] = useState<string[]>([]);
-  const [subcategories, setSubcategories] = useState<Record<string, string[]>>({});
+  const { categories, subcategories } = useCategories();
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,18 +62,6 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onPhotoTaken, loadin
       setError(cameraError);
     }
   }, [cameraError]);
-
-  // Fetch categories on mount
-  useEffect(() => {
-    apiGet('/api/categories')
-      .then(res => res.json())
-      .then(data => setCategories(data))
-      .catch(err => console.error('Error fetching categories:', err));
-    apiGet('/api/subcategories')
-      .then(res => res.json())
-      .then(data => setSubcategories(data))
-      .catch(err => console.error('Error fetching subcategories:', err));
-  }, []);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
