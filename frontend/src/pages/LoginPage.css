@@ -36,13 +36,7 @@
 }
 
 .login-error {
-  background: #fee;
-  border: 1px solid #fcc;
-  color: #c00;
-  padding: 0.75rem;
   margin-bottom: 1.5rem;
-  font-size: 0.875rem;
-  font-family: 'Inter', sans-serif;
 }
 
 .login-notice {

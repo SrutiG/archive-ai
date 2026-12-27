@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import './VisualizeOutfit.css';
-import { Button, Heading } from '../design-system';
+import { Button, Heading, Message } from '../design-system';
 import { useOutfitPicture } from '../hooks/useOutfitPicture';
 
 interface VisualizeOutfitProps {
@@ -27,7 +27,7 @@ const VisualizeOutfit: React.FC<VisualizeOutfitProps> = ({ itemIds, apiUrl }) =>
         <Heading level={2}>Visualize</Heading>
         <div aria-live="polite">
           {isLoading && <p className="VisualizeOutfit__wait">Getting your picture. A new one takes about 10 seconds.</p>}
-          {error && <p role="alert">{error.message}</p>}
+          {error && <Message tone="error" inline className="VisualizeOutfit__error">{error.message}</Message>}
           {picture && (
             <>
               {/* Without Supabase, the picture is a path on the API's own server */}

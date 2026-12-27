@@ -4,6 +4,7 @@ import { apiPut } from '../utils/api';
 import { checkMissingFields } from '../utils/checkMissingFields';
 import { getAnswerOptions, toItemChange, type ChoiceField } from '../utils/missingFieldAnswers';
 import MaterialQuestion from './MaterialQuestion';
+import { Message } from '../design-system';
 import StockPhotoImage from './StockPhotoImage';
 import { reportFailure } from '../utils/errorReports';
 import './MissingFieldsButton.css';
@@ -123,7 +124,7 @@ const MissingFieldsQuiz: React.FC<MissingFieldsQuizProps> = ({ intro, items, onI
           ) : (
             <ChoiceQuestion item={item} field={question.field} onAnswer={answerWith} disabled={saving} />
           )}
-          {saveFailed && <p role="alert">That answer wasn't saved. Please try again.</p>}
+          {saveFailed && <Message tone="error" inline className="missing-fields-quiz-error">That answer wasn't saved. Please try again.</Message>}
           <div className="missing-fields-quiz-actions">
             {question.field === 'material' ? (
               <button className="skip-button" onClick={() => answerWith({ likelyFabrics: [] })} disabled={saving}>

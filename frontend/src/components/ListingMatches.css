@@ -7,7 +7,7 @@
   line-height: 1.5;
 }
 
-.ListingMatches > p {
+.ListingMatches__message {
   margin-bottom: 1rem;
 }
 

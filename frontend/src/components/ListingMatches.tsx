@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import './ListingMatches.css';
 import type { WardrobeItem } from '../App';
-import { Button } from '../design-system';
+import { Button, Message, type MessageTone } from '../design-system';
 import { useListingMatches } from '../hooks/useListingMatches';
 
 /** How to say which details a yes filled in. Details that are not listed here keep their field name. */
@@ -30,7 +30,7 @@ const ListingMatches: React.FC<ListingMatchesProps> = ({ items, onItemUpdated })
   const { matches, answer } = useListingMatches();
   const [isOpen, setIsOpen] = useState(false);
   const [answering, setAnswering] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ tone: MessageTone; text: string } | null>(null);
 
   const questions = matches.flatMap(({ itemId, listing }) => {
     const item = items.find(({ id }) => id === itemId);
@@ -58,7 +58,7 @@ const ListingMatches: React.FC<ListingMatchesProps> = ({ items, onItemUpdated })
     const outcome = await answer(question.item.id, isMatch);
     setAnswering(false);
     if (outcome === 'failed') {
-      setMessage("We couldn't save your answer. Please try again.");
+      setMessage({ tone: 'error', text: "We couldn't save your answer. Please try again." });
       return;
     }
     if (outcome === 'already answered' || !isMatch) {
@@ -66,7 +66,7 @@ const ListingMatches: React.FC<ListingMatchesProps> = ({ items, onItemUpdated })
       return;
     }
     onItemUpdated(outcome.item);
-    setMessage(describeFilled(outcome.filled, outcome.item.title));
+    setMessage({ tone: 'success', text: describeFilled(outcome.filled, outcome.item.title) });
   };
 
   const handleClose = () => {
@@ -79,7 +79,7 @@ const ListingMatches: React.FC<ListingMatchesProps> = ({ items, onItemUpdated })
       <button type="button" className="ListingMatches__close" onClick={handleClose} aria-label="Close your matches">
         ×
       </button>
-      {message && <p role="status">{message}</p>}
+      {message && <Message tone={message.tone} inline className="ListingMatches__message">{message.text}</Message>}
       {question && (
         <div className="ListingMatches__question">
           <img src={question.listing.imageUrl} alt={question.listing.title} referrerPolicy="no-referrer" />

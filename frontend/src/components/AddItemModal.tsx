@@ -4,6 +4,7 @@ import ProductSearch, { ProductSearchResult } from './ProductSearch';
 import EasyItemInputModal from './EasyItemInputModal';
 import ItemInput from './ItemInput';
 import type { WardrobeItem } from '../App';
+import { Message } from '../design-system';
 import { apiPost } from '../utils/api';
 import SearchIcon from '@mui/icons-material/Search';
 import AddLinkIcon from '@mui/icons-material/AddLink';
@@ -323,20 +324,11 @@ const AddFromLink: React.FC<AddFromLinkProps> = ({ onBack, onClose, onSelectProd
           <button onClick={handleFetch} disabled={loading || !url}>Fetch</button>
         </div>
         {error && (
-          <div className="product-search-error" style={{ 
-            marginTop: 8, 
-            padding: '12px', 
-            backgroundColor: '#fee', 
-            border: '1px solid #fcc', 
-            borderRadius: '4px', 
-            color: '#c33' 
-          }}>
+          <Message tone="error" className="add-from-link-error">
             <strong>Unable to fetch product:</strong>
-            <div style={{ marginTop: '4px', fontSize: '0.9em' }}>{error}</div>
-            <div style={{ marginTop: '8px', fontSize: '0.85em', color: '#666' }}>
-              You can still add this item manually using the "Add Manually" option.
-            </div>
-          </div>
+            <div>{error}</div>
+            <div>You can still add this item manually using the "Add Manually" option.</div>
+          </Message>
         )}
         {product && (
           <div className="product-search-result" style={{ marginTop: 12 }}>

@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Button } from '../design-system';
+import { Button, Message } from '../design-system';
 import { useCamera } from '../hooks/useCamera';
 import type { ItemPhoto } from '../hooks/useItemPhoto';
 import CameraView from './CameraView';
@@ -69,7 +69,7 @@ const ItemPhotoField: React.FC<ItemPhotoFieldProps> = ({ photo, disabled }) => {
           )}
         </>
       )}
-      {camera.error && <div className="error-message">{camera.error}</div>}
+      {camera.error && <Message tone="error" className="ItemInput__camera-error">{camera.error}</Message>}
     </div>
   );
 };

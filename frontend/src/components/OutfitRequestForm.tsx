@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import './OutfitRequestForm.css';
 import type { WardrobeItem } from '../App';
-import { Button } from '../design-system';
+import { Button, Message } from '../design-system';
 import type { useOutfitRequest } from '../hooks/useOutfitRequest';
 import type { OutfitTries } from '../hooks/useOutfitTries';
 import { BOLDNESS_CHOICES, DRESSINESS_CHOICES, meaningOfBoldness } from '../utils/outfitPlan';
@@ -98,7 +98,7 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
         />
       </div>
       <GenerateButton items={items} tries={tries} isGenerating={isGenerating} onGenerate={onGenerate} />
-      {error && <div className="error-message">{error}</div>}
+      {error && <Message tone="error">{error}</Message>}
     </div>
   );
 };

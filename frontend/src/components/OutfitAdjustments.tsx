@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import './OutfitAdjustments.css';
-import { Button, Heading } from '../design-system';
+import { Button, Heading, Message } from '../design-system';
 import type { OutfitTries } from '../hooks/useOutfitTries';
 import type { OutfitPlan } from '../utils/outfitPlan';
 import { planAdjustments } from '../utils/planAdjustments';
@@ -42,7 +42,7 @@ const OutfitAdjustments: React.FC<OutfitAdjustmentsProps> = ({ plan, tries, isGe
       </div>
       <p role="status">{describeStatus(isGenerating, isOutOfTries)}</p>
       {/* The form shows it too, but that is off the screen from here */}
-      {hasAdjusted && error && <div className="error-message">{error}</div>}
+      {hasAdjusted && error && <Message tone="error">{error}</Message>}
     </section>
   );
 };

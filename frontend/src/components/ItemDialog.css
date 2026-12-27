@@ -30,7 +30,7 @@
   border-top: 1px solid #f0f0f0;
 }
 
-.ItemDialog__delete p {
+.ItemDialog__delete-error {
   margin-bottom: 1rem;
 }
 

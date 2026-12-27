@@ -159,11 +159,7 @@
   cursor: not-allowed;
 }
 
-.error-message {
-  background: #fff;
-  color: #000;
-  padding: 1rem;
-  border: 1px solid #000;
+.ExplorePage__error {
   margin-bottom: 2rem;
 }
 

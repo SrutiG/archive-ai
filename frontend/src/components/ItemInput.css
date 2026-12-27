@@ -218,14 +218,12 @@
   font-size: 0.75rem;
 }
 
-.error-message {
-  background: #fff;
-  color: #000;
-  padding: 1rem;
-  border: 1px solid #000;
+.ItemInput__error {
   margin-bottom: 1.5rem;
-  border-radius: 0;
-  font-size: 0.875rem;
+}
+
+.ItemInput__camera-error {
+  margin-top: 1rem;
 }
 
 .edit-header {

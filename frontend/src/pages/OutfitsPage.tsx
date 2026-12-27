@@ -7,7 +7,7 @@ import OutfitAdjustments from '../components/OutfitAdjustments';
 import OutfitRequestForm from '../components/OutfitRequestForm';
 import SavedOutfits from '../components/SavedOutfits';
 import { useUser } from '../contexts/UserContext';
-import { PageHeader } from '../design-system';
+import { Message, PageHeader } from '../design-system';
 import { useGeneratedOutfits } from '../hooks/useGeneratedOutfits';
 import { useOutfitRequest } from '../hooks/useOutfitRequest';
 import { useOutfitTries } from '../hooks/useOutfitTries';
@@ -84,7 +84,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
       ) : (
         <>
           {renderRequestForm()}
-          {justSaved && <p role="status">Outfit saved. <Link to="?tab=saved">See saved outfits</Link></p>}
+          {justSaved && <Message tone="success" inline className="OutfitsPage__saved">Outfit saved. <Link to="?tab=saved">See saved outfits</Link></Message>}
           <GeneratedOutfits
             generated={generated}
             items={wardrobe.items}

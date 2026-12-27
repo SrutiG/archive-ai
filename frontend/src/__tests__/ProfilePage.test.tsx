@@ -166,7 +166,7 @@ describe('ProfilePage', () => {
   it('says why a profile was not saved', async () => {
     await openProfile({ 'POST /api/user/profile': { status: 400, body: { error: 'That text is too long.' } } });
     await save();
-    await screen.findByText('That text is too long.');
+    expect((await screen.findByRole('alert')).textContent).toBe('That text is too long.');
     expect(screen.queryByText('Profile updated successfully!')).toBeNull();
   });
 

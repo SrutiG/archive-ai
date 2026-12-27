@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import './ItemInput.css';
 import type { WardrobeItem } from '../App';
-import { Button } from '../design-system';
+import { Button, Message } from '../design-system';
 import { useItemForm } from '../hooks/useItemForm';
 import { useItemPhoto } from '../hooks/useItemPhoto';
 import { EMPTY_ITEM } from '../utils/itemForm';
@@ -50,7 +50,7 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onUnsavedChange, loa
         <ItemPhotoField photo={photo} disabled={loading} />
         <WardrobeAttributeFields values={values} onChange={change} />
 
-        {error && <div className="error-message">{error}</div>}
+        {error && <Message tone="error" className="ItemInput__error">{error}</Message>}
 
         <Button
           type="submit"

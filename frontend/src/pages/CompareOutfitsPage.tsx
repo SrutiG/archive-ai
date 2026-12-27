@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { WardrobeItem } from '../App';
 import LoadError from '../components/LoadError';
 import StockPhotoImage from '../components/StockPhotoImage';
-import { Button, Heading, PageHeader, Text } from '../design-system';
+import { Button, Heading, Message, PageHeader, Text } from '../design-system';
 import { type ComparisonChoice, type ComparisonProgress, useOutfitComparison } from '../hooks/useOutfitComparison';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
 import './CompareOutfitsPage.css';
@@ -71,7 +71,7 @@ const ComparisonStep: React.FC<ComparisonStepProps> = ({ apiUrl, wardrobe, compa
         Request {progress.judged + 1} of {progress.total}, outfit {open.outfitNumber} of {open.outfitCount}
       </Text>
       <Heading level={2}>{open.prompt}</Heading>
-      {error && <p role="alert">{error}</p>}
+      {error && <Message tone="error" inline>{error}</Message>}
       <div className="compare-sides">
         <Outfit name="Outfit A" itemIds={open.left} items={wardrobe.items} apiUrl={apiUrl} />
         <Outfit name="Outfit B" itemIds={open.right} items={wardrobe.items} apiUrl={apiUrl} />

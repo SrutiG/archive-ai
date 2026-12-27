@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Message } from '../design-system';
 import { apiGet } from '../utils/api';
 import { reportFailure } from '../utils/errorReports';
 import './ProductSearch.css';
@@ -144,9 +145,7 @@ const ProductSearch: React.FC<ProductSearchProps> = ({ onSelectProduct, onClose 
           </button>
         </div>
 
-        {error && (
-          <div className="product-search-error">{error}</div>
-        )}
+        {error && <Message tone="error" className="product-search-error">{error}</Message>}
 
         {searchedQuery && !isSearching && results.length === 0 && (
           <div className="product-search-empty">

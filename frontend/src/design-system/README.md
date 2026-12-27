@@ -15,6 +15,8 @@ design-system/
 │   ├── Heading.tsx     # Reusable heading component
 │   ├── Text.tsx        # Reusable text component
 │   ├── Divider.tsx     # Reusable divider component
+│   ├── Message.tsx     # Success and error messages
+│   ├── MessageIcon.tsx # The tick and exclamation mark on their own
 │   ├── PageHeader.tsx  # Page header component
 │   └── SectionHeader.tsx # Section header component
 └── index.ts            # Main export file
@@ -75,6 +77,7 @@ import { Button, Heading, Text, PageHeader, SectionHeader } from '../design-syst
 - `--color-text-secondary`: Secondary text color
 - `--color-border-primary`: Primary border color
 - `--color-border-secondary`: Secondary border color
+- `--color-success`, `--color-error`: Icons in success and error messages only. Their text stays black.
 
 ### Typography
 - Font families: `--font-serif`, `--font-sans`, `--font-mono`
@@ -104,6 +107,12 @@ import { Button, Heading, Text, PageHeader, SectionHeader } from '../design-syst
 ### Divider
 - Variants: `primary`, `secondary`
 - Orientation: `horizontal`, `vertical`
+
+### Message
+- Tones: `success`, `error`. The tone also sets the ARIA role.
+- `inline` drops the box, for inside a dialog or a card
+- Has no outer margin. Set it from the parent with `className`.
+- Loading text and neutral notices do not use it
 
 ### PageHeader
 - Displays page title and optional description

@@ -1,0 +1,18 @@
+@import '../tokens/colors.css';
+
+.ds-message-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.ds-message-icon--success {
+  color: var(--color-success);
+}
+
+.ds-message-icon--error {
+  color: var(--color-error);
+}
