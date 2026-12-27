@@ -105,7 +105,7 @@ EXAMPLE_PHOTOS_PER_DAY=80                # pictures made for clothes without a p
 ```
 
 **Database Configuration:**
-- If `DATABASE_URL` is set: Uses PostgreSQL (Supabase)
+- If `DATABASE_URL` is set: Uses PostgreSQL (Supabase). A Supabase database has to prove who it is with the certificate in `backend/src/database/supabaseCertificate.ts`, which runs out in April 2031
 - If `DATABASE_URL` is not set: Uses PGlite, which is PostgreSQL running inside the backend. It keeps its data in `backend/data/postgres/`. Only one process can use that folder, so stop the backend before you run a database script
 
 **Image Storage Configuration:**

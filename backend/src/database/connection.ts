@@ -4,6 +4,7 @@ import path from 'path';
 import { PGlite } from '@electric-sql/pglite';
 import { createPgConfig } from '@electric-sql/pglite/node-postgres';
 import { Pool, type PoolConfig } from 'pg';
+import { SUPABASE_CERTIFICATE } from './supabaseCertificate';
 
 export interface Queryable {
   /** Runs one statement and returns its rows. Parameters are $1, $2 and so on. */
@@ -24,12 +25,22 @@ const RETRY_DELAY_MS = 100;
 /** PostgreSQL on a server, such as Supabase. */
 export function connectToServer(url: string): Database {
   return createDatabase({
-    connectionString: url,
-    ssl: url.includes('supabase') ? { rejectUnauthorized: false } : undefined,
+    ...(isSupabase(url) ? verifiedSupabase(url) : { connectionString: url }),
     max: url.includes('shared') ? 5 : 10, // Supabase's shared pooler has few connections to give
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 15_000,
   });
+}
+
+const isSupabase = (url: string): boolean => /\.supabase\.(co|com)$/.test(new URL(url).hostname);
+
+/** Signs in only to a server that proves it is Supabase, so that nobody in between can pose as the database. */
+function verifiedSupabase(url: string): PoolConfig {
+  const address = new URL(url);
+  // The driver lets these replace the setting below, and some of them turn the check off.
+  address.searchParams.delete('sslmode');
+  address.searchParams.delete('ssl');
+  return { connectionString: address.href, ssl: { ca: SUPABASE_CERTIFICATE } };
 }
 
 /**
