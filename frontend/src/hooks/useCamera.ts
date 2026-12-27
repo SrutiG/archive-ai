@@ -4,7 +4,7 @@ interface UseCameraReturn {
   isCameraOpen: boolean;
   isVideoReady: boolean;
   countdown: number | null;
-  videoRef: React.RefObject<HTMLVideoElement>;
+  videoRef: React.RefObject<HTMLVideoElement | null>;
   streamRef: React.MutableRefObject<MediaStream | null>;
   openCamera: () => Promise<void>;
   closeCamera: () => void;

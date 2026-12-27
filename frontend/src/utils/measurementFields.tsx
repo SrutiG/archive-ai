@@ -20,8 +20,8 @@ export const getMeasurementFields = ({
   measurements,
   updateMeasurement,
   loading
-}: MeasurementFieldsProps): JSX.Element[] => {
-  const fields: JSX.Element[] = [];
+}: MeasurementFieldsProps): React.JSX.Element[] => {
+  const fields: React.JSX.Element[] = [];
   
   // Common fields - Size is available for all categories
   fields.push(
