@@ -58,7 +58,7 @@ describe('adding an item by hand', () => {
     const onItemAdded = vi.fn();
     const onClose = vi.fn();
     render(
-      <AddItemModal isOpen onClose={onClose} onItemAdded={onItemAdded} apiUrl="" loading={false} setLoading={vi.fn()} />,
+      <AddItemModal isOpen onClose={onClose} onItemAdded={onItemAdded} loading={false} setLoading={vi.fn()} />,
       { wrapper: ServerData }
     );
     await userEvent.click(screen.getByText('Add Manually'));
@@ -148,7 +148,7 @@ it('turns the camera off when the form is left', async () => {
   });
   stubServer(CATEGORIES);
   render(
-    <AddItemModal isOpen onClose={vi.fn()} onItemAdded={vi.fn()} apiUrl="" loading={false} setLoading={vi.fn()} />,
+    <AddItemModal isOpen onClose={vi.fn()} onItemAdded={vi.fn()} loading={false} setLoading={vi.fn()} />,
     { wrapper: ServerData }
   );
   await userEvent.click(screen.getByText('Add Manually'));

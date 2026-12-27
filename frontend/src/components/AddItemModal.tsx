@@ -15,7 +15,6 @@ interface AddItemModalProps {
   isOpen: boolean;
   onClose: () => void;
   onItemAdded: (aiWarning?: string) => void;
-  apiUrl: string;
   loading: boolean;
   setLoading: (loading: boolean) => void;
 }
@@ -26,7 +25,6 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
   isOpen,
   onClose,
   onItemAdded,
-  apiUrl,
   loading,
   setLoading,
 }) => {
@@ -226,13 +224,12 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
                 <CloseIcon />
               </button>
             </div>
-            <div className="add-item-modal-body" onChange={markUnsaved}>
+            <div className="add-item-modal-body">
               <ItemInput
                 onItemAdded={handleManualItemAdded}
-                onPhotoTaken={markUnsaved}
+                onUnsavedChange={setHasUnsavedInput}
                 loading={loading}
                 setLoading={setLoading}
-                apiUrl={apiUrl}
               />
             </div>
           </div>
