@@ -158,4 +158,5 @@ npm run make-photos-private -- --apply   # make them private
 - **The sign-in page says "Could not connect to sign-in":** check that the backend is running. If it is, set `AUTH_MODE=local`, or both `SUPABASE_URL` and `SUPABASE_ANON_KEY`, and restart the backend.
 - **The local database won't open:** check that no other backend or script is running, and that `backend/data/` is writable.
 - **Render can't reach the database:** use Supabase's pooler connection string for `DATABASE_URL`. Render can't connect over IPv6.
+- **The database connection fails with a certificate error:** the backend only trusts Supabase's own certificate, in `backend/src/database/supabaseCertificate.ts`. It runs out in April 2031 and then needs replacing.
 - **AI features fail:** check `OPENAI_API_KEY`, your OpenAI credit and the daily limit. Adding a single item still works, with details guessed from its title.
