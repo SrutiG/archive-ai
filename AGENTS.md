@@ -6,12 +6,15 @@ Rules for AI coding tools, and for people. This is a wardrobe app: an Express an
 
 ## Commands
 
-Run these in `backend/` or `frontend/`. Both must pass before you open a pull request.
+Run these in `backend/` or `frontend/`. All must pass before you open a pull request.
 
 ```bash
 npm run build
+npm run lint
 npm test
 ```
+
+`npm run lint` blocks what a tool can see: `any`, unused code, nested ternaries, vague names, and functions or files that are too long or complex. The rules are in `eslint.rules.mjs`. Older problems are listed in each folder's `eslint-suppressions.json`. Fix new ones instead of adding to that list, and run `npm run lint -- --prune-suppressions` after you fix an old one.
 
 `npm run test:browser` in `frontend/` clicks through the built app. Run it if you change sign-in, the wardrobe or outfits.
 
@@ -57,6 +60,7 @@ Do not add a layer, interface or option until something uses it. Two similar lin
 ## Write it like a person would
 
 - **Names carry the meaning.** Use words from the app (outfit, wardrobe, quick entry), not `data`, `result`, `helper` or `processItems`.
+- **One word for one idea.** Before you name something, search for what the code already calls it. Do not mix words, such as version, name and strategy for the same thing. If a better word comes along, rename every use in the same pull request, comments and tests included.
 - **Comments say why, not what.** Delete `// Get the user` above `getUser()`. Keep the ones about a trap, a limit or a decision.
 - **No emoji, banners or progress stories** in code, logs or errors.
 - **Handle the failures that can happen.** No `try/catch` that only logs and rethrows, no checks for what the types already rule out, no fallback that hides a failure from the user.
@@ -70,6 +74,15 @@ Do not add a layer, interface or option until something uses it. Two similar lin
 - Log a failure once, where it is handled, with the error object. `handle()` already does it for routes.
 - Do not log that a normal step started or finished. The request log has one line for each request.
 - Never log request bodies, tokens, passwords, emails, body measurements or prompts.
+
+## Before you open a pull request
+
+Lint cannot judge a name. Read your whole diff once as a reviewer who has not seen the task, and fix:
+
+- two words for one idea, or one word for two
+- a name or comment that describes how the code used to work
+- code, options or parameters that nothing uses
+- the same few lines in a third place
 
 ## Tests
 
