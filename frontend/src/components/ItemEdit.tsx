@@ -25,6 +25,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
   const [description, setDescription] = useState(item.description || '');
   const { categories, subcategories } = useCategories();
   const [photo, setPhoto] = useState<File | null>(null);
+  const [photoRemoved, setPhotoRemoved] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [previewLoaded, setPreviewLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +61,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
     selectedFormalities, selectedStyleTags, selectedSeasons, selectedOccasions, pattern, fit, warmth, sheerness, brand, careNotes,
   ]);
   const [saved] = useState(entered);
-  const hasUnsavedChanges = photo !== null || entered !== saved;
+  const hasUnsavedChanges = photo !== null || photoRemoved || entered !== saved;
 
   useEffect(() => {
     onUnsavedChange(hasUnsavedChanges);
@@ -195,14 +196,14 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
       if (photo) {
         formData.append('photo', photo);
       }
+      formData.append('removePhoto', String(photoRemoved));
       formData.append('title', title);
       formData.append('category', category);
       if (subCategory) {
         formData.append('subCategory', subCategory);
       }
-      if (description.trim()) {
-        formData.append('description', description);
-      }
+      // The server keeps the old value of anything that is not sent, so emptied fields are sent too
+      formData.append('description', description.trim());
       formData.append('colors', JSON.stringify(selectedColors));
       formData.append('fabrics', JSON.stringify(selectedFabrics));
       formData.append('formalities', JSON.stringify(selectedFormalities));
@@ -214,15 +215,9 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
       formData.append('fit', fit);
       formData.append('warmth', warmth);
       formData.append('sheerness', sheerness);
-      if (showDetails || brand) {
-        formData.append('brand', brand);
-      }
-      if (showDetails || careNotes || item.careNotes) {
-        formData.append('careNotes', careNotes);
-      }
-      if (Object.keys(measurements).length > 0) {
-        formData.append('measurements', JSON.stringify(measurements));
-      }
+      formData.append('brand', brand);
+      formData.append('careNotes', careNotes);
+      formData.append('measurements', JSON.stringify(measurements));
 
       const response = await apiUpload(`/api/items/${item.id}`, formData, 'PUT');
 
@@ -466,7 +461,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
                       fileInputRef.current.value = '';
                     }
                   } else {
-                    // Remove existing photo
+                    setPhotoRemoved(true);
                     setPreview(null);
                     setPreviewLoaded(false);
                   }

@@ -73,6 +73,9 @@ export const useCamera = (): UseCameraReturn => {
     setIsVideoReady(false);
   }, []);
 
+  // Without this, leaving the form with the camera open keeps the camera on
+  useEffect(() => closeCamera, [closeCamera]);
+
   const capturePhoto = useCallback((onCapture: (file: File, dataUrl: string) => void) => {
     if (!videoRef.current) {
       console.error('Video element not found');

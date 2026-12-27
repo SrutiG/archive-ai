@@ -145,6 +145,21 @@ describe('adding and editing an item', () => {
     expect(fs.existsSync(uploadedFile(updated.imageUrl))).toBe(false);
   });
 
+  it('removes only the photo of an item', async () => {
+    const { body: item } = await call('post', '/api/items')
+      .field('title', 'Tee')
+      .field('category', 'Tops')
+      .attach('photo', PHOTO, { filename: 'tee.png', contentType: 'image/png' });
+
+    const { body: kept } = await call('put', `/api/items/${item.id}`).field('removePhoto', 'false');
+    expect(kept.imageUrl).toBe(item.imageUrl);
+
+    const { body: updated } = await call('put', `/api/items/${item.id}`).field('removePhoto', 'true');
+    expect(updated).toMatchObject({ title: 'Tee', category: 'Tops' });
+    expect(updated.imageUrl).toBeUndefined();
+    expect(fs.existsSync(uploadedFile(item.imageUrl))).toBe(false);
+  });
+
   it('refuses files that are not images', async () => {
     const response = await call('post', '/api/items')
       .field('title', 'Tee')

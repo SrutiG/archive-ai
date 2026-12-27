@@ -73,12 +73,13 @@ export async function updateItem(
   const category = form.category || existing.category;
   requireTitleAndCategory(title, category);
 
+  const keptPhoto = form.removePhoto === 'true' ? undefined : existing.imageUrl;
   const updates: Partial<WardrobeItem> = {
     title,
     category,
     description: form.description === undefined ? existing.description : form.description || undefined,
     measurements: readMeasurements(form.measurements) ?? existing.measurements,
-    imageUrl: photo ? await storePhoto(photo) : existing.imageUrl,
+    imageUrl: photo ? await storePhoto(photo) : keptPhoto,
     ...readItemAttributes(form),
   };
   const subCategory = resolveSubCategory(
@@ -92,7 +93,7 @@ export async function updateItem(
   }
 
   await db.updateItem(itemId, updates);
-  if (photo) {
+  if (updates.imageUrl !== existing.imageUrl) {
     await deletePhoto(existing.imageUrl);
   }
   const [updated] = await withPhotoLinks([await getOwnItem(userId, itemId)]);
