@@ -8,6 +8,7 @@ import {
   signOut as endSession,
   type AuthClient,
 } from '../utils/auth';
+import { reportFailure } from '../utils/errorReports';
 
 export interface User {
   id: string;
@@ -82,7 +83,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
         await refreshUser();
       } catch (error) {
-        console.error('Error starting sign-in:', error);
+        reportFailure('Could not start sign-in', error);
         if (!cancelled) {
           setAuthError('Could not connect to sign-in. Please reload the page to try again.');
         }

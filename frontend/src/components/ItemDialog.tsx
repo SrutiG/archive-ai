@@ -4,6 +4,7 @@ import type { WardrobeItem } from '../App';
 import { Button } from '../design-system';
 import { apiDelete } from '../utils/api';
 import ItemEdit from './ItemEdit';
+import { reportFailure } from '../utils/errorReports';
 
 interface ItemDialogProps {
   item: WardrobeItem;
@@ -55,7 +56,7 @@ const ItemDialog: React.FC<ItemDialogProps> = ({ item, onItemUpdated, onItemDele
       close();
       onItemDeleted(item.id);
     } catch (error) {
-      console.error('Could not delete an item:', error);
+      reportFailure('Could not delete an item', error);
       setDeleteFailed(true);
       setDeleting(false);
     }

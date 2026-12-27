@@ -4,6 +4,7 @@ import { apiPut } from '../utils/api';
 import { checkMissingFields } from '../utils/checkMissingFields';
 import { getAnswerOptions, toItemChange } from '../utils/missingFieldAnswers';
 import StockPhotoImage from './StockPhotoImage';
+import { reportFailure } from '../utils/errorReports';
 import './MissingFieldsButton.css';
 
 const listQuestions = (items: WardrobeItem[]) =>
@@ -57,7 +58,7 @@ const MissingFieldsQuiz: React.FC<MissingFieldsQuizProps> = ({ intro, items, onI
       onItemUpdated({ ...item, ...change });
       showNextQuestion();
     } catch (error) {
-      console.error('Could not save a missing detail:', error);
+      reportFailure('Could not save a missing detail', error);
       setSaveFailed(true);
     } finally {
       setSaving(false);

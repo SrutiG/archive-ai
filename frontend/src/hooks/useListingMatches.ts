@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { WardrobeItem } from '../App';
 import { apiGet, apiPost } from '../utils/api';
 import { readJson } from '../utils/readJson';
+import { reportFailure } from '../utils/errorReports';
 
 export interface ListingMatch {
   itemId: string;
@@ -39,7 +40,7 @@ export function useListingMatches() {
       forget();
       return saved;
     } catch (error) {
-      console.error('Could not save the answer about a match:', error);
+      reportFailure('Could not save the answer about a match', error);
       return 'failed';
     }
   }, [queryClient]);

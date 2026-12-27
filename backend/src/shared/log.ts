@@ -1,3 +1,5 @@
+import { reportFailure } from './errorReports';
+
 type Level = 'info' | 'warn' | 'error';
 type Details = Record<string, string | number | boolean | undefined>;
 
@@ -13,12 +15,13 @@ export const log = {
   /** Something failed, and the app carried on without it. */
   warn: (message: string, error?: unknown, details?: Details) => write('warn', message, { ...details, error }),
 
-  /** Something failed, and someone did not get what they asked for. */
+  /** Something failed, and someone did not get what they asked for. These also go to Sentry. */
   error: (message: string, error?: unknown, details?: Details) => write('error', message, { ...details, error }),
 };
 
 function write(level: Level, message: string, { error, ...details }: Record<string, unknown> = {}): void {
   if (wasLogged(error)) return;
+  if (level === 'error') reportFailure(message, error, details);
 
   const allDetails = error === undefined ? details : { ...details, error: describeError(error) };
   if (process.env.NODE_ENV === 'production') {

@@ -4,6 +4,7 @@ import { PageHeader, Button, Text } from '../design-system';
 import { apiGet, apiPost } from '../utils/api';
 import { useUser } from '../contexts/UserContext';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
+import { reportFailure } from '../utils/errorReports';
 
 interface ExplorePageProps {
   apiUrl: string;
@@ -90,7 +91,7 @@ const ExplorePage: React.FC<ExplorePageProps> = ({ apiUrl }) => {
             await handleGenerate(false);
           }
         } catch (error) {
-          console.error('Error checking suggestions:', error);
+          reportFailure('Could not load Explore suggestions', error);
           setLoading(false);
         } finally {
           setSuggestionsLoading(false);

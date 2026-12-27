@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { reportFailure } from '../utils/errorReports';
 
 interface UseCameraReturn {
   isCameraOpen: boolean;
@@ -45,7 +46,7 @@ export const useCamera = (): UseCameraReturn => {
       streamRef.current = stream;
       setIsCameraOpen(true);
     } catch (err) {
-      console.error('Error accessing camera:', err);
+      reportFailure('Could not open the camera', err);
       setError('Could not access camera. Please check permissions.');
       setIsCameraOpen(false);
     }
@@ -75,7 +76,7 @@ export const useCamera = (): UseCameraReturn => {
 
   const capturePhoto = useCallback((onCapture: (file: File, dataUrl: string) => void) => {
     if (!videoRef.current) {
-      console.error('Video element not found');
+      reportFailure('The camera has no video element');
       setError('Camera not available. Please try again.');
       return;
     }
@@ -86,7 +87,7 @@ export const useCamera = (): UseCameraReturn => {
     const height = video.videoHeight || video.clientHeight;
     
     if (width === 0 || height === 0) {
-      console.error('Video not ready - dimensions are 0');
+      reportFailure('The camera video has no size yet');
       setError('Video not ready. Please wait a moment and try again.');
       return;
     }
@@ -97,7 +98,7 @@ export const useCamera = (): UseCameraReturn => {
     const ctx = canvas.getContext('2d');
     
     if (!ctx) {
-      console.error('Failed to get canvas context');
+      reportFailure('Could not draw the camera photo');
       setError('Failed to capture photo. Please try again.');
       return;
     }
@@ -111,7 +112,7 @@ export const useCamera = (): UseCameraReturn => {
         const file = new File([blob], 'photo.jpg', { type: 'image/jpeg' });
         onCapture(file, dataUrl);
       } else {
-        console.error('Failed to create blob from canvas');
+        reportFailure('Could not save the camera photo');
         setError('Failed to capture photo. Please try again.');
       }
     }, 'image/jpeg', 0.8);

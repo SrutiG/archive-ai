@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { apiGet } from '../utils/api';
+import { reportFailure } from '../utils/errorReports';
 import './ProductSearch.css';
 
 export interface ProductSearchResult {
@@ -58,7 +59,7 @@ const ProductSearch: React.FC<ProductSearchProps> = ({ onSelectProduct, onClose 
       setSearchedQuery(searchQuery);
       setSelectedIndex(-1);
     } catch (err) {
-      console.error('Search error:', err);
+      reportFailure('Could not search for products', err);
       setError(err instanceof Error ? err.message : 'Failed to search products. Please try again.');
       setResults([]);
       setSearchedQuery('');

@@ -9,5 +9,10 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: { ...codeRules, 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'error' },
   },
+  {
+    files: ['src/**'],
+    ignores: ['src/utils/errorReports.ts', 'src/__tests__/**'],
+    rules: { 'no-console': ['error', { allow: ['warn'] }] },
+  },
   { files: ['src/__tests__/**', 'e2e/**'], rules: testRules }
 );

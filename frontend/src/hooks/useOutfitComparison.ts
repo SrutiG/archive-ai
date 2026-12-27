@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiGet, apiPost, apiPut } from '../utils/api';
+import { reportFailure } from '../utils/errorReports';
 
 export type ComparisonChoice = 'left' | 'right' | 'tie';
 
@@ -43,7 +44,7 @@ export function useOutfitComparison() {
     try {
       setProgress(await readProgress(await apiGet(BASE)));
     } catch (failure) {
-      console.error('Could not load the comparison:', failure);
+      reportFailure('Could not load the comparison', failure);
       setError("We couldn't load the comparison.");
     }
   }, []);
@@ -58,7 +59,7 @@ export function useOutfitComparison() {
     try {
       setProgress(await readProgress(await apiPost(BASE)));
     } catch (failure) {
-      console.error('Could not make outfits to compare:', failure);
+      reportFailure('Could not make outfits to compare', failure);
       setError("We couldn't make the next outfits. Your answers so far are saved.");
     } finally {
       setIsMakingOutfits(false);
@@ -75,7 +76,7 @@ export function useOutfitComparison() {
         await makeNext();
       }
     } catch (failure) {
-      console.error('Could not save the choice:', failure);
+      reportFailure('Could not save the choice', failure);
       setError("We couldn't save your choice. Please choose again.");
     } finally {
       setIsSaving(false);
