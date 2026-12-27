@@ -18,17 +18,17 @@ export async function getUserProfile(userId: string): Promise<UserProfile> {
   return (await db.getProfile(userId)) ?? {};
 }
 
-/** Changes only the fields that were sent. */
+/** Changes only the fields that were sent. A null clears its field. */
 export async function updateUserProfile(userId: string, form: Record<string, any>): Promise<UserProfile> {
   const changes: Record<string, unknown> = {};
   for (const field of NUMBER_FIELDS) {
     if (form[field] !== undefined) {
-      changes[field] = Number(form[field]);
+      changes[field] = form[field] === null ? undefined : Number(form[field]);
     }
   }
   for (const field of OTHER_FIELDS) {
     if (form[field] !== undefined) {
-      changes[field] = form[field];
+      changes[field] = form[field] ?? undefined;
     }
   }
   if (form.brands !== undefined) {
