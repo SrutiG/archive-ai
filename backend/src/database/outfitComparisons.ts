@@ -1,6 +1,6 @@
 import type { ComparisonChoice, OutfitComparison } from '../domain';
 import { database } from './connection';
-import { insertRows, readJson, toJson, updateRow } from './rows';
+import { readJson } from './rows';
 
 /** The `version` columns hold strategies. They are older than that word. */
 interface ComparisonRow {
@@ -15,32 +15,13 @@ interface ComparisonRow {
   created_at: string;
 }
 
-/** Oldest first. */
+/** Pairs that the user judged in 2026, on a page that is gone. Their notes still teach the generator. Oldest first. */
 export async function getOutfitComparisons(userId: string): Promise<OutfitComparison[]> {
   const rows = await database.query<ComparisonRow>(
     'SELECT * FROM outfit_comparisons WHERE user_id = $1 ORDER BY created_at',
     [userId]
   );
   return rows.map(toComparison);
-}
-
-export async function insertOutfitComparison(userId: string, comparison: OutfitComparison): Promise<void> {
-  await insertRows('outfit_comparisons', [
-    {
-      id: comparison.id,
-      user_id: userId,
-      prompt: comparison.prompt,
-      left_version: comparison.leftStrategy,
-      left_outfits: toJson(comparison.leftOutfits),
-      right_version: comparison.rightStrategy,
-      right_outfits: toJson(comparison.rightOutfits),
-      created_at: comparison.createdAt,
-    },
-  ]);
-}
-
-export async function updateComparisonChoice(id: string, choice: ComparisonChoice, notes: string): Promise<void> {
-  await updateRow('outfit_comparisons', id, { choice, notes: notes || null });
 }
 
 function toComparison(row: ComparisonRow): OutfitComparison {

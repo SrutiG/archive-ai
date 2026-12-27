@@ -1,8 +1,10 @@
 import request from 'supertest';
 import * as db from '../database';
+import { insertRows } from '../database/rows';
 import { app } from '../app';
 import type { OutfitComparison, WardrobeItem } from '../domain';
 import { OUTFIT_GENERATORS, type OutfitBrief } from '../services/outfitGenerators';
+import { answerPastRequest, findPastRequests } from '../services/pastRequests';
 import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
@@ -212,130 +214,51 @@ describe('the picks in the profile', () => {
   });
 });
 
-describe('comparing two models', () => {
+describe('outfits for a saved wardrobe', () => {
   let user: TestUser;
-  const call = (method: 'get' | 'post' | 'put', url = '', as = user) =>
-    request(app)[method](`/api/outfit-comparisons${url}`).set('Authorization', `Bearer ${auth.token(as.id)}`);
   const generate = (body: object) =>
     request(app).post('/api/outfits/generate').set('Authorization', `Bearer ${auth.token(user.id)}`).send(body);
   const own = (id: string) => `${user.id}-${id}`;
 
-  /** The two strategies run side by side, so the reply depends on which one is asking. */
-  const answerBoth = (current = [['tee', 'jeans', 'boots']], strong = [['blouse', 'skirt', 'heels']]) =>
-    fakeCreateCompletion.mockImplementation(async ({ response_format }) => {
-      const outfits = response_format.json_schema.name === 'outfitStylist' ? current : strong;
-      const numberOf = (id: string) => lastWardrobe.findIndex(({ id: itemId }) => itemId === own(id)) + 1;
-      const reply = answer(...outfits.map(ids => ids.map(numberOf)));
-      return { choices: [{ message: { content: JSON.stringify(reply) } }] };
-    });
-  let lastWardrobe: WardrobeItem[];
+  const answerWith = (outfits: string[][]) => {
+    const numberOf = (id: string) => savedWardrobe.findIndex(({ id: itemId }) => itemId === own(id)) + 1;
+    queueAIResponse(answer(...outfits.map(ids => ids.map(numberOf))));
+  };
+  let savedWardrobe: WardrobeItem[];
 
   beforeEach(async () => {
-    user = await createTestUser('Comparer');
+    user = await createTestUser('Stylist user');
     for (const wardrobeItem of WARDROBE.slice(0, 6)) {
       await db.insertItem({ ...wardrobeItem, id: own(wardrobeItem.id) }, user.id);
     }
-    lastWardrobe = await db.getItemsByUser(user.id);
+    savedWardrobe = await db.getItemsByUser(user.id);
     for (const [index, prompt] of ['Office day', 'Outfits with these boots', 'Picnic', 'Picnic'].entries()) {
       await db.insertSavedOutfit(user.id, {
         id: own(`saved-${index}`), itemIds: [own('tee')], itemTitles: ['Item tee'], prompt, saved: true,
         createdAt: `2026-01-0${index + 1}T00:00:00Z`,
       });
     }
+    await insertRows('outfit_comparisons', [['Picnic', 'Too warm'], ['Office day', 'Too formal']].map(([prompt, notes]) => ({
+      id: own(notes), user_id: user.id, prompt, notes, choice: 'left', created_at: '2026-01-01T00:00:00Z',
+      left_version: 'stylist', left_outfits: '[]', right_version: 'other', right_outfits: '[]',
+    })));
   });
   afterEach(() => cleanupTestUser(user.id));
 
-  it('hides the strategies until every request is judged, then counts them', async () => {
-    answerBoth();
-    expect((await call('get')).body).toEqual({ total: 2, judged: 0 });
-
-    for (const prompt of ['Picnic', 'Office day']) {
-      const { body } = await call('post');
-      expect(body.open.prompt).toBe(prompt);
-      expect(JSON.stringify(body)).not.toMatch(/stylist|strong|strategy/i);
-      expect(body.results).toBeUndefined();
-
-      const strongSide = body.open.left.includes(own('blouse')) ? 'left' : 'right';
-      const judged = await call('put', `/${body.open.id}/choice`).send({ choice: strongSide });
-      expect(judged.status).toBe(200);
-    }
-    expect((await call('get')).body).toEqual({
-      total: 2, judged: 2, results: { stylist: 0, strongStylist: 2, tie: 0 },
-    });
-  });
-
-  it('judges the outfits of a request one at a time', async () => {
-    answerBoth([['tee', 'jeans', 'boots'], ['tee', 'skirt', 'heels'], ['blouse', 'jeans', 'heels']], [['blouse', 'skirt', 'heels'], ['tee', 'jeans', 'heels']]);
-    const first = (await call('post')).body;
-    expect(first.open).toMatchObject({ prompt: 'Picnic', outfitNumber: 1, outfitCount: 2 });
-    expect([first.open.left, first.open.right]).toContainEqual([own('tee'), own('jeans'), own('boots')]);
-
-    const second = (await call('put', `/${first.open.id}/choice`).send({ choice: 'left' })).body;
-    expect(second).toMatchObject({ judged: 0, open: { prompt: 'Picnic', outfitNumber: 2, outfitCount: 2 } });
-    expect([second.open.left, second.open.right]).toContainEqual([own('tee'), own('skirt'), own('heels')]);
-
-    const done = (await call('put', `/${second.open.id}/choice`).send({ choice: 'tie' })).body;
-    expect(done).toEqual({ total: 2, judged: 1 });
-  });
-
-  it('keeps the note that explains a choice', async () => {
-    answerBoth();
-    const { id } = (await call('post')).body.open;
-    const tooLong = await call('put', `/${id}/choice`).send({ choice: 'left', notes: 'x'.repeat(1001) });
-    expect(tooLong.status).toBe(400);
-    await call('put', `/${id}/choice`).send({ choice: 'left', notes: ' B is too plain ' });
-    expect((await db.getOutfitComparisons(user.id))[0]).toMatchObject({ choice: 'left', notes: 'B is too plain' });
-  });
-
-  it('leaves out answers about strategies that are no longer compared', async () => {
-    const outfits = [[own('tee')]];
-    await db.insertOutfitComparison(user.id, {
-      id: own('old'), prompt: 'Picnic', createdAt: '2026-01-01T00:00:00Z',
-      leftStrategy: 'stylist', leftOutfits: outfits, rightStrategy: 'original', rightOutfits: outfits,
-    });
-    await db.updateComparisonChoice(own('old'), 'left', '');
-    expect((await call('get')).body).toEqual({ total: 2, judged: 0 });
-
-    answerBoth();
-    expect((await call('post')).body.open.prompt).toBe('Picnic');
-  });
-
-  it('does not show the stylist what the user saved for the same request', async () => {
-    answerBoth();
-    await call('post');
-    const stylistCall = fakeCreateCompletion.mock.calls.find(
-      ([{ response_format }]) => response_format.json_schema.name === 'outfitStylist'
-    );
+  it('leaves out what the user said about a past request when it is asked again', async () => {
+    answerWith([['tee', 'jeans', 'boots']]);
+    expect(await findPastRequests(user.id)).toEqual(['Picnic', 'Office day']);
+    const outfits = await answerPastRequest('stylist', { userId: user.id, wardrobe: savedWardrobe, prompt: 'Picnic' });
+    expect(outfits).toEqual([[own('tee'), own('jeans'), own('boots')]]);
     // Four are saved: two for this request, "Picnic"
-    const saved = stylistCall[0].messages[1].content.split('# Outfits they saved\n')[1].split('\n\n')[0];
+    const saved = lastPrompt().split('# Outfits they saved\n')[1].split('\n\n')[0];
     expect(saved.split('\n')).toHaveLength(2);
-  });
-
-  it('keeps an open comparison instead of paying for another', async () => {
-    answerBoth();
-    const first = await call('post');
-    const again = await call('post');
-    expect(again.body).toEqual(first.body);
-    expect(fakeCreateCompletion).toHaveBeenCalledTimes(2);
-  });
-
-  it('saves nothing when the AI fails', async () => {
-    expect((await call('post')).status).toBe(503);
-    expect((await call('get')).body).toEqual({ total: 2, judged: 0 });
-  });
-
-  it('refuses unknown choices and other people\'s comparisons', async () => {
-    answerBoth();
-    const { id } = (await call('post')).body.open;
-    expect((await call('put', `/${id}/choice`).send({ choice: 'stylist' })).status).toBe(400);
-
-    const other = await createTestUser('Other');
-    expect((await call('put', `/${id}/choice`, other).send({ choice: 'left' })).status).toBe(404);
-    await cleanupTestUser(other.id);
+    expect(lastPrompt()).toContain('Too formal');
+    expect(lastPrompt()).not.toContain('Too warm');
   });
 
   it('answers the Outfits page with the stylist, and records what it showed', async () => {
-    answerBoth();
+    answerWith([['tee', 'jeans', 'boots']]);
     const response = await generate({ prompt: 'Picnic' });
     expect(response.body.outfits).toEqual([
       { items: expect.arrayContaining(['Item tee', 'Item jeans', 'Item boots']), justification: 'It works.', stylingSuggestions: [] },
@@ -344,7 +267,7 @@ describe('comparing two models', () => {
   });
 
   it('builds the outfits around the selected items', async () => {
-    answerBoth([['tee', 'jeans', 'boots'], ['tee', 'skirt', 'heels']]);
+    answerWith([['tee', 'jeans', 'boots'], ['tee', 'skirt', 'heels']]);
     const response = await generate({ selectedItemIds: [own('skirt')] });
     expect(response.body.outfits).toHaveLength(1);
     expect(response.body.outfits[0].items).toContain('Item skirt');

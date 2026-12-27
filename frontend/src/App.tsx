@@ -8,7 +8,6 @@ import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
 import WardrobePage from './pages/WardrobePage';
 import OutfitsPage from './pages/OutfitsPage';
-import CompareOutfitsPage from './pages/CompareOutfitsPage';
 import ExplorePage from './pages/ExplorePage';
 
 export type WardrobeColorOption =
@@ -313,12 +312,6 @@ const ProtectedRoutes: React.FC<{ currentUser: ReturnType<typeof useUser>['curre
             path="/outfits"
             element={
               isAuthenticated ? <OutfitsPage apiUrl={API_BASE_URL} /> : <LoginPage />
-            }
-          />
-          <Route
-            path="/outfits/compare"
-            element={
-              isAuthenticated ? <CompareOutfitsPage apiUrl={API_BASE_URL} /> : <LoginPage />
             }
           />
           <Route

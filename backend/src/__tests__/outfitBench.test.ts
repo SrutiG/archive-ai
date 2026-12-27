@@ -60,7 +60,7 @@ describe('the grader', () => {
     };
     const comparison = {
       id: 'c', prompt: 'Office day', choice: 'right' as const, notes: 'A is too plain', createdAt: '2026-01-01T00:00:00Z',
-      leftStrategy: 'stylist', leftOutfits: [['tee', 'jeans']], rightStrategy: 'strongStylist', rightOutfits: [['blouse', 'gone']],
+      leftStrategy: 'stylist', leftOutfits: [['tee', 'jeans']], rightStrategy: 'other', rightOutfits: [['blouse', 'gone']],
     };
     const wholeSets = { ...comparison, notes: 'Hard to say', leftOutfits: [['tee'], ['blouse']] };
     const grade = await gradeOutfit(

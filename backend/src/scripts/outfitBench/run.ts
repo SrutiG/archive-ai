@@ -5,7 +5,7 @@ import { tokensUsed } from '../../aiClient';
 import { TEXT_MODEL_PRICES } from '../../aiConfig';
 import * as db from '../../database';
 import type { OutfitStrategy, WardrobeItem } from '../../domain';
-import { answerPastRequest, findPastRequests } from '../../services/outfitComparison';
+import { answerPastRequest, findPastRequests } from '../../services/pastRequests';
 import { OUTFIT_GENERATORS } from '../../services/outfitGenerators';
 import { findProblems } from './checks';
 import { gradeOutfit, gradeSideBySide } from './grader';

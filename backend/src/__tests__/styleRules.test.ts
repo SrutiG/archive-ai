@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { app } from '../app';
 import * as db from '../database';
+import { insertRows } from '../database/rows';
 import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
@@ -81,11 +82,11 @@ describe('suggesting rules', () => {
     await db.insertFeedback(user.id, {
       id: own('f2'), itemIds: [own('boots')], itemTitles: ['boots'], type: 'like', createdAt,
     });
-    await db.insertOutfitComparison(user.id, {
-      id: own('c'), prompt: 'Office day', createdAt,
-      leftStrategy: 'stylist', leftOutfits: [[own('jeans')]], rightStrategy: 'strongStylist', rightOutfits: [[own('boots')]],
-    });
-    await db.updateComparisonChoice(own('c'), 'left', 'B is too bulky');
+    await insertRows('outfit_comparisons', [{
+      id: own('c'), user_id: user.id, prompt: 'Office day', created_at: createdAt, choice: 'left', notes: 'B is too bulky',
+      left_version: 'stylist', left_outfits: JSON.stringify([[own('jeans')]]),
+      right_version: 'other', right_outfits: JSON.stringify([[own('boots')]]),
+    }]);
   };
 
   it('reads the notes and the rules so far, and saves nothing', async () => {

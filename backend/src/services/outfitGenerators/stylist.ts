@@ -16,17 +16,11 @@ const ANSWER_SCHEMA = objectSchema({
 
 /** Shows the AI the whole wardrobe and the user's own words, and asks for all outfits in one go. */
 export class StylistGenerator extends OutfitGenerator {
-  readonly model: string;
-
-  /** The feature decides the model. The prompt is the same for each. */
-  constructor(private readonly feature: 'outfitStylist' | 'strongOutfitStylist') {
-    super();
-    this.model = AI_FEATURES[feature].model;
-  }
+  readonly model = AI_FEATURES.outfitStylist.model;
 
   protected async suggestOutfits(brief: OutfitBrief, count: number): Promise<GeneratedOutfit[]> {
     const { outfits } = await requestJson<OutfitAnswer>(
-      this.feature,
+      'outfitStylist',
       ANSWER_SCHEMA,
       buildStylistMessages(brief, count)
     );
