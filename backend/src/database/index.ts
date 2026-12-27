@@ -1,7 +1,6 @@
 import { database } from './connection';
 import { prepareSchema } from './schema';
 
-export * from './admin';
 export * from './explore';
 export * from './feedback';
 export * from './items';
