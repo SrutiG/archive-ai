@@ -1,4 +1,3 @@
-import type { AdminOutfitItemSummary } from './adminTypes';
 import type { StyleMetrics } from './styleMetricsTypes';
 
 export interface StyleMetricsSourceItem {
@@ -227,10 +226,6 @@ export function computeMetricsFromWardrobeItems(items: BasicWardrobeItem[]): Sty
   return computeStyleMetrics(items.map(mapGenericItemToSource));
 }
 
-export function computeMetricsFromAdminItems(items: AdminOutfitItemSummary[]): StyleMetrics {
-  return computeStyleMetrics(items.map(mapAdminItemToSource));
-}
-
 function mapGenericItemToSource(item: BasicWardrobeItem): StyleMetricsSourceItem {
   return {
     id: item.id,
@@ -244,14 +239,3 @@ function mapGenericItemToSource(item: BasicWardrobeItem): StyleMetricsSourceItem
     description: item.description ?? null,
   };
 }
-
-function mapAdminItemToSource(item: AdminOutfitItemSummary): StyleMetricsSourceItem {
-  return {
-    category: item.category,
-    subCategory: item.subCategory,
-    colors: item.colors,
-    pattern: item.pattern,
-    silhouettes: item.silhouettes,
-    fit: item.fit,
-    styleTags: item.styleTags,
-  };}

@@ -1,6 +1,5 @@
 import cors from 'cors';
 import express, { type Router } from 'express';
-import adminRouter from './adminRouter';
 import authRouter from './auth/authRouter';
 import { requireAuth } from './auth/requireAuth';
 import { initializeSchema } from './database';
@@ -44,7 +43,6 @@ app.get('/api/health', handle('The database is not ready', async (_req, res) => 
 
 app.use(requestLogger);
 app.use('/api/auth', authRouter);
-app.use('/api/admin', adminRouter); // has its own password
 
 app.use('/api', requireAuth);
 for (const [path, router] of SIGNED_IN_ROUTES) {

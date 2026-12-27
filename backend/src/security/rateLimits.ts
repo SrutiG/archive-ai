@@ -36,22 +36,3 @@ export const itemLimiter = hourlyLimit('ITEM_RATE_LIMIT_PER_HOUR', 120, byUser);
 
 /** Product search, which pays for web searches. */
 export const searchLimiter = hourlyLimit('SEARCH_RATE_LIMIT_PER_HOUR', 30, byUser);
-
-/** AI generation in the admin portal, which has one shared password. */
-export const adminAiLimiter = hourlyLimit('ADMIN_AI_RATE_LIMIT_PER_HOUR', 30, () => 'admin');
-
-/**
- * Wrong admin passwords. Counted for everyone together, because there is one shared password and a
- * caller can fake the address that a proxy passes on. While it is locked, the right password is
- * refused too: otherwise guessing would still work.
- */
-export const adminPasswordLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: () => readLimit('ADMIN_PASSWORD_ATTEMPTS', 10),
-  keyGenerator: () => 'admin',
-  skipSuccessfulRequests: true,
-  requestWasSuccessful: (_req, res) => res.statusCode !== 401,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { error: 'Too many wrong passwords. Please wait 15 minutes and try again.' },
-});

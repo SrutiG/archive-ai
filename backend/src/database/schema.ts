@@ -134,53 +134,6 @@ const TABLES: Record<string, Columns> = {
     user_id: `TEXT PRIMARY KEY ${OWNER}`,
     last_update: 'TEXT',
   },
-  admin_wardrobe_items: {
-    id: 'TEXT PRIMARY KEY',
-    title: 'TEXT NOT NULL',
-    description: 'TEXT',
-    brand: 'TEXT',
-    category: 'TEXT NOT NULL',
-    sub_category: 'TEXT',
-    colors: 'TEXT',
-    fabrics: 'TEXT',
-    pattern: 'TEXT',
-    silhouettes: 'TEXT',
-    fit: 'TEXT',
-    formalities: 'TEXT',
-    style_tags: 'TEXT',
-    seasons: 'TEXT',
-    occasions: 'TEXT',
-    care_notes: 'TEXT',
-    image_url: 'TEXT',
-    created_at: 'TEXT NOT NULL',
-  },
-  admin_generated_outfits: {
-    id: 'TEXT PRIMARY KEY',
-    item_ids: 'TEXT NOT NULL',
-    item_titles: 'TEXT NOT NULL',
-    items: 'TEXT NOT NULL',
-    prompt: 'TEXT',
-    context: 'TEXT',
-    justification: 'TEXT',
-    styling_suggestions: 'TEXT',
-    evaluation: 'TEXT',
-    status: 'TEXT NOT NULL',
-    style_metrics: 'JSONB',
-    created_at: 'TEXT NOT NULL',
-  },
-  outfit_training_data: {
-    id: 'TEXT PRIMARY KEY',
-    item_ids: 'TEXT NOT NULL',
-    item_titles: 'TEXT NOT NULL',
-    prompt: 'TEXT',
-    context: 'TEXT',
-    styling_notes: 'TEXT',
-    feedback_type: 'TEXT NOT NULL',
-    feedback_comment: 'TEXT',
-    anchor_item_id: 'TEXT',
-    generation_metadata: 'TEXT',
-    created_at: 'TEXT NOT NULL',
-  },
   paid_calls: {
     day: 'TEXT PRIMARY KEY',
     calls: 'INTEGER NOT NULL',
@@ -196,14 +149,6 @@ const INDEXES: Record<string, string> = {
   idx_shown_outfits_user: 'INDEX idx_shown_outfits_user ON shown_outfits(user_id, created_at)',
   idx_outfit_comparisons_user: 'INDEX idx_outfit_comparisons_user ON outfit_comparisons(user_id)',
   idx_explore_suggestions_user: 'INDEX idx_explore_suggestions_user ON explore_suggestions(user_id)',
-  idx_admin_wardrobe_items_category:
-    'INDEX idx_admin_wardrobe_items_category ON admin_wardrobe_items(category)',
-  idx_admin_generated_outfits_status:
-    'INDEX idx_admin_generated_outfits_status ON admin_generated_outfits(status)',
-  idx_admin_generated_outfits_created_at:
-    'INDEX idx_admin_generated_outfits_created_at ON admin_generated_outfits(created_at)',
-  idx_outfit_training_data_created_at:
-    'INDEX idx_outfit_training_data_created_at ON outfit_training_data(created_at)',
 };
 
 /** Held while the schema changes, so that two servers starting at once do it one after the other. */

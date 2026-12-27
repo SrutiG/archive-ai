@@ -118,7 +118,7 @@ it('remembers a no, and never offers a listing for that item again', async () =>
   expect((await answer(itemId, { isMatch: true })).status).toBe(404);
 });
 
-it('looks up three items at a time, starting with those that miss the most, and only once each', async () => {
+it('looks up three items at a time, those that miss the most first, and each only once', async () => {
   await addItem('Has some', { colors: ['black'], fabrics: ['wool'] });
   await addItem('Has one', { colors: ['black'] });
   await addItem('Has a photo and one', { colors: ['black'], imageUrl: PHOTO });
@@ -126,7 +126,8 @@ it('looks up three items at a time, starting with those that miss the most, and 
 
   await findMoreMatches(user.id);
   const lookedUp = jest.mocked(findExactListing).mock.calls.map(([text]) => text.split('\n')[0]);
-  expect(lookedUp.slice(0, 2)).toEqual(['Item: Has nothing', 'Item: Has one']);
+  // The three run side by side, so their order can vary
+  expect(lookedUp).toEqual(expect.arrayContaining(['Item: Has nothing', 'Item: Has one']));
   expect(lookedUp).toHaveLength(3);
 
   expect(await findMoreMatches(user.id)).toBe(true);

@@ -52,7 +52,6 @@ These go in `backend/.env`, or in the backend service's environment on Render.
 | `SUPABASE_ANON_KEY` | The publishable key, used for sign-in. It is sent to the browser, so never put a secret key here |
 | `SUPABASE_SERVICE_ROLE_KEY` | The secret key, used to store photos. Without it, photos are saved in `backend/uploads/` |
 | `SUPABASE_STORAGE_BUCKET` | Public bucket for example pictures. Default: `wardrobe-images` |
-| `ADMIN_PASSWORD` | Password for the admin page at `/admin`. Without it, the page doesn't work |
 | `SERPAPI_KEY` | Product search through SerpAPI, tried before OpenAI |
 | `ETSY_API_KEY` | Product search on Etsy, tried after OpenAI |
 | `PEXELS_API_KEY` | Pictures for Explore suggestions |
@@ -67,8 +66,6 @@ These limits keep costs down. All are optional:
 | `AI_RATE_LIMIT_PER_HOUR` | 30 | Outfits, Explore, pasted lists and shop links, per user |
 | `ITEM_RATE_LIMIT_PER_HOUR` | 120 | Items added one at a time, per user |
 | `SEARCH_RATE_LIMIT_PER_HOUR` | 30 | Product searches, per user |
-| `ADMIN_AI_RATE_LIMIT_PER_HOUR` | 30 | AI requests from the admin page, shared by everyone using it |
-| `ADMIN_PASSWORD_ATTEMPTS` | 10 | Wrong admin passwords in 15 minutes |
 | `EXAMPLE_PHOTOS_PER_DAY` | 80 | Pictures made for clothes without a photo |
 
 The frontend has one setting, `VITE_API_URL`, for the backend's address. It defaults to `http://localhost:3001` and is read when the frontend is built.
