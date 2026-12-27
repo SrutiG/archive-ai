@@ -4,7 +4,7 @@
   "description": "Backend for wardrobe app with LLM categorization",
   "main": "dist/index.js",
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",

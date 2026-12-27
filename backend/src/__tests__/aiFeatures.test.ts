@@ -178,4 +178,33 @@ describe('product search', () => {
     const res = await request(app).get('/api/products/search?q=boots');
     expect(res.status).toBe(503);
   });
+
+  describe('with SERPAPI_KEY set', () => {
+    const realFetch = global.fetch;
+    let serpReply: () => Response;
+
+    beforeEach(() => {
+      process.env.SERPAPI_KEY = 'serp-key';
+      jest.spyOn(global, 'fetch').mockImplementation((input, init) =>
+        String(input).startsWith('https://serpapi.com/') ? Promise.resolve(serpReply()) : realFetch(input, init)
+      );
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('uses SerpAPI and does not pay for an OpenAI search', async () => {
+      serpReply = () =>
+        Response.json({ shopping_results: [{ title: 'Womens Boots', source: 'Shop', link: 'https://shop.example/1', thumbnail: 'https://cdn.example/1.jpg' }] });
+      const results = await search.searchProducts('boots');
+      expect(results).toEqual([expect.objectContaining({ title: 'Womens Boots', productUrl: 'https://shop.example/1' })]);
+      expect(requests).toHaveLength(0);
+    });
+
+    it('falls back to OpenAI web search when SerpAPI fails, such as when its quota runs out', async () => {
+      serpReply = () => new Response('quota', { status: 429 });
+      reply = () => searchAnswer([product(`${baseUrl}/shop/2`)], [`${baseUrl}/shop/2`]);
+      const results = await search.searchProducts('boots');
+      expect(results).toHaveLength(1);
+      expect(requests[0].path).toBe('/v1/responses');
+    });
+  });
 });

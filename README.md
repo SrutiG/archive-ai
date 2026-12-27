@@ -26,7 +26,7 @@ A full-stack wardrobe management application with AI-powered categorization and 
 
 ### Prerequisites
 
-- Node.js 22 or higher
+- Node.js 22
 - npm or yarn
 - OpenAI API key
 - Supabase account (for production) - optional for local development
@@ -191,7 +191,7 @@ This will:
 
 Text features use **GPT-6 Luna** ($0.10 per million input tokens and $0.50 per million output tokens in December 2026), so each call costs a fraction of a cent.
 
-**Product search** uses OpenAI's web search tool at $10 per 1,000 searches plus tokens. One product search runs at most 2 web searches, so it costs about 1 to 2 cents. Adding an item from a link runs 1 web search only when the shop's page has no readable photo.
+**Product search** uses your SerpAPI quota when `SERPAPI_KEY` is set. Without that key, or when SerpAPI fails, it uses OpenAI's web search tool at $10 per 1,000 searches plus tokens. One product search runs at most 2 web searches, so it costs about 1 to 2 cents. Adding an item from a link runs 1 web search only when the shop's page has no readable photo.
 
 Check current prices at https://developers.openai.com/api/docs/pricing.
 
