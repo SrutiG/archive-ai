@@ -8,7 +8,7 @@ import { MAX_CLICKS_PER_DAY, recordClick, requireClicksLeft } from './outfitQuot
 const RECENT_OUTFITS = 20;
 const WORN_ONE_AT_A_TIME = ['Shoes', 'Bags'];
 
-type Taste = Pick<OutfitBrief, 'stylePreferences' | 'savedOutfits' | 'feedback' | 'recentOutfits'>;
+type Taste = Pick<OutfitBrief, 'stylePreferences' | 'styleRules' | 'savedOutfits' | 'feedback' | 'recentOutfits'>;
 
 interface OutfitRequest {
   prompt?: string;
@@ -42,13 +42,14 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
 
 /** What the user has said and seen, which a generator learns from. */
 export async function loadTaste(userId: string): Promise<Taste> {
-  const [profile, savedOutfits, feedback, recentOutfits] = await Promise.all([
+  const [profile, styleRules, savedOutfits, feedback, recentOutfits] = await Promise.all([
     db.getProfile(userId),
+    db.getStyleRules(userId),
     db.getSavedOutfits(userId),
     db.getFeedback(userId),
     db.getRecentlyShownOutfits(userId, RECENT_OUTFITS),
   ]);
-  return { stylePreferences: profile?.stylePreferences, savedOutfits, feedback, recentOutfits };
+  return { stylePreferences: profile?.stylePreferences, styleRules, savedOutfits, feedback, recentOutfits };
 }
 
 function requireCompleteOutfit(wardrobe: WardrobeItem[]): void {

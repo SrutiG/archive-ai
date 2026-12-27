@@ -115,6 +115,13 @@ const TABLES: Record<string, Columns> = {
     notes: 'TEXT',
     created_at: 'TEXT NOT NULL',
   },
+  style_rules: {
+    id: 'TEXT PRIMARY KEY',
+    user_id: `TEXT NOT NULL ${OWNER}`,
+    text: 'TEXT NOT NULL',
+    never_together: 'TEXT',
+    created_at: 'TEXT NOT NULL',
+  },
   user_feedback_summary: {
     user_id: `TEXT PRIMARY KEY ${OWNER}`,
     summary: 'JSONB NOT NULL',
@@ -150,6 +157,7 @@ const INDEXES: Record<string, string> = {
   idx_outfit_feedback_user: 'INDEX idx_outfit_feedback_user ON outfit_feedback(user_id)',
   idx_shown_outfits_user: 'INDEX idx_shown_outfits_user ON shown_outfits(user_id, created_at)',
   idx_outfit_comparisons_user: 'INDEX idx_outfit_comparisons_user ON outfit_comparisons(user_id)',
+  idx_style_rules_user: 'INDEX idx_style_rules_user ON style_rules(user_id)',
   idx_explore_suggestions_user: 'INDEX idx_explore_suggestions_user ON explore_suggestions(user_id)',
 };
 

@@ -1,5 +1,5 @@
 import { AIServiceError } from '../../aiClient';
-import type { OutfitFeedback, SavedOutfit, WardrobeItem } from '../../domain';
+import { breaksRule, type OutfitFeedback, type SavedOutfit, type StyleRule, type WardrobeItem } from '../../domain';
 import { isRepeat, isWearable } from '../../domain/outfitChecks';
 
 /** Everything a generator may use to make outfits for one person. */
@@ -10,6 +10,7 @@ export interface OutfitBrief {
   /** Items that every outfit must include. */
   selectedItems: WardrobeItem[];
   stylePreferences?: string;
+  styleRules: StyleRule[];
   savedOutfits: SavedOutfit[];
   feedback: OutfitFeedback[];
   /** Item ids of outfits the user saw lately, newest first. */
@@ -41,12 +42,17 @@ export abstract class OutfitGenerator {
   async makeOutfits(brief: OutfitBrief): Promise<GeneratedOutfit[]> {
     const itemById = new Map(brief.wardrobe.map(item => [item.id, item]));
     const seen = brief.recentOutfits.map(ids => ids.flatMap(id => itemById.get(id) ?? []));
+    // Items chosen for this request win over a rule that keeps them apart.
+    const rules = brief.styleRules.filter(rule => !breaksRule(brief.selectedItems, rule));
     const accepted: GeneratedOutfit[] = [];
     const repeats: GeneratedOutfit[] = [];
 
-    for (const outfit of await this.suggestOutfits(brief, OUTFITS_REQUESTED)) {
+    for (const outfit of await this.suggestOutfits({ ...brief, styleRules: rules }, OUTFITS_REQUESTED)) {
       const { items } = outfit;
       if (!isWearable(items) || !brief.selectedItems.every(item => items.includes(item))) {
+        continue;
+      }
+      if (rules.some(rule => breaksRule(items, rule))) {
         continue;
       }
       const isNew = ![...seen, ...accepted.map(other => other.items)].some(other => isRepeat(items, other));

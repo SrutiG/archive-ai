@@ -14,6 +14,7 @@ import outfitComparisonRoutes from './routes/outfitComparisons';
 import outfitRoutes from './routes/outfits';
 import productRoutes from './routes/products';
 import profileRoutes from './routes/profile';
+import styleRuleRoutes from './routes/styleRules';
 
 /** Every route here needs a signed-in user. security.test.ts checks each one. */
 export const SIGNED_IN_ROUTES: Array<[path: string, router: Router]> = [
@@ -24,6 +25,7 @@ export const SIGNED_IN_ROUTES: Array<[path: string, router: Router]> = [
   ['/api/listing-matches', listingMatchRoutes],
   ['/api/outfits', outfitRoutes],
   ['/api/outfit-comparisons', outfitComparisonRoutes],
+  ['/api/style-rules', styleRuleRoutes],
   ['/api/user/profile', profileRoutes],
   ['/api/explore', exploreRoutes],
 ];
