@@ -32,6 +32,14 @@ describe('parsing a page', () => {
     expect($('tbody td').text()).toBe('Navy');
   });
 
+  it('reads a large shop page with a lot of text and scripts', () => {
+    const products = '<div><a href="/p"><img src="p.jpg"></a><p>A warm wool coat in navy blue</p></div>'.repeat(2_000);
+    const script = `<script>${'var price = 10; '.repeat(60_000)}</script>`;
+    const $ = loadPage(`<body><h1>Wool coat</h1>${products}<p>${'word '.repeat(100_000)}</p>${script}`);
+    expect($('h1').text()).toBe('Wool coat');
+    expect($('img')).toHaveLength(2_000);
+  });
+
   const manyTags = (make: (index: number) => string, count: number) => Array.from({ length: count }, (_, i) => make(i)).join('');
 
   it.each([
@@ -39,6 +47,7 @@ describe('parsing a page', () => {
     ['nesting hidden by stray closing tags', manyTags(() => '<div><object></div></object>', 10_000)],
     ['formatting that every paragraph repeats', manyTags(i => `<p><b id=${i}></p>`, 6_000)],
     ['too many elements', manyTags(() => '<p>a</p>', 60_000)],
+    ['many short words deep inside', manyTags(() => '<div>', 200) + 'x '.repeat(1_000_000)],
     ['long text deep inside', manyTags(() => '<div>', 200) + 'x'.repeat(1_000_000)],
   ])('stops early on %s', (_name, html) => {
     const startedAt = Date.now();

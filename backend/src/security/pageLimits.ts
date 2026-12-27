@@ -71,31 +71,44 @@ export function findAssignedObject(html: string, assignment: RegExp): string | u
 export function loadPage(html: string): cheerio.CheerioAPI {
   let nodes = 0;
   let textWork = 0;
-  const check = (parent: { parentNode: unknown }, textLength = 0) => {
-    const depth = depthOf(parent);
+  const refuse = () => {
+    throw new PageLimitError('This page is too complex to read');
+  };
+
+  const countNode = (parent: { parentNode: unknown }) => {
     nodes += 1;
-    textWork += textLength * depth;
-    if (nodes > MAX_NODES || depth > MAX_DEPTH || textWork > MAX_TEXT_WORK) {
-      throw new PageLimitError('This page is too complex to read');
+    if (nodes > MAX_NODES || depthOf(parent) > MAX_DEPTH) refuse();
+  };
+
+  // The parser hands over text one word at a time, so words must not count as nodes. Most words have the
+  // same parent as the one before, which saves working out the depth again.
+  let textParent: unknown;
+  let textDepth = 0;
+  const countText = (parent: { parentNode: unknown }, text: string) => {
+    if (parent !== textParent) {
+      textParent = parent;
+      textDepth = depthOf(parent);
     }
+    textWork += text.length * textDepth;
+    if (textWork > MAX_TEXT_WORK) refuse();
   };
 
   const limitedAdapter: typeof adapter = {
     ...adapter,
     appendChild(parent, child) {
-      check(parent);
+      countNode(parent);
       adapter.appendChild(parent, child);
     },
     insertBefore(parent, child, reference) {
-      check(parent);
+      countNode(parent);
       adapter.insertBefore(parent, child, reference);
     },
     insertText(parent, text) {
-      check(parent, text.length);
+      countText(parent, text);
       adapter.insertText(parent, text);
     },
     insertTextBefore(parent, text, reference) {
-      check(parent, text.length);
+      countText(parent, text);
       adapter.insertTextBefore(parent, text, reference);
     },
   };
