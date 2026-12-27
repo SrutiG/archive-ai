@@ -5,6 +5,7 @@ import request from 'supertest';
 import * as db from '../database';
 import { app, SIGNED_IN_ROUTES } from '../app';
 import { getAuthMode, getPublishableKey } from '../auth/authMode';
+import { adminPasswordLimiter } from '../security/rateLimits';
 import { cleanupTestUser, createTestUser, seedTestData, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
 type Method = 'get' | 'post' | 'put' | 'delete';
@@ -224,6 +225,74 @@ describe('rate limits', () => {
       delete process.env.SEARCH_RATE_LIMIT_PER_HOUR;
       delete process.env.ITEM_RATE_LIMIT_PER_HOUR;
     }
+  });
+});
+
+describe('admin password', () => {
+  const tryPassword = (password: string) =>
+    request(app).get('/api/admin/outfits/pending').set('x-admin-password', password);
+
+  beforeEach(async () => {
+    process.env.ADMIN_PASSWORD = 'correct horse';
+    await adminPasswordLimiter.resetKey('admin');
+  });
+
+  afterEach(async () => {
+    delete process.env.ADMIN_PASSWORD;
+    delete process.env.ADMIN_PASSWORD_ATTEMPTS;
+    await adminPasswordLimiter.resetKey('admin');
+  });
+
+  it('locks after too many wrong guesses, even for the right password', async () => {
+    process.env.ADMIN_PASSWORD_ATTEMPTS = '3';
+    for (let guess = 0; guess < 3; guess++) {
+      expect((await tryPassword(`guess ${guess}`)).status).toBe(401);
+    }
+    expect((await tryPassword('another guess')).status).toBe(429);
+    expect((await tryPassword('correct horse')).status).toBe(429);
+  });
+
+  it('does not count requests with the right password', async () => {
+    process.env.ADMIN_PASSWORD_ATTEMPTS = '2';
+    for (let visit = 0; visit < 5; visit++) {
+      expect((await tryPassword('correct horse')).status).toBe(200);
+    }
+  });
+
+  it('is not accepted in the address, where logs would keep it', async () => {
+    const response = await request(app).get('/api/admin/items?adminPassword=correct%20horse');
+    expect(response.status).toBe(401);
+  });
+});
+
+describe('very long text', () => {
+  const long = 'x'.repeat(2_001);
+
+  it.each([
+    ['post', '/api/items', { title: 'Coat', category: 'Outerwear', description: long }, 'description'],
+    ['post', '/api/outfits/generate', { prompt: long }, 'prompt'],
+    ['post', '/api/outfits/save', { notes: long }, 'notes'],
+    ['post', '/api/outfits/feedback', { feedback: long }, 'feedback'],
+    ['post', '/api/user/profile', { brands: Array(6).fill(long) }, 'brands'],
+  ] as Array<[Method, string, object, string]>)('%s %s refuses it', async (method, url, body, field) => {
+    const response = await as(bob, method, url).send(body);
+    expect(response.status).toBe(400);
+    expect(response.body.error).toContain(`"${field}"`);
+  });
+
+  it('refuses it in a form with a photo and in a search', async () => {
+    const form = as(bob, 'post', '/api/items').field('title', 'Coat').field('category', 'Outerwear');
+    expect((await form.field('description', long)).status).toBe(400);
+    expect((await as(bob, 'get', `/api/products/search?q=${long}`)).status).toBe(400);
+  });
+
+  it('shortens the text of a shop\'s product instead', async () => {
+    const response = await as(bob, 'post', '/api/items/from-product').send({
+      product: { title: 'Wool coat', description: long },
+      metadata: { category: 'Outerwear' },
+    });
+    expect(response.status).toBe(201);
+    expect(response.body.description).toHaveLength(2_000);
   });
 });
 

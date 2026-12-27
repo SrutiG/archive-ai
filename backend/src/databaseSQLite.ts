@@ -214,6 +214,11 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_admin_generated_outfits_status ON admin_generated_outfits(status);
   CREATE INDEX IF NOT EXISTS idx_admin_generated_outfits_created_at ON admin_generated_outfits(created_at);
   CREATE INDEX IF NOT EXISTS idx_outfit_training_data_created_at ON outfit_training_data(created_at);
+
+  CREATE TABLE IF NOT EXISTS paid_calls (
+    day TEXT PRIMARY KEY,
+    calls INTEGER NOT NULL
+  );
 `);
 
 // Migration: Add measurement columns if they don't exist (for existing databases)
@@ -1307,3 +1312,14 @@ export function closeDatabase() {
 // Export db for migrations
 export { db };
 
+
+/** Adds one to the day's count, unless that would pass the limit. Returns whether it did. */
+export function countPaidCall(day: string, limit: number): boolean {
+  const result = db
+    .prepare(
+      `INSERT INTO paid_calls (day, calls) VALUES (?, 1)
+       ON CONFLICT (day) DO UPDATE SET calls = calls + 1 WHERE calls < ?`
+    )
+    .run(day, limit);
+  return result.changes === 1;
+}

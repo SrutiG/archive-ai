@@ -360,6 +360,7 @@ const APP_TABLES = [
   'user_feedback_summary',
   'explore_suggestions',
   'explore_updates',
+  'paid_calls',
 ];
 
 /**
@@ -560,6 +561,11 @@ export async function initializeSchema(): Promise<void> {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS paid_calls (
+      day TEXT PRIMARY KEY,
+      calls INTEGER NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_wardrobe_items_user ON wardrobe_items(user_id);
     CREATE INDEX IF NOT EXISTS idx_saved_outfits_user ON saved_outfits(user_id);
     CREATE INDEX IF NOT EXISTS idx_outfit_feedback_user ON outfit_feedback(user_id);
@@ -714,6 +720,16 @@ export async function createUserForAuth(id: string, authUserId: string, name: st
     [id, authUserId, name, createdAt]
   );
   return getUserByAuthId(authUserId);
+}
+
+/** Adds one to the day's count, unless that would pass the limit. Returns whether it did. */
+export async function countPaidCall(day: string, limit: number): Promise<boolean> {
+  const result = await query(
+    `INSERT INTO paid_calls (day, calls) VALUES ($1, 1)
+     ON CONFLICT (day) DO UPDATE SET calls = paid_calls.calls + 1 WHERE paid_calls.calls < $2`,
+    [day, limit]
+  );
+  return result.rowCount === 1;
 }
 
 export async function linkUserToAuth(userId: string, authUserId: string) {

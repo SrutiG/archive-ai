@@ -1,6 +1,7 @@
 import express from 'express';
 import { getUserFromRequest } from '../auth/requireAuth';
 import { handle } from '../http/handle';
+import { limitText } from '../http/textLimits';
 import { aiLimiter } from '../security/rateLimits';
 import { deleteFeedback, listFeedback, saveFeedback } from '../services/feedback';
 import { generateOutfitsForUser } from '../services/outfitGeneration';
@@ -9,7 +10,7 @@ import { deleteSavedOutfit, listSavedOutfits, saveOutfit } from '../services/sav
 
 const router = express.Router();
 
-router.post('/generate', aiLimiter, handle('Failed to generate outfits', async (req, res) => {
+router.post('/generate', aiLimiter, limitText, handle('Failed to generate outfits', async (req, res) => {
   res.json(await generateOutfitsForUser(getUserFromRequest(req), req.body));
 }));
 
@@ -22,7 +23,7 @@ router.get('/saved', handle('Failed to fetch saved outfits', async (req, res) =>
   res.json(await listSavedOutfits(getUserFromRequest(req)));
 }));
 
-router.post('/save', handle('Failed to save outfit', async (req, res) => {
+router.post('/save', limitText, handle('Failed to save outfit', async (req, res) => {
   res.status(201).json(await saveOutfit(getUserFromRequest(req), req.body));
 }));
 
@@ -35,7 +36,7 @@ router.get('/feedback', handle('Failed to fetch feedback', async (req, res) => {
   res.json(await listFeedback(getUserFromRequest(req)));
 }));
 
-router.post('/feedback', handle('Failed to save feedback', async (req, res) => {
+router.post('/feedback', limitText, handle('Failed to save feedback', async (req, res) => {
   res.status(201).json(await saveFeedback(getUserFromRequest(req), req.body));
 }));
 

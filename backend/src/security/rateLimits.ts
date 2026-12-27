@@ -1,12 +1,8 @@
 import type { Request } from 'express';
 import { rateLimit, type RateLimitRequestHandler } from 'express-rate-limit';
+import { readLimit } from '../shared/readLimit';
 
 const HOUR_MS = 60 * 60 * 1000;
-
-function readLimit(name: string, fallback: number): number {
-  const value = Number(process.env[name]);
-  return Number.isInteger(value) && value > 0 ? value : fallback;
-}
 
 function hourlyLimit(
   envName: string,
@@ -43,3 +39,19 @@ export const searchLimiter = hourlyLimit('SEARCH_RATE_LIMIT_PER_HOUR', 30, byUse
 
 /** AI generation in the admin portal, which has one shared password. */
 export const adminAiLimiter = hourlyLimit('ADMIN_AI_RATE_LIMIT_PER_HOUR', 30, () => 'admin');
+
+/**
+ * Wrong admin passwords. Counted for everyone together, because there is one shared password and a
+ * caller can fake the address that a proxy passes on. While it is locked, the right password is
+ * refused too: otherwise guessing would still work.
+ */
+export const adminPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: () => readLimit('ADMIN_PASSWORD_ATTEMPTS', 10),
+  keyGenerator: () => 'admin',
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (_req, res) => res.statusCode !== 401,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many wrong passwords. Please wait 15 minutes and try again.' },
+});

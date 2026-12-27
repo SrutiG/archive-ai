@@ -1,4 +1,5 @@
 import type { ProductSearchResult, ProductSearchProvider } from './productSearch';
+import { spendPaidCall } from './aiClient';
 import * as cheerio from 'cheerio';
 
 /**
@@ -47,8 +48,7 @@ export class SerpAPIProvider implements ProductSearchProvider {
       url.searchParams.set('num', '20'); // Get more results so we can filter
       url.searchParams.set('tbs', 'vw:g'); // View grid layout (product-focused)
       
-      console.log(`[SerpAPIProvider] Original query: "${query}" -> Enhanced: "${enhancedQuery}"`);
-
+      await spendPaidCall();
       const response = await fetch(url.toString());
       if (!response.ok) {
         const errorText = await response.text();

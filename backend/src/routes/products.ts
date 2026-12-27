@@ -1,10 +1,13 @@
 import express from 'express';
 import { handle } from '../http/handle';
 import { scrapeProductFromUrl, searchProducts, type ProductSearchResult } from '../productSearch';
+import { PageLimitError } from '../security/pageLimits';
 import { aiLimiter, searchLimiter } from '../security/rateLimits';
 import { BlockedUrlError } from '../security/urlGuard';
 import { parseText } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';
+
+const MAX_QUERY_LENGTH = 200;
 
 const router = express.Router();
 
@@ -12,6 +15,9 @@ router.get('/search', searchLimiter, handle('Failed to search products', async (
   const query = parseText(req.query.q);
   if (!query) {
     throw new RequestError(400, 'Search query is required');
+  }
+  if (query.length > MAX_QUERY_LENGTH) {
+    throw new RequestError(400, `Please keep searches within ${MAX_QUERY_LENGTH} characters.`);
   }
   res.json({ results: await searchProducts(query), query, enriched: false });
 }));
@@ -42,6 +48,9 @@ async function readProductPage(url: string): Promise<ProductSearchResult | null>
   } catch (error) {
     if (error instanceof BlockedUrlError) {
       throw new RequestError(400, error.message, { errorType: 'blocked_url' });
+    }
+    if (error instanceof PageLimitError) {
+      throw new RequestError(422, error.message, { errorType: 'page_limit' });
     }
     if (error instanceof Error && PAGE_PROBLEMS[error.message]) {
       throw new RequestError(404, PAGE_PROBLEMS[error.message], { errorType: error.message });
