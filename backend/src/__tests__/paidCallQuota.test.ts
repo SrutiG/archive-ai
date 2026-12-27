@@ -6,7 +6,7 @@ import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI
 const TODAY = '2031-05-01';
 const TOMORROW = '2031-05-02';
 
-const ask = () => requestJson('categorization', objectSchema({ category: STRING }), []);
+const ask = () => requestJson('quickEntry', objectSchema({ category: STRING }), []);
 
 beforeAll(async () => {
   await db.initializeSchema();

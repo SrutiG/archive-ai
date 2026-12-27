@@ -1,6 +1,5 @@
 import type { WardrobeItem } from '../domain';
-import { normalizeTitleKey } from '../domain/titles';
-import { formatQuickEntryTitle } from '../llmService';
+import { formatQuickEntryTitle, normalizeTitleKey } from '../domain/titles';
 import { parseStringList } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';
 
