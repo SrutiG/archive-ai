@@ -8,6 +8,7 @@ import accountRoutes from './routes/account';
 import catalogRoutes from './routes/catalog';
 import exploreRoutes from './routes/explore';
 import itemRoutes from './routes/items';
+import outfitComparisonRoutes from './routes/outfitComparisons';
 import outfitRoutes from './routes/outfits';
 import productRoutes from './routes/products';
 import profileRoutes from './routes/profile';
@@ -19,6 +20,7 @@ export const SIGNED_IN_ROUTES: Array<[path: string, router: Router]> = [
   ['/api/items', itemRoutes],
   ['/api/products', productRoutes],
   ['/api/outfits', outfitRoutes],
+  ['/api/outfit-comparisons', outfitComparisonRoutes],
   ['/api/user/profile', profileRoutes],
   ['/api/explore', exploreRoutes],
 ];
