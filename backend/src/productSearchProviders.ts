@@ -1,5 +1,6 @@
 import type { ProductSearchResult, ProductSearchProvider } from './productSearch';
 import { spendPaidCall } from './aiClient';
+import { findColors, findFabrics } from './domain/attributeKeywords';
 import * as cheerio from 'cheerio';
 
 /**
@@ -352,33 +353,15 @@ export class RakutenProvider implements ProductSearchProvider {
 
   private extractColors(item: any): string[] | undefined {
     // Try to extract colors from item name, caption, or tags
-    const text = `${item.itemName} ${item.itemCaption || ''}`.toLowerCase();
-    const colorKeywords = [
-      'black', 'white', 'navy', 'blue', 'red', 'green', 'yellow', 'pink',
-      'purple', 'orange', 'brown', 'gray', 'grey', 'beige', 'cream', 'ivory',
-      'tan', 'khaki', 'olive', 'burgundy', 'maroon', 'coral', 'teal', 'turquoise',
-      'charcoal', 'slate', 'silver', 'cyan', 'sky-blue', 'indigo',
-      'emerald', 'mint', 'sage', 'forest', 'lime', 'crimson', 'rust', 'terracotta',
-      'magenta', 'fuchsia', 'rose', 'salmon', 'violet', 'eggplant', 'lilac',
-      'lavender', 'plum', 'gold', 'mustard', 'amber', 'peach', 'apricot',
-      'chocolate', 'caramel', 'coffee', 'taupe', 'ecru', 'camel',
-    ];
-    
-    const foundColors = colorKeywords.filter(color => text.includes(color));
-    return foundColors.length > 0 ? foundColors : undefined;
+    const text = `${item.itemName} ${item.itemCaption || ''}`;
+    const colors = findColors(text);
+    return colors.length > 0 ? colors : undefined;
   }
 
   private extractMaterials(item: any): string[] | undefined {
     // Try to extract materials from item caption
-    const text = (item.itemCaption || '').toLowerCase();
-    const materialKeywords = [
-      'cotton', 'wool', 'silk', 'polyester', 'nylon', 'linen', 'cashmere',
-      'leather', 'denim', 'suede', 'canvas', 'synthetic', 'spandex', 'elastane',
-      'viscose', 'rayon', 'modal', 'bamboo', 'organic',
-    ];
-    
-    const foundMaterials = materialKeywords.filter(material => text.includes(material));
-    return foundMaterials.length > 0 ? foundMaterials : undefined;
+    const fabrics = findFabrics(item.itemCaption || '');
+    return fabrics.length > 0 ? fabrics : undefined;
   }
 }
 

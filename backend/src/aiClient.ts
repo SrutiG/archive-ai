@@ -1,4 +1,5 @@
 import OpenAI from 'openai';
+import { z } from 'zod';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import type { Response as ExpressResponse } from 'express';
 import { AI_FEATURES, AIFeature } from './aiConfig';
@@ -134,6 +135,20 @@ export async function requestJson<T>(
     console.error(`[AI] ${feature} (${config.model}) failed after ${Date.now() - startedAt}ms [${aiError.code}]:`, error);
     throw aiError;
   }
+}
+
+/** Like `requestJson`, with the answer described and checked by a Zod schema. Use this one in new code. */
+export async function requestAnswer<Schema extends z.ZodType>(
+  feature: AIFeature,
+  schema: Schema,
+  messages: ChatCompletionMessageParam[]
+): Promise<z.infer<Schema>> {
+  const answer = await requestJson<unknown>(feature, z.toJSONSchema(schema, { target: 'draft-7' }), messages);
+  const checked = schema.safeParse(answer);
+  if (!checked.success) {
+    throw new AIServiceError('bad_response', undefined, checked.error);
+  }
+  return checked.data;
 }
 
 export function parseJsonAnswer<T>(content: string | null | undefined, finishReason?: string | null): T {

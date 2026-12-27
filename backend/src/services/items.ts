@@ -4,14 +4,13 @@ import type { WardrobeItem } from '../domain';
 import { normalizeTitleKey } from '../domain/titles';
 import { RequestError } from '../shared/requestError';
 import {
-  extractAttributesFromDescription,
   formatQuickEntryTitle,
   generateWardrobeItemsFromText,
-  type ExtractedAttributes,
   type GeneratedWardrobeDraftItem,
 } from '../llmService';
 import { detectCategoryFromKeywords, extractItemMetadata, type ProductSearchResult } from '../productSearch';
 import { resolveSubCategory } from '../wardrobeSubcategories';
+import { extractAttributesFromDescription, type ExtractedAttributes } from './attributeExtraction';
 import { readItemAttributes, readMeasurements, withoutBlanks, type ItemAttributes } from './itemAttributes';
 import { deletePhoto, externalImageUrl, storePhoto } from './photos';
 
