@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { app } from './app';
 import { initializeSchema } from './database';
+import { startListingSearches } from './services/listingSearchSchedule';
 import { createPhotoBucket, isSupabaseConfigured } from './supabaseStorage';
 
 const PORT = process.env.PORT || 3001;
@@ -22,6 +23,8 @@ if (isSupabaseConfigured()) {
     console.error('Failed to create the private photo bucket, so new photos cannot be saved:', error);
   });
 }
+
+startListingSearches();
 
 app.listen(PORT, () => {
   const isSet = (name: string) => `${name}=${process.env[name] ? 'set' : 'missing'}`;
