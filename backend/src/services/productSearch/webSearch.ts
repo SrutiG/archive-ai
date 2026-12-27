@@ -1,5 +1,5 @@
 import type { ResponseFunctionWebSearch, ResponseOutputItem } from 'openai/resources/responses/responses';
-import { AI_FEATURES } from './aiConfig';
+import { AI_FEATURES } from '../../aiConfig';
 import {
   AIServiceError,
   JsonSchema,
@@ -11,10 +11,11 @@ import {
   parseJsonAnswer,
   spendPaidCall,
   toAIServiceError,
-} from './aiClient';
-import { loadPage, readPageText } from './security/pageLimits';
-import { safeFetch } from './security/urlGuard';
-import type { ProductSearchProvider, ProductSearchResult } from './productSearch';
+} from '../../aiClient';
+import { loadPage, readPageText } from '../../security/pageLimits';
+import { safeFetch } from '../../security/urlGuard';
+import type { ProductListing } from '../../domain';
+import { MAX_SEARCH_RESULTS, type ProductSearchProvider } from './provider';
 
 type ImageResult = ResponseFunctionWebSearch.ImageResult;
 
@@ -156,7 +157,7 @@ interface FoundProduct {
 export class OpenAIWebSearchProvider implements ProductSearchProvider {
   readonly name = 'OpenAI web search';
 
-  async search(query: string): Promise<ProductSearchResult[]> {
+  async search(query: string): Promise<ProductListing[]> {
     const { answer, seenPages, images } = await searchWeb<{ products: FoundProduct[] }>(
       'product_search',
       objectSchema({
@@ -187,7 +188,7 @@ export class OpenAIWebSearchProvider implements ProductSearchProvider {
     }
 
     const imageUrls = new Set(images.map(image => image.image_url));
-    const results: ProductSearchResult[] = [];
+    const results: ProductListing[] = [];
     for (const product of answer.products) {
       const key = pageKey(product.productUrl);
       // Models can invent links, so keep only pages the search tool really returned.
@@ -207,7 +208,7 @@ export class OpenAIWebSearchProvider implements ProductSearchProvider {
       });
     }
     return Promise.all(
-      results.slice(0, 10).map(async result =>
+      results.slice(0, MAX_SEARCH_RESULTS).map(async result =>
         result.imageUrl || !result.productUrl
           ? result
           : { ...result, imageUrl: await fetchPreviewImage(result.productUrl) }
