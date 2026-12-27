@@ -22,7 +22,7 @@ const localServers = (): PlaywrightTestConfig['webServer'] => {
       env: {
         PORT: '3001',
         AUTH_MODE: 'local',
-        SQLITE_DB_PATH: path.join(dataFolder, 'wardrobe.db'),
+        LOCAL_DATABASE_PATH: path.join(dataFolder, 'postgres'),
         OPENAI_API_KEY: 'fake',
         OPENAI_BASE_URL: `http://localhost:${FAKE_AI_PORT}/v1`,
         // Empty, so that backend/.env cannot fill them in with real services

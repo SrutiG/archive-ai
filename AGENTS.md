@@ -15,7 +15,7 @@ npm test
 
 `npm run test:browser` in `frontend/` clicks through the built app. Run it if you change sign-in, the wardrobe or outfits.
 
-Backend tests use in-memory SQLite unless `DATABASE_URL` is set. CI runs them on SQLite and PostgreSQL, so run both if you change a query. Only ever point `DATABASE_URL` at a throwaway database.
+Backend tests use an in-memory PostgreSQL (PGlite) unless `DATABASE_URL` is set. CI runs them on PGlite and on a PostgreSQL server, so run both if you change a query. Only ever point `DATABASE_URL` at a throwaway database.
 
 ## Where backend code goes
 
@@ -23,6 +23,7 @@ Backend tests use in-memory SQLite unless `DATABASE_URL` is set. CI runs them on
 | --- | --- | --- |
 | `routes/` | One file per resource. Reads the request, calls a service, sends the answer. | Contain rules, SQL or prompts |
 | `services/` | What the app does: rules, and the order things happen in. | Use `req` or `res` |
+| `database/` | All SQL, one file per kind of data. Tables are listed in `schema.ts`, and adding a column there is the whole migration. | Contain rules about who may do what |
 | `domain/` | Types and small pure functions about clothes and outfits. | Import from any other folder, or do I/O |
 | `http/` | Express helpers: error handling, uploads, request log. | Know about wardrobes |
 | `shared/` | Small helpers that both routes and services need. | Become a drawer for leftovers |
@@ -35,7 +36,7 @@ Backend tests use in-memory SQLite unless `DATABASE_URL` is set. CI runs them on
 - **Paid calls** (AI, web search) need a rate limiter from `security/rateLimits.ts`. Model names live only in `aiConfig.ts`.
 - **Other people's data:** check that a record belongs to the signed-in user before you return, change or delete it.
 
-These files at the top of `backend/src` predate this layout and are being split up: `llmService.ts`, `productSearch.ts`, `databasePostgres.ts`, `databaseSQLite.ts`, `adminRouter.ts`, `outfitFeedback.ts`. Do not add to them. Put new code in the folders above.
+These files at the top of `backend/src` predate this layout and are being split up: `llmService.ts`, `productSearch.ts`, `adminRouter.ts`, `outfitFeedback.ts`. Do not add to them. Put new code in the folders above.
 
 ## Frontend
 
@@ -47,7 +48,7 @@ These files at the top of `backend/src` predate this layout and are being split 
 
 - **One reason to change.** If you need "and" to describe a function or file, split it. Look twice at a function over 50 lines or a file over 300.
 - **Extend without editing.** Add a case to a table or a new class, not another branch to a long `if`. Product search providers are the example.
-- **Keep implementations interchangeable.** PostgreSQL and SQLite must behave the same, and so must every search provider. Callers never check which one they have.
+- **Keep implementations interchangeable.** Every product search provider must behave the same, and callers never check which one they have.
 - **Ask only for what you use.** Pass the two values a function needs, not the whole user record. Use an options object past three arguments.
 - **Depend on interfaces at the edges.** Code that uses AI, storage, the database or a shop goes through our own module, never straight to the vendor's library.
 
