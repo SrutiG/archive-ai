@@ -23,7 +23,8 @@ export async function listOpenMatches(userId: string): Promise<OfferedMatch[]> {
 }
 
 /**
- * Looks up the next few items that were never looked up, starting with those that miss the most.
+ * Looks up the next few items that were never looked up. Those with a brand come first, because
+ * "Sheer turtleneck" could be from anywhere, and then those that miss the most.
  * Returns false when the wardrobe has none left. An item whose search fails is tried again later.
  */
 export async function findMoreMatches(userId: string): Promise<boolean> {
@@ -33,7 +34,7 @@ export async function findMoreMatches(userId: string): Promise<boolean> {
   ]);
   const batch = items
     .filter(item => !searchedIds.has(item.id) && countMissing(item) > 0)
-    .sort((a, b) => countMissing(b) - countMissing(a))
+    .sort((a, b) => Number(Boolean(b.brand)) - Number(Boolean(a.brand)) || countMissing(b) - countMissing(a))
     .slice(0, ITEMS_PER_SEARCH);
 
   const searches = await Promise.allSettled(batch.map(item => searchForItem(userId, item)));
