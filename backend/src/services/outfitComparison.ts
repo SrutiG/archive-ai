@@ -1,13 +1,11 @@
 import { v4 as uuidv4 } from 'uuid';
 import * as db from '../database';
-import type { ComparisonChoice, GeneratorVersion, OutfitComparison, WardrobeItem } from '../domain';
+import type { ComparisonChoice, GeneratorVersion, OutfitComparison } from '../domain';
 import { findMissingParts } from '../domain/outfitChecks';
 import { RequestError } from '../shared/requestError';
-import { findItemIds, generateFromWardrobe } from './outfitGeneration';
-import { styleOutfits } from './stylist';
+import { OUTFIT_VERSIONS } from './outfitVersions';
 
 const MAX_REQUESTS = 10;
-const RECENT_OUTFITS = 20;
 const CHOICES: ComparisonChoice[] = ['left', 'right', 'tie'];
 
 /** Which version a side came from stays hidden until the last request is judged. */
@@ -58,8 +56,8 @@ export async function startNextComparison(userId: string): Promise<ComparisonPro
     throw new RequestError(400, 'Add at least one top, one bottom and one pair of shoes first.');
   }
   const [original, stylist] = await Promise.all([
-    makeOriginalOutfits(userId, wardrobe, prompt),
-    makeStylistOutfits(userId, wardrobe, prompt),
+    OUTFIT_VERSIONS.original(userId, wardrobe, prompt),
+    OUTFIT_VERSIONS.stylist(userId, wardrobe, prompt),
   ]);
   // One created time for each, because it is what keeps them in order.
   const startedAt = Date.now();
@@ -112,49 +110,20 @@ async function getUsableComparisons(userId: string): Promise<OutfitComparison[]>
 
 /** Past requests that are not compared yet, newest first. */
 async function findRequestsLeft(userId: string, compared: Set<string>): Promise<string[]> {
+  return (await findPastRequests(userId))
+    .filter(prompt => !compared.has(prompt))
+    .slice(0, Math.max(0, MAX_REQUESTS - compared.size));
+}
+
+/** What the user asked for before, newest first, where the same request can be made again. */
+export async function findPastRequests(userId: string): Promise<string[]> {
   const outfits = await db.getAllUserOutfits(userId);
   const prompts = new Set(outfits.flatMap(outfit => outfit.prompt?.trim() || []));
-  return [...prompts]
-    .filter(prompt => !compared.has(prompt) && !refersToSelectedItems(prompt))
-    .slice(0, Math.max(0, MAX_REQUESTS - compared.size));
+  return [...prompts].filter(prompt => !refersToSelectedItems(prompt));
 }
 
 /** "Outfits with these shoes" cannot be asked again, because the chosen items were not kept. */
 const refersToSelectedItems = (prompt: string): boolean => /\bthese\b/i.test(prompt);
-
-async function makeOriginalOutfits(userId: string, wardrobe: WardrobeItem[], prompt: string): Promise<string[][]> {
-  try {
-    const { outfits } = await generateFromWardrobe(userId, wardrobe, { prompt });
-    return findItemIds(outfits, wardrobe);
-  } catch (error) {
-    // Its keyword filter can turn a request down. The user would get no outfits, so compare that.
-    if (error instanceof RequestError) return [];
-    throw error;
-  }
-}
-
-/**
- * The user's own answers to this request are left out, or the new version could copy an outfit they already liked.
- */
-async function makeStylistOutfits(userId: string, wardrobe: WardrobeItem[], prompt: string): Promise<string[][]> {
-  const [profile, savedOutfits, feedback, recentOutfits] = await Promise.all([
-    db.getProfile(userId),
-    db.getSavedOutfits(userId),
-    db.getFeedback(userId),
-    db.getRecentlyShownOutfits(userId, RECENT_OUTFITS),
-  ]);
-  const isAboutAnotherRequest = (outfit: { prompt?: string }) => outfit.prompt?.trim() !== prompt;
-  const outfits = await styleOutfits({
-    wardrobe,
-    prompt,
-    selectedItems: [],
-    stylePreferences: profile?.stylePreferences,
-    savedOutfits: savedOutfits.filter(isAboutAnotherRequest),
-    feedback: feedback.filter(isAboutAnotherRequest),
-    recentOutfits,
-  });
-  return outfits.map(outfit => outfit.items.map(item => item.id));
-}
 
 function describeOpen(open: OutfitComparison, comparisons: OutfitComparison[]): OpenComparison {
   const sameRequest = comparisons.filter(comparison => comparison.prompt === open.prompt);

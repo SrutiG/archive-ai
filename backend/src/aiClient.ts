@@ -65,6 +65,9 @@ export const NULLABLE_STRING: JsonSchema = { type: ['string', 'null'] };
 /** Slow enough that a second attempt would outlast the browser's patience. */
 const SLOW_FEATURES: AIFeature[] = ['outfitGeneration', 'outfitStylist'];
 
+/** Tokens used by this process so far, by model. The test bench turns them into a cost. */
+export const tokensUsed: Record<string, { prompt: number; completion: number }> = {};
+
 let client: OpenAI | null = null;
 
 export function isAIConfigured(): boolean {
@@ -125,6 +128,9 @@ export async function requestJson<T>(
     );
 
     const usage = response.usage;
+    const used = (tokensUsed[config.model] ??= { prompt: 0, completion: 0 });
+    used.prompt += usage?.prompt_tokens ?? 0;
+    used.completion += usage?.completion_tokens ?? 0;
     console.log(
       `[AI] ${feature} (${config.model}) took ${Date.now() - startedAt}ms, ` +
         `${usage?.prompt_tokens ?? '?'} prompt + ${usage?.completion_tokens ?? '?'} completion tokens`
