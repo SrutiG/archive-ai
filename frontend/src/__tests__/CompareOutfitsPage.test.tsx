@@ -8,7 +8,7 @@ import { stubServer, wardrobeItem } from './fakeServer';
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
 vi.mock('../contexts/UserContext', () => ({ useUser: () => ({ currentUser: { id: 'user-1' } }) }));
 
-const OPEN = { id: 'c1', prompt: 'Family lunch', left: [['1', '2']], right: [['3', '2']] };
+const OPEN = { id: 'c1', prompt: 'Family lunch', left: ['1', '2'], right: ['3', '2'], outfitNumber: 1, outfitCount: 5 };
 const RESULTS = { original: 1, stylist: 6, tie: 3 };
 
 const baseReplies = (): Parameters<typeof stubServer>[0] => ({
@@ -35,17 +35,17 @@ const click = async (name: string) => userEvent.click(await screen.findByRole('b
 afterEach(cleanup);
 
 describe('CompareOutfitsPage', () => {
-  it('shows both sets, saves the choice and shows the result at the end', async () => {
+  it('shows both outfits, saves the choice and shows the result at the end', async () => {
     const fetchMock = stubServer(baseReplies());
     renderPage();
     await click('Start');
 
     await screen.findByText('Family lunch');
-    expect(within(screen.getByRole('region', { name: 'Set A' })).getByText('Silk Blouse')).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Set B' })).getByText('Grey Hoodie')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Outfit A' })).getByText('Silk Blouse')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Outfit B' })).getByText('Grey Hoodie')).toBeTruthy();
     expect(screen.queryByText(/version preferred/)).toBeNull();
 
-    await click('Set B is better');
+    await click('Outfit B is better');
     await screen.findByText('New version preferred: 6');
     const save = fetchMock.mock.calls.find(([, options]) => options?.method === 'PUT');
     expect(JSON.parse(String(save?.[1]?.body))).toEqual({ choice: 'right' });
@@ -62,7 +62,20 @@ describe('CompareOutfitsPage', () => {
     renderPage();
     await click('About the same');
     await screen.findByText('Office day');
-    expect(screen.getByText('Request 2 of 10')).toBeTruthy();
+    expect(screen.getByText('Request 2 of 10, outfit 1 of 5')).toBeTruthy();
+  });
+
+  it('shows the next outfit of the same request without making new ones', async () => {
+    const replies = baseReplies();
+    replies['GET /api/outfit-comparisons'] = { body: { total: 10, judged: 0, open: OPEN } };
+    replies['PUT /api/outfit-comparisons/c1/choice'] = {
+      body: { total: 10, judged: 0, open: { ...OPEN, id: 'c2', outfitNumber: 2 } },
+    };
+    const fetchMock = stubServer(replies);
+    renderPage();
+    await click('Outfit A is better');
+    await screen.findByText('Request 1 of 10, outfit 2 of 5');
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
   });
 
   it('offers to try again when the outfits could not be made', async () => {

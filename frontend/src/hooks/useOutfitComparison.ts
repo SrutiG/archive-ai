@@ -3,11 +3,21 @@ import { apiGet, apiPost, apiPut } from '../utils/api';
 
 export type ComparisonChoice = 'left' | 'right' | 'tie';
 
+export interface OpenComparison {
+  id: string;
+  prompt: string;
+  /** Item ids. Null if this version made no outfits for the request. */
+  left: string[] | null;
+  right: string[] | null;
+  outfitNumber: number;
+  outfitCount: number;
+}
+
 export interface ComparisonProgress {
+  /** Counts requests. Each has several outfits to judge. */
   total: number;
   judged: number;
-  /** Each outfit is a list of item ids. */
-  open?: { id: string; prompt: string; left: string[][]; right: string[][] };
+  open?: OpenComparison;
   results?: { original: number; stylist: number; tie: number };
 }
 
@@ -61,7 +71,7 @@ export function useOutfitComparison() {
     try {
       const next = await readProgress(await apiPut(`${BASE}/${id}/choice`, { choice }));
       setProgress(next);
-      if (!next.results) {
+      if (!next.results && !next.open) {
         await makeNext();
       }
     } catch (failure) {
