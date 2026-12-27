@@ -182,12 +182,38 @@ describe('AI failures reach the browser', () => {
   });
 
   it('retries without the photo when it cannot be downloaded', async () => {
-    const empty = { category: 'Tops', subCategory: null, colors: ['red'], fabrics: [], pattern: null, silhouettes: [], fit: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null } };
+    const empty = { category: 'Tops', subCategory: null, colors: ['red'], fabrics: [], pattern: null, silhouettes: [], fit: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null } };
     reply = (_path, body) => (JSON.stringify(body).includes('image_url') ? outage : chatAnswer(empty));
     const metadata = await search.extractItemMetadata('Silk blouse', undefined, 'https://blocked.example/a.jpg');
     expect(metadata.colors).toEqual(['red']);
     expect(metadata.fabrics).toBeUndefined();
     expect(metadata.aiWarning).toBeUndefined();
+  });
+});
+
+describe('item details', () => {
+  const addItem = async (title: string, description: string) =>
+    (await as(request(app).post('/api/items')).send({ title, category: 'Tops', description })).body;
+
+  it('keeps the exact color the AI read, without a broader one from the keywords', async () => {
+    reply = () => chatAnswer({ colors: ['cream'], silhouettes: ['v-neck'], pattern: null, fit: null });
+    const item = await addItem('Blouse', 'A relaxed cream blouse with a v-neck');
+    expect(item).toMatchObject({ colors: ['cream'], silhouettes: ['v-neck'], fit: 'relaxed' });
+    expect(item.aiWarning).toBeUndefined();
+  });
+
+  it('does not save a value that the app does not offer', async () => {
+    reply = () => chatAnswer({ colors: ['cosmic pearl'], silhouettes: [], pattern: 'polka_dot', fit: null });
+    const item = await addItem('Blouse', 'An olive blouse with polka dots');
+    expect(item).toMatchObject({ colors: ['olive'], pattern: 'polka-dot' });
+    expect(item.aiWarning).toContain('keyword matching');
+  });
+
+  it('only lets the AI pick from the options of the app', async () => {
+    await search.extractItemMetadata('Silk blouse');
+    const { properties } = requests[0].body.response_format.json_schema.schema;
+    expect(properties.formalities.items.enum).toContain('smart-casual');
+    expect(properties.colors.items.enum).toContain('olive');
   });
 });
 

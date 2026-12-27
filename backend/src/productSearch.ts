@@ -1,18 +1,28 @@
 import type { Page } from 'puppeteer';
+import { z } from 'zod';
 import { getGuardedBrowserArgs } from './security/guardedProxy';
 import { findAssignedObject, loadPage, MAX_PAGE_BYTES, PageLimitError, readPageText } from './security/pageLimits';
 import { safeFetch } from './security/urlGuard';
 import type { ChatCompletionContentPart } from 'openai/resources/chat/completions';
 import {
   AIServiceError,
-  NULLABLE_STRING,
-  STRING,
-  arrayOf,
   isAIConfigured,
-  objectSchema,
-  requestJson,
+  requestAnswer,
   toAIServiceError,
 } from './aiClient';
+import type { WardrobeItem } from './domain';
+import { findColors } from './domain/attributeKeywords';
+import {
+  COLORS,
+  FABRICS,
+  FITS,
+  FORMALITIES,
+  OCCASIONS,
+  PATTERNS,
+  SEASONS,
+  SILHOUETTES,
+  STYLE_TAGS,
+} from './domain/attributeOptions';
 import { EtsyProvider, RakutenProvider, SerpAPIProvider } from './productSearchProviders';
 import { OpenAIWebSearchProvider, findProductDetails } from './webSearch';
 
@@ -1273,32 +1283,12 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
     // Attempt lightweight heuristic color extraction from title
     // Note: extractInlineLabel is defined earlier in the function for use with Hoka title extraction
     const lowerTitle = title.toLowerCase() + ' ' + (description.toLowerCase() || '');
-    const colorCandidates = [
-      'black','white','ivory','cream','cream white','parchment','beige','tan','brown',
-      'navy','blue','light blue','dark blue','green','olive','khaki','red','burgundy',
-      'pink','blush','purple','lavender','yellow','mustard','orange','grey','gray','silver','gold',
-      'cream-white','off white','off-white', 'cosmic pearl', 'pearl'
-    ];
-    let colors = colorCandidates.filter(c => lowerTitle.includes(c));
-    
-    // Try inline label extraction for sites like Hoka (e.g., "Color: Cosmic Pearl")
-    // This works for any site that uses "Color: value" format in plain HTML text
+    let colors = findColors(lowerTitle);
+
+    // Some shops name the color only in a label, such as "Color: Cosmic Pearl"
     if (!colors.length) {
-      // Try "Color:" first, then "Sale:" (some sites use "Sale: color name")
-      const inlineColor = extractInlineLabel('Color') || extractInlineLabel('Sale');
-      if (inlineColor) {
-        console.log(`[ProductScrape] Found color via inline label: "${inlineColor}"`);
-        // Normalize the color value
-        const normalizedColor = inlineColor.toLowerCase().trim();
-        // Extract first color if multiple (e.g., "Cosmic Pearl / Cosmic Pearl" -> "cosmic pearl")
-        const firstColor = normalizedColor.split('/').map(c => c.trim()).filter(Boolean)[0] || normalizedColor;
-        // If it matches a known color candidate, use that; otherwise use the extracted value
-        const matchedCandidate = colorCandidates.find(c => firstColor.includes(c) || c.includes(firstColor));
-        colors = matchedCandidate ? [matchedCandidate] : [firstColor];
-      }
+      colors = findColors(extractInlineLabel('Color') || extractInlineLabel('Sale') || ldColor || '');
     }
-    
-    if (!colors.length && ldColor) colors = [ldColor.toLowerCase()];
 
     // Heuristic category detection (fallback before LLM)
     let heuristicCategory: string | undefined;
@@ -1646,13 +1636,8 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
         const fallbackTitle = humanize(slug || `${brand} Product`);
         
         // Extract color from product slug (e.g., "black-maxi-cush..." -> "black")
-        const colorCandidates = [
-          'black','white','ivory','cream','beige','tan','brown',
-          'navy','blue','green','olive','khaki','red','burgundy',
-          'pink','purple','lavender','yellow','mustard','orange','grey','gray','silver','gold'
-        ];
         const slugLower = slug.toLowerCase();
-        const colors = colorCandidates.filter(c => slugLower.includes(c));
+        const colors = findColors(slug);
         
         // Heuristic category detection for SSENSE fallback
         let heuristicCategory: string | undefined;
@@ -1749,47 +1734,47 @@ export function detectCategoryFromKeywords(title: string, description?: string):
   return null;
 }
 
-interface ExtractedMetadata {
-  category: string | null;
-  subCategory: string | null;
-  colors: string[];
-  fabrics: string[];
-  pattern: string | null;
-  silhouettes: string[];
-  fit: string | null;
-  formalities: string[];
-  styleTags: string[];
-  seasons: string[];
-  occasions: string[];
-  measurements: Record<string, string | number | null>;
-}
+const ITEM_METADATA = z.object({
+  category: z.string().nullable(),
+  subCategory: z.string().nullable(),
+  colors: z.array(z.enum(COLORS)),
+  fabrics: z.array(z.enum(FABRICS)),
+  pattern: z.enum(PATTERNS).nullable(),
+  silhouettes: z.array(z.enum(SILHOUETTES)),
+  fit: z.enum(FITS).nullable(),
+  formalities: z.array(z.enum(FORMALITIES)),
+  styleTags: z.array(z.enum(STYLE_TAGS)),
+  seasons: z.array(z.enum(SEASONS)),
+  occasions: z.array(z.enum(OCCASIONS)),
+  measurements: z.object({
+    size: z.string().nullable(),
+    shoeSize: z.string().nullable(),
+    waist: z.number().nullable(),
+    inseam: z.number().nullable(),
+    chest: z.number().nullable(),
+    length: z.number().nullable(),
+  }),
+});
 
-const NULLABLE_NUMBER = { type: ['number', 'null'] };
-const nonEmpty = (values: string[]): string[] | undefined => (values.length > 0 ? values : undefined);
+const nonEmpty = <T>(values: T[]): T[] | undefined => (values.length > 0 ? values : undefined);
+
+type ItemMetadata = Partial<
+  Pick<
+    WardrobeItem,
+    | 'category' | 'colors' | 'fabrics' | 'pattern' | 'silhouettes' | 'fit'
+    | 'formalities' | 'styleTags' | 'seasons' | 'occasions' | 'measurements'
+  >
+> & {
+  subCategory?: string;
+  /** Set when the AI step failed and only keyword matching was used. */
+  aiWarning?: string;
+};
 
 export async function extractItemMetadata(
   title: string,
   description?: string,
   imageUrl?: string
-): Promise<{
-  category?: string;
-  subCategory?: string;
-  colors?: string[];
-  fabrics?: string[];
-  pattern?: string;
-  silhouettes?: string[];
-  fit?: string;
-  formalities?: string[];
-  styleTags?: string[];
-  seasons?: string[];
-  occasions?: string[];
-  measurements?: {
-    size?: string;
-    [key: string]: string | number | undefined;
-  };
-  /** Set when the AI step failed and only keyword matching was used. */
-  aiWarning?: string;
-}> {
+): Promise<ItemMetadata> {
   // First, try keyword-based detection as a strong signal
   const keywordCategory = detectCategoryFromKeywords(title, description);
   if (keywordCategory) {
@@ -1822,23 +1807,12 @@ Extract and return a JSON object with these fields (use null or an empty array f
   * "Accessories" includes: jewelry (rings, necklaces, bracelets, earrings, pendants), bags, belts, hats, scarves, watches, sunglasses, gloves, etc.
   * "Tops" includes: shirts, t-shirts, blouses, sweaters, hoodies, tanks, camisoles, etc. - NOT skirts, pants, or shoes
 - subCategory: Specific subcategory (e.g., "T-Shirts", "Jeans", "Skirts", "Midi Skirts", "Ankle Boots", "Rings", "Necklaces", "Bracelets", "Earrings", "Bags", "Belts")
-- colors: Array of color names (e.g., ["black", "navy", "white"])
-- fabrics: Array of fabric/material names (e.g., ["cotton", "silk", "wool"])
-- pattern: One of: solid, striped, plaid, floral, polka_dot, geometric, abstract, animal_print, or null if solid
-- silhouettes: Array of silhouette descriptors including:
-  * For tops/dresses: neckline (crew, v-neck, scoop, turtleneck, halter, off-shoulder, boat, square, etc.), 
-    sleeve length (sleeveless, short, 3/4, long), crop (cropped, regular, tunic), 
-    length (short, regular, long), shape (fitted, relaxed, oversized, boxy, a-line)
-  * For bottoms: rise (low, mid, high), length (short, cropped, ankle, full), 
-    shape (straight, skinny, wide, flare, bootcut, tapered), fit (fitted, relaxed, loose)
-  * For dresses: neckline, sleeve length, length (mini, midi, maxi), shape (fitted, a-line, shift, bodycon)
-  * For outerwear: length (cropped, regular, long), closure (button, zip, open), style (blazer, coat, jacket, cardigan)
-  * For shoes: height (flat, low, mid, high), toe (round, pointed, square), style (sneaker, boot, sandal, etc.)
-- fit: One of: fitted, relaxed, oversized, cropped, wide, slim, or null
-- formalities: Array of formality levels (e.g., ["casual", "smart_casual", "formal"])
-- styleTags: Array of style descriptors (e.g., ["minimalist", "vintage", "edgy"])
-- seasons: Array of seasons (e.g., ["spring", "summer", "fall", "winter"])
-- occasions: Array of occasion types (e.g., ["work", "casual", "formal"])
+- colors: The most specific options that fit, such as olive rather than green
+- fabrics: What it is made of
+- pattern: "solid" if it has no pattern
+- silhouettes: Neckline, sleeve length, length, rise, leg and shape, whichever apply to this kind of item
+- fit: How closely it is cut to the body
+- formalities, styleTags, seasons, occasions: Every option that clearly suits it
 - measurements: Object with size info if available (e.g., {"size": "M", "waist": 32})
 
 IMPORTANT: If an image is available, analyze it carefully for visual details like:
@@ -1855,34 +1829,10 @@ Return ONLY the JSON object, no other text.`;
       content.push({ type: 'image_url', image_url: { url: imageUrl } });
     }
 
-    const parsed = await requestJson<ExtractedMetadata>(
-      'productMetadata',
-      objectSchema({
-        category: NULLABLE_STRING,
-        subCategory: NULLABLE_STRING,
-        colors: arrayOf(STRING),
-        fabrics: arrayOf(STRING),
-        pattern: NULLABLE_STRING,
-        silhouettes: arrayOf(STRING),
-        fit: NULLABLE_STRING,
-        formalities: arrayOf(STRING),
-        styleTags: arrayOf(STRING),
-        seasons: arrayOf(STRING),
-        occasions: arrayOf(STRING),
-        measurements: objectSchema({
-          size: NULLABLE_STRING,
-          shoeSize: NULLABLE_STRING,
-          waist: NULLABLE_NUMBER,
-          inseam: NULLABLE_NUMBER,
-          chest: NULLABLE_NUMBER,
-          length: NULLABLE_NUMBER,
-        }),
-      }),
-      [
-        { role: 'system', content: 'You are a fashion metadata extraction assistant.' },
-        { role: 'user', content },
-      ]
-    );
+    const parsed = await requestAnswer('productMetadata', ITEM_METADATA, [
+      { role: 'system', content: 'You are a fashion metadata extraction assistant.' },
+      { role: 'user', content },
+    ]);
 
     // Keyword-based detection is more reliable than the model when it finds a match
     if (keywordCategory && parsed.category !== keywordCategory) {

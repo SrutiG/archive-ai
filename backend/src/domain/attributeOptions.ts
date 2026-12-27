@@ -1,0 +1,58 @@
+/**
+ * Every value that an item's details can have. The types, the AI answers and the keyword search all
+ * use these lists. `frontend/src/constants/wardrobeAttributes.ts` offers the same values in the forms.
+ */
+export const COLORS = [
+  'black', 'white', 'gray', 'charcoal', 'slate', 'silver', 'navy', 'blue', 'teal', 'turquoise',
+  'cyan', 'sky-blue', 'indigo', 'green', 'emerald', 'mint', 'sage', 'forest', 'lime', 'olive',
+  'red', 'crimson', 'maroon', 'rust', 'terracotta', 'burgundy', 'pink', 'magenta', 'fuchsia',
+  'rose', 'coral', 'salmon', 'purple', 'violet', 'eggplant', 'lilac', 'lavender', 'plum', 'yellow',
+  'gold', 'mustard', 'amber', 'orange', 'peach', 'apricot', 'brown', 'chocolate', 'caramel',
+  'coffee', 'taupe', 'tan', 'beige', 'cream', 'ivory', 'ecru', 'camel', 'khaki', 'metallic',
+  'multicolor', 'other',
+] as const;
+
+export const FABRICS = [
+  'cotton', 'linen', 'silk', 'wool', 'cashmere', 'denim', 'leather', 'suede', 'knit', 'synthetic',
+  'chiffon', 'satin', 'velvet', 'lace', 'modal', 'rayon', 'tencel', 'nylon', 'polyester', 'cupro',
+  'acetate', 'acrylic', 'other',
+] as const;
+
+export const PATTERNS = [
+  'solid', 'striped', 'plaid', 'check', 'floral', 'animal', 'polka-dot', 'geometric', 'graphic',
+  'abstract', 'textured', 'other',
+] as const;
+
+export const SILHOUETTES = [
+  'a-line', 'column', 'fit-and-flare', 'cocoon', 'trapeze', 'bodycon', 'wide-leg', 'straight-leg',
+  'high-rise', 'mid-rise', 'low-rise', 'cropped', 'hip-length', 'mid-thigh', 'waist-length',
+  'knee-length', 'long', 'ankle-length', 'full-length', 'capri', '7/8-length', '3/4-length',
+  'mini', 'midi', 'maxi', 'tea-length', 'floor-length', 'long-sleeve', 'short-sleeve',
+  'sleeveless', 'peplum', 'asymmetrical-hem', 'v-neck', 'boat-neck', 'mock-neck', 'turtleneck',
+  'crew-neck', 'scoop-neck', 'scoop', 'square-neck', 'sweetheart', 'off-the-shoulder',
+  'halter-neck', 'cowl-neck', 'hooded', 'collared', 'collarless', 'lapel', 'other',
+] as const;
+
+export const FITS = [
+  'second-skin', 'slim', 'regular', 'relaxed', 'oversized', 'tailored', 'other',
+] as const;
+
+export const FORMALITIES = [
+  'casual', 'smart-casual', 'business-casual', 'business-formal', 'evening', 'formal',
+  'athleisure', 'other',
+] as const;
+
+export const STYLE_TAGS = [
+  'minimalist', 'classic', 'modern', 'trendy', 'edgy', 'boho', 'preppy', 'athleisure',
+  'streetwear', 'romantic', 'feminine', 'androgynous', 'workwear', 'vintage', 'sporty', 'heritage',
+  'other',
+] as const;
+
+export const SEASONS = [
+  'spring', 'summer', 'fall', 'winter', 'all-season',
+] as const;
+
+export const OCCASIONS = [
+  'work', 'weekend', 'date', 'family', 'travel', 'party', 'formal-event', 'outdoor', 'athletic',
+  'lounging', 'wedding', 'other',
+] as const;

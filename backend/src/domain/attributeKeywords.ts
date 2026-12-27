@@ -1,0 +1,123 @@
+import { COLORS, FABRICS, FITS, PATTERNS, SILHOUETTES } from './attributeOptions';
+
+type Keywords<Option extends string> = Partial<Record<Option, string[]>>;
+
+/** Finds the options that a text names, in the order it names them. */
+type OptionFinder<Option extends string> = (text: string) => Option[];
+
+/** Other words for an option. The option's own name always counts, so it is not repeated here. */
+const COLOR_KEYWORDS: Keywords<(typeof COLORS)[number]> = {
+  black: ['ebony'],
+  white: ['off white'],
+  gray: ['grey'],
+  navy: ['navy blue'],
+  blue: ['azure', 'cobalt'],
+  teal: ['teal blue'],
+  turquoise: ['turquoise blue'],
+  emerald: ['emerald green'],
+  mint: ['mint green'],
+  sage: ['sage green'],
+  forest: ['forest green'],
+  lime: ['lime green'],
+  olive: ['olive green'],
+  burgundy: ['burgundy red'],
+  pink: ['blush'],
+  rose: ['rose pink'],
+  coral: ['coral pink'],
+  salmon: ['salmon pink'],
+  mustard: ['mustard yellow'],
+  chocolate: ['chocolate brown'],
+  gold: ['rose gold'],
+  cream: ['cream white', 'parchment'],
+  ivory: ['ivory white'],
+  charcoal: ['charcoal gray', 'charcoal grey'],
+  slate: ['slate gray', 'slate grey'],
+  multicolor: ['multicolour', 'multicolored', 'multicoloured'],
+};
+
+const FABRIC_KEYWORDS: Keywords<(typeof FABRICS)[number]> = {
+  knit: ['knitted'],
+  rayon: ['viscose'],
+  tencel: ['lyocell'],
+  synthetic: ['spandex', 'elastane'],
+};
+
+const PATTERN_KEYWORDS: Keywords<(typeof PATTERNS)[number]> = {
+  solid: ['plain'],
+  striped: ['stripe', 'stripes'],
+  plaid: ['tartan'],
+  check: ['checked', 'checkered', 'gingham'],
+  floral: ['flower', 'flowers'],
+  animal: ['animal print', 'leopard', 'zebra', 'snake', 'tiger', 'cheetah'],
+  'polka-dot': ['polka dots', 'dots', 'dotted'],
+  geometric: ['zigzag', 'chevron'],
+  textured: ['ribbed'],
+};
+
+const FIT_KEYWORDS: Keywords<(typeof FITS)[number]> = {
+  'second-skin': ['bodycon', 'body hugging', 'skin tight'],
+  slim: ['fitted', 'close fitting'],
+  relaxed: ['loose'],
+  oversized: ['oversize', 'baggy', 'roomy'],
+  tailored: ['structured'],
+};
+
+const SILHOUETTE_KEYWORDS: Keywords<(typeof SILHOUETTES)[number]> = {
+  turtleneck: ['turtle neck'],
+  'v-neck': ['vneck'],
+  'crew-neck': ['crewneck', 'round neck'],
+  'off-the-shoulder': ['off shoulder'],
+  'halter-neck': ['halter'],
+  'cowl-neck': ['cowl'],
+  hooded: ['with hood'],
+  collared: ['with collar'],
+  lapel: ['lapels', 'blazer'],
+  'long-sleeve': ['long sleeves', 'long sleeved'],
+  'short-sleeve': ['short sleeves', 'short sleeved'],
+  sleeveless: ['tank'],
+  cropped: ['crop'],
+  midi: ['mid length'],
+  'ankle-length': ['ankle'],
+  '7/8-length': ['7/8'],
+  '3/4-length': ['3/4'],
+  'straight-leg': ['straight'],
+  'high-rise': ['high waisted'],
+  'mid-rise': ['mid waisted'],
+  'low-rise': ['low waisted'],
+  bodycon: ['body con'],
+  column: ['sheath'],
+};
+
+export const findColors = optionFinder(COLORS, COLOR_KEYWORDS);
+export const findFabrics = optionFinder(FABRICS, FABRIC_KEYWORDS);
+export const findPatterns = optionFinder(PATTERNS, PATTERN_KEYWORDS);
+export const findFits = optionFinder(FITS, FIT_KEYWORDS);
+export const findSilhouettes = optionFinder(SILHOUETTES, SILHOUETTE_KEYWORDS);
+
+function optionFinder<Option extends string>(
+  options: readonly Option[],
+  keywords: Keywords<Option>
+): OptionFinder<Option> {
+  const optionByPhrase = new Map<string, Option>();
+  for (const option of options) {
+    // "Other" in a sentence is an ordinary word, not one of our options
+    if (option === 'other') continue;
+    for (const phrase of [option, ...(keywords[option] ?? [])]) {
+      optionByPhrase.set(withSpaces(phrase), option);
+    }
+  }
+
+  // Longest first, so that "olive green" is read as olive and not as olive and green
+  const phrases = [...optionByPhrase.keys()].sort((a, b) => b.length - a.length);
+  const anyPhrase = new RegExp(`\\b(?:${phrases.join('|')})\\b`, 'g');
+
+  return text => {
+    const found = withSpaces(text).match(anyPhrase) ?? [];
+    return [...new Set(found.map(phrase => optionByPhrase.get(phrase)!))];
+  };
+}
+
+/** Shops write "v-neck", "V neck" and "v_neck" for the same thing. */
+function withSpaces(text: string): string {
+  return text.toLowerCase().replace(/[-_\s]+/g, ' ');
+}
