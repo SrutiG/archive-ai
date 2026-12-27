@@ -29,8 +29,7 @@ export async function waitForWardrobe(page: Page) {
   await expect(page.getByRole('heading', { name: /^Your Wardrobe/, level: 2 })).toBeVisible();
 }
 
-export const itemCard = (page: Page, title: string | RegExp) =>
-  page.locator('.item-card').filter({ has: page.getByRole('heading', { name: title }) });
+export const itemCard = (page: Page, title: string) => page.locator('.item-card').filter({ hasText: title });
 
 /** Leaves the description empty, because the app pays for an AI call to read one. */
 export async function addItem(page: Page, title: string, category: string) {
@@ -40,4 +39,20 @@ export async function addItem(page: Page, title: string, category: string) {
   await page.getByLabel('Category *', { exact: true }).selectOption(category);
   await page.locator('.ItemInput button[type="submit"]').click();
   await expect(itemCard(page, title)).toBeVisible();
+}
+
+export async function renameItem(page: Page, title: string, newTitle: string) {
+  await itemCard(page, title).getByRole('button', { name: /Edit/ }).click();
+  await page.getByLabel('Item Title *').fill(newTitle);
+  await page.getByRole('button', { name: /Save|Update/ }).click();
+  await expect(itemCard(page, newTitle)).toBeVisible();
+}
+
+/** Deletes every item whose title contains this text. */
+export async function deleteItems(page: Page, title: string) {
+  const cards = itemCard(page, title);
+  for (let left = await cards.count(); left > 0; left--) {
+    await cards.first().getByRole('button', { name: /Delete/ }).click();
+    await expect(cards).toHaveCount(left - 1);
+  }
 }
