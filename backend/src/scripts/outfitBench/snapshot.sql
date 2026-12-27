@@ -5,7 +5,8 @@ SELECT json_build_object(
     'id', id, 'title', title, 'category', category, 'sub_category', sub_category, 'description', description,
     'brand', brand, 'created_at', created_at, 'color_palette', color_palette, 'fabric', fabric, 'pattern', pattern,
     'silhouette', silhouette, 'silhouettes', silhouettes, 'fit', fit, 'formalities', formalities,
-    'style_tags', style_tags, 'seasons', seasons, 'occasion_tags', occasion_tags
+    'style_tags', style_tags, 'seasons', seasons, 'occasion_tags', occasion_tags,
+    'warmth', warmth, 'sheerness', sheerness
   ))) FROM wardrobe_items WHERE user_id = 'USER_ID'),
   'user_profiles', (SELECT json_agg(json_build_object('style_preferences', style_preferences))
     FROM user_profiles WHERE user_id = 'USER_ID'),
