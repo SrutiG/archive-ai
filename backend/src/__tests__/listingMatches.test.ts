@@ -135,6 +135,15 @@ it('looks up three items at a time, those that miss the most first, and each onl
   expect(findExactListing).toHaveBeenCalledTimes(4);
 });
 
+it('looks up items with a brand before the others', async () => {
+  for (const title of ['One', 'Two', 'Three']) await addItem(title);
+  await addItem('Trench', { brand: 'Everlane', colors: ['green'], fabrics: ['cotton'] });
+
+  await findMoreMatches(user.id);
+  const lookedUp = jest.mocked(findExactListing).mock.calls.map(([text]) => text.split('\n')[0]);
+  expect(lookedUp).toContain('Item: Trench');
+});
+
 it('stops at the daily limit, and picks up the rest the next day', async () => {
   process.env.LISTING_SEARCHES_PER_DAY = '2';
   for (const title of ['One', 'Two', 'Three']) await addItem(title);
