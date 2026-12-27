@@ -12,7 +12,7 @@ import {
   isPostgresDatabase,
 } from '../database';
 import { computeMetricsFromWardrobeItems } from '../styleMetrics';
-import type { SavedOutfit, WardrobeItem } from '../index';
+import type { SavedOutfit, WardrobeItem } from '../domain';
 import type { OutfitFeedback } from '../outfitFeedback';
 import type { StyleMetrics } from '../styleMetricsTypes';
 

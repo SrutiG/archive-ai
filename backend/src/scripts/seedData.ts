@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
-import { WardrobeItem, UserProfile } from '../index';
+import { WardrobeItem, UserProfile } from '../domain';
 import * as db from '../database';
 
 const DATA_DIR = path.join(__dirname, '../../data');

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import * as db from '../database';
 import { createTestUser, cleanupTestUser, seedTestData, startTestAuth, type TestAuth } from './helpers';
-import { app } from '../index';
+import { app } from '../app';
 import * as llmService from '../llmService';
 
 let testUser: { id: string; name: string; createdAt: string } | null = null;

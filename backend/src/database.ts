@@ -3,7 +3,7 @@
 // Provides a unified async interface for both
 
 import dotenv from 'dotenv';
-import type { SavedOutfit } from './index';
+import type { SavedOutfit } from './domain';
 import type { StyleMetrics } from './styleMetricsTypes';
 import type { OutfitFeedback, FeedbackSignalSummary } from './outfitFeedback';
 import type {

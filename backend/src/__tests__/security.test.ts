@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import request from 'supertest';
 import * as db from '../database';
-import { app } from '../index';
+import { app, SIGNED_IN_ROUTES } from '../app';
 import { getAuthMode, getPublishableKey } from '../auth/authMode';
 import { cleanupTestUser, createTestUser, seedTestData, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
@@ -35,10 +35,19 @@ afterAll(async () => {
 });
 
 describe('requests without a login', () => {
-  const PUBLIC_ROUTES = ['/api/health'];
-  const routes: Array<[Method, string]> = (app as any)._router.stack
-    .filter((layer: any) => layer.route && !PUBLIC_ROUTES.includes(layer.route.path))
-    .flatMap((layer: any) => Object.keys(layer.route.methods).map(method => [method, layer.route.path]));
+  const routesIn = (prefix: string, router: any): Array<[Method, string]> =>
+    router.stack
+      .filter((layer: any) => layer.route)
+      .flatMap((layer: any) =>
+        Object.keys(layer.route.methods).map(method => [method, `${prefix}${layer.route.path}`])
+      );
+  const routes = SIGNED_IN_ROUTES.flatMap(([prefix, router]) => routesIn(prefix, router));
+
+  it('knows about every route', () => {
+    const mounted = (app as any)._router.stack.filter((layer: any) => layer.name === 'router');
+    expect(mounted).toHaveLength(SIGNED_IN_ROUTES.length + 2); // plus sign-in and the admin portal
+    expect(routesIn('', (app as any)._router)).toEqual([['get', '/api/health']]);
+  });
 
   it('covers the whole API', () => expect(routes.length).toBeGreaterThan(20));
 

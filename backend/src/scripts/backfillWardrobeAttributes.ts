@@ -12,7 +12,7 @@ import {
   WardrobeSeasonOption,
   WardrobeOccasionOption,
   WardrobeBrandOption,
-} from '../index';
+} from '../domain';
 import { inferSubCategory } from '../wardrobeSubcategories';
 
 dotenv.config();

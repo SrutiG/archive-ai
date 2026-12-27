@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import * as db from '../database';
-import { WardrobeItem, WardrobeSilhouetteOption } from '../index';
+import { WardrobeItem, WardrobeSilhouetteOption } from '../domain';
 
 dotenv.config();
 

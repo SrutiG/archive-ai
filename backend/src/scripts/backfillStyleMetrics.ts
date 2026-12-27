@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { initializeSchema, getAllUsers, getItemsByUser, getAllUserOutfits, updateSavedOutfitStyleMetrics, listAdminGeneratedOutfits, updateAdminGeneratedOutfitStyleMetrics, isPostgresDatabase } from '../database';
 import { computeMetricsFromWardrobeItems, computeMetricsFromAdminItems } from '../styleMetrics';
 import type { StyleMetrics } from '../styleMetricsTypes';
-import type { SavedOutfit, WardrobeItem } from '../index';
+import type { SavedOutfit, WardrobeItem } from '../domain';
 import type { AdminGeneratedOutfitRecord } from '../adminTypes';
 import type { BasicWardrobeItem } from '../styleMetrics';
 

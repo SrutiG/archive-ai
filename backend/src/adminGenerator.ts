@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { AdminWardrobeItem } from './adminTypes';
-import type { WardrobeItem, WardrobePatternOption } from './index';
+import type { WardrobeItem, WardrobePatternOption } from './domain';
 
 const BRANDS = [
   'Rick Owens',
