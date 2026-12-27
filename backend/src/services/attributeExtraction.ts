@@ -1,19 +1,20 @@
 import { z } from 'zod';
 import { requestAnswer, toAIServiceError } from '../aiClient';
-import { findColors, findFits, findPatterns, findSilhouettes } from '../domain/attributeKeywords';
-import { COLORS, FITS, PATTERNS, SILHOUETTES } from '../domain/attributeOptions';
+import { findColors, findFabrics, findFits, findPatterns, findSilhouettes } from '../domain/attributeKeywords';
+import { COLORS, FABRICS, FITS, PATTERNS, SILHOUETTES } from '../domain/attributeOptions';
 import type { WardrobeItem } from '../domain';
 import { withoutBlanks } from './itemAttributes';
 
 const MIN_DESCRIPTION_LENGTH_FOR_AI = 20;
 
-export type ExtractedAttributes = Pick<WardrobeItem, 'colors' | 'silhouettes' | 'pattern' | 'fit'> & {
+export type ExtractedAttributes = Pick<WardrobeItem, 'colors' | 'fabrics' | 'silhouettes' | 'pattern' | 'fit'> & {
   /** Set when the AI step failed and only keyword matching was used. */
   aiWarning?: string;
 };
 
 const STATED_ATTRIBUTES = z.object({
   colors: z.array(z.enum(COLORS)),
+  fabrics: z.array(z.enum(FABRICS)),
   silhouettes: z.array(z.enum(SILHOUETTES)),
   pattern: z.enum(PATTERNS).nullable(),
   fit: z.enum(FITS).nullable(),
@@ -60,6 +61,7 @@ export async function extractAttributesFromDescription(
 function findNamedAttributes(text: string): ExtractedAttributes {
   return withoutBlanks({
     colors: findColors(text),
+    fabrics: findFabrics(text),
     silhouettes: findSilhouettes(text),
     pattern: findPatterns(text)[0],
     fit: findFits(text)[0],

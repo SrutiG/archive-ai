@@ -214,14 +214,21 @@ describe('item details', () => {
     (await as(request(app).post('/api/items')).send({ title, category: 'Tops', description })).body;
 
   it('keeps the exact color the AI read, without a broader one from the keywords', async () => {
-    reply = () => chatAnswer({ colors: ['cream'], silhouettes: ['v-neck'], pattern: null, fit: null });
+    reply = () => chatAnswer({ colors: ['cream'], fabrics: [], silhouettes: ['v-neck'], pattern: null, fit: null });
     const item = await addItem('Blouse', 'A relaxed cream blouse with a v-neck');
     expect(item).toMatchObject({ colors: ['cream'], silhouettes: ['v-neck'], fit: 'relaxed' });
     expect(item.aiWarning).toBeUndefined();
   });
 
+  it('saves the fabric, from the AI or else from the words', async () => {
+    reply = () => chatAnswer({ colors: [], fabrics: ['silk'], silhouettes: [], pattern: null, fit: null });
+    expect(await addItem('Blouse', 'Washed mulberry silk, very light')).toMatchObject({ fabrics: ['silk'] });
+    reply = () => outage;
+    expect(await addItem('Wool Sweater', 'A warm sweater for winter')).toMatchObject({ fabrics: ['wool'] });
+  });
+
   it('does not save a value that the app does not offer', async () => {
-    reply = () => chatAnswer({ colors: ['cosmic pearl'], silhouettes: [], pattern: 'polka_dot', fit: null });
+    reply = () => chatAnswer({ colors: ['cosmic pearl'], fabrics: [], silhouettes: [], pattern: 'polka_dot', fit: null });
     const item = await addItem('Blouse', 'An olive blouse with polka dots');
     expect(item).toMatchObject({ colors: ['olive'], pattern: 'polka-dot' });
     expect(item.aiWarning).toContain('keyword matching');

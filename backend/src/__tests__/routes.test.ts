@@ -150,8 +150,18 @@ describe('adding and editing an item', () => {
       .field('title', 'Tee')
       .field('category', 'Tops')
       .attach('photo', PHOTO, { filename: 'tee.txt', contentType: 'text/plain' });
-    expect(response.status).toBe(500);
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatch(/not a photo/);
     expect((await call('get', '/api/items')).body).toEqual([]);
+  });
+
+  it('says when a photo is too large', async () => {
+    const response = await call('post', '/api/items')
+      .field('title', 'Tee')
+      .field('category', 'Tops')
+      .attach('photo', Buffer.alloc(11 * 1024 * 1024), { filename: 'tee.png', contentType: 'image/png' });
+    expect(response.status).toBe(413);
+    expect(response.body.error).toMatch(/smaller than 10 MB/);
   });
 
   it('adds a product from search with its details', async () => {
