@@ -2,6 +2,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
+import { log } from './shared/log';
 
 dotenv.config();
 
@@ -19,7 +20,7 @@ const MAX_STORED_PHOTO_BYTES = 20 * 1024 * 1024;
 const PUBLIC_PREFIX = `${SUPABASE_URL?.replace(/\/+$/, '')}/storage/v1/object/public/${STORAGE_BUCKET}/`;
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-  console.warn('⚠️  Supabase credentials not set. Image uploads will fail.');
+  log.warn('SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set, so photos are not kept in Supabase');
 }
 
 // Create Supabase client with service role key (has admin privileges)
@@ -47,34 +48,29 @@ function getSupabaseClient(): SupabaseClient {
  * @returns Public URL of the uploaded file
  */
 export async function uploadFile(filePath: string, fileName: string): Promise<string> {
-  try {
-    const supabase = getSupabaseClient();
-    
-    // Read file from local path
-    const fileBuffer = fs.readFileSync(filePath);
-    
-    // Upload to Supabase Storage
-    const { data, error } = await supabase.storage
-      .from(STORAGE_BUCKET)
-      .upload(fileName, fileBuffer, {
-        contentType: getContentType(fileName),
-        upsert: false // Don't overwrite existing files
-      });
+  const supabase = getSupabaseClient();
+  
+  // Read file from local path
+  const fileBuffer = fs.readFileSync(filePath);
+  
+  // Upload to Supabase Storage
+  const { data, error } = await supabase.storage
+    .from(STORAGE_BUCKET)
+    .upload(fileName, fileBuffer, {
+      contentType: getContentType(fileName),
+      upsert: false // Don't overwrite existing files
+    });
 
-    if (error) {
-      throw new Error(`Failed to upload file to Supabase: ${error.message}`);
-    }
-
-    // Get public URL
-    const { data: urlData } = supabase.storage
-      .from(STORAGE_BUCKET)
-      .getPublicUrl(data.path);
-
-    return urlData.publicUrl;
-  } catch (error) {
-    console.error('Error uploading file to Supabase:', error);
-    throw error;
+  if (error) {
+    throw new Error(`Failed to upload file to Supabase: ${error.message}`);
   }
+
+  // Get public URL
+  const { data: urlData } = supabase.storage
+    .from(STORAGE_BUCKET)
+    .getPublicUrl(data.path);
+
+  return urlData.publicUrl;
 }
 
 /**
@@ -89,31 +85,26 @@ export async function uploadBuffer(
   fileName: string,
   contentType: string
 ): Promise<string> {
-  try {
-    const supabase = getSupabaseClient();
-    
-    // Upload to Supabase Storage
-    const { data, error } = await supabase.storage
-      .from(STORAGE_BUCKET)
-      .upload(fileName, buffer, {
-        contentType,
-        upsert: false
-      });
+  const supabase = getSupabaseClient();
+  
+  // Upload to Supabase Storage
+  const { data, error } = await supabase.storage
+    .from(STORAGE_BUCKET)
+    .upload(fileName, buffer, {
+      contentType,
+      upsert: false
+    });
 
-    if (error) {
-      throw new Error(`Failed to upload file to Supabase: ${error.message}`);
-    }
-
-    // Get public URL
-    const { data: urlData } = supabase.storage
-      .from(STORAGE_BUCKET)
-      .getPublicUrl(data.path);
-
-    return urlData.publicUrl;
-  } catch (error) {
-    console.error('Error uploading buffer to Supabase:', error);
-    throw error;
+  if (error) {
+    throw new Error(`Failed to upload file to Supabase: ${error.message}`);
   }
+
+  // Get public URL
+  const { data: urlData } = supabase.storage
+    .from(STORAGE_BUCKET)
+    .getPublicUrl(data.path);
+
+  return urlData.publicUrl;
 }
 
 /** Deletes a file from the public bucket, given its address. */
@@ -201,7 +192,7 @@ export async function findNewestFileUrl(folder: string): Promise<string | null> 
     sortBy: { column: 'created_at', order: 'desc' },
   });
   if (error) {
-    console.error(`Could not list the storage folder "${folder}":`, error);
+    log.error('Could not list a storage folder', error, { folder });
   }
   return files?.length ? bucket.getPublicUrl(`${folder}/${files[0].name}`).data.publicUrl : null;
 }

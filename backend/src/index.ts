@@ -3,6 +3,7 @@ import { app } from './app';
 import { initializeSchema } from './database';
 import { startListingSearches } from './services/listingSearchSchedule';
 import { createPhotoBucket, isSupabaseConfigured } from './supabaseStorage';
+import { log } from './shared/log';
 
 const PORT = process.env.PORT || 3001;
 
@@ -12,15 +13,15 @@ const IPV6_HELP =
 
 // The server starts even if this fails. The health check then reports it, and tries again.
 initializeSchema().catch(error => {
-  console.error('Failed to initialize the database schema:', error);
+  log.error('Failed to initialize the database schema', error);
   if (error instanceof Error && error.message.includes('ENETUNREACH')) {
-    console.error(IPV6_HELP);
+    log.error(IPV6_HELP);
   }
 });
 
 if (isSupabaseConfigured()) {
   createPhotoBucket().catch(error => {
-    console.error('Failed to create the private photo bucket, so new photos cannot be saved:', error);
+    log.error('Failed to create the private photo bucket, so new photos cannot be saved', error);
   });
 }
 
@@ -29,5 +30,5 @@ startListingSearches();
 app.listen(PORT, () => {
   const isSet = (name: string) => `${name}=${process.env[name] ? 'set' : 'missing'}`;
   const settings = ['DATABASE_URL', 'OPENAI_API_KEY', 'PEXELS_API_KEY', 'SERPAPI_KEY', 'ETSY_API_KEY'];
-  console.log(`Server running on port ${PORT} (${settings.map(isSet).join(', ')})`);
+  log.info(`Server running on port ${PORT} (${settings.map(isSet).join(', ')})`);
 });

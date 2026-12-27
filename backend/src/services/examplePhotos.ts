@@ -3,6 +3,7 @@ import { EXAMPLE_PHOTO } from '../aiConfig';
 import type { ExamplePhoto } from '../domain/examplePhotos';
 import { readLimit } from '../shared/readLimit';
 import { uploadBuffer } from '../supabaseStorage';
+import { log } from '../shared/log';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_AFTER_MS = 60 * 60 * 1000;
@@ -24,7 +25,7 @@ export function makeExamplePhotoLater(photo: ExamplePhoto): void {
   }
   lastAttempts.set(photo.path, Date.now());
   queue = queue.then(() => makeExamplePhoto(photo)).catch(error => {
-    console.error(`Could not make the example photo ${photo.path}:`, error);
+    log.error('Could not make an example photo', error, { path: photo.path });
   });
 }
 

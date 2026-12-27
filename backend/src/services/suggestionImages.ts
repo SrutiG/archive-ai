@@ -1,3 +1,5 @@
+import { log } from '../shared/log';
+
 interface PexelsSearch {
   photos?: Array<{ src: { medium?: string; large?: string } }>;
 }
@@ -24,13 +26,13 @@ async function searchPexels(query: string): Promise<string | undefined> {
       { headers: { Authorization: apiKey } }
     );
     if (!response.ok) {
-      console.warn(`Pexels search failed with status ${response.status}`);
+      log.warn('A Pexels search failed', undefined, { status: response.status });
       return undefined;
     }
     const { photos } = (await response.json()) as PexelsSearch;
     return photos?.[0]?.src.medium || photos?.[0]?.src.large;
   } catch (error) {
-    console.warn('Pexels search failed:', error);
+    log.warn('A Pexels search failed', error);
     return undefined;
   }
 }

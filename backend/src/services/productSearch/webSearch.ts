@@ -16,6 +16,7 @@ import { loadPage, readPageText } from '../../security/pageLimits';
 import { safeFetch } from '../../security/urlGuard';
 import type { ProductListing } from '../../domain';
 import { MAX_SEARCH_RESULTS, type ProductSearchProvider } from './provider';
+import { log } from '../../shared/log';
 
 type ImageResult = ResponseFunctionWebSearch.ImageResult;
 
@@ -115,14 +116,14 @@ async function searchWeb<T>(
       },
       { timeout: config.timeoutMs }
     );
-    console.log(`[WebSearch] ${name} (${config.model}) took ${Date.now() - startedAt}ms`);
+    log.info('Web search', { name, model: config.model, ms: Date.now() - startedAt });
     return {
       answer: parseJsonAnswer<T>(response.output_text, response.incomplete_details ? 'length' : null),
       ...collectSearchEvidence(response.output),
     };
   } catch (error) {
     const aiError = toAIServiceError(error);
-    console.error(`[WebSearch] ${name} (${config.model}) failed [${aiError.code}]:`, error);
+    log.error('A web search failed', aiError, { name, model: config.model, ms: Date.now() - startedAt });
     throw aiError;
   }
 }
@@ -191,7 +192,7 @@ async function searchProductPages(name: string, instructions: string, query: str
     const key = pageKey(product.productUrl);
     // Models can invent links, so keep only pages the search tool really returned.
     if (!key || !seenPages.has(key)) {
-      console.warn(`[WebSearch] Dropping "${product.title}": its link was not in the search results`);
+      log.warn('Left out a product whose link was not in the search results');
       continue;
     }
     const statedImage = product.imageUrl && imageUrls.has(product.imageUrl) ? product.imageUrl : undefined;

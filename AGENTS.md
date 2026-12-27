@@ -67,7 +67,10 @@ Do not add a layer, interface or option until something uses it. Two similar lin
 
 ## Logs
 
+- On the server, log through `shared/log.ts`, never `console`. Scripts run by hand may use `console`.
+- Use `log.error` when someone did not get what they asked for, and `log.warn` when the app carried on without it.
 - Log a failure once, where it is handled, with the error object. `handle()` already does it for routes.
+- Keep the message the same each time, and put what varies in the details, so that entries can be searched and counted.
 - Do not log that a normal step started or finished. The request log has one line for each request.
 - Never log request bodies, tokens, passwords, emails, body measurements or prompts.
 

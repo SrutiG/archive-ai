@@ -1,5 +1,6 @@
 import sharp, { type Sharp } from 'sharp';
 import { RequestError } from '../shared/requestError';
+import { log } from '../shared/log';
 
 /** Room for a 50 megapixel phone photo. A small file can claim to be far larger and use up the memory. */
 const MAX_PIXELS = 60_000_000;
@@ -41,7 +42,7 @@ export async function cleanPhoto(original: Buffer): Promise<CleanPhoto> {
     const { data, info } = await saveAgain(photo).toBuffer({ resolveWithObject: true });
     return { bytes: data, contentType: `image/${info.format}` };
   } catch (error) {
-    console.error('Could not read an uploaded photo:', error);
+    log.warn('Could not read an uploaded photo', error);
     throw new RequestError(400, "We couldn't read that photo. Try a different one, or a smaller version of it.");
   }
 }

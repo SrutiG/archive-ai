@@ -2,6 +2,7 @@ import { readPageText } from '../../security/pageLimits';
 import { safeFetch } from '../../security/urlGuard';
 import { isGapShop } from './shops';
 import { isEmptyShell } from './pageChecks';
+import { log } from '../../shared/log';
 
 const FETCH_TIMEOUT_MS = 10_000;
 
@@ -88,7 +89,7 @@ async function fetchFromReadingService(url: string): Promise<string | null> {
     const htmlStart = ['<!DOCTYPE', '<html'].map(tag => text.indexOf(tag)).find(index => index > -1);
     return text.slice(htmlStart ?? 0);
   } catch (error) {
-    console.warn('The reading service could not open a shop page:', error);
+    log.warn('The reading service could not open a shop page', error);
     return null;
   }
 }

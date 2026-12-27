@@ -4,6 +4,7 @@ import * as db from '../database';
 import { getAuthMode, getPublishableKey } from './authMode';
 import { issueLocalToken } from './localTokens';
 import { normalizeName } from './requireAuth';
+import { log } from '../shared/log';
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
@@ -38,7 +39,7 @@ authRouter.post('/local', async (req, res) => {
       (await db.createUser(uuidv4(), name, new Date().toISOString()));
     res.json({ token: issueLocalToken(user.id) });
   } catch (error) {
-    console.error('[Auth] Local sign-in failed:', error);
+    log.error('Local sign-in failed', error);
     res.status(500).json({ error: 'Failed to sign in' });
   }
 });

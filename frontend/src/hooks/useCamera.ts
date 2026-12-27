@@ -5,13 +5,11 @@ interface UseCameraReturn {
   isVideoReady: boolean;
   countdown: number | null;
   videoRef: React.RefObject<HTMLVideoElement | null>;
-  streamRef: React.MutableRefObject<MediaStream | null>;
   openCamera: () => Promise<void>;
   closeCamera: () => void;
   startCapture: (onCapture: (file: File, dataUrl: string) => void) => void;
   handleVideoReady: () => void;
   error: string | null;
-  setError: (error: string | null) => void;
 }
 
 export const useCamera = (): UseCameraReturn => {
@@ -30,7 +28,6 @@ export const useCamera = (): UseCameraReturn => {
       const timer = setTimeout(() => {
         if (videoRef.current && streamRef.current) {
           videoRef.current.srcObject = streamRef.current;
-          console.log('Stream attached to video element');
         }
       }, 100);
       
@@ -154,7 +151,6 @@ export const useCamera = (): UseCameraReturn => {
       const height = video.videoHeight || video.clientHeight;
       if (width > 0 && height > 0) {
         setIsVideoReady(true);
-        console.log(`Video ready: ${width}x${height}`);
       }
     }
   }, []);
@@ -164,13 +160,11 @@ export const useCamera = (): UseCameraReturn => {
     isVideoReady,
     countdown,
     videoRef,
-    streamRef,
     openCamera,
     closeCamera,
     startCapture,
     handleVideoReady,
     error,
-    setError
   };
 };
 

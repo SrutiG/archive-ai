@@ -31,8 +31,3 @@ process.env.LOCAL_DATABASE_PATH = 'memory://';
 
 // Replace the OpenAI client everywhere. See fakeOpenAI.ts for how to queue responses.
 jest.mock('openai', () => ({ __esModule: true, default: FakeOpenAI }));
-
-// Disable console.log during tests (comment out to see logs)
-// global.console.log = jest.fn();
-// global.console.error = jest.fn();
-

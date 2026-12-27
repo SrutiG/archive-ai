@@ -4,6 +4,7 @@ import type { ChatCompletionMessageParam } from 'openai/resources/chat/completio
 import type { Response as ExpressResponse } from 'express';
 import { AI_FEATURES, AIFeature } from './aiConfig';
 import { countPaidCall } from './services/paidCallQuota';
+import { log } from './shared/log';
 
 export type AIErrorCode =
   | 'not_configured'
@@ -131,16 +132,19 @@ export async function requestJson<T>(
     const used = (tokensUsed[config.model] ??= { prompt: 0, completion: 0 });
     used.prompt += usage?.prompt_tokens ?? 0;
     used.completion += usage?.completion_tokens ?? 0;
-    console.log(
-      `[AI] ${feature} (${config.model}) took ${Date.now() - startedAt}ms, ` +
-        `${usage?.prompt_tokens ?? '?'} prompt + ${usage?.completion_tokens ?? '?'} completion tokens`
-    );
+    log.info('AI request', {
+      feature,
+      model: config.model,
+      ms: Date.now() - startedAt,
+      promptTokens: usage?.prompt_tokens,
+      completionTokens: usage?.completion_tokens,
+    });
 
     const choice = response.choices[0];
     return parseJsonAnswer<T>(choice?.message?.content, choice?.finish_reason);
   } catch (error) {
     const aiError = toAIServiceError(error);
-    console.error(`[AI] ${feature} (${config.model}) failed after ${Date.now() - startedAt}ms [${aiError.code}]:`, error);
+    log.error('An AI request failed', aiError, { feature, model: config.model, ms: Date.now() - startedAt });
     throw aiError;
   }
 }

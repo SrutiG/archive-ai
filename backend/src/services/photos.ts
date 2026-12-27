@@ -12,6 +12,7 @@ import {
   signPrivatePhotos,
 } from '../supabaseStorage';
 import { cleanPhoto } from './photoCleaning';
+import { log } from '../shared/log';
 
 export const UPLOADS_DIR = path.join(__dirname, '../../uploads');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -62,7 +63,7 @@ async function linkPhotos(fileNames: string[]): Promise<Map<string, string>> {
   try {
     return await signPrivatePhotos(fileNames);
   } catch (error) {
-    console.error('Could not make links for private photos:', error);
+    log.error('Could not make links for private photos', error);
     return new Map();
   }
 }
@@ -78,7 +79,7 @@ export async function deletePhoto(imageUrl: string | undefined): Promise<void> {
   try {
     await removePhoto(imageUrl);
   } catch (error) {
-    console.error('Could not delete a photo:', error);
+    log.warn('Could not delete a photo', error);
   }
 }
 
