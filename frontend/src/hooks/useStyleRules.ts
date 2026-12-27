@@ -24,7 +24,7 @@ async function requireSuccess(request: Promise<Response>, failure: string): Prom
   return response;
 }
 
-/** `add`, `change` and `remove` throw an error whose message can be shown. */
+/** If `add`, `change`, `remove` or `suggest` fails, it throws an error whose message can be shown. */
 export function useStyleRules() {
   const queryClient = useQueryClient();
   const { data: rules, isError, refetch } = useQuery({
@@ -51,5 +51,11 @@ export function useStyleRules() {
     updateRules(current => current.filter(rule => rule.id !== id));
   };
 
-  return { rules, loadFailed: isError, reload: refetch, add, change, remove };
+  /** Reads the user's notes on past outfits. Costs an AI call, and saves nothing. */
+  const suggest = async (): Promise<StyleRuleDraft[]> => {
+    const response = await requireSuccess(apiPost(`${PATH}/suggestions`, {}), 'Failed to suggest rules');
+    return response.json();
+  };
+
+  return { rules, loadFailed: isError, reload: refetch, add, change, remove, suggest };
 }

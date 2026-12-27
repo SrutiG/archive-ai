@@ -84,4 +84,38 @@ describe('StyleRules', () => {
     await screen.findByText('You can have up to 50 rules.');
     expect(screen.getByLabelText<HTMLInputElement>('Rule').value).toBe('One more');
   });
+
+  it('suggests rules, which the user adds, edits or dismisses', async () => {
+    const suggested = [{ text: 'No plain outfits' }, { text: 'No boots at picnics' }, { text: 'Only black' }];
+    const fetchMock = await openRules({
+      'POST /api/style-rules/suggestions': { body: suggested },
+      'POST /api/style-rules': { body: { id: 'r3', text: 'No plain outfits' } },
+    });
+    await click('Suggest rules from my notes');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add rule: No plain outfits' }));
+    await screen.findByRole('button', { name: 'Edit rule: No plain outfits' });
+    expect(screen.queryByRole('button', { name: 'Add rule: No plain outfits' })).toBeNull();
+
+    await click('Dismiss suggestion: Only black');
+    expect(screen.queryByText('Only black')).toBeNull();
+
+    await click('Edit suggestion: No boots at picnics');
+    await userEvent.type(screen.getByLabelText('Rule'), ' in summer');
+    await click('Save rule');
+    await screen.findByRole('button', { name: 'Suggest rules from my notes' });
+    const added = fetchMock.mock.calls.filter(([url, options]) => String(url).endsWith('/style-rules') && options?.method === 'POST');
+    expect(added.map(([, options]) => JSON.parse(String(options?.body)).text)).toEqual(['No plain outfits', 'No boots at picnics in summer']);
+  });
+
+  it('says so when the notes point to no rule', async () => {
+    await openRules({ 'POST /api/style-rules/suggestions': { body: [] } });
+    await click('Suggest rules from my notes');
+    await screen.findByText(/don't point to a new rule yet/);
+  });
+
+  it('says why rules could not be suggested', async () => {
+    await openRules({ 'POST /api/style-rules/suggestions': { status: 503, body: { error: 'The AI service account is out of credit.' } } });
+    await click('Suggest rules from my notes');
+    await screen.findByText('The AI service account is out of credit.');
+  });
 });

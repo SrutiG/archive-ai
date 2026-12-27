@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
-import { Button, SectionHeader, Text } from '../design-system';
+import { Button, SectionHeader } from '../design-system';
 import { type StyleRule, useStyleRules } from '../hooks/useStyleRules';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
 import LoadError from './LoadError';
+import RuleSuggestions from './RuleSuggestions';
+import RuleText from './RuleText';
 import StyleRuleForm from './StyleRuleForm';
 import './StyleRules.css';
 
 const NEW_RULE = 'new';
 
 const StyleRules: React.FC<{ apiUrl: string }> = ({ apiUrl }) => {
-  const { rules, loadFailed, reload, add, change, remove } = useStyleRules();
+  const { rules, loadFailed, reload, add, change, remove, suggest } = useStyleRules();
   const wardrobe = useWardrobeItems();
   /** The id of the rule whose form is open. */
   const [openRule, setOpenRule] = useState<string | null>(null);
@@ -26,14 +28,15 @@ const StyleRules: React.FC<{ apiUrl: string }> = ({ apiUrl }) => {
     if (!rules || wardrobe.loading) {
       return <p role="status">Loading your rules...</p>;
     }
-    const form = { items: wardrobe.items, apiUrl, onClose: () => setOpenRule(null) };
+    const form = { items: wardrobe.items, apiUrl };
+    const closeForm = () => setOpenRule(null);
     return (
       <>
         <ul className="style-rules">
           {rules.map(rule => (
             <li key={rule.id}>
               {openRule === rule.id ? (
-                <StyleRuleForm {...form} saved={rule} onSave={draft => change(rule.id, draft)} />
+                <StyleRuleForm {...form} saved={rule} onSave={draft => change(rule.id, draft)} onClose={closeForm} />
               ) : (
                 <SavedRule
                   rule={rule}
@@ -46,10 +49,11 @@ const StyleRules: React.FC<{ apiUrl: string }> = ({ apiUrl }) => {
           ))}
         </ul>
         {openRule === NEW_RULE ? (
-          <StyleRuleForm {...form} onSave={add} />
+          <StyleRuleForm {...form} onSave={add} onClose={closeForm} />
         ) : (
           <Button variant="secondary" onClick={() => setOpenRule(NEW_RULE)}>Add a rule</Button>
         )}
+        <RuleSuggestions {...form} onSuggest={suggest} onAdd={add} />
       </>
     );
   };
@@ -76,9 +80,6 @@ interface SavedRuleProps {
 const SavedRule: React.FC<SavedRuleProps> = ({ rule, items, onEdit, onDelete }) => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [firstTitles, secondTitles] = (rule.neverTogether ?? []).map(ids =>
-    items.filter(item => ids.includes(item.id)).map(item => item.title).join(', ')
-  );
 
   const handleDelete = async () => {
     setIsDeleting(true);
@@ -93,10 +94,7 @@ const SavedRule: React.FC<SavedRuleProps> = ({ rule, items, onEdit, onDelete }) 
 
   return (
     <>
-      <Text>{rule.text}</Text>
-      {firstTitles && secondTitles && (
-        <Text variant="small">Never {firstTitles} with {secondTitles}</Text>
-      )}
+      <RuleText rule={rule} items={items} />
       {error && <div className="error-message" role="alert">{error}</div>}
       <div className="style-rule-actions">
         <Button variant="secondary" size="small" disabled={isDeleting} aria-label={`Edit rule: ${rule.text}`} onClick={onEdit}>
