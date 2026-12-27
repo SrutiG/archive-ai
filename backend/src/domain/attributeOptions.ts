@@ -18,6 +18,9 @@ export const FABRICS = [
   'acetate', 'acrylic', 'other',
 ] as const;
 
+/** The ones that say what an item is made of. "Is it made of knit?" helps nobody. */
+export const GUESSABLE_FABRICS = FABRICS.filter(fabric => fabric !== 'knit' && fabric !== 'other');
+
 export const PATTERNS = [
   'solid', 'striped', 'plaid', 'check', 'floral', 'animal', 'polka-dot', 'geometric', 'graphic',
   'abstract', 'textured', 'other',

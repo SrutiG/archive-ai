@@ -28,7 +28,7 @@ const LISTING = {
   productUrl: 'https://everlane.example/trench', imageUrl: PHOTO,
 };
 const DETAILS = {
-  category: 'Outerwear', subCategory: null, colors: ['green'], fabrics: ['cotton'], pattern: 'solid', silhouettes: ['collared'],
+  category: 'Outerwear', subCategory: null, colors: ['green'], fabrics: ['cotton'], likelyFabrics: [], pattern: 'solid', silhouettes: ['collared'],
   fit: 'relaxed', warmth: 'medium', sheerness: 'opaque', formalities: ['casual'], styleTags: ['classic'], seasons: ['spring', 'fall'], occasions: ['work'],
   measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null },
 };

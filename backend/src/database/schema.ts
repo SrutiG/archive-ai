@@ -51,6 +51,7 @@ const TABLES: Record<string, Columns> = {
     image_url: 'TEXT',
     color_palette: 'TEXT',
     fabric: 'TEXT',
+    likely_fabric: 'TEXT',
     pattern: 'TEXT',
     silhouettes: 'TEXT',
     silhouette: 'TEXT',

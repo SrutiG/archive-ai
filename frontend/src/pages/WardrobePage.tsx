@@ -4,6 +4,7 @@ import ItemList from '../components/ItemList';
 import type { WardrobeItem } from '../App';
 import { Button, PageHeader } from '../design-system';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
+import { useLikelyFabrics } from '../hooks/useLikelyFabrics';
 import AddItemModal from '../components/AddItemModal';
 import ListingMatches from '../components/ListingMatches';
 import LoadError from '../components/LoadError';
@@ -16,6 +17,7 @@ interface WardrobePageProps {
 
 const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
   const { items, loading: itemsLoading, loadFailed, reload, addItems, replaceItem, removeItem } = useWardrobeItems();
+  useLikelyFabrics(items, replaceItem);
   const [loading, setLoading] = useState(false);
   const [showAddItemModal, setShowAddItemModal] = useState(false);
   const [aiWarning, setAiWarning] = useState<string | null>(null);

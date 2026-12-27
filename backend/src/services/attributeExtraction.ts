@@ -7,6 +7,7 @@ import {
   FABRICS,
   FITS,
   FORMALITIES,
+  GUESSABLE_FABRICS,
   OCCASIONS,
   PATTERNS,
   SEASONS,
@@ -17,10 +18,11 @@ import {
 } from '../domain/attributeOptions';
 import type { WardrobeItem } from '../domain';
 import { withoutBlanks } from './itemAttributes';
+import { LIKELY_FABRICS_RULE } from './likelyFabrics';
 
 export type ExtractedAttributes = Pick<
   WardrobeItem,
-  | 'brand' | 'colors' | 'fabrics' | 'silhouettes' | 'pattern' | 'fit' | 'warmth' | 'sheerness'
+  | 'brand' | 'colors' | 'fabrics' | 'likelyFabrics' | 'silhouettes' | 'pattern' | 'fit' | 'warmth' | 'sheerness'
   | 'formalities' | 'styleTags' | 'seasons' | 'occasions' | 'measurements'
 > & {
   /** Set when the AI step failed and only keyword matching was used. */
@@ -31,6 +33,7 @@ const ITEM_ATTRIBUTES = z.object({
   brand: z.string().nullable(),
   colors: z.array(z.enum(COLORS)),
   fabrics: z.array(z.enum(FABRICS)),
+  likelyFabrics: z.array(z.enum(GUESSABLE_FABRICS)),
   silhouettes: z.array(z.enum(SILHOUETTES)),
   pattern: z.enum(PATTERNS).nullable(),
   fit: z.enum(FITS).nullable(),
@@ -50,13 +53,15 @@ Facts: brand, colors, fabrics, silhouettes, pattern, fit, warmth, sheerness, siz
 - Include only what the words state or the photo shows. Do not guess, not even from what the brand is known for.
 - Where the words and the photo disagree, believe the words.
 - The photo can show other clothes too. Read only the item that the title names.
-- Take fabrics from the photo only when they are plain to see, such as denim or a cable knit.
+- Take fabrics only from the words, never from the photo.
 - brand is the maker's usual full name, such as "Maison Margiela" for "Margiela". It is null when no maker is named.
 - size is a clothing size, such as "M". For a bag it is Mini, Small, Medium or Large. shoeSize is for shoes only.
 - Use the most specific option: "olive" is olive, not green, and "cream" is cream, not white.
 - warmth is how warm it is to wear, such as a "heavy winter coat". A "light gray" item is not lightweight.
 - "Mock neck" is mock-neck, not turtleneck.
 - Use an empty array or null for anything that is neither stated nor shown.
+
+Guess: likelyFabrics. ${LIKELY_FABRICS_RULE} Look at the photo too. Use an empty array when fabrics is not empty.
 
 Judgments: formalities, styleTags, seasons, occasions.
 - Choose every option that clearly suits this kind of item in its material and style.

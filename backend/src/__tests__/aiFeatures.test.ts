@@ -179,7 +179,7 @@ describe('AI failures reach the browser', () => {
   });
 
   it('retries without the photo when it cannot be downloaded', async () => {
-    const empty = { category: 'Tops', subCategory: null, colors: ['red'], fabrics: [], pattern: null, silhouettes: [], fit: null, warmth: null, sheerness: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null } };
+    const empty = { category: 'Tops', subCategory: null, colors: ['red'], fabrics: [], likelyFabrics: [], pattern: null, silhouettes: [], fit: null, warmth: null, sheerness: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null } };
     reply = (_path, body) => (JSON.stringify(body).includes('image_url') ? outage : chatAnswer(empty));
     const metadata = await itemMetadata.extractItemMetadata('Silk blouse', undefined, 'https://blocked.example/a.jpg');
     expect(metadata.colors).toEqual(['red']);
@@ -189,7 +189,7 @@ describe('AI failures reach the browser', () => {
 });
 
 describe('product details', () => {
-  const details = (category: string | null) => ({ category, subCategory: null, colors: [], fabrics: [], pattern: null, silhouettes: [], fit: null, warmth: null, sheerness: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null } });
+  const details = (category: string | null) => ({ category, subCategory: null, colors: [], fabrics: [], likelyFabrics: [], pattern: null, silhouettes: [], fit: null, warmth: null, sheerness: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null } });
 
   it('believes the AI over a misleading name', async () => {
     reply = () => chatAnswer(details('Shoes'));
@@ -210,7 +210,7 @@ describe('item details', () => {
   const readsAs = (attributes: object) => {
     reply = () =>
       chatAnswer({
-        brand: null, colors: [], fabrics: [], silhouettes: [], pattern: null, fit: null, warmth: null, sheerness: null,
+        brand: null, colors: [], fabrics: [], likelyFabrics: [], silhouettes: [], pattern: null, fit: null, warmth: null, sheerness: null,
         size: null, shoeSize: null, formalities: [], styleTags: [], seasons: [], occasions: [], ...attributes,
       });
   };
@@ -255,13 +255,14 @@ describe('item details', () => {
   });
 
   it('lets the AI see a small copy of an uploaded photo', async () => {
-    readsAs({ fabrics: ['leather'] });
+    readsAs({ likelyFabrics: ['leather'] });
     const photo = await sharp({ create: { width: 3000, height: 1500, channels: 3, background: '#111' } }).jpeg().toBuffer();
     const { body } = await as(request(app).post('/api/items'))
       .field('title', 'Bag').field('category', 'Bags').attach('photo', photo, { filename: 'bag.jpg', contentType: 'image/jpeg' });
     fs.rmSync(path.join(__dirname, '../../uploads', path.basename(body.imageUrl)));
 
-    expect(body).toMatchObject({ fabrics: ['leather'] });
+    expect(body).toMatchObject({ likelyFabrics: ['leather'] });
+    expect(body.fabrics).toBeUndefined();
     const [, { image_url: sent }] = requests[0].body.messages[1].content;
     const [address, base64] = sent.url.split(',');
     expect(address).toBe('data:image/jpeg;base64');
@@ -280,6 +281,54 @@ describe('item details', () => {
     const { properties } = requests[0].body.response_format.json_schema.schema;
     expect(properties.formalities.items.enum).toContain('smart-casual');
     expect(properties.colors.items.enum).toContain('olive');
+  });
+});
+
+describe('a guess at the material', () => {
+  const callAs = (method: 'get' | 'post' | 'put', path: string) => as(request(app)[method](path));
+  const listItems = async () => (await callAs('get', '/api/items')).body as Array<{ id: string; title: string; fabrics?: string[]; likelyFabrics?: string[] }>;
+  let ids: Record<string, string>;
+
+  beforeEach(async () => {
+    const db = await import('../database');
+    for (const { id } of await listItems()) await db.deleteItem(id);
+    ids = { jeans: `${user.id}-jeans`, coat: `${user.id}-coat`, ring: `${user.id}-ring`, mystery: `${user.id}-mystery` };
+    const addSaved = (id: string, title: string, details: object) =>
+      db.insertItem({ id, title, category: 'Bottoms', createdAt: new Date().toISOString(), ...details }, user.id);
+    await addSaved(ids.jeans, 'Stretch Jeans', {});
+    await addSaved(ids.coat, 'Wool Coat', { fabrics: ['wool'] });
+    await addSaved(ids.ring, 'Ring', { category: 'Jewelry' });
+    await addSaved(ids.mystery, 'Thing', {});
+  });
+
+  /** Items are numbered in the prompt, so this finds the number that the jeans got. */
+  const guessesJeans = (_path: string, body: { messages: Array<{ content: string }> }) => {
+    const line = body.messages[1].content.split('\n').find(text => text.includes('Stretch Jeans'));
+    return chatAnswer({ guesses: [{ item: parseInt(line!, 10), likelyFabrics: ['cotton', 'synthetic'] }] });
+  };
+
+  it('is made once for each item without a material, and is not saved as its material', async () => {
+    reply = guessesJeans;
+    const { body } = await callAs('post', '/api/items/likely-fabrics');
+    expect(body).toEqual({ [ids.jeans]: ['cotton', 'synthetic'], [ids.mystery]: [] });
+    const prompt = requests[0].body.messages[1].content;
+    expect(prompt).not.toContain('Wool Coat');
+    expect(prompt).not.toContain('Ring');
+
+    const jeans = (await listItems()).find(item => item.id === ids.jeans)!;
+    expect(jeans.likelyFabrics).toEqual(['cotton', 'synthetic']);
+    expect(jeans.fabrics).toBeUndefined();
+
+    expect((await callAs('post', '/api/items/likely-fabrics')).body).toEqual({});
+    expect(requests).toHaveLength(1);
+  });
+
+  it('is dropped when the user is not sure', async () => {
+    reply = guessesJeans;
+    await callAs('post', '/api/items/likely-fabrics');
+    await callAs('put', `/api/items/${ids.jeans}`).send({ likelyFabrics: [] });
+    expect((await listItems()).find(item => item.id === ids.jeans)!.likelyFabrics).toEqual([]);
+    expect((await callAs('post', '/api/items/likely-fabrics')).body).toEqual({});
   });
 });
 

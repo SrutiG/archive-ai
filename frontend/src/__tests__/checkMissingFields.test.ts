@@ -16,11 +16,19 @@ const missingFor = (overrides: Partial<WardrobeItem>) =>
 
 describe('checkMissingFields', () => {
   it('asks for the fields that apply to each category', () => {
-    expect(missingFor({ category: 'Tops' })).toEqual(['color', 'material', 'neckline', 'length']);
-    expect(missingFor({ category: 'Bottoms' })).toEqual(['color', 'material', 'length', 'rise']);
-    expect(missingFor({ category: 'Shoes' })).toEqual(['color', 'material']);
-    expect(missingFor({ category: 'Bags' })).toEqual(['color', 'material', 'size']);
+    expect(missingFor({ category: 'Tops' })).toEqual(['color', 'neckline', 'length']);
+    expect(missingFor({ category: 'Bottoms' })).toEqual(['color', 'length', 'rise']);
+    expect(missingFor({ category: 'Shoes' })).toEqual(['color']);
+    expect(missingFor({ category: 'Bags' })).toEqual(['color', 'size']);
     expect(missingFor({ category: 'Jewelry' })).toEqual(['color']);
+  });
+
+  it('asks about the material only when there is a guess to confirm', () => {
+    const bag = { category: 'Bags', colors: ['black'], measurements: { size: 'Small' } } satisfies Partial<WardrobeItem>;
+    expect(missingFor(bag)).toEqual([]);
+    expect(missingFor({ ...bag, likelyFabrics: [] })).toEqual([]);
+    expect(missingFor({ ...bag, likelyFabrics: ['nylon'] })).toEqual(['material']);
+    expect(missingFor({ ...bag, likelyFabrics: ['nylon'], fabrics: ['leather'] })).toEqual([]);
   });
 
   it('leaves out items that are complete', () => {
