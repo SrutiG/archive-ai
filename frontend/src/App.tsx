@@ -290,7 +290,7 @@ const ProtectedRoutes: React.FC<{ currentUser: ReturnType<typeof useUser>['curre
           <Route
             path="/profile"
             element={
-              isAuthenticated ? <ProfilePage /> : <LoginPage />
+              isAuthenticated ? <ProfilePage apiUrl={API_BASE_URL} /> : <LoginPage />
             }
           />
           <Route

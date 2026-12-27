@@ -1,0 +1,48 @@
+.style-rules-section {
+  margin-top: var(--spacing-12);
+}
+
+.style-rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.style-rules li {
+  max-width: 700px;
+  padding: var(--spacing-4) 0;
+  border-bottom: var(--border-width-thin) solid var(--color-border-primary);
+}
+
+.style-rules + * {
+  margin-top: var(--spacing-6);
+}
+
+.style-rule-form {
+  max-width: 700px;
+}
+
+.style-rule-form .form-group,
+.style-rule-form .form-group input[type='text'] {
+  max-width: 100%;
+}
+
+.style-rule-form fieldset {
+  margin: var(--spacing-6) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.style-rule-form fieldset .form-group {
+  margin-top: var(--spacing-4);
+}
+
+.style-rule-form .error-message {
+  margin: var(--spacing-4) 0 0;
+}
+
+.style-rule-actions {
+  display: flex;
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-4);
+}

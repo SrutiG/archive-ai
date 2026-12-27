@@ -2,10 +2,11 @@ import React from 'react';
 import './ProfilePage.css';
 import LoadError from '../components/LoadError';
 import ProfileForm from '../components/ProfileForm';
+import StyleRules from '../components/StyleRules';
 import { PageHeader } from '../design-system';
 import { useProfile } from '../hooks/useProfile';
 
-const ProfilePage: React.FC = () => {
+const ProfilePage: React.FC<{ apiUrl: string }> = ({ apiUrl }) => {
   const { profile, loadFailed, reload, save } = useProfile();
 
   const renderForm = () => {
@@ -30,6 +31,7 @@ const ProfilePage: React.FC = () => {
         description="Your measurements, style and coloring. Everything here is optional."
       />
       {renderForm()}
+      <StyleRules apiUrl={apiUrl} />
     </div>
   );
 };
