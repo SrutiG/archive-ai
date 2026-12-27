@@ -37,7 +37,7 @@
     "openai": "^4.20.1",
     "pg": "^8.16.3",
     "proper-lockfile": "^4.1.2",
-    "puppeteer": "^24.29.1",
+    "puppeteer": "^26.3.0",
     "uuid": "^11.1.1"
   },
   "devDependencies": {
