@@ -109,6 +109,21 @@ describe('adding and editing an item', () => {
     expect(updated).toMatchObject({ title: 'Tee', category: 'Tops', colors: ['white'], fit: 'slim', description: 'Soft black tee' });
   });
 
+  it('clears the details that were sent empty', async () => {
+    const { body: item } = await call('post', '/api/items').send({
+      title: 'Tee', category: 'Tops', brand: 'COS', fit: 'slim', pattern: 'solid', careNotes: 'Cold wash',
+      description: 'Soft black tee', colors: ['black'], silhouettes: ['cropped'],
+    });
+
+    await call('put', `/api/items/${item.id}`).send({
+      brand: '', fit: '', pattern: '', careNotes: '', description: '', colors: [], silhouettes: [],
+    });
+
+    const [saved] = (await call('get', '/api/items')).body;
+    expect(saved).toEqual({ id: item.id, title: 'Tee', category: 'Tops', subCategory: item.subCategory,
+      colors: [], silhouettes: [], createdAt: item.createdAt });
+  });
+
   it('stores a photo, replaces it, and removes it with the item', async () => {
     const { body: item } = await call('post', '/api/items')
       .field('title', 'Tee')

@@ -57,10 +57,9 @@ export async function insertItem(item: WardrobeItem, userId: string): Promise<vo
   ]);
 }
 
-/** Changes only the details that are given. */
+/** Changes only the details that are given. One that is given as undefined is cleared. */
 export async function updateItem(itemId: string, updates: ItemDetails): Promise<void> {
-  const given = Object.entries(updates).filter(([, value]) => value !== undefined);
-  await updateRow('wardrobe_items', itemId, toColumns(Object.fromEntries(given)));
+  await updateRow('wardrobe_items', itemId, toColumns(updates));
 }
 
 export async function deleteItem(itemId: string): Promise<void> {
