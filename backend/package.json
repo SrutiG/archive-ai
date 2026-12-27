@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Backend for wardrobe app with LLM categorization",
   "main": "dist/index.js",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
@@ -34,7 +37,7 @@
     "form-data": "^4.0.4",
     "multer": "^1.4.5-lts.1",
     "node-fetch": "^2.7.0",
-    "openai": "^4.20.1",
+    "openai": "^7.82.1",
     "pg": "^8.16.3",
     "proper-lockfile": "^4.1.2",
     "puppeteer": "^24.29.1",

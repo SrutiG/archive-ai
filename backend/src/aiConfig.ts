@@ -1,0 +1,33 @@
+import type { ReasoningEffort } from 'openai/resources/shared';
+
+/**
+ * The only place model names are defined.
+ *
+ * Check https://developers.openai.com/api/docs/deprecations before changing one.
+ */
+const TEXT_MODEL = 'gpt-6-luna';
+const IMAGE_MODEL = 'gpt-image-2.6-flare';
+
+export interface AIFeatureConfig {
+  model: string;
+  reasoningEffort: ReasoningEffort;
+  /** Caps hidden reasoning tokens as well as the visible answer, so leave headroom when reasoning is on. */
+  maxOutputTokens: number;
+  timeoutMs: number;
+}
+
+export const AI_FEATURES = {
+  attributeExtraction: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 600, timeoutMs: 30_000 },
+  quickEntry: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 3_000, timeoutMs: 45_000 },
+  categorization: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 100, timeoutMs: 30_000 },
+  productMetadata: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 1_500, timeoutMs: 45_000 },
+  outfitGeneration: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 20_000, timeoutMs: 120_000 },
+  exploreSuggestions: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 8_000, timeoutMs: 60_000 },
+  outfitTriage: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 8_000, timeoutMs: 60_000 },
+  outfitFinalReview: { model: TEXT_MODEL, reasoningEffort: 'medium', maxOutputTokens: 16_000, timeoutMs: 120_000 },
+  productSearch: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 8_000, timeoutMs: 60_000 },
+} as const satisfies Record<string, AIFeatureConfig>;
+
+export type AIFeature = keyof typeof AI_FEATURES;
+
+export const STOCK_PHOTO_MODEL = IMAGE_MODEL;

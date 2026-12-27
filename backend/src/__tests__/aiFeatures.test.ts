@@ -1,0 +1,181 @@
+import http from 'http';
+import type { AddressInfo } from 'net';
+import request from 'supertest';
+
+type Reply = { status?: number; body: unknown };
+
+// A stand-in for the OpenAI API and for shop pages, so no test needs a key or the network.
+let server: http.Server;
+let baseUrl: string;
+let requests: Array<{ path: string; body: any }> = [];
+let reply: (path: string, body: any) => Reply;
+
+let app: any;
+let llm: typeof import('../llmService');
+let search: typeof import('../productSearch');
+let userId: string;
+
+const chatAnswer = (answer: unknown, finishReason = 'stop'): Reply => ({
+  body: { choices: [{ finish_reason: finishReason, message: { role: 'assistant', content: JSON.stringify(answer) } }] },
+});
+const outage: Reply = { status: 400, body: { error: { message: 'boom' } } };
+
+const searchAnswer = (products: unknown[], sources: string[], images: unknown[] = []): Reply => ({
+  body: {
+    object: 'response',
+    output: [
+      {
+        type: 'web_search_call',
+        status: 'completed',
+        action: { type: 'search', queries: ['q'], sources: sources.map(url => ({ type: 'url', url })) },
+        results: images,
+      },
+      { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: JSON.stringify({ products }), annotations: [] }] },
+    ],
+  },
+});
+const product = (productUrl: string, imageUrl: string | null = null) => ({
+  title: 'Boot', brand: null, description: null, price: '$90', productUrl, imageUrl,
+});
+
+beforeAll(async () => {
+  server = http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', chunk => (raw += chunk));
+    req.on('end', () => {
+      if (req.url!.startsWith('/shop/')) {
+        res.setHeader('content-type', 'text/html');
+        return res.end('<meta property="og:image" content="/preview.jpg">');
+      }
+      const body = raw ? JSON.parse(raw) : {};
+      requests.push({ path: req.url!, body });
+      const { status = 200, body: answer } = reply(req.url!, body);
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(answer));
+    });
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  process.env.OPENAI_BASE_URL = `${baseUrl}/v1`;
+
+  app = (await import('../index')).app;
+  llm = await import('../llmService');
+  search = await import('../productSearch');
+  userId = (await request(app).post('/api/users').send({ name: `test_ai_${Date.now()}` })).body.id;
+});
+
+afterAll(async () => {
+  const db = await import('../database');
+  await db.deleteUser(userId);
+  await new Promise(resolve => server.close(resolve));
+});
+
+beforeEach(() => {
+  requests = [];
+  process.env.OPENAI_API_KEY = 'test-key';
+  delete process.env.SERPAPI_KEY;
+  delete process.env.ETSY_API_KEY;
+  reply = () => outage;
+});
+
+describe('AI requests', () => {
+  it('sends the configured model without parameters GPT-6 rejects', async () => {
+    reply = () => chatAnswer({ items: [{ title: 'red wool coat', category: 'Outerwear', description: 'A red coat' }] });
+    const items = await llm.generateWardrobeItemsFromText('a red wool coat');
+
+    expect(items).toEqual([expect.objectContaining({ title: 'Red Wool Coat', category: 'Outerwear' })]);
+    expect(requests[0].path).toBe('/v1/chat/completions');
+    expect(requests[0].body).toMatchObject({ model: 'gpt-6-luna', response_format: { type: 'json_schema' } });
+    expect(requests[0].body).not.toHaveProperty('temperature');
+    expect(requests[0].body).not.toHaveProperty('max_tokens');
+  });
+
+  it('rejects an answer that was cut off', async () => {
+    reply = () => chatAnswer({ items: [] }, 'length');
+    await expect(llm.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'bad_response' });
+  });
+
+  it('reports a retired model as unavailable', async () => {
+    reply = () => ({ status: 404, body: { error: { message: 'gone', code: 'model_not_found' } } });
+    await expect(llm.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'model_unavailable' });
+  });
+
+  it('notes a failed admin review on each outfit', async () => {
+    const [evaluation] = await llm.evaluateAdminOutfits([
+      { id: 'o1', itemIds: [], itemTitles: [], items: [], justification: '', stylingSuggestions: [] },
+    ]);
+    expect(evaluation.aiNotes).toContain('AI review failed');
+    expect(evaluation.autoApproved).toBeUndefined();
+  });
+});
+
+describe('AI failures reach the browser', () => {
+  const as = (req: request.Test) => req.set('x-user-id', userId);
+
+  it('quick entry returns the error instead of guessing', async () => {
+    const res = await as(request(app).post('/api/items/batch')).send({ text: 'a coat' });
+    expect(res.status).toBe(503);
+    expect(res.body).toMatchObject({ code: 'ai_unavailable', error: expect.stringContaining('AI service') });
+  });
+
+  it('a missing key is named', async () => {
+    delete process.env.OPENAI_API_KEY;
+    const res = await request(app).get('/api/products/search?q=boots');
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('ai_not_configured');
+  });
+
+  it('outfits fail visibly and do not use up a daily click', async () => {
+    for (const [title, category] of [['White Shirt', 'Tops'], ['Blue Jeans', 'Bottoms'], ['Black Boots', 'Shoes'], ['Silver Ring', 'Jewelry']]) {
+      await as(request(app).post('/api/items')).send({ title, category });
+    }
+    const failed = await as(request(app).post('/api/outfits/generate')).send({});
+    expect(failed.status).toBe(503);
+    expect((await as(request(app).get('/api/outfits/status'))).body.clicksUsed).toBe(0);
+
+    const outfit = { items: ['White Shirt', 'Blue Jeans', 'Black Boots', 'Silver Ring'], justification: 'Classic', stylingSuggestions: ['Tuck in'] };
+    reply = () => chatAnswer({ outfits: [outfit] });
+    const ok = await as(request(app).post('/api/outfits/generate')).send({});
+    expect(ok.status).toBe(200);
+    expect(ok.body.outfits).toHaveLength(1);
+    expect(ok.body.outfits[0].justification).toBe('Classic');
+  });
+
+  it('still saves a single item, with a warning', async () => {
+    const res = await as(request(app).post('/api/items/from-product')).send({ product: { title: 'Leather boots' } });
+    expect(res.status).toBe(201);
+    expect(res.body.category).toBe('Shoes');
+    expect(res.body.aiWarning).toContain('keyword matching');
+  });
+
+  it('retries without the photo when it cannot be downloaded', async () => {
+    const empty = { category: 'Tops', subCategory: null, colors: ['red'], fabrics: [], pattern: null, silhouettes: [], fit: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null } };
+    reply = (_path, body) => (JSON.stringify(body).includes('image_url') ? outage : chatAnswer(empty));
+    const metadata = await search.extractItemMetadata('Silk blouse', undefined, 'https://blocked.example/a.jpg');
+    expect(metadata.colors).toEqual(['red']);
+    expect(metadata.fabrics).toBeUndefined();
+    expect(metadata.aiWarning).toBeUndefined();
+  });
+});
+
+describe('product search', () => {
+  it('keeps only links the search returned and finds photos', async () => {
+    reply = () =>
+      searchAnswer(
+        [product('https://www.shop.example/p/1'), product(`${baseUrl}/shop/2`), product('https://invented.example/p/9')],
+        ['https://shop.example/p/1/?utm_source=openai', `${baseUrl}/shop/2`],
+        [{ type: 'image_result', caption: null, image_url: 'https://cdn.example/1.jpg', source_website_url: 'https://shop.example/p/1', thumbnail_url: '' }]
+      );
+    const res = await request(app).get('/api/products/search?q=boots');
+
+    expect(res.status).toBe(200);
+    expect(res.body.results.map((r: any) => r.imageUrl)).toEqual(['https://cdn.example/1.jpg', `${baseUrl}/preview.jpg`]);
+    expect(requests[0].path).toBe('/v1/responses');
+    expect(requests[0].body).toMatchObject({ model: 'gpt-6-luna', max_tool_calls: 2, tools: [{ type: 'web_search' }] });
+  });
+
+  it('returns an error rather than an empty list when search fails', async () => {
+    const res = await request(app).get('/api/products/search?q=boots');
+    expect(res.status).toBe(503);
+  });
+});

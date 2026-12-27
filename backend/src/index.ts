@@ -40,6 +40,7 @@ import {
   type ProductSearchResult,
 } from './productSearch';
 import { scrapeProductFromUrl } from './productSearch';
+import { sendAIError } from './aiClient';
 
 // Initialize PostgreSQL schema if using PostgreSQL
 if (process.env.DATABASE_URL && typeof db.initializeSchema === 'function') {
@@ -880,7 +881,7 @@ app.post('/api/items', upload.single('photo'), async (req, res) => {
     const resolvedSubCategory = resolveSubCategory(category, providedSubCategory, title, description);
 
     // Extract attributes from description if not already provided
-    let extractedAttributes: { colors?: string[]; silhouettes?: string[]; pattern?: string; fit?: string } = {};
+    let extractedAttributes: { colors?: string[]; silhouettes?: string[]; pattern?: string; fit?: string; aiWarning?: string } = {};
     if (description && (!colorsProvided || !patternProvided || !fitProvided || !silhouettesProvided)) {
       extractedAttributes = await extractAttributesFromDescription(description, title, category);
     }
@@ -932,7 +933,7 @@ app.post('/api/items', upload.single('photo'), async (req, res) => {
     console.log(`Item created successfully for user ${userId}`);
     console.log(`New item ID: ${newItem.id}, Title: "${newItem.title}"`);
 
-    res.status(201).json(newItem);
+    res.status(201).json({ ...newItem, aiWarning: extractedAttributes.aiWarning });
   } catch (error) {
     console.error('Error creating item:', error);
     if (error instanceof Error) {
@@ -969,6 +970,7 @@ app.post('/api/items/batch', async (req, res) => {
 
     const createdItems: WardrobeItem[] = [];
     const skippedTitles: string[] = [];
+    let aiWarning: string | undefined;
 
     for (const draft of parsedItems) {
       const formattedTitle = formatQuickEntryTitle(draft.title);
@@ -995,6 +997,7 @@ app.post('/api/items/batch', async (req, res) => {
       const extractedAttributes = draft.description
         ? await extractAttributesFromDescription(draft.description, formattedTitle, draft.category)
         : {};
+      aiWarning = aiWarning ?? extractedAttributes.aiWarning;
 
       const newItem: WardrobeItem = {
         id: uuidv4(),
@@ -1029,10 +1032,12 @@ app.post('/api/items/batch', async (req, res) => {
 
     res.status(201).json({
       createdItems,
-      skippedTitles: skippedTitles.length > 0 ? skippedTitles : undefined
+      skippedTitles: skippedTitles.length > 0 ? skippedTitles : undefined,
+      aiWarning
     });
   } catch (error) {
     console.error('Error creating items from quick entry:', error);
+    if (sendAIError(res, error)) return;
     res.status(500).json({ error: 'Failed to create wardrobe items from text.' });
   }
 });
@@ -1055,6 +1060,7 @@ app.get('/api/products/search', async (req, res) => {
     res.json({ results, query: query.trim(), enriched: enrich });
   } catch (error) {
     console.error('[ProductSearch] Error searching products:', error);
+    if (sendAIError(res, error)) return;
     res.status(500).json({ error: 'Failed to search products' });
   }
 });
@@ -1127,7 +1133,7 @@ app.post('/api/items/from-product', async (req, res) => {
     console.log(`[ProductSearch] Product imageUrl: ${product.imageUrl || 'MISSING'}`);
 
     // Extract metadata if not provided
-    let extractedMetadata = metadata;
+    let extractedMetadata: (NonNullable<typeof metadata> & { aiWarning?: string }) | undefined = metadata;
     if (!extractedMetadata) {
       console.log('[ProductSearch] Extracting metadata using LLM...');
       extractedMetadata = await extractItemMetadata(
@@ -1211,7 +1217,7 @@ app.post('/api/items/from-product', async (req, res) => {
 
     console.log(`[ProductSearch] Item created successfully: ${newItem.id}`);
     console.log(`[ProductSearch] Saved item imageUrl: ${newItem.imageUrl || 'MISSING'}`);
-    res.status(201).json(newItem);
+    res.status(201).json({ ...newItem, aiWarning: extractedMetadata?.aiWarning });
   } catch (error) {
     console.error('[ProductSearch] Error adding item from product:', error);
     res.status(500).json({ error: 'Failed to add item from product' });
@@ -1445,6 +1451,7 @@ app.post('/api/outfits/generate', async (req, res) => {
       console.error('Error details:', error.message);
       console.error('Stack:', error.stack);
     }
+    if (sendAIError(res, error)) return;
     res.status(500).json({ error: 'Failed to generate outfits' });
   }
 });
@@ -2426,6 +2433,7 @@ app.post('/api/explore/generate', async (req, res) => {
       console.error('Error details:', error.message);
       console.error('Stack:', error.stack);
     }
+    if (sendAIError(res, error)) return;
     res.status(500).json({ error: 'Failed to generate explore suggestions' });
   }
 });
@@ -2440,8 +2448,8 @@ app.listen(PORT, () => {
   console.log(`🔑 OpenAI API Key: ${process.env.OPENAI_API_KEY ? '✅ Set' : '❌ Missing'}`);
   console.log(`📸 Pexels API Key: ${process.env.PEXELS_API_KEY ? '✅ Set' : '⚠️  Not set (will use Unsplash fallback)'}`);
     console.log(`🔍 Product Search:`);
-    console.log(`   - Google Custom Search API: ${process.env.GOOGLE_SEARCH_API_KEY && process.env.GOOGLE_SEARCH_ENGINE_ID ? '✅ Set (PRIMARY - FREE, 100/day)' : '❌ Not set'}`);
-    console.log(`   - SerpAPI: ${process.env.SERPAPI_KEY ? '✅ Set (optional premium)' : '❌ Not set'}`);
+    console.log(`   - SerpAPI: ${process.env.SERPAPI_KEY ? '✅ Set (used first)' : '❌ Not set'}`);
+    console.log(`   - OpenAI web search: ${process.env.OPENAI_API_KEY ? '✅ Set' : '❌ Not set'}`);
     console.log(`   - Etsy: ${process.env.ETSY_API_KEY ? '✅ Set' : '❌ Not set'}`);
   console.log('='.repeat(50));
 });

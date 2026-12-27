@@ -2,6 +2,7 @@ import request from 'supertest';
 import * as db from '../database';
 import { createTestUser, cleanupTestUser, seedTestData } from './helpers';
 import { app } from '../index';
+import * as llmService from '../llmService';
 
 let testUser: { id: string; name: string; createdAt: string } | null = null;
 
@@ -74,6 +75,10 @@ describe('API Integration Tests', () => {
     });
 
     it('should create items from quick entry text', async () => {
+      jest.spyOn(llmService, 'generateWardrobeItemsFromText').mockResolvedValueOnce([
+        { title: 'Slouchy Burnt Orange Sweater', category: 'Tops' },
+        { title: 'Vintage Dark Rinse Bootcut Jeans', category: 'Bottoms' },
+      ]);
       const response = await apiRequest('POST', '/api/items/batch')
         .send({
           text: 'slouchy burnt orange sweater, vintage dark rinse bootcut jeans'
@@ -94,7 +99,11 @@ describe('API Integration Tests', () => {
       );
     });
 
-    it('should split descriptive sentences into multiple items', async () => {
+    it('should save every item found in a descriptive sentence', async () => {
+      jest.spyOn(llmService, 'generateWardrobeItemsFromText').mockResolvedValueOnce([
+        { title: 'Cropped Pink Faux Fur Jacket', category: 'Outerwear' },
+        { title: 'Black Leather Ankle Boots', category: 'Shoes' },
+      ]);
       const response = await apiRequest('POST', '/api/items/batch')
         .send({
           text: 'I have two items - a cropped pink faux fur jacket and a pair of black leather ankle boots with silver buckles.'

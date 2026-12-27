@@ -14,7 +14,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 interface AddItemModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onItemAdded: () => void;
+  onItemAdded: (aiWarning?: string) => void;
   apiUrl: string;
   loading: boolean;
   setLoading: (loading: boolean) => void;
@@ -50,7 +50,7 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
       console.log('Product added successfully:', newItem);
 
       setMode('select');
-      onItemAdded();
+      onItemAdded(newItem.aiWarning);
       onClose();
     } catch (err) {
       console.error('Error adding product:', err);
@@ -62,15 +62,15 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
     }
   };
 
-  const handleItemsCreated = () => {
+  const handleItemsCreated = (aiWarning?: string) => {
     setMode('select');
-    onItemAdded();
+    onItemAdded(aiWarning);
     onClose();
   };
 
-  const handleManualItemAdded = () => {
+  const handleManualItemAdded = (aiWarning?: string) => {
     setMode('select');
-    onItemAdded();
+    onItemAdded(aiWarning);
     onClose();
   };
 

@@ -52,7 +52,7 @@ interface TestResult {
   hasImage: boolean;
   hasTitle: boolean;
   hasBrand: boolean;
-  usedGoogleFallback?: boolean;
+  usedWebSearchFallback?: boolean;
   error?: string;
 }
 
@@ -86,7 +86,7 @@ async function testImageExtraction(): Promise<void> {
       const hasImage = Boolean(product.imageUrl && !product.imageUrl.includes('pixel') && !product.imageUrl.includes('akam'));
       const hasTitle = Boolean(product.title && product.title.length > 5 && product.title !== product.productUrl);
       const hasBrand = Boolean(product.brand);
-      const usedGoogleFallback = Boolean((product.rawMetadata as any)?.googleFallback);
+      const usedWebSearchFallback = Boolean((product.rawMetadata as any)?.webSearchFallback);
       
       const success = hasImage && hasTitle;
       
@@ -97,14 +97,14 @@ async function testImageExtraction(): Promise<void> {
         hasImage,
         hasTitle,
         hasBrand,
-        usedGoogleFallback,
+        usedWebSearchFallback,
       });
       
       console.log(`  Title: ${product.title || '(missing)'}`);
       console.log(`  Brand: ${product.brand || '(missing)'}`);
       console.log(`  Image: ${hasImage ? '✅' : '❌'} ${product.imageUrl || '(missing)'}`);
-      if (usedGoogleFallback) {
-        console.log(`  🔍 Used Google Custom Search fallback`);
+      if (usedWebSearchFallback) {
+        console.log(`  🔍 Used web search fallback`);
       }
       console.log(`  ${success ? '✅ PASS' : '❌ FAIL'}\n`);
       
@@ -132,14 +132,14 @@ async function testImageExtraction(): Promise<void> {
   const withImage = results.filter(r => r.hasImage).length;
   const withTitle = results.filter(r => r.hasTitle).length;
   const withBrand = results.filter(r => r.hasBrand).length;
-  const usedGoogleFallback = results.filter(r => r.usedGoogleFallback).length;
+  const usedWebSearchFallback = results.filter(r => r.usedWebSearchFallback).length;
   
   console.log(`Total tested: ${total}`);
   console.log(`✅ Fully successful (image + title): ${successful} (${Math.round(successful / total * 100)}%)`);
   console.log(`🖼️  Has image: ${withImage} (${Math.round(withImage / total * 100)}%)`);
   console.log(`📝 Has title: ${withTitle} (${Math.round(withTitle / total * 100)}%)`);
   console.log(`🏷️  Has brand: ${withBrand} (${Math.round(withBrand / total * 100)}%)`);
-  console.log(`🔍 Used Google Custom Search fallback: ${usedGoogleFallback} (${Math.round(usedGoogleFallback / total * 100)}%)\n`);
+  console.log(`🔍 Used web search fallback: ${usedWebSearchFallback} (${Math.round(usedWebSearchFallback / total * 100)}%)\n`);
   
   // Breakdown by retailer
   console.log('=== BY RETAILER ===\n');
@@ -165,8 +165,8 @@ async function testImageExtraction(): Promise<void> {
       console.log(`  URL: ${failure.url}`);
       console.log(`  Image: ${failure.hasImage ? '✅' : '❌'}`);
       console.log(`  Title: ${failure.hasTitle ? '✅' : '❌'}`);
-      if (failure.usedGoogleFallback) {
-        console.log(`  🔍 Used Google Custom Search fallback`);
+      if (failure.usedWebSearchFallback) {
+        console.log(`  🔍 Used web search fallback`);
       }
       if (failure.error) {
         console.log(`  Error: ${failure.error}`);
