@@ -1,4 +1,3 @@
-import * as cheerio from 'cheerio';
 import type { ResponseFunctionWebSearch, ResponseOutputItem } from 'openai/resources/responses/responses';
 import { AI_FEATURES } from './aiConfig';
 import {
@@ -10,8 +9,10 @@ import {
   getOpenAI,
   objectSchema,
   parseJsonAnswer,
+  spendPaidCall,
   toAIServiceError,
 } from './aiClient';
+import { loadPage, readPageText } from './security/pageLimits';
 import { safeFetch } from './security/urlGuard';
 import type { ProductSearchProvider, ProductSearchResult } from './productSearch';
 
@@ -88,7 +89,9 @@ async function searchWeb<T>(
   const config = AI_FEATURES.productSearch;
   const startedAt = Date.now();
   try {
-    const response = await getOpenAI().responses.create(
+    const openai = getOpenAI();
+    await spendPaidCall();
+    const response = await openai.responses.create(
       {
         model: config.model,
         reasoning: { effort: config.reasoningEffort },
@@ -133,7 +136,7 @@ async function fetchPreviewImage(productUrl: string): Promise<string | undefined
   try {
     const response = await safeFetch(productUrl, { signal: AbortSignal.timeout(4_000) });
     if (!response.ok) return undefined;
-    const image = cheerio.load(await response.text())('meta[property="og:image"]').attr('content');
+    const image = loadPage(await readPageText(response))('meta[property="og:image"]').attr('content');
     return image ? new URL(image, productUrl).toString() : undefined;
   } catch {
     return undefined;

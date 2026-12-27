@@ -2,6 +2,7 @@ import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import type { Response as ExpressResponse } from 'express';
 import { AI_FEATURES, AIFeature } from './aiConfig';
+import { countPaidCall } from './services/paidCallQuota';
 
 export type AIErrorCode =
   | 'not_configured'
@@ -11,6 +12,7 @@ export type AIErrorCode =
   | 'model_unavailable'
   | 'timeout'
   | 'bad_response'
+  | 'daily_limit'
   | 'unavailable';
 
 const USER_MESSAGES: Record<AIErrorCode, string> = {
@@ -21,6 +23,7 @@ const USER_MESSAGES: Record<AIErrorCode, string> = {
   model_unavailable: 'The configured AI model is no longer available.',
   timeout: 'The AI service took too long to respond. Please try again.',
   bad_response: 'The AI service returned an answer we could not use. Please try again.',
+  daily_limit: 'The app has used all of its AI requests for today. Please try again tomorrow.',
   unavailable: 'The AI service is unavailable right now. Please try again.',
 };
 
@@ -38,6 +41,7 @@ export class AIServiceError extends Error {
   get httpStatus(): number {
     if (this.code === 'timeout') return 504;
     if (this.code === 'bad_response') return 502;
+    if (this.code === 'daily_limit') return 429;
     return 503;
   }
 }
@@ -73,6 +77,13 @@ export function getOpenAI(): OpenAI {
   return client;
 }
 
+/** Counts one paid request (AI or web search) towards the app's daily limit, and throws once it is used up. */
+export async function spendPaidCall(): Promise<void> {
+  if (!(await countPaidCall())) {
+    throw new AIServiceError('daily_limit');
+  }
+}
+
 export function toAIServiceError(error: unknown): AIServiceError {
   if (error instanceof AIServiceError) return error;
 
@@ -96,7 +107,9 @@ export async function requestJson<T>(
   const config = AI_FEATURES[feature];
   const startedAt = Date.now();
   try {
-    const response = await getOpenAI().chat.completions.create(
+    const openai = getOpenAI();
+    await spendPaidCall();
+    const response = await openai.chat.completions.create(
       {
         model: config.model,
         messages,

@@ -210,6 +210,11 @@ const AdminPortal: React.FC = () => {
           setAuthError('Invalid admin password.');
           return false;
         }
+        if (response.status === 429) {
+          setIsAuthenticated(false);
+          setAuthError('Too many wrong passwords. Please wait 15 minutes and try again.');
+          return false;
+        }
         if (!response.ok) {
           throw new Error(`Failed with status ${response.status}`);
         }

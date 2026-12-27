@@ -1136,13 +1136,6 @@ Layering multiple tops or outerwear is encouraged, but you must still include a 
 
     anchorPlan.push(...selectAnchorItems(itemsByCategory, generationCount, seed, anchorUsageCounts));
     if (anchorPlan.length > 0) {
-      const anchorSummary = anchorPlan
-        .map((anchor, index) => {
-          const label = anchor.anchorItem.category || anchor.category;
-          return `Outfit ${index + 1}: "${anchor.anchorItem.title}" (${label})`;
-        })
-        .join('; ');
-      console.log(`[LLM] Anchor plan selected: ${anchorSummary}`);
       anchorContext = `ANCHOR REQUIREMENTS:
 ${anchorPlan
   .map(
@@ -1313,7 +1306,6 @@ Do NOT mention to the user that any item was pre-selected as an anchor or that a
     let promptContext = '';
     if (prompt) {
       promptContext = `IMPORTANT USER REQUEST: ${prompt}. All generated outfits must be appropriate for this context. `;
-      console.log(`[LLM] Generation prompt: ${prompt}`);
     }
 
     // Add feedback context from condensed summary
@@ -1762,11 +1754,6 @@ Otherwise, vary the items across outfits - use different tops, different bottoms
     }
     
     console.log(`[LLM] Successfully generated ${outfits.length} outfit combinations`);
-    outfits.forEach((outfit, index) => {
-      console.log(`[LLM]   Outfit ${index + 1}: ${outfit.items.join(' + ')}`);
-      console.log(`[LLM]     Justification: ${outfit.justification.substring(0, 100)}...`);
-      console.log(`[LLM]     Styling suggestions: ${outfit.stylingSuggestions.length} tips`);
-    });
     
     return outfits;
   } catch (error) {
@@ -2216,7 +2203,6 @@ export async function evaluateAdminOutfits(
   let finalError: AIServiceError | null = null;
 
   try {
-      console.log('[Admin][triage] Request payload:\n', triagePayload);
     const answer = await requestJson('outfitTriage', evaluationSchema({ filteredByTriage: BOOLEAN }), [
       {
         role: 'system',
@@ -2263,7 +2249,6 @@ export async function evaluateAdminOutfits(
       .join('\n\n');
 
     try {
-      console.log('[Admin][final] Request payload:\n', finalPayload);
       const answer = await requestJson('outfitFinalReview', evaluationSchema({ rationale: STRING }), [
         {
           role: 'system',

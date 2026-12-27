@@ -414,3 +414,7 @@ export async function updateAdminGeneratedOutfitStyleMetrics(id: string, styleMe
   }
   return Promise.resolve(sqliteDb.updateAdminGeneratedOutfitStyleMetrics(id, styleMetrics));
 }
+
+export async function countPaidCall(day: string, limit: number): Promise<boolean> {
+  return USE_POSTGRES ? pgDb.countPaidCall(day, limit) : sqliteDb.countPaidCall(day, limit);
+}

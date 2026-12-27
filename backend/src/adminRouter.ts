@@ -16,7 +16,8 @@ import { generateOutfits, evaluateAdminOutfits } from './llmService';
 import { sendAIError } from './aiClient';
 import { computeMetricsFromAdminItems } from './styleMetrics';
 import type { StyleMetrics } from './styleMetricsTypes';
-import { adminAiLimiter } from './security/rateLimits';
+import { requireAdminPassword } from './security/adminPassword';
+import { adminAiLimiter, adminPasswordLimiter } from './security/rateLimits';
 
 const MAX_ITEM_GENERATION = 200;
 const MAX_OUTFIT_REQUEST = 40;
@@ -28,37 +29,7 @@ const CORE_CATEGORY_SET = new Set<CoreCategory>(CORE_CATEGORY_PRIORITY);
 
 const adminRouter = express.Router();
 
-function extractAdminPassword(req: express.Request): string | undefined {
-  const header = req.headers['x-admin-password'];
-  if (Array.isArray(header)) {
-    return header[0];
-  }
-  if (typeof header === 'string') {
-    return header;
-  }
-  if (req.body && typeof req.body.adminPassword === 'string') {
-    return req.body.adminPassword;
-  }
-  if (req.query && typeof req.query.adminPassword === 'string') {
-    return req.query.adminPassword;
-  }
-  return undefined;
-}
-
-adminRouter.use((req, res, next) => {
-  if (req.method === 'OPTIONS') {
-    return next();
-  }
-  const requiredPassword = process.env.ADMIN_PASSWORD;
-  if (!requiredPassword || requiredPassword.trim().length === 0) {
-    return res.status(500).json({ error: 'Admin portal not configured. Set ADMIN_PASSWORD on the server.' });
-  }
-  const provided = extractAdminPassword(req);
-  if (!provided || provided !== requiredPassword) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-  next();
-});
+adminRouter.use(adminPasswordLimiter, requireAdminPassword);
 
 adminRouter.get('/items', async (_req, res) => {
   try {

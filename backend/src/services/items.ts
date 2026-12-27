@@ -16,6 +16,7 @@ import { readItemAttributes, readMeasurements, withoutBlanks, type ItemAttribute
 import { deletePhoto, externalImageUrl, storePhoto } from './photos';
 
 const MAX_PRODUCT_TITLE_LENGTH = 150;
+const MAX_PRODUCT_DESCRIPTION_LENGTH = 2_000;
 const DEFAULT_PRODUCT_CATEGORY = 'Tops';
 
 type Photo = Express.Multer.File | undefined;
@@ -158,7 +159,12 @@ export async function createItemFromProduct(
   product: ProductSearchResult,
   knownMetadata?: ProductMetadata
 ): Promise<CreatedItem> {
-  const { title, description, brand } = product;
+  const title = shorten(product.title, MAX_PRODUCT_TITLE_LENGTH);
+  if (!title) {
+    throw new RequestError(400, 'Product data is required');
+  }
+  const description = shorten(product.description, MAX_PRODUCT_DESCRIPTION_LENGTH);
+  const brand = shorten(product.brand, MAX_PRODUCT_TITLE_LENGTH);
   const imageUrl = externalImageUrl(product.imageUrl);
   const metadata: Awaited<ReturnType<typeof extractItemMetadata>> =
     knownMetadata ?? (await extractItemMetadata(title, description, imageUrl));
@@ -170,7 +176,7 @@ export async function createItemFromProduct(
 
   const item: WardrobeItem = {
     id: uuidv4(),
-    title: title.slice(0, MAX_PRODUCT_TITLE_LENGTH),
+    title,
     category,
     subCategory: resolveSubCategory(category, metadata.subCategory, title, description),
     description: description || undefined,
@@ -194,6 +200,10 @@ export async function createItemFromProduct(
   await db.insertItem(item, userId);
   return { ...item, aiWarning: metadata.aiWarning };
 }
+
+/** Shops and browsers send these, so they may not even be text. */
+const shorten = (value: unknown, maxLength: number): string | undefined =>
+  typeof value === 'string' ? value.slice(0, maxLength) : undefined;
 
 function requireTitleAndCategory(title: unknown, category: unknown): void {
   if (!title) {

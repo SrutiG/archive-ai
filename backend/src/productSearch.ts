@@ -1,5 +1,6 @@
 import type { Page } from 'puppeteer';
 import { getGuardedBrowserArgs } from './security/guardedProxy';
+import { findAssignedObject, loadPage, MAX_PAGE_BYTES, PageLimitError, readPageText } from './security/pageLimits';
 import { safeFetch } from './security/urlGuard';
 import type { ChatCompletionContentPart } from 'openai/resources/chat/completions';
 import {
@@ -17,6 +18,10 @@ import { OpenAIWebSearchProvider, findProductDetails } from './webSearch';
 
 type PuppeteerModule = typeof import('puppeteer');
 type PuppeteerBrowser = Awaited<ReturnType<PuppeteerModule['launch']>>;
+
+const FETCH_TIMEOUT_MS = 10_000;
+const BROWSER_TIMEOUT_MS = 45_000;
+const MAX_SCRAPED_TEXT_LENGTH = 2_000;
 
 const browserCache = new Map<string, Promise<PuppeteerBrowser>>();
 const browserCacheCleanups = new Map<string, () => void>();
@@ -107,12 +112,12 @@ async function getSharedBrowser(
 async function fetchViaProxy(url: string): Promise<string | null> {
   const proxyUrl = `https://r.jina.ai/${url}`;
   try {
-    const res = await fetch(proxyUrl);
+    const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!res.ok) {
       console.warn(`[ProductScrape] Proxy fetch failed (${res.status}) for ${url}`);
       return null;
     }
-    const text = await res.text();
+    const text = await readPageText(res);
     const doctypeIdx = text.indexOf('<!DOCTYPE');
     const htmlIdx = text.indexOf('<html');
     if (doctypeIdx > -1) return text.slice(doctypeIdx);
@@ -148,6 +153,7 @@ export interface ProductSearchProvider {
 // Smart title truncation - keeps most important parts under 150 chars
 function smartTruncateTitle(title: string, maxLength: number = 150): string {
   if (title.length <= maxLength) return title;
+  title = title.slice(0, MAX_SCRAPED_TEXT_LENGTH); // the patterns below are slow on very long text
   
   // Remove common suffixes that can be dropped
   const suffixes = [
@@ -222,8 +228,7 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
     if (!htmlContent || htmlContent.length < 500) return true; // Too small, likely incomplete
     
     try {
-      const cheerio = await import('cheerio');
-      const $ = cheerio.load(htmlContent);
+      const $ = loadPage(htmlContent);
       
       // Check for h1 elements
       const h1s = $('h1').map((_, el) => $(el).text().trim()).get().filter(t => t.length > 0);
@@ -313,6 +318,7 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
       
       return false;
     } catch (error) {
+      if (error instanceof PageLimitError) throw error;
       console.warn(`[ProductScrape] Error checking if browser needed:`, error);
       return false; // If we can't check, assume regular fetch is fine
     }
@@ -419,6 +425,7 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
       const browser = await getSharedBrowser(launchOptions, executablePath ? 'system-chrome' : 'bundled-chromium');
       
       let page: Page | null = null;
+      let deadline: NodeJS.Timeout | undefined;
       const requestHandler = (req: any) => {
           const type = req.resourceType();
           if (['image', 'media', 'font', 'stylesheet'].includes(type)) {
@@ -430,6 +437,9 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
       
       try {
         page = await browser.newPage();
+        // A page that keeps its scripts busy would otherwise hold the calls below open. Closing it ends them.
+        const openPage = page;
+        deadline = setTimeout(() => void openPage.close().catch(() => undefined), BROWSER_TIMEOUT_MS);
         
         // Block non-essential resources to speed up navigation and reduce load
         await page.setRequestInterception(true);
@@ -486,6 +496,11 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
         }
         
         // Get the rendered HTML
+        // @ts-ignore - this code runs in the browser, where document exists
+        const htmlLength = await page.evaluate(() => document.documentElement.outerHTML.length);
+        if (htmlLength > MAX_PAGE_BYTES) {
+          throw new PageLimitError('This page is too large to read');
+        }
         html = await page.content();
         console.log(`[ProductScrape] Got HTML via browser (${html.length} chars)`);
         
@@ -498,6 +513,7 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
         });
         console.log(`[ProductScrape] Found h1 elements:`, h1s);
       } finally {
+        clearTimeout(deadline);
         // Attempt to clean up page resources, but don't close shared browser
         if (page) {
           try {
@@ -521,6 +537,7 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
       
       return html;
     } catch (error) {
+      if (error instanceof PageLimitError) throw error;
       console.warn(`[ProductScrape] Browser automation failed:`, error instanceof Error ? error.message : error);
       return null;
     }
@@ -531,11 +548,11 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
   
   const doFetch = async (ua: string, retry: boolean = false): Promise<string | null> => {
     try {
-      // Create AbortController for 10-second timeout
+      // The timeout covers the body too, so a page that trickles in cannot hold the request open
       const controller = new AbortController();
       const timeoutId = setTimeout(() => {
         controller.abort();
-      }, 10000); // 10 seconds
+      }, FETCH_TIMEOUT_MS);
       
       try {
         const res = await safeFetch(normalizedUrl, {
@@ -553,22 +570,20 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
             'Sec-Fetch-Site': 'same-origin',
           },
         });
-        clearTimeout(timeoutId);
-        
         if (!res.ok) {
           console.warn(`[ProductScrape] HTTP ${res.status} for ${normalizedUrl}`);
           return null;
         }
-        return await res.text();
+        return await readPageText(res);
       } catch (fetchError: any) {
-        clearTimeout(timeoutId);
-        
         // Check if it was a timeout
         if (fetchError?.name === 'AbortError' || controller.signal.aborted) {
           console.warn(`[ProductScrape] Fetch timeout (10s) for ${normalizedUrl}`);
           return null;
         }
         throw fetchError;
+      } finally {
+        clearTimeout(timeoutId);
       }
     } catch (error: any) {
       // Handle headers overflow (common with anti-bot) - this means we should use Puppeteer
@@ -655,8 +670,7 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
   
   // Step 4: Validate response - check for error/maintenance/404 pages (AFTER Puppeteer if used)
   if (html) {
-    const cheerio = await import('cheerio');
-    const $check = cheerio.load(html);
+    const $check = loadPage(html);
     const bodyText = $check('body').text().trim();
     const titleText = $check('title').text().trim().toLowerCase();
     
@@ -707,9 +721,7 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
       throw new Error('No HTML available - extracting from URL');
     }
     
-    // Lazy import to avoid top-level dependency if unused
-    const cheerio = await import('cheerio');
-    const $ = cheerio.load(html);
+    const $ = loadPage(html);
 
     // STEP 2: Extract from Open Graph / meta tags (second priority after JSON-LD)
     const ogTitle = $('meta[property="og:title"]').attr('content') || '';
@@ -803,11 +815,11 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
       // Shopify product data (often in meta tags or script tags)
       if (host.includes('shopify') || host.includes('myshopify.com') || html.includes('Shopify.theme')) {
         // Try to find Shopify product JSON
-        const shopifyMatch = html.match(/Shopify\.theme\s*=\s*(\{[\s\S]*?\});/i) ||
-                             html.match(/var\s+meta\s*=\s*(\{[\s\S]*?\});/i);
-        if (shopifyMatch && shopifyMatch[1]) {
+        const shopifyJson = findAssignedObject(html, /Shopify\.theme\s*=\s*(?=\{)/i) ||
+                            findAssignedObject(html, /var\s+meta\s*=\s*(?=\{)/i);
+        if (shopifyJson) {
           try {
-            const shopifyData = JSON.parse(shopifyMatch[1]);
+            const shopifyData = JSON.parse(shopifyJson);
             if (shopifyData.product && shopifyData.product.featured_image) {
               const shopifyImg = shopifyData.product.featured_image;
               if (!ldImage && typeof shopifyImg === 'string') {
@@ -835,13 +847,13 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
       }
       
       // Retailer state blobs (best-effort)
-      const stateMatch =
-        html.match(/window\.__PRELOADED_STATE__\s*=\s*(\{[\s\S]*?\});/i) ||
-        html.match(/window\.__STATE__\s*=\s*(\{[\s\S]*?\});/i) ||
-        html.match(/window\.__NEXT_DATA__\s*=\s*(\{[\s\S]*?\});/i);
-      if (stateMatch && stateMatch[1]) {
+      const stateJson =
+        findAssignedObject(html, /window\.__PRELOADED_STATE__\s*=\s*(?=\{)/i) ||
+        findAssignedObject(html, /window\.__STATE__\s*=\s*(?=\{)/i) ||
+        findAssignedObject(html, /window\.__NEXT_DATA__\s*=\s*(?=\{)/i);
+      if (stateJson) {
         try {
-          const data = JSON.parse(stateMatch[1]);
+          const data = JSON.parse(stateJson);
           // Collect image-like URLs
           const imageCandidates: string[] = [];
           const walk = (obj: any) => {
@@ -915,29 +927,19 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
     // This works for any site that uses "Label: value" format in plain text
     const extractInlineLabel = (label: string): string | null => {
       try {
-        // Get all text nodes from the DOM - check both element text and direct text nodes
-        const allTextNodes: string[] = [];
+        const prefix = `${label.toLowerCase()}:`;
+        const startsWithLabel = (text: string) => text.slice(0, prefix.length).toLowerCase() === prefix;
+
+        // Each element's text holds the text of everything inside it, so keep only the one that matches
+        let matchingNode: string | undefined;
         $('body *').each((_, el) => {
-          const text = $(el).text()?.trim() || '';
-          if (text && text.length > 0) {
-            allTextNodes.push(text);
+          const text = $(el).text().trim();
+          if (startsWithLabel(text)) {
+            matchingNode = text;
+            return false;
           }
         });
-        
-        // Also check direct text content of body for inline patterns
-        const bodyText = $('body').text();
-        if (bodyText) {
-          // Split by newlines and check each line
-          const lines = bodyText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-          allTextNodes.push(...lines);
-        }
-        
-        // Find node/line that starts with the label (case-insensitive)
-        const labelLower = label.toLowerCase();
-        const matchingNode = allTextNodes.find(text => {
-          const textLower = text.toLowerCase().trim();
-          return textLower.startsWith(labelLower + ':');
-        });
+        matchingNode ??= $('body').text().split('\n').map(line => line.trim()).find(startsWithLabel);
         
         if (matchingNode) {
           // Extract value after the colon
@@ -1155,7 +1157,7 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
     let noscriptImg = '';
     if (noscriptHtml) {
       try {
-        const $n = cheerio.load(noscriptHtml);
+        const $n = loadPage(noscriptHtml);
         noscriptImg = $n('img').attr('src') || getLargestFromSrcset($n('img').attr('srcset')) || '';
       } catch {
         // ignore
@@ -1247,7 +1249,7 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
     if (looksLikePixel(imageUrl)) {
       imageUrl = '';
     }
-    const description = (ogDesc || '').trim();
+    const description = (ogDesc || '').trim().slice(0, MAX_SCRAPED_TEXT_LENGTH);
 
     // Try to infer brand from meta tags or domain
     let brand =
@@ -1369,7 +1371,6 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductS
               // Use brand + "pants" or "clothing" as fallback
               searchQuery = `${brand} pants`;
             }
-            console.log(`[ProductScrape] Banana Republic: Title was brand name, using search query: "${searchQuery}"`);
           } else if (searchQuery && searchQuery.toLowerCase() !== brand?.toLowerCase()) {
             searchQuery = [brand, safeTitle].filter(Boolean).join(' ').trim();
           } else if (brand) {
@@ -1974,11 +1975,6 @@ export async function searchProducts(query: string, enrichWithRakuten: boolean =
 
   console.log(`[ProductSearch] Found ${initialResults.length} results`);
   
-  // Log image URLs for debugging
-  initialResults.forEach((result, index) => {
-    console.log(`[ProductSearch] Result ${index + 1}: "${result.title}" - Image: ${result.imageUrl || 'MISSING'}`);
-  });
-
   // Optionally enrich with Rakuten if configured
   if (enrichWithRakuten) {
     if (!rakutenProvider && process.env.RAKUTEN_APPLICATION_ID) {

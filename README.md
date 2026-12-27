@@ -99,6 +99,8 @@ AI_RATE_LIMIT_PER_HOUR=30
 ITEM_RATE_LIMIT_PER_HOUR=120
 SEARCH_RATE_LIMIT_PER_HOUR=30
 ADMIN_AI_RATE_LIMIT_PER_HOUR=30          # shared by everyone using the admin portal
+ADMIN_PASSWORD_ATTEMPTS=10               # wrong admin passwords allowed in 15 minutes
+PAID_CALLS_PER_DAY=500                   # AI and web search requests for the whole app, per UTC day
 ```
 
 **Database Configuration:**
