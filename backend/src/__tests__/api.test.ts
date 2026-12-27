@@ -432,6 +432,13 @@ describe('API Integration Tests', () => {
       expect(verifyResponse.body.weight).toBe(130);
     });
     
+    it('keeps the undertone apart from the skin tone', async () => {
+      await apiRequest('POST', '/api/user/profile').send({ skinColor: 'Tan', skinUndertone: 'Cool' });
+
+      const { body } = await apiRequest('GET', '/api/user/profile');
+      expect(body).toMatchObject({ skinColor: 'Tan', skinUndertone: 'Cool' });
+    });
+
     it('clears a field that is sent as null', async () => {
       await apiRequest('POST', '/api/user/profile').send({ waist: 28, hips: 37, hairColor: 'Black' });
       await apiRequest('POST', '/api/user/profile').send({ waist: null, hairColor: null });

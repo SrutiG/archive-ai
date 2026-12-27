@@ -16,4 +16,8 @@ export interface UserProfile {
   hairColor?: string;
   hairTexture?: string;
   skinColor?: string;
+  skinUndertone?: string;
 }
+
+export const describeSkin = ({ skinColor, skinUndertone }: UserProfile): string | undefined =>
+  [skinColor, skinUndertone && `${skinUndertone.toLowerCase()} undertone`].filter(Boolean).join(', ') || undefined;

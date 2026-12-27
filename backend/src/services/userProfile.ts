@@ -11,6 +11,7 @@ const OTHER_FIELDS = [
   'hairColor',
   'hairTexture',
   'skinColor',
+  'skinUndertone',
 ] as const;
 const DEFAULT_UNITS: UserProfile = { heightUnit: 'inches', weightUnit: 'lbs', measurementsUnit: 'inches' };
 

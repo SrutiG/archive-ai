@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import * as db from '../database';
+import { describeSkin } from '../domain';
 import type { ExploreSuggestion } from '../domain';
 import { generateExploreSuggestions } from '../llmService';
 import { getFeedbackSummary } from './feedback';
@@ -31,9 +32,10 @@ export async function refreshSuggestions(userId: string, force: boolean) {
 
 async function generateSuggestions(userId: string): Promise<ExploreSuggestion[]> {
   const feedback = await db.getFeedback(userId);
+  const profile = (await db.getProfile(userId)) ?? {};
   const ideas = await generateExploreSuggestions(
     await db.getItemsByUser(userId),
-    (await db.getProfile(userId)) ?? {},
+    { ...profile, skinColor: describeSkin(profile) },
     feedback,
     await getFeedbackSummary(userId, feedback)
   );

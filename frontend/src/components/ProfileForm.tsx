@@ -2,38 +2,21 @@ import React, { useState } from 'react';
 import type { UserProfile } from '../App';
 import { Button, SectionHeader } from '../design-system';
 import BrandAutocomplete from './BrandAutocomplete';
+import ChoiceChips from './ChoiceChips';
+import FeetAndInchesSelect from './FeetAndInchesSelect';
 import MeasurementInput from './MeasurementInput';
-
-const LENGTH_UNITS = ['inches', 'cm'] as const;
-const WEIGHT_UNITS = ['lbs', 'kg'] as const;
+import { APPEARANCE_DETAILS, readAppearance } from '../utils/appearanceChoices';
+import { inUnits, roundMeasurements, unitSystemOf } from '../utils/profileUnits';
 
 const BODY_MEASUREMENTS = [
-  { field: 'waist', label: 'Waist', placeholder: '28' },
-  { field: 'chest', label: 'Chest', placeholder: '36' },
-  { field: 'hips', label: 'Hips', placeholder: '36' },
-  { field: 'inseam', label: 'Inseam', placeholder: '29' },
+  { field: 'waist', label: 'Waist' },
+  { field: 'chest', label: 'Chest' },
+  { field: 'hips', label: 'Hips' },
+  { field: 'inseam', label: 'Inseam' },
 ] as const;
 
-const APPEARANCE_DETAILS = [
-  {
-    field: 'hairColor',
-    label: 'Hair Color (Optional)',
-    placeholder: 'e.g., Black, Brown, Blonde, Red',
-    reason: 'Helps suggest colors that complement your hair',
-  },
-  {
-    field: 'hairTexture',
-    label: 'Hair Texture (Optional)',
-    placeholder: 'e.g., Straight, Wavy, Curly, Coily',
-    reason: 'Helps with styling suggestions for your hair',
-  },
-  {
-    field: 'skinColor',
-    label: 'Skin Color (Optional)',
-    placeholder: 'e.g., Fair, Light, Medium, Tan, Deep',
-    reason: 'Helps suggest colors that complement your skin tone',
-  },
-] as const;
+const US_UNITS = 'Feet, inches and pounds';
+const METRIC_UNITS = 'Centimeters and kilograms';
 
 type SaveState = 'editing' | 'saving' | 'saved';
 
@@ -44,10 +27,11 @@ interface ProfileFormProps {
 }
 
 const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
-  const [profile, setProfile] = useState(saved);
+  const [profile, setProfile] = useState(() => inUnits(readAppearance(saved), unitSystemOf(saved)));
   const [saveState, setSaveState] = useState<SaveState>('editing');
   const [error, setError] = useState<string | null>(null);
   const isSaving = saveState === 'saving';
+  const isMetric = unitSystemOf(profile) === 'metric';
 
   const change = (changes: Partial<UserProfile>) => {
     setProfile(current => ({ ...current, ...changes }));
@@ -59,7 +43,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
     setSaveState('saving');
     setError(null);
     try {
-      await onSave(profile);
+      await onSave(roundMeasurements(profile));
       setSaveState('saved');
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Failed to update profile');
@@ -70,47 +54,53 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
   return (
     <form onSubmit={handleSubmit} className="profile-form">
       <div className="form-section">
-        <SectionHeader title="Basic Measurements" />
+        <SectionHeader title="Measurements" />
         <div className="profile-grid">
-          <MeasurementInput
-            id="height"
-            label="Height"
-            value={profile.height}
-            onChange={height => change({ height })}
-            units={LENGTH_UNITS}
-            unit={profile.heightUnit}
-            onUnitChange={heightUnit => change({ heightUnit })}
-            placeholder="68"
+          <ChoiceChips
+            name="units"
+            label="Units"
+            choices={[{ value: US_UNITS }, { value: METRIC_UNITS }]}
+            value={isMetric ? METRIC_UNITS : US_UNITS}
+            onChange={choice => change(inUnits(profile, choice === METRIC_UNITS ? 'metric' : 'us'))}
             disabled={isSaving}
           />
+          {isMetric ? (
+            <MeasurementInput
+              id="height"
+              label="Height"
+              value={profile.height}
+              onChange={height => change({ height })}
+              unit="cm"
+              disabled={isSaving}
+            />
+          ) : (
+            <FeetAndInchesSelect
+              id="height"
+              label="Height"
+              value={profile.height}
+              onChange={height => change({ height })}
+              disabled={isSaving}
+            />
+          )}
+          {/* The key starts the text again from the converted number when the units change */}
           <MeasurementInput
+            key={`weight-${profile.weightUnit}`}
             id="weight"
             label="Weight"
             value={profile.weight}
             onChange={weight => change({ weight })}
-            units={WEIGHT_UNITS}
-            unit={profile.weightUnit}
-            onUnitChange={weightUnit => change({ weightUnit })}
-            placeholder="150"
+            unit={isMetric ? 'kg' : 'lb'}
             disabled={isSaving}
           />
-        </div>
-      </div>
-
-      <div className="form-section">
-        <SectionHeader title="Body Measurements" />
-        <div className="profile-grid">
-          {BODY_MEASUREMENTS.map(({ field, label, placeholder }) => (
+          {BODY_MEASUREMENTS.map(({ field, label }) => (
             <MeasurementInput
-              key={field}
+              key={`${field}-${profile.measurementsUnit}`}
               id={field}
               label={label}
               value={profile[field]}
               onChange={value => change({ [field]: value })}
-              units={LENGTH_UNITS}
-              unit={profile.measurementsUnit}
-              onUnitChange={measurementsUnit => change({ measurementsUnit })}
-              placeholder={placeholder}
+              unit={isMetric ? 'cm' : 'in'}
+              allowDecimal
               disabled={isSaving}
             />
           ))}
@@ -137,7 +127,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
             onBrandsChange={brands => change({ brands })}
             disabled={isSaving}
           />
-          <small>Add brands you love to help generate outfit suggestions that match your style</small>
+          <small>Add brands you love</small>
         </div>
 
         <div className="form-group">
@@ -156,24 +146,20 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
       </div>
 
       <div className="form-section">
-        <SectionHeader title="Appearance Details (Optional)" />
-        <p className="section-description">
-          These optional fields help the AI generate outfit combinations with colors and styles that complement your appearance
-        </p>
+        <SectionHeader title="Appearance (Optional)" />
         <div className="profile-grid">
-          {APPEARANCE_DETAILS.map(({ field, label, placeholder, reason }) => (
-            <div key={field} className="form-group">
-              <label htmlFor={field}>{label}</label>
-              <input
-                type="text"
-                id={field}
-                value={profile[field] ?? ''}
-                onChange={event => change({ [field]: event.target.value })}
-                placeholder={placeholder}
-                disabled={isSaving}
-              />
-              <small>{reason}</small>
-            </div>
+          {APPEARANCE_DETAILS.map(({ field, label, choices, hint }) => (
+            <ChoiceChips
+              key={field}
+              name={field}
+              label={label}
+              choices={choices}
+              value={profile[field]}
+              onChange={value => change({ [field]: value })}
+              onClear={() => change({ [field]: undefined })}
+              hint={hint}
+              disabled={isSaving}
+            />
           ))}
         </div>
       </div>

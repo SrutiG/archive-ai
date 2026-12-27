@@ -27,7 +27,7 @@ const ProfilePage: React.FC = () => {
     <div className="ProfilePage">
       <PageHeader
         title="Your Profile"
-        description="Add your measurements and style preferences to help generate better-fitting and personalized outfit combinations"
+        description="Your measurements, style and coloring. Everything here is optional."
       />
       {renderForm()}
     </div>

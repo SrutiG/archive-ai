@@ -38,6 +38,7 @@ const TABLES: Record<string, Columns> = {
     hair_color: 'TEXT',
     hair_texture: 'TEXT',
     skin_color: 'TEXT',
+    skin_undertone: 'TEXT',
   },
   wardrobe_items: {
     id: 'TEXT PRIMARY KEY',

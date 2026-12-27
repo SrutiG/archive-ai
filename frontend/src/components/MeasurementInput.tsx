@@ -1,36 +1,33 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
+import { roundTo } from '../utils/profileUnits';
 
-interface MeasurementInputProps<Unit extends string> {
+interface MeasurementInputProps {
   id: string;
   label: string;
   value?: number;
   onChange: (value: number | undefined) => void;
-  units: readonly [Unit, Unit];
-  /** The first unit is used when none was chosen. */
-  unit?: Unit;
-  onUnitChange: (unit: Unit) => void;
-  placeholder: string;
+  unit: string;
+  /** Whole numbers only, unless this is set. */
+  allowDecimal?: boolean;
   disabled: boolean;
 }
 
-const toText = (value?: number): string => (value === undefined ? '' : String(value));
-
-/** A number with a unit. Keeps the text as typed, because "28." on the way to "28.5" is not the number yet. */
-const MeasurementInput = <Unit extends string>({
+/** A number with its unit. Keeps the text as typed, because "28." on the way to "28.5" is not the number yet. */
+const MeasurementInput: React.FC<MeasurementInputProps> = ({
   id,
   label,
   value,
   onChange,
-  units,
-  unit = units[0],
-  onUnitChange,
-  placeholder,
+  unit,
+  allowDecimal = false,
   disabled,
-}: MeasurementInputProps<Unit>) => {
+}) => {
+  const toText = (number?: number) => (number === undefined ? '' : String(roundTo(number, allowDecimal ? 1 : 0)));
   const [text, setText] = useState(toText(value));
 
   const handleChange = (typed: string) => {
-    if (!/^\d*\.?\d*$/.test(typed)) return;
+    const allowed = allowDecimal ? /^\d*\.?\d*$/ : /^\d*$/;
+    if (!allowed.test(typed)) return;
     setText(typed);
     const number = parseFloat(typed);
     onChange(Number.isNaN(number) ? undefined : number);
@@ -42,24 +39,15 @@ const MeasurementInput = <Unit extends string>({
       <div className="input-with-unit">
         <input
           type="text"
-          inputMode="decimal"
+          inputMode={allowDecimal ? 'decimal' : 'numeric'}
           id={id}
+          aria-describedby={`${id}-unit`}
           value={text}
           onChange={event => handleChange(event.target.value)}
           onBlur={() => setText(toText(value))}
-          placeholder={placeholder}
           disabled={disabled}
         />
-        <select
-          aria-label={`${label} unit`}
-          value={unit}
-          onChange={event => onUnitChange(event.target.value as Unit)}
-          disabled={disabled}
-        >
-          {units.map(option => (
-            <option key={option} value={option}>{option}</option>
-          ))}
-        </select>
+        <span id={`${id}-unit`}>{unit}</span>
       </div>
     </div>
   );
