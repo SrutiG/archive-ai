@@ -12,6 +12,14 @@ const PORT = process.env.PORT || 3000;
 const distPath = path.join(__dirname, 'dist');
 const indexPath = path.join(distPath, 'index.html');
 
+// Render sends traffic to a new version only once this answers 200
+app.get('/health', (req, res) => {
+  if (!existsSync(indexPath)) {
+    return res.status(500).json({ error: 'The app was not built' });
+  }
+  res.json({ status: 'ok', commit: process.env.RENDER_GIT_COMMIT });
+});
+
 // Serve static files from the dist directory
 // Only serve actual files (JS, CSS, images, etc.), not routes
 // Use a custom handler to check if file exists before serving

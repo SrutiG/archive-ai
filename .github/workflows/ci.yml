@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A deploy must finish checking the live app, so runs on master wait their turn instead
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # No API keys are needed: the backend tests replace the OpenAI client with a fake
 # (backend/src/__tests__/fakeOpenAI.ts) and the frontend tests stub fetch.
@@ -75,3 +76,67 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+
+  browser:
+    name: Browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/package.json
+          cache: npm
+          cache-dependency-path: '*/package-lock.json'
+      - run: npm ci && npm run build
+        working-directory: backend
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: npx playwright install --with-deps --only-shell chromium
+        working-directory: frontend
+      - run: npm run test:browser
+        working-directory: frontend
+
+  # Render's own auto-deploy is off. This is the only thing that puts a merge live.
+  deploy:
+    name: Deploy and check the live app
+    needs: [backend, frontend, browser]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      BACKEND_URL: https://archive-ai.onrender.com
+      SITE_URL: https://archive-ai-site.onrender.com
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/package.json
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npx playwright install --with-deps --only-shell chromium
+        working-directory: frontend
+      - name: Ask Render to deploy this commit
+        env:
+          BACKEND_HOOK: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}
+          SITE_HOOK: ${{ secrets.RENDER_SITE_DEPLOY_HOOK }}
+        run: |
+          for hook in "${BACKEND_HOOK:?is not set in the repository secrets}" "${SITE_HOOK:?is not set in the repository secrets}"; do
+            curl --fail --silent --show-error --output /dev/null --request POST "$hook&ref=$GITHUB_SHA"
+          done
+      - name: Wait until this commit is live
+        timeout-minutes: 20
+        run: |
+          for url in "$BACKEND_URL/api/health" "$SITE_URL/health"; do
+            until curl --silent --max-time 10 "$url" | grep --quiet "$GITHUB_SHA"; do sleep 10; done
+            echo "$url is on $GITHUB_SHA"
+          done
+      - name: Use the live app
+        env:
+          LIVE_SITE_URL: ${{ env.SITE_URL }}
+          LIVE_CHECK_EMAIL: ${{ secrets.LIVE_CHECK_EMAIL }}
+          LIVE_CHECK_PASSWORD: ${{ secrets.LIVE_CHECK_PASSWORD }}
+        run: npm run test:browser
+        working-directory: frontend
