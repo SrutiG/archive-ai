@@ -134,6 +134,13 @@ export async function deleteFile(filePath: string): Promise<void> {
   }
 }
 
+/** The public address of a stored file, or null if there is no such file. */
+export async function findFileUrl(filePath: string): Promise<string | null> {
+  const bucket = getSupabaseClient().storage.from(STORAGE_BUCKET);
+  const { data: exists } = await bucket.exists(filePath);
+  return exists ? bucket.getPublicUrl(filePath).data.publicUrl : null;
+}
+
 /** The public address of the last file added to a folder, or null if there is none. */
 export async function findNewestFileUrl(folder: string): Promise<string | null> {
   const bucket = getSupabaseClient().storage.from(STORAGE_BUCKET);

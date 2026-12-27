@@ -30,4 +30,12 @@ export const AI_FEATURES = {
 
 export type AIFeature = keyof typeof AI_FEATURES;
 
-export const STOCK_PHOTO_MODEL = IMAGE_MODEL;
+/** One picture per type and color of clothing. Costs about 4 cents each at this size and quality. */
+export const EXAMPLE_PHOTO = {
+  model: IMAGE_MODEL,
+  size: '1024x1024',
+  quality: 'medium',
+  output_format: 'webp',
+  output_compression: 80,
+  timeoutMs: 120_000,
+} as const;
