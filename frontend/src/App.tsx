@@ -231,6 +231,8 @@ export interface WardrobeItem {
   pattern?: WardrobePatternOption;
   silhouette?: WardrobeSilhouetteOption;
   fit?: WardrobeFitOption;
+  warmth?: 'lightweight' | 'medium' | 'warm';
+  sheerness?: 'opaque' | 'semi-sheer' | 'sheer';
   formalities?: WardrobeFormalityOption[];
   styleTags?: WardrobeStyleTagOption[];
   seasons?: WardrobeSeasonOption[];

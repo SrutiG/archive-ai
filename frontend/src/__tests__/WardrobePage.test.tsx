@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import WardrobePage from '../pages/WardrobePage';
 import { stubServer, wardrobeItem } from './fakeServer';
@@ -118,6 +118,26 @@ describe('WardrobePage', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
       expect(shownTitles()).toEqual(['Edit Tan Sandals']);
       expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/api/items'))).toHaveLength(1);
+    });
+
+    it('saves how warm and how sheer an item is', async () => {
+      const fetchMock = await openWardrobe({ 'PUT /api/items/1': { body: blouse } });
+      await openItem('Silk Blouse');
+      await userEvent.click(screen.getByRole('button', { name: /additional attributes/ }));
+      const choose = async (label: string, option: string) => {
+        const field = screen.getByText(label, { selector: '.attribute-group-title' }).closest('.attribute-autocomplete') as HTMLElement;
+        await userEvent.click(within(field).getByRole('textbox'));
+        await userEvent.click(within(field).getByText(option));
+      };
+      await choose('Warmth', 'Lightweight');
+      await choose('Sheerness', 'Semi Sheer');
+      await userEvent.click(screen.getByRole('button', { name: 'Update Item' }));
+
+      await waitFor(() => {
+        const [, sent] = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')!;
+        const form = sent!.body as FormData;
+        expect([form.get('warmth'), form.get('sheerness')]).toEqual(['lightweight', 'semi-sheer']);
+      });
     });
 
     it('asks before discarding changes, but not when there are none', async () => {

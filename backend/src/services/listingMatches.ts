@@ -62,11 +62,12 @@ async function findListing(item: WardrobeItem): Promise<FoundListing | null> {
   if (metadata.aiWarning) {
     throw new AIServiceError('unavailable');
   }
-  const { colors, fabrics, pattern, silhouettes, fit, formalities, styleTags, seasons, occasions } = metadata;
+  const { colors, fabrics, pattern, silhouettes, fit, warmth, sheerness, formalities, styleTags, seasons, occasions } = metadata;
   return {
     listing: { title: listing.title, brand: listing.brand, imageUrl, productUrl: listing.productUrl },
     details: withoutBlanks({
-      brand: listing.brand as WardrobeItem['brand'], colors, fabrics, pattern, silhouettes, fit, formalities, styleTags, seasons, occasions,
+      brand: listing.brand as WardrobeItem['brand'], colors, fabrics, pattern, silhouettes, fit,
+      warmth, sheerness, formalities, styleTags, seasons, occasions,
     }),
   };
 }

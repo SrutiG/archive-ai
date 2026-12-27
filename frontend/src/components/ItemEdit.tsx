@@ -45,6 +45,8 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>(item.occasions || []);
   const [pattern, setPattern] = useState(item.pattern || '');
   const [fit, setFit] = useState(item.fit || '');
+  const [warmth, setWarmth] = useState(item.warmth || '');
+  const [sheerness, setSheerness] = useState(item.sheerness || '');
   const [brand, setBrand] = useState(item.brand || '');
   const [careNotes, setCareNotes] = useState(item.careNotes || '');
   const [showDetails, setShowDetails] = useState(false);
@@ -55,7 +57,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
 
   const entered = JSON.stringify([
     title, category, subCategory, description, measurements, selectedColors, selectedFabrics, selectedSilhouettes,
-    selectedFormalities, selectedStyleTags, selectedSeasons, selectedOccasions, pattern, fit, brand, careNotes,
+    selectedFormalities, selectedStyleTags, selectedSeasons, selectedOccasions, pattern, fit, warmth, sheerness, brand, careNotes,
   ]);
   const [saved] = useState(entered);
   const hasUnsavedChanges = photo !== null || entered !== saved;
@@ -80,6 +82,8 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
     setSelectedOccasions(item.occasions || []);
     setPattern(item.pattern || '');
     setFit(item.fit || '');
+    setWarmth(item.warmth || '');
+    setSheerness(item.sheerness || '');
     setBrand(item.brand || '');
     setCareNotes(item.careNotes || '');
   }, [item]);
@@ -245,6 +249,8 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
       formData.append('pattern', pattern);
     formData.append('silhouettes', JSON.stringify(selectedSilhouettes));
       formData.append('fit', fit);
+      formData.append('warmth', warmth);
+      formData.append('sheerness', sheerness);
       if (showDetails || brand) {
         formData.append('brand', brand);
       }
@@ -363,6 +369,10 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
           onPatternChange={setPattern}
           fit={fit}
           onFitChange={setFit}
+          warmth={warmth}
+          onWarmthChange={setWarmth}
+          sheerness={sheerness}
+          onSheernessChange={setSheerness}
           brand={brand}
           onBrandChange={setBrand}
           careNotes={careNotes}

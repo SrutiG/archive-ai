@@ -12,8 +12,10 @@ import {
   OCCASIONS,
   PATTERNS,
   SEASONS,
+  SHEERNESSES,
   SILHOUETTES,
   STYLE_TAGS,
+  WARMTHS,
 } from '../domain/attributeOptions';
 
 const ITEM_METADATA = z.object({
@@ -24,6 +26,8 @@ const ITEM_METADATA = z.object({
   pattern: z.enum(PATTERNS).nullable(),
   silhouettes: z.array(z.enum(SILHOUETTES)),
   fit: z.enum(FITS).nullable(),
+  warmth: z.enum(WARMTHS).nullable(),
+  sheerness: z.enum(SHEERNESSES).nullable(),
   formalities: z.array(z.enum(FORMALITIES)),
   styleTags: z.array(z.enum(STYLE_TAGS)),
   seasons: z.array(z.enum(SEASONS)),
@@ -43,7 +47,7 @@ const nonEmpty = <T>(values: T[]): T[] | undefined => (values.length > 0 ? value
 type ItemMetadata = Partial<
   Pick<
     WardrobeItem,
-    | 'category' | 'colors' | 'fabrics' | 'pattern' | 'silhouettes' | 'fit'
+    | 'category' | 'colors' | 'fabrics' | 'pattern' | 'silhouettes' | 'fit' | 'warmth' | 'sheerness'
     | 'formalities' | 'styleTags' | 'seasons' | 'occasions' | 'measurements'
   >
 > & {
@@ -73,6 +77,8 @@ ${imageUrl ? 'The photo is attached. Use it for details such as neckline, sleeve
 - pattern: "solid" if it has no pattern
 - silhouettes: Neckline, sleeve length, length, rise, leg and shape, whichever apply to this kind of item
 - fit: How closely it is cut to the body
+- warmth: How warm it is to wear. Null for jewelry, bags and belts
+- sheerness: Whether skin shows through the fabric. Null for shoes, jewelry, bags and belts
 - formalities, styleTags, seasons, occasions: Every option that clearly suits it
 - measurements: Object with size info if available (e.g., {"size": "M", "waist": 32})`;
 
@@ -97,6 +103,8 @@ ${imageUrl ? 'The photo is attached. Use it for details such as neckline, sleeve
       pattern: parsed.pattern || undefined,
       silhouettes: nonEmpty(parsed.silhouettes),
       fit: parsed.fit || undefined,
+      warmth: parsed.warmth || undefined,
+      sheerness: parsed.sheerness || undefined,
       formalities: nonEmpty(parsed.formalities),
       styleTags: nonEmpty(parsed.styleTags),
       seasons: nonEmpty(parsed.seasons),

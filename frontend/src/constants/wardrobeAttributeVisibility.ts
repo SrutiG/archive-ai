@@ -4,6 +4,8 @@ export type WardrobeAttributeId =
   | 'pattern'
   | 'silhouettes'
   | 'fit'
+  | 'warmth'
+  | 'sheerness'
   | 'formalities'
   | 'styleTags'
   | 'seasons'
@@ -17,6 +19,8 @@ const APPAREL_WITH_SILHOUETTE: WardrobeAttributeId[] = [
   'pattern',
   'silhouettes',
   'fit',
+  'warmth',
+  'sheerness',
   'formalities',
   'styleTags',
   'seasons',
@@ -29,6 +33,7 @@ const FOOTWEAR_ATTRIBUTES: WardrobeAttributeId[] = [
   'colors',
   'fabrics',
   'pattern',
+  'warmth',
   'styleTags',
   'formalities',
   'seasons',
@@ -41,12 +46,18 @@ const ACCESSORY_ATTRIBUTES: WardrobeAttributeId[] = [
   'colors',
   'fabrics',
   'pattern',
+  'warmth',
+  'sheerness',
   'styleTags',
   'seasons',
   'occasions',
   'brand',
   'careNotes',
 ];
+
+const BAG_ATTRIBUTES = ACCESSORY_ATTRIBUTES.filter(
+  attribute => attribute !== 'warmth' && attribute !== 'sheerness'
+);
 
 const JEWELRY_ATTRIBUTES: WardrobeAttributeId[] = [
   'colors',
@@ -67,7 +78,7 @@ const CATEGORY_ATTRIBUTE_VISIBILITY: Record<string, WardrobeAttributeId[]> = {
   Activewear: APPAREL_WITH_SILHOUETTE,
   Shoes: FOOTWEAR_ATTRIBUTES,
   Accessories: ACCESSORY_ATTRIBUTES,
-  Bags: ACCESSORY_ATTRIBUTES,
+  Bags: BAG_ATTRIBUTES,
   Jewelry: JEWELRY_ATTRIBUTES,
   default: APPAREL_WITH_SILHOUETTE,
 };

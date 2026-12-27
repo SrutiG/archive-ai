@@ -17,7 +17,7 @@ const LISTING = {
 };
 const DETAILS = {
   category: 'Outerwear', subCategory: null, colors: ['green'], fabrics: ['cotton'], pattern: 'solid', silhouettes: ['collared'],
-  fit: 'relaxed', formalities: ['casual'], styleTags: ['classic'], seasons: ['spring', 'fall'], occasions: ['work'],
+  fit: 'relaxed', warmth: 'medium', sheerness: 'opaque', formalities: ['casual'], styleTags: ['classic'], seasons: ['spring', 'fall'], occasions: ['work'],
   measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null },
 };
 
@@ -85,7 +85,7 @@ it('fills in only what is missing after a yes', async () => {
     brand: 'Everlane', imageUrl: PHOTO, fabrics: ['cotton'], seasons: ['spring', 'fall'], occasions: ['work'],
   });
   expect(response.body.filled.sort()).toEqual(
-    ['brand', 'fabrics', 'formalities', 'imageUrl', 'occasions', 'pattern', 'seasons', 'styleTags']
+    ['brand', 'fabrics', 'formalities', 'imageUrl', 'occasions', 'pattern', 'seasons', 'sheerness', 'styleTags', 'warmth']
   );
   expect((await call('get', '/api/listing-matches')).body).toEqual([]);
 });
