@@ -1,6 +1,6 @@
 import type { ProductListing } from '../../domain';
 import { findColors } from '../../domain/attributeKeywords';
-import { namesBottoms } from './category';
+import { findCategoryInTitle } from '../../domain/categoryKeywords';
 import { isGapShop, isShop, shopNameOf } from './shops';
 
 const isNumber = (part: string) => /^\d+$/.test(part);
@@ -51,69 +51,23 @@ export function productNameFromAddress(url: URL): string {
   return asTitle(productPartOf(url));
 }
 
-/**
- * Shops that often refuse to be read, but name the product in the address. `productPart` picks
- * the name out where it is not in the usual place.
- */
-const SHOPS_WITH_CLEAR_ADDRESSES: Array<{
-  domain: string;
-  brand: string;
-  productPart?: (parts: string[]) => string | undefined;
-}> = [
-  {
-    domain: 'hoka.com',
-    brand: 'Hoka',
-    productPart: parts =>
-      parts.findLast(
-        part =>
-          part.length > 2 &&
-          !isNumber(part) &&
-          !isHtmlFile(part) &&
-          !['en', 'us', 'gifts-for-running-lifestyle'].includes(part.toLowerCase())
-      ),
-  },
-  {
-    domain: 'loft.com',
-    brand: 'LOFT',
-    productPart: parts =>
-      parts.findLast(
-        part =>
-          part.length > 2 &&
-          !isNumber(part) &&
-          !/^catl\d+$/i.test(part) &&
-          !['clothing', 'sweaters', 'html'].includes(part.toLowerCase())
-      ),
-  },
-  { domain: 'hm.com', brand: 'H&M' },
-  {
-    domain: 'urbanoutfitters.com',
-    brand: 'Urban Outfitters',
-    productPart: ([first, ...rest]) => (first === 'shop' && rest.length > 0 ? rest.join('-') : undefined),
-  },
-  { domain: 'ssense.com', brand: 'SSENSE' },
-];
+/** Shops that often refuse to be read, but name the product in the address. */
+const SHOPS_WITH_CLEAR_ADDRESSES = ['hoka.com', 'loft.com', 'urbanoutfitters.com', 'ssense.com'];
 
-/** Describes a product from its address alone. Returns null for shops whose addresses say too little. */
+/** Describes a product from its address alone. Returns null when the address says too little. */
 export function listingFromAddress(url: URL): ProductListing | null {
-  const shop = SHOPS_WITH_CLEAR_ADDRESSES.find(({ domain }) => isShop(url.hostname, domain));
-  if (!shop) {
+  const title = titleFromAddress(url);
+  if (!title || !SHOPS_WITH_CLEAR_ADDRESSES.some(domain => isShop(url.hostname, domain))) {
     return null;
   }
-  const productPart = shop.productPart?.(partsOf(url)) || productPartOf(url);
-  const listing: ProductListing = {
-    title: asTitle(productPart) || `${shop.brand} Product`,
-    brand: shop.brand,
-    rawMetadata: { source: 'address' },
-  };
-  if (shop.domain !== 'ssense.com') {
-    return listing;
-  }
-  const colors = findColors(productPart);
+  const colors = findColors(title);
   return {
-    ...listing,
+    title,
     brand: brandFromAddress(url),
-    category: namesBottoms(productPart) ? 'Bottoms' : undefined,
+    productUrl: url.toString(),
+    category: findCategoryInTitle(title),
     colors: colors.length > 0 ? colors : undefined,
+    rawMetadata: { source: 'address' },
   };
 }
 

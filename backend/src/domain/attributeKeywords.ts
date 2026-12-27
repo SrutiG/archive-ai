@@ -94,7 +94,8 @@ export const findPatterns = optionFinder(PATTERNS, PATTERN_KEYWORDS);
 export const findFits = optionFinder(FITS, FIT_KEYWORDS);
 export const findSilhouettes = optionFinder(SILHOUETTES, SILHOUETTE_KEYWORDS);
 
-function optionFinder<Option extends string>(
+/** Makes a finder for a list of options, given the other words that people use for each. */
+export function optionFinder<Option extends string>(
   options: readonly Option[],
   keywords: Keywords<Option>
 ): OptionFinder<Option> {

@@ -16,6 +16,9 @@ const ERROR_PHRASES = [
   'access to this page has been denied',
 ];
 
+/** What shops show in place of a page while something is wrong. "." stands for either kind of apostrophe. */
+const NOTICE = /we.re working on it|be right back|something went wrong|under maintenance/i;
+
 /** Whether the page looks like an empty shell that scripts fill in, so that only a browser can read it. */
 export function needsBrowser(html: string, host: string): boolean {
   if (html.length < MIN_PAGE_LENGTH) {
@@ -66,13 +69,16 @@ export function isErrorPage(html: string): boolean {
   if (ERROR_PHRASES.includes(title) || title === 'page not found' || title.includes('access denied')) {
     return true;
   }
+  const heading = textOf($, 'h1');
+  if (NOTICE.test(title) || NOTICE.test(heading)) {
+    return true;
+  }
 
   const text = $('body').text();
   if (!namesAnError(title) && !namesAnError(text)) {
     return false;
   }
   // Ordinary product pages can contain these words too, such as "404" in a product number
-  const heading = textOf($, 'h1');
   const hasProductHeading = heading.length > 5 && !namesAnError(heading);
   const hasPrice = /\$\d/.test(text);
   return !hasProductHeading && !hasPrice;

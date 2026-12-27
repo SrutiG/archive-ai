@@ -6,16 +6,16 @@ import { fetchSearchAnswer, MAX_SEARCH_RESULTS, type ProductSearchProvider } fro
 const RESULTS_TO_REQUEST = 20;
 
 const WEARABLE_TERMS = [
-  'clothing', 'apparel', 'fashion', 'wear', 'top', 'shirt', 'blouse', 'sweater', 'jacket', 'coat',
+  'clothing', 'apparel', 'fashion', 'wear', 'footwear', 'activewear', 'knitwear', 'top', 'shirt', 'blouse', 'sweater', 'jacket', 'coat',
   'dress', 'skirt', 'pants', 'trousers', 'jeans', 'shoes', 'boots', 'heels', 'sneakers', 'sandals',
-  'bag', 'handbag', 'purse', 'accessories', 'jewelry', 'underwear', 'lingerie', 'swimwear',
+  'bag', 'handbag', 'backpack', 'tote', 'purse', 'belt', 'scarf', 'hat', 'accessories', 'jewelry', 'underwear', 'lingerie', 'swimwear',
 ];
 const OTHER_PRODUCT_TERMS = [
   'electronics', 'phone', 'laptop', 'tablet', 'computer', 'furniture', 'home', 'kitchen',
   'appliance', 'book', 'game', 'toy', 'tool', 'hardware', 'food', 'beverage', 'supplement',
   'vitamin', 'car', 'vehicle', 'automotive',
 ];
-const MENSWEAR_TERMS = ['men', 'male', 'guy', 'boys'];
+const MENSWEAR_TERMS = ['men', 'male', 'guy', 'boy'];
 
 /** The fields we read. SerpAPI names them differently from one kind of result to the next. */
 interface ShoppingResult {
@@ -66,7 +66,8 @@ function asWomenswearQuery(query: string): string {
 
 function isWomenswear(result: ShoppingResult): boolean {
   const text = `${titleOf(result)} ${descriptionOf(result)}`.toLowerCase();
-  const names = (terms: string[]) => terms.some(term => text.includes(term));
+  // Whole words only: "laptop" is not a top, and "garment" is not for men
+  const names = (terms: string[]) => new RegExp(`\\b(?:${terms.join('|')})(?:'?s|es)?\\b`).test(text);
   if (names(MENSWEAR_TERMS) && !text.includes('women')) {
     return false;
   }

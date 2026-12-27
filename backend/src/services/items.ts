@@ -1,12 +1,13 @@
 import { v4 as uuidv4 } from 'uuid';
 import * as db from '../database';
 import type { ProductListing, WardrobeItem } from '../domain';
+import { findCategoryInText, findCategoryInTitle } from '../domain/categoryKeywords';
 import { formatQuickEntryTitle, normalizeTitleKey } from '../domain/titles';
 import { RequestError } from '../shared/requestError';
 import { resolveSubCategory } from '../wardrobeSubcategories';
 import { extractAttributesFromDescription, type ExtractedAttributes } from './attributeExtraction';
 import { readItemAttributes, readMeasurements, withoutBlanks, type ItemAttributes } from './itemAttributes';
-import { detectCategoryFromKeywords, extractItemMetadata } from './itemMetadata';
+import { extractItemMetadata } from './itemMetadata';
 import { generateWardrobeItemsFromText, type GeneratedWardrobeDraftItem } from './quickEntry';
 import { deletePhoto, externalImageUrl, storePhoto, withPhotoLinks } from './photos';
 
@@ -170,7 +171,8 @@ export async function createItemFromProduct(
   const category =
     metadata.category ||
     product.category ||
-    detectCategoryFromKeywords(title, description) ||
+    findCategoryInTitle(title) ||
+    findCategoryInText(description) ||
     DEFAULT_PRODUCT_CATEGORY;
 
   const item: WardrobeItem = {

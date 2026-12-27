@@ -134,6 +134,7 @@ describe('pages that are hard to read', () => {
   it.each([
     ['an error page', '<title>Access Denied</title>', '<h1>Access Denied</h1>'],
     ['a missing page', '<title>Shop</title>', '<h1>Page not found</h1>'],
+    ['a notice about a problem', '<title>Patagonia</title>', '<h1>We’re working on it.</h1><p>Gift cards from $25</p>'],
   ])('refuses %s', async (_case, head, body) => {
     shopAnswers(page(head, body));
     await expect(scrapeProductFromUrl('https://store.example/p/1')).rejects.toThrow('non_product_page');
@@ -166,12 +167,13 @@ describe('pages that are hard to read', () => {
       title: 'Transport Gtx', brand: 'Hoka',
     });
     expect(await read('https://www.loft.com/clothing/sweaters/catl000012/relaxed-everyday-sweater/778238.html')).toMatchObject({
-      title: '778238.Html', brand: 'LOFT',
+      title: 'Relaxed Everyday Sweater', brand: 'LOFT',
     });
     expect(await read('https://www.urbanoutfitters.com/shop/lace-trim-henley-top')).toMatchObject({
       title: 'Lace Trim Henley Top', brand: 'Urban Outfitters',
     });
-    expect(await read('https://www2.hm.com/en_us/productpage.0983240057.html')).toMatchObject({ title: 'En Us', brand: 'H&M' });
+    // H&M's addresses hold only a number
+    expect(await read('https://www2.hm.com/en_us/productpage.0983240057.html')).toBeNull();
     expect(await read('https://store.example/p/unknown-thing')).toBeNull();
     expect(mockLaunch).not.toHaveBeenCalled();
   });

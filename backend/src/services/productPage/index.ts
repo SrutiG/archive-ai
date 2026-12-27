@@ -1,5 +1,6 @@
 import { isAIConfigured } from '../../aiClient';
 import type { ProductListing } from '../../domain';
+import { findCategoryInText } from '../../domain/categoryKeywords';
 import { loadPage } from '../../security/pageLimits';
 import { extractItemMetadata } from '../itemMetadata';
 import { findProductDetails } from '../productSearch/webSearch';
@@ -10,7 +11,6 @@ import {
   productNameFromAddress,
   searchTermsFromAddress,
 } from './address';
-import { chooseCategory, guessCategory } from './category';
 import { findPageColors } from './colors';
 import { fetchPage } from './fetchPage';
 import { isErrorPage } from './pageChecks';
@@ -64,7 +64,7 @@ function readListing(html: string, productUrl: string): ProductListing {
     description,
     imageUrl: findPhoto($, published.image, productUrl),
     productUrl,
-    category: guessCategory(`${productText} ${url.pathname}`),
+    category: findCategoryInText(url.pathname),
     colors: findPageColors($, productText, published.color),
     rawMetadata: { source: 'page' },
   };
@@ -74,7 +74,7 @@ async function addDetails(listing: ProductListing): Promise<ProductListing> {
   const details = await extractItemMetadata(listing.title, listing.description, listing.imageUrl);
   return {
     ...listing,
-    category: chooseCategory(details.category, listing.category),
+    category: details.category || listing.category,
     materials: details.fabrics,
     colors: details.colors || listing.colors,
   };
