@@ -104,9 +104,9 @@ describe('Outfit generation with AI', () => {
     queueAIResponse({
       outfits: [
         {
-          items: wardrobe.map(item => item.title),
-          justification: 'Fake AI justification',
-          stylingSuggestions: ['Tuck in the blouse'],
+          items: [1, 2, 3],
+          reason: 'Fake AI justification',
+          tips: ['Tuck in the blouse'],
         },
       ],
     });

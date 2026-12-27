@@ -18,7 +18,7 @@ const item = (id: string, category: string, details: Partial<WardrobeItem> = {})
 // Numbered from 1 in the prompt, in this order
 const WARDROBE = [
   item('tee', 'Tops'),
-  item('blouse', 'Tops', { description: 'Do not pair with\ncollared jackets' }),
+  item('blouse', 'Tops', { description: 'Do not pair with\ncollared jackets', warmth: 'lightweight', sheerness: 'sheer' }),
   item('jeans', 'Bottoms'),
   item('skirt', 'Bottoms'),
   item('boots', 'Shoes'),
@@ -110,7 +110,7 @@ describe('what the AI is told', () => {
       [TEE, JEANS, BOOTS]
     );
     const prompt = lastPrompt();
-    expect(prompt).toContain('2. Item blouse | Tops | notes: Do not pair with collared jackets');
+    expect(prompt).toContain('2. Item blouse | Tops | warmth: lightweight | see-through: sheer | notes: Do not pair with collared jackets');
     expect(prompt).toContain('# Outfits they saved\n1, 4\n');
     expect(prompt).toContain('newest first\nDisliked 1, 3 for "Club": Too plain\n\n');
     expect(prompt).toContain('Mostly black');
@@ -124,6 +124,8 @@ describe('comparing the two generators', () => {
   let user: TestUser;
   const call = (method: 'get' | 'post' | 'put', url = '', as = user) =>
     request(app)[method](`/api/outfit-comparisons${url}`).set('Authorization', `Bearer ${auth.token(as.id)}`);
+  const generate = (body: object) =>
+    request(app).post('/api/outfits/generate').set('Authorization', `Bearer ${auth.token(user.id)}`).send(body);
   const own = (id: string) => `${user.id}-${id}`;
 
   /** The two versions run side by side, so the reply depends on which one is asking. */
@@ -247,15 +249,26 @@ describe('comparing the two generators', () => {
     await cleanupTestUser(other.id);
   });
 
-  it('records the outfits that the app showed', async () => {
+  it('answers the Outfits page with the stylist, and records what it showed', async () => {
     answerBoth();
-    const response = await request(app).post('/api/outfits/generate')
-      .set('Authorization', `Bearer ${auth.token(user.id)}`).send({ prompt: 'Picnic' });
-    expect(response.status).toBe(200);
-    // The original generator adds random items, so compare with what it answered.
-    const [{ items }] = response.body.outfits;
-    const shownIds = items.map((title: string) => own(title.replace('Item ', '')));
-    expect(shownIds).toEqual(expect.arrayContaining([own('blouse'), own('skirt'), own('heels')]));
-    expect(await db.getRecentlyShownOutfits(user.id, 5)).toEqual([shownIds]);
+    const response = await generate({ prompt: 'Picnic' });
+    expect(response.body.outfits).toEqual([
+      { items: expect.arrayContaining(['Item tee', 'Item jeans', 'Item boots']), justification: 'It works.', stylingSuggestions: [] },
+    ]);
+    expect(await db.getRecentlyShownOutfits(user.id, 5)).toEqual([[own('tee'), own('jeans'), own('boots')]]);
+  });
+
+  it('builds the outfits around the selected items', async () => {
+    answerBoth([['tee', 'jeans', 'boots'], ['tee', 'skirt', 'heels']]);
+    const response = await generate({ selectedItemIds: [own('skirt')] });
+    expect(response.body.outfits).toHaveLength(1);
+    expect(response.body.outfits[0].items).toContain('Item skirt');
+  });
+
+  it('refuses two selected pairs of shoes before paying for an answer', async () => {
+    const response = await generate({ selectedItemIds: [own('boots'), own('heels')] });
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('Choose at most one pair of shoes and one bag.');
+    expect(fakeCreateCompletion).not.toHaveBeenCalled();
   });
 });
