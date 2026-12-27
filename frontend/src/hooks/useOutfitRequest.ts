@@ -3,15 +3,18 @@ import type { WardrobeItem } from '../App';
 import { apiPost } from '../utils/api';
 import { describePlan, EMPTY_PLAN, type OutfitPlan } from '../utils/outfitPlan';
 import type { GeneratedOutfit, GeneratedSet } from './useGeneratedOutfits';
+import { usePlanDefaults } from './usePlanDefaults';
 
 /** What the user asks for, and making outfits from it. The plan stays after a set is made, so it can be changed. */
 export function useOutfitRequest(onGenerated: (generated: GeneratedSet) => void) {
-  const [plan, setPlan] = useState(EMPTY_PLAN);
+  const [answers, setAnswers] = useState<Partial<OutfitPlan>>({});
+  // An answer that was cleared is there as undefined, so it takes the place of the default
+  const plan: OutfitPlan = { ...EMPTY_PLAN, ...usePlanDefaults(), ...answers };
   const [selectedItems, setSelectedItems] = useState<WardrobeItem[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const changePlan = (changes: Partial<OutfitPlan>) => setPlan(current => ({ ...current, ...changes }));
+  const changePlan = (changes: Partial<OutfitPlan>) => setAnswers(current => ({ ...current, ...changes }));
 
   const makeOutfits = async (requested: OutfitPlan, selectedItemIds: string[]): Promise<boolean> => {
     setIsGenerating(true);
@@ -41,7 +44,7 @@ export function useOutfitRequest(onGenerated: (generated: GeneratedSet) => void)
 
   /** Makes a set like an earlier one, from a changed plan. The form shows the changed plan. */
   const regenerate = async (changedPlan: OutfitPlan, selectedItemIds: string[]) => {
-    setPlan(changedPlan);
+    setAnswers(changedPlan);
     await makeOutfits(changedPlan, selectedItemIds);
   };
 

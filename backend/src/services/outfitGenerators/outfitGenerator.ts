@@ -10,6 +10,8 @@ export interface OutfitBrief {
   /** Items that every outfit must include. */
   selectedItems: WardrobeItem[];
   stylePreferences?: string;
+  /** What the user picked about their taste, a line each. */
+  tastePicks: string[];
   styleRules: StyleRule[];
   savedOutfits: SavedOutfit[];
   feedback: OutfitFeedback[];

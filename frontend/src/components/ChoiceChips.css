@@ -96,3 +96,17 @@
   padding-left: 0;
   text-align: left;
 }
+
+.ChoiceChips__options label:has(input:disabled:not(:checked)) {
+  border-color: #999;
+  color: #767676;
+}
+
+.ChoiceChips__other {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 400px;
+  margin-top: 0.75rem;
+  border: 1px solid #000;
+  border-radius: 0;
+}

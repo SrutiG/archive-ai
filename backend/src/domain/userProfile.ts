@@ -5,6 +5,13 @@ export interface UserProfile {
   weightUnit?: 'lbs' | 'kg';
   stylePreferences?: string; // Personal style preferences description
   brands?: string[]; // Array of favorite brands
+  // What the user picked about their taste. The lists can end with something they typed.
+  usualBoldness?: string; // Where the outfit form starts
+  favoriteStyles?: string[];
+  preferredFit?: string;
+  favoriteColors?: string[];
+  comfortNeeds?: string[];
+  bodyTemperature?: string; // Runs cold, average or hot
   // Additional measurements
   waist?: number;
   chest?: number;
@@ -21,3 +28,27 @@ export interface UserProfile {
 
 export const describeSkin = ({ skinColor, skinUndertone }: UserProfile): string | undefined =>
   [skinColor, skinUndertone && `${skinUndertone.toLowerCase()} undertone`].filter(Boolean).join(', ') || undefined;
+
+const FIT_MEANINGS: Record<string, string> = {
+  Closer: 'close to the body',
+  'A mix': 'a mix of close and loose pieces',
+  Looser: 'loose',
+};
+
+const BODY_TEMPERATURE_MEANINGS: Record<string, string> = {
+  Cold: 'Gets cold easily, so dress them a little warmer than the temperature suggests',
+  Hot: 'Gets hot easily, so dress them a little lighter than the temperature suggests',
+};
+
+/** The user's picks, a line each. Without the usual boldness, because that is already part of each request. */
+export function describeTastePicks(profile: UserProfile): string[] {
+  const { favoriteStyles, preferredFit, favoriteColors, comfortNeeds, bodyTemperature } = profile;
+  const lines = [
+    favoriteStyles?.length && `Styles: ${favoriteStyles.join(', ')}`,
+    preferredFit && FIT_MEANINGS[preferredFit] && `Fit: ${FIT_MEANINGS[preferredFit]}`,
+    favoriteColors?.length && `Colors they like to wear: ${favoriteColors.join(', ')}`,
+    comfortNeeds?.length && `Comfortable for them: ${comfortNeeds.join(', ')}`,
+    bodyTemperature && BODY_TEMPERATURE_MEANINGS[bodyTemperature],
+  ];
+  return lines.filter((line): line is string => Boolean(line));
+}

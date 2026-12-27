@@ -6,14 +6,13 @@ export interface OutfitPlan {
   dressiness?: string;
   boldness?: string;
   degrees?: number;
-  /** Set together with `degrees`. Without either, the unit in the user's profile applies. */
-  temperatureUnit?: TemperatureUnit;
+  temperatureUnit: TemperatureUnit;
   mayRain: boolean;
   /** What to avoid or include. */
   wishes: string;
 }
 
-export const EMPTY_PLAN: OutfitPlan = { occasion: '', mayRain: false, wishes: '' };
+export const EMPTY_PLAN: OutfitPlan = { occasion: '', temperatureUnit: '°F', mayRain: false, wishes: '' };
 
 export const DRESSINESS_CHOICES = ['Relaxed', 'Smart', 'Dressed up'].map(value => ({ value }));
 

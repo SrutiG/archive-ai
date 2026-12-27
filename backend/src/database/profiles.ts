@@ -9,6 +9,12 @@ interface ProfileRow {
   weight_unit: UserProfile['weightUnit'] | null;
   style_preferences: string | null;
   favorite_brands: string | null;
+  usual_boldness: string | null;
+  favorite_styles: string | null;
+  preferred_fit: string | null;
+  favorite_colors: string | null;
+  comfort_needs: string | null;
+  body_temperature: string | null;
   // NUMERIC columns arrive as strings
   waist: string | null;
   chest: string | null;
@@ -22,6 +28,7 @@ interface ProfileRow {
   skin_undertone: string | null;
 }
 
+const readOptionalList = (value: string | null) => (value ? readList(value) : undefined);
 const readNumber = (value: string | null) => (value === null ? undefined : Number(value));
 
 export async function getProfile(userId: string): Promise<UserProfile | null> {
@@ -35,7 +42,13 @@ export async function getProfile(userId: string): Promise<UserProfile | null> {
     heightUnit: row.height_unit ?? undefined,
     weightUnit: row.weight_unit ?? undefined,
     stylePreferences: row.style_preferences ?? undefined,
-    brands: row.favorite_brands ? readList(row.favorite_brands) : undefined,
+    brands: readOptionalList(row.favorite_brands),
+    usualBoldness: row.usual_boldness ?? undefined,
+    favoriteStyles: readOptionalList(row.favorite_styles),
+    preferredFit: row.preferred_fit ?? undefined,
+    favoriteColors: readOptionalList(row.favorite_colors),
+    comfortNeeds: readOptionalList(row.comfort_needs),
+    bodyTemperature: row.body_temperature ?? undefined,
     waist: readNumber(row.waist),
     chest: readNumber(row.chest),
     hips: readNumber(row.hips),
@@ -59,6 +72,12 @@ export async function upsertProfile(userId: string, profile: UserProfile): Promi
     weight_unit: profile.weightUnit,
     style_preferences: profile.stylePreferences,
     favorite_brands: toJson(profile.brands),
+    usual_boldness: profile.usualBoldness,
+    favorite_styles: toJson(profile.favoriteStyles),
+    preferred_fit: profile.preferredFit,
+    favorite_colors: toJson(profile.favoriteColors),
+    comfort_needs: toJson(profile.comfortNeeds),
+    body_temperature: profile.bodyTemperature,
     waist: profile.waist,
     chest: profile.chest,
     hips: profile.hips,

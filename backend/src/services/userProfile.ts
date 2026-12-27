@@ -2,11 +2,15 @@ import * as db from '../database';
 import type { UserProfile } from '../domain';
 
 const NUMBER_FIELDS = ['height', 'weight', 'waist', 'chest', 'hips', 'inseam'] as const;
+const LIST_FIELDS = ['brands', 'favoriteStyles', 'favoriteColors', 'comfortNeeds'] as const;
 const OTHER_FIELDS = [
   'heightUnit',
   'weightUnit',
   'measurementsUnit',
   'stylePreferences',
+  'usualBoldness',
+  'preferredFit',
+  'bodyTemperature',
   'shoeSize',
   'hairColor',
   'hairTexture',
@@ -32,8 +36,10 @@ export async function updateUserProfile(userId: string, form: Record<string, any
       changes[field] = form[field] ?? undefined;
     }
   }
-  if (form.brands !== undefined) {
-    changes.brands = Array.isArray(form.brands) ? form.brands : undefined;
+  for (const field of LIST_FIELDS) {
+    if (form[field] !== undefined) {
+      changes[field] = Array.isArray(form[field]) ? form[field] : undefined;
+    }
   }
 
   const profile = { ...DEFAULT_UNITS, ...withoutUndefined(await getUserProfile(userId)), ...changes };

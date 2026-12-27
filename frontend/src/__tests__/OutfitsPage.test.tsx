@@ -166,6 +166,17 @@ describe('OutfitsPage', () => {
     expect(screen.queryByRole('button', { name: 'Wedding' })).toBeNull();
   });
 
+  it('starts with the usual boldness, which can be cleared for one request', async () => {
+    const fetchMock = stubServer({ ...baseReplies(), 'GET /api/user/profile': { body: { usualBoldness: 'Safe' } } });
+    renderPage();
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Safe').checked).toBe(true));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear how bold?' }));
+    await generate();
+
+    await screen.findByText('Sharp and simple.');
+    expect(requestedPrompt(fetchMock)).toBeUndefined();
+  });
+
   it('starts in the unit of the profile, and converts the temperature when the unit changes', async () => {
     stubServer({ ...baseReplies(), 'GET /api/user/profile': { body: { heightUnit: 'cm' } } });
     renderPage();

@@ -43,6 +43,7 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number):
   const sections = [
     section('Wardrobe', request.wardrobe.map((item, index) => `${index + 1}. ${describeItem(item)}`)),
     section('Style, in their own words', request.stylePreferences ? [request.stylePreferences] : []),
+    section('What they usually like, unless the request says otherwise', request.tastePicks),
     section('Their rules, to follow whenever they apply', request.styleRules.map(rule => describeRule(rule, toNumbers))),
     section(
       'Outfits they saved',

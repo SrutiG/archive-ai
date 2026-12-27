@@ -34,10 +34,12 @@ const openProfile = async (replies: Parameters<typeof stubServer>[0] = {}) => {
 };
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 const save = () => userEvent.click(screen.getByRole('button', { name: 'Save Profile' }));
+const saveStyle = () => userEvent.click(screen.getByRole('button', { name: 'Save style' }));
 const sentProfile = (fetchMock: ReturnType<typeof stubServer>) =>
   JSON.parse(String(fetchMock.mock.calls.find(([, options]) => options?.method === 'POST')?.[1]?.body));
 
 const pick = (choice: string) => userEvent.click(screen.getByRole('radio', { name: choice }));
+const toggle = (choice: string) => userEvent.click(screen.getByRole('checkbox', { name: choice }));
 const isPicked = (choice: string) => screen.getByRole<HTMLInputElement>('radio', { name: choice }).checked;
 
 describe('ProfilePage', () => {
@@ -64,9 +66,56 @@ describe('ProfilePage', () => {
 
     await screen.findByText('Profile updated successfully!');
     expect(sentProfile(fetchMock)).toEqual({
-      ...SAVED, weightUnit: 'lbs', height: 62, waist: 29.5, hips: 38, weight: 140, shoeSize: '42 EU',
+      heightUnit: 'inches', measurementsUnit: 'inches', hairColor: 'Black', weightUnit: 'lbs', height: 62, waist: 29.5, hips: 38, weight: 140, shoeSize: '42 EU',
       skinColor: 'Tan', skinUndertone: 'Cool', hairTexture: 'Wavy 2C', chest: null, inseam: null,
     });
+  });
+
+  it('saves the style on its own', async () => {
+    const fetchMock = await openProfile({
+      'GET /api/user/profile': { body: { ...SAVED, favoriteColors: ['Pink', 'rust'], comfortNeeds: ['Flat shoes'] } },
+    });
+    expect(field('What colors do you like to wear? Other').value).toBe('rust');
+
+    await pick('Safe');
+    await toggle('Classic');
+    await toggle('Neutrals');
+    await toggle('Flat shoes');
+    await pick('Cold');
+    await userEvent.type(field('In your own words'), ' and warm');
+    await saveStyle();
+
+    await screen.findByText('Your style is saved.');
+    expect(sentProfile(fetchMock)).toEqual({
+      usualBoldness: 'Safe', favoriteStyles: ['Classic'], preferredFit: null, favoriteColors: ['Pink', 'Neutrals', 'rust'],
+      comfortNeeds: [], bodyTemperature: 'Cold', brands: ['COS'], stylePreferences: 'Minimal and warm',
+    });
+    await pick('Bold');
+    expect(screen.queryByText('Your style is saved.')).toBeNull();
+  });
+
+  it('takes a comfort need in words, and forgets it when Other is unpicked', async () => {
+    const fetchMock = await openProfile();
+    const [, comfortOther] = screen.getAllByRole('checkbox', { name: 'Other' });
+    await userEvent.click(comfortOther);
+    await userEvent.type(field('What makes clothes comfortable for you? Other'), 'no wool');
+    await saveStyle();
+    await screen.findByText('Your style is saved.');
+    expect(sentProfile(fetchMock)).toMatchObject({ comfortNeeds: ['no wool'] });
+
+    fetchMock.mockClear();
+    await userEvent.click(comfortOther);
+    await saveStyle();
+    await screen.findByText('Your style is saved.');
+    expect(sentProfile(fetchMock)).toMatchObject({ comfortNeeds: [] });
+  });
+
+  it('takes up to four styles', async () => {
+    await openProfile();
+    for (const style of ['Minimalist', 'Classic', 'Modern', 'Edgy']) await toggle(style);
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Boho' }).disabled).toBe(true);
+    await toggle('Edgy');
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Boho' }).disabled).toBe(false);
   });
 
   it('takes only numbers, and only whole ones for weight', async () => {
