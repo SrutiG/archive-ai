@@ -21,16 +21,15 @@ const getPhoto = async (path: string) => {
   return response.body.url;
 };
 const waitFor = async (isDone: () => boolean) => {
-  while (!isDone()) {
-    await new Promise(resolve => setTimeout(resolve, 5));
+  for (let tries = 0; !isDone(); tries++) {
+    if (tries === 200) throw new Error('The picture was not made in time');
+    await new Promise(resolve => setTimeout(resolve, 10));
   }
 };
 
 beforeAll(async () => {
   auth = await startTestAuth();
-  if (db.isPostgresDatabase()) {
-    await db.initializeSchema();
-  }
+  await db.initializeSchema();
   user = await createTestUser('PhotoTester');
 });
 
