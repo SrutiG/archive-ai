@@ -84,7 +84,7 @@ function describeItem(item: WardrobeItem): string {
 function describeRule({ text, neverTogether }: StyleRule, toNumbers: (itemIds: string[]) => string): string {
   if (!neverTogether) return text;
   const [first, second] = neverTogether.map(toNumbers);
-  // Both are empty once the items have left the wardrobe
+  // A side is empty once all of its items have left the wardrobe
   return first && second ? `${text} (never ${first} with ${second})` : text;
 }
 
