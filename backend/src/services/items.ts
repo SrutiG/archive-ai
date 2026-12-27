@@ -1,12 +1,12 @@
 import { v4 as uuidv4 } from 'uuid';
 import * as db from '../database';
-import type { WardrobeItem } from '../domain';
+import type { ProductListing, WardrobeItem } from '../domain';
 import { formatQuickEntryTitle, normalizeTitleKey } from '../domain/titles';
 import { RequestError } from '../shared/requestError';
-import { detectCategoryFromKeywords, extractItemMetadata, type ProductSearchResult } from '../productSearch';
 import { resolveSubCategory } from '../wardrobeSubcategories';
 import { extractAttributesFromDescription, type ExtractedAttributes } from './attributeExtraction';
 import { readItemAttributes, readMeasurements, withoutBlanks, type ItemAttributes } from './itemAttributes';
+import { detectCategoryFromKeywords, extractItemMetadata } from './itemMetadata';
 import { generateWardrobeItemsFromText, type GeneratedWardrobeDraftItem } from './quickEntry';
 import { deletePhoto, externalImageUrl, storePhoto } from './photos';
 
@@ -149,7 +149,7 @@ async function createItemFromDraft(userId: string, draft: GeneratedWardrobeDraft
 /** Adds a product search result. Works out its details with AI unless the browser already has them. */
 export async function createItemFromProduct(
   userId: string,
-  product: ProductSearchResult,
+  product: ProductListing,
   knownMetadata?: ProductMetadata
 ): Promise<CreatedItem> {
   const title = shorten(product.title, MAX_PRODUCT_TITLE_LENGTH);

@@ -260,7 +260,6 @@ wardrobe-app/
 │   │   ├── aiConfig.ts           # AI model names and limits
 │   │   ├── aiClient.ts           # OpenAI client and error handling
 │   │   ├── llmService.ts         # AI features
-│   │   ├── webSearch.ts          # Product search through OpenAI web search
 │   │   ├── supabaseStorage.ts    # Supabase Storage integration
 │   │   └── scripts/              # Migration and utility scripts
 │   ├── data/                     # Local database

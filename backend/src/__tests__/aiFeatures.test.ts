@@ -30,7 +30,8 @@ let reply: (path: string, body: any) => Reply;
 let app: any;
 let llm: typeof import('../llmService');
 let quickEntry: typeof import('../services/quickEntry');
-let search: typeof import('../productSearch');
+let search: typeof import('../services/productSearch');
+let itemMetadata: typeof import('../services/itemMetadata');
 let auth: TestAuth;
 let user: TestUser;
 let shopVisits = 0;
@@ -86,7 +87,8 @@ beforeAll(async () => {
   app = (await import('../app')).app;
   llm = await import('../llmService');
   quickEntry = await import('../services/quickEntry');
-  search = await import('../productSearch');
+  search = await import('../services/productSearch');
+  itemMetadata = await import('../services/itemMetadata');
   auth = await startTestAuth();
   user = await createTestUser('AI features');
 });
@@ -186,7 +188,7 @@ describe('AI failures reach the browser', () => {
   it('retries without the photo when it cannot be downloaded', async () => {
     const empty = { category: 'Tops', subCategory: null, colors: ['red'], fabrics: [], pattern: null, silhouettes: [], fit: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null } };
     reply = (_path, body) => (JSON.stringify(body).includes('image_url') ? outage : chatAnswer(empty));
-    const metadata = await search.extractItemMetadata('Silk blouse', undefined, 'https://blocked.example/a.jpg');
+    const metadata = await itemMetadata.extractItemMetadata('Silk blouse', undefined, 'https://blocked.example/a.jpg');
     expect(metadata.colors).toEqual(['red']);
     expect(metadata.fabrics).toBeUndefined();
     expect(metadata.aiWarning).toBeUndefined();
@@ -212,7 +214,7 @@ describe('item details', () => {
   });
 
   it('only lets the AI pick from the options of the app', async () => {
-    await search.extractItemMetadata('Silk blouse');
+    await itemMetadata.extractItemMetadata('Silk blouse');
     const { properties } = requests[0].body.response_format.json_schema.schema;
     expect(properties.formalities.items.enum).toContain('smart-casual');
     expect(properties.colors.items.enum).toContain('olive');

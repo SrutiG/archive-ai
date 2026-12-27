@@ -1,9 +1,11 @@
 import express from 'express';
+import type { ProductListing } from '../domain';
 import { handle } from '../http/handle';
-import { scrapeProductFromUrl, searchProducts, type ProductSearchResult } from '../productSearch';
+import { scrapeProductFromUrl } from '../productSearch';
 import { PageLimitError } from '../security/pageLimits';
 import { aiLimiter, searchLimiter } from '../security/rateLimits';
 import { BlockedUrlError } from '../security/urlGuard';
+import { searchProducts } from '../services/productSearch';
 import { parseText } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';
 
@@ -42,7 +44,7 @@ const PAGE_PROBLEMS: Record<string, string> = {
     'This page appears to be an error page or is temporarily unavailable. Please try again later or check if the URL is correct.',
 };
 
-async function readProductPage(url: string): Promise<ProductSearchResult | null> {
+async function readProductPage(url: string): Promise<ProductListing | null> {
   try {
     return await scrapeProductFromUrl(url);
   } catch (error) {
