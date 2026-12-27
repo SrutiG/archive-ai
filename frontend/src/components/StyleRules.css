@@ -46,3 +46,7 @@
   gap: var(--spacing-3);
   margin-top: var(--spacing-4);
 }
+
+.rule-suggestions {
+  margin-top: var(--spacing-6);
+}

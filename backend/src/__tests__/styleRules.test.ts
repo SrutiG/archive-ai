@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { app } from '../app';
 import * as db from '../database';
+import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
 let auth: TestAuth;
@@ -61,4 +62,60 @@ it('keeps rules private to their owner', async () => {
   expect((await call('delete', `/${id}`, other)).status).toBe(404);
   await cleanupTestUser(other.id);
   expect((await call('get')).body).toMatchObject([{ text: 'No boots' }]);
+});
+
+describe('suggesting rules', () => {
+  beforeEach(() => {
+    process.env.OPENAI_API_KEY = 'test';
+  });
+  afterEach(() => {
+    resetFakeAI();
+    delete process.env.OPENAI_API_KEY;
+  });
+
+  const writeNotes = async () => {
+    const createdAt = '2026-01-01T00:00:00Z';
+    await db.insertFeedback(user.id, {
+      id: own('f1'), itemIds: [own('jeans')], itemTitles: ['jeans'], type: 'dislike', feedback: 'Too plain', prompt: 'Picnic', createdAt,
+    });
+    await db.insertFeedback(user.id, {
+      id: own('f2'), itemIds: [own('boots')], itemTitles: ['boots'], type: 'like', createdAt,
+    });
+    await db.insertOutfitComparison(user.id, {
+      id: own('c'), prompt: 'Office day', createdAt,
+      leftStrategy: 'stylist', leftOutfits: [[own('jeans')]], rightStrategy: 'strongStylist', rightOutfits: [[own('boots')]],
+    });
+    await db.updateComparisonChoice(own('c'), 'left', 'B is too bulky');
+  };
+
+  it('reads the notes and the rules so far, and saves nothing', async () => {
+    await writeNotes();
+    const saved = (await call('post').send({ text: 'No heels' })).body;
+    const [jeans, boots] = ['jeans', 'boots'].map(own);
+    const numbers = (await db.getItemsByUser(user.id)).map(item => item.id);
+    const numberOf = (id: string) => numbers.indexOf(id) + 1;
+    queueAIResponse({
+      rules: [
+        { text: ' No boots with jeans ', neverWear: [numberOf(jeans)], withItems: [numberOf(boots), 99] },
+        { text: 'Nothing bulky at picnics', neverWear: [], withItems: [] },
+        { text: 'x'.repeat(201), neverWear: [], withItems: [] },
+      ],
+    });
+
+    expect((await call('post', '/suggestions')).body).toEqual([
+      { text: 'No boots with jeans', neverTogether: [[jeans], [boots]] },
+      { text: 'Nothing bulky at picnics' },
+    ]);
+    const prompt = fakeCreateCompletion.mock.calls[0][0].messages[1].content;
+    expect(prompt).toContain('# Their rules\nNo heels');
+    expect(prompt).toContain('Disliked: jeans | asked for: Picnic | note: Too plain');
+    expect(prompt).toContain('Compared A: jeans | B: boots | asked for: Office day | note: B is too bulky');
+    expect(prompt).not.toContain('Liked: boots');
+    expect((await call('get')).body).toEqual([saved]);
+  });
+
+  it('does not pay for an answer when there are no notes', async () => {
+    expect((await call('post', '/suggestions')).body).toEqual([]);
+    expect(fakeCreateCompletion).not.toHaveBeenCalled();
+  });
 });

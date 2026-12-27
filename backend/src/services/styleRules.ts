@@ -6,7 +6,10 @@ import { RequestError } from '../shared/requestError';
 
 /** Every rule goes in the prompt of every outfit request, so both limits keep that affordable. */
 const MAX_RULES = 50;
-const MAX_TEXT_LENGTH = 200;
+export const MAX_TEXT_LENGTH = 200;
+
+/** What the user decides about a rule. */
+export type StyleRuleDraft = Pick<StyleRule, 'text' | 'neverTogether'>;
 
 const ITEM_IDS = z.array(z.string()).min(1);
 const RULE_FORM = z.object({
@@ -46,7 +49,7 @@ async function findOwnRule(userId: string, ruleId: string): Promise<StyleRule> {
   return rule;
 }
 
-async function readForm(userId: string, form: unknown): Promise<Pick<StyleRule, 'text' | 'neverTogether'>> {
+async function readForm(userId: string, form: unknown): Promise<StyleRuleDraft> {
   const checked = RULE_FORM.safeParse(form);
   if (!checked.success) {
     throw new RequestError(400, `Write the rule in 1 to ${MAX_TEXT_LENGTH} characters, and choose items for both sides or neither.`);
