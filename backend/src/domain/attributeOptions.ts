@@ -37,6 +37,11 @@ export const FITS = [
   'second-skin', 'slim', 'regular', 'relaxed', 'oversized', 'tailored', 'other',
 ] as const;
 
+/** How warm it is to wear, which is not the same as how heavy it is: a thin down jacket is warm. */
+export const WARMTHS = ['lightweight', 'medium', 'warm'] as const;
+
+export const SHEERNESSES = ['opaque', 'semi-sheer', 'sheer'] as const;
+
 export const FORMALITIES = [
   'casual', 'smart-casual', 'business-casual', 'business-formal', 'evening', 'formal',
   'athleisure', 'other',

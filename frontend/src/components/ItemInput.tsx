@@ -37,6 +37,8 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onPhotoTaken, loadin
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>([]);
   const [pattern, setPattern] = useState('');
   const [fit, setFit] = useState('');
+  const [warmth, setWarmth] = useState('');
+  const [sheerness, setSheerness] = useState('');
   const [brand, setBrand] = useState('');
   const [careNotes, setCareNotes] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -167,6 +169,12 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onPhotoTaken, loadin
       if (fit) {
         formData.append('fit', fit);
       }
+      if (warmth) {
+        formData.append('warmth', warmth);
+      }
+      if (sheerness) {
+        formData.append('sheerness', sheerness);
+      }
       if (brand) {
         formData.append('brand', brand);
       }
@@ -204,6 +212,8 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onPhotoTaken, loadin
       setSelectedOccasions([]);
       setPattern('');
       setFit('');
+      setWarmth('');
+      setSheerness('');
       setBrand('');
       setCareNotes('');
       setShowDetails(false);
@@ -426,6 +436,10 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onPhotoTaken, loadin
           onOccasionsChange={setSelectedOccasions}
           fit={fit}
           onFitChange={setFit}
+          warmth={warmth}
+          onWarmthChange={setWarmth}
+          sheerness={sheerness}
+          onSheernessChange={setSheerness}
           brand={brand}
           onBrandChange={setBrand}
           careNotes={careNotes}

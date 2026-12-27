@@ -12,6 +12,8 @@ const TEXT_COLUMNS = {
   pattern: 'pattern',
   silhouette: 'silhouette',
   fit: 'fit',
+  warmth: 'warmth',
+  sheerness: 'sheerness',
   careNotes: 'care_notes',
 } as const;
 

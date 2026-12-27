@@ -1,13 +1,16 @@
 import { z } from 'zod';
 import { requestAnswer, toAIServiceError } from '../aiClient';
-import { findColors, findFabrics, findFits, findPatterns, findSilhouettes } from '../domain/attributeKeywords';
-import { COLORS, FABRICS, FITS, PATTERNS, SILHOUETTES } from '../domain/attributeOptions';
+import { findColors, findFabrics, findFits, findPatterns, findSheernesses, findSilhouettes } from '../domain/attributeKeywords';
+import { COLORS, FABRICS, FITS, PATTERNS, SHEERNESSES, SILHOUETTES, WARMTHS } from '../domain/attributeOptions';
 import type { WardrobeItem } from '../domain';
 import { withoutBlanks } from './itemAttributes';
 
 const MIN_DESCRIPTION_LENGTH_FOR_AI = 20;
 
-export type ExtractedAttributes = Pick<WardrobeItem, 'colors' | 'fabrics' | 'silhouettes' | 'pattern' | 'fit'> & {
+export type ExtractedAttributes = Pick<
+  WardrobeItem,
+  'colors' | 'fabrics' | 'silhouettes' | 'pattern' | 'fit' | 'warmth' | 'sheerness'
+> & {
   /** Set when the AI step failed and only keyword matching was used. */
   aiWarning?: string;
 };
@@ -18,11 +21,14 @@ const STATED_ATTRIBUTES = z.object({
   silhouettes: z.array(z.enum(SILHOUETTES)),
   pattern: z.enum(PATTERNS).nullable(),
   fit: z.enum(FITS).nullable(),
+  warmth: z.enum(WARMTHS).nullable(),
+  sheerness: z.enum(SHEERNESSES).nullable(),
 });
 
 const INSTRUCTIONS = `You are a wardrobe assistant. Read the attributes of one clothing item from its description.
 - Include only what the title or description states. Do not guess.
 - Use the most specific option: "olive" is olive, not green, and "cream" is cream, not white.
+- warmth is how warm it is to wear, such as a "heavy winter coat". A "light gray" item is not lightweight.
 - "Mock neck" is mock-neck, not turtleneck.
 - Use an empty array or null for anything that is not mentioned.`;
 
@@ -65,5 +71,6 @@ function findNamedAttributes(text: string): ExtractedAttributes {
     silhouettes: findSilhouettes(text),
     pattern: findPatterns(text)[0],
     fit: findFits(text)[0],
+    sheerness: findSheernesses(text)[0],
   });
 }

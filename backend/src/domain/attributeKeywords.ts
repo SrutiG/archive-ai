@@ -1,4 +1,4 @@
-import { COLORS, FABRICS, FITS, PATTERNS, SILHOUETTES } from './attributeOptions';
+import { COLORS, FABRICS, FITS, PATTERNS, SHEERNESSES, SILHOUETTES } from './attributeOptions';
 
 type Keywords<Option extends string> = Partial<Record<Option, string[]>>;
 
@@ -92,6 +92,7 @@ export const findColors = optionFinder(COLORS, COLOR_KEYWORDS);
 export const findFabrics = optionFinder(FABRICS, FABRIC_KEYWORDS);
 export const findPatterns = optionFinder(PATTERNS, PATTERN_KEYWORDS);
 export const findFits = optionFinder(FITS, FIT_KEYWORDS);
+export const findSheernesses = optionFinder(SHEERNESSES, { sheer: ['see through', 'transparent'] });
 export const findSilhouettes = optionFinder(SILHOUETTES, SILHOUETTE_KEYWORDS);
 
 /** Makes a finder for a list of options, given the other words that people use for each. */

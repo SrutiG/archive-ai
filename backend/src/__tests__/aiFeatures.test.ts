@@ -186,7 +186,7 @@ describe('AI failures reach the browser', () => {
   });
 
   it('retries without the photo when it cannot be downloaded', async () => {
-    const empty = { category: 'Tops', subCategory: null, colors: ['red'], fabrics: [], pattern: null, silhouettes: [], fit: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null } };
+    const empty = { category: 'Tops', subCategory: null, colors: ['red'], fabrics: [], pattern: null, silhouettes: [], fit: null, warmth: null, sheerness: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null } };
     reply = (_path, body) => (JSON.stringify(body).includes('image_url') ? outage : chatAnswer(empty));
     const metadata = await itemMetadata.extractItemMetadata('Silk blouse', undefined, 'https://blocked.example/a.jpg');
     expect(metadata.colors).toEqual(['red']);
@@ -196,7 +196,7 @@ describe('AI failures reach the browser', () => {
 });
 
 describe('product details', () => {
-  const details = (category: string | null) => ({ category, subCategory: null, colors: [], fabrics: [], pattern: null, silhouettes: [], fit: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null } });
+  const details = (category: string | null) => ({ category, subCategory: null, colors: [], fabrics: [], pattern: null, silhouettes: [], fit: null, warmth: null, sheerness: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null } });
 
   it('believes the AI over a misleading name', async () => {
     reply = () => chatAnswer(details('Shoes'));
@@ -214,21 +214,29 @@ describe('item details', () => {
     (await as(request(app).post('/api/items')).send({ title, category: 'Tops', description })).body;
 
   it('keeps the exact color the AI read, without a broader one from the keywords', async () => {
-    reply = () => chatAnswer({ colors: ['cream'], fabrics: [], silhouettes: ['v-neck'], pattern: null, fit: null });
+    reply = () => chatAnswer({ colors: ['cream'], fabrics: [], silhouettes: ['v-neck'], pattern: null, fit: null, warmth: null, sheerness: null });
     const item = await addItem('Blouse', 'A relaxed cream blouse with a v-neck');
     expect(item).toMatchObject({ colors: ['cream'], silhouettes: ['v-neck'], fit: 'relaxed' });
     expect(item.aiWarning).toBeUndefined();
   });
 
   it('saves the fabric, from the AI or else from the words', async () => {
-    reply = () => chatAnswer({ colors: [], fabrics: ['silk'], silhouettes: [], pattern: null, fit: null });
+    reply = () => chatAnswer({ colors: [], fabrics: ['silk'], silhouettes: [], pattern: null, fit: null, warmth: null, sheerness: null });
     expect(await addItem('Blouse', 'Washed mulberry silk, very light')).toMatchObject({ fabrics: ['silk'] });
     reply = () => outage;
     expect(await addItem('Wool Sweater', 'A warm sweater for winter')).toMatchObject({ fabrics: ['wool'] });
   });
 
+  it('saves how warm and how sheer an item is', async () => {
+    reply = () => chatAnswer({ colors: [], fabrics: [], silhouettes: [], pattern: null, fit: null, warmth: 'lightweight', sheerness: null });
+    expect(await addItem('Turtleneck', 'Thin see-through turtleneck for layering')).toMatchObject({
+      warmth: 'lightweight',
+      sheerness: 'sheer',
+    });
+  });
+
   it('does not save a value that the app does not offer', async () => {
-    reply = () => chatAnswer({ colors: ['cosmic pearl'], fabrics: [], silhouettes: [], pattern: 'polka_dot', fit: null });
+    reply = () => chatAnswer({ colors: ['cosmic pearl'], fabrics: [], silhouettes: [], pattern: 'polka_dot', fit: null, warmth: null, sheerness: null });
     const item = await addItem('Blouse', 'An olive blouse with polka dots');
     expect(item).toMatchObject({ colors: ['olive'], pattern: 'polka-dot' });
     expect(item.aiWarning).toContain('keyword matching');

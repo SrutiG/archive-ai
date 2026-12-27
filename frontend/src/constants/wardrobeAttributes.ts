@@ -180,6 +180,10 @@ export const FIT_OPTIONS = buildOptions([
   'other',
 ]);
 
+export const WARMTH_OPTIONS = buildOptions(['lightweight', 'medium', 'warm']);
+
+export const SHEERNESS_OPTIONS = buildOptions(['opaque', 'semi-sheer', 'sheer']);
+
 export const FORMALITY_OPTIONS = buildOptions([
   'casual',
   'smart-casual',

@@ -192,6 +192,8 @@ export async function createItemFromProduct(
       silhouettes: metadata.silhouettes,
       silhouette: metadata.silhouettes?.[0],
       fit: metadata.fit,
+      warmth: metadata.warmth,
+      sheerness: metadata.sheerness,
       formalities: metadata.formalities,
       styleTags: metadata.styleTags,
       seasons: metadata.seasons,
@@ -220,7 +222,7 @@ async function detectMissingAttributes(
   form: Record<string, any>,
   sent: ItemAttributes
 ): Promise<ExtractedAttributes> {
-  const detectable = ['colors', 'fabrics', 'pattern', 'fit', 'silhouettes'] as const;
+  const detectable = ['colors', 'fabrics', 'pattern', 'fit', 'warmth', 'sheerness', 'silhouettes'] as const;
   const isComplete = detectable.every(field => field in sent);
   if (!form.description || isComplete) {
     return {};

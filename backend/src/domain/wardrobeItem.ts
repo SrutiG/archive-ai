@@ -6,8 +6,10 @@ import type {
   OCCASIONS,
   PATTERNS,
   SEASONS,
+  SHEERNESSES,
   SILHOUETTES,
   STYLE_TAGS,
+  WARMTHS,
 } from './attributeOptions';
 import type { WardrobeSubCategory } from '../wardrobeSubcategories';
 
@@ -16,6 +18,8 @@ export type WardrobeFabricOption = (typeof FABRICS)[number];
 export type WardrobePatternOption = (typeof PATTERNS)[number];
 export type WardrobeSilhouetteOption = (typeof SILHOUETTES)[number];
 export type WardrobeFitOption = (typeof FITS)[number];
+export type WardrobeWarmthOption = (typeof WARMTHS)[number];
+export type WardrobeSheernessOption = (typeof SHEERNESSES)[number];
 export type WardrobeFormalityOption = (typeof FORMALITIES)[number];
 export type WardrobeStyleTagOption = (typeof STYLE_TAGS)[number];
 export type WardrobeSeasonOption = (typeof SEASONS)[number];
@@ -91,6 +95,8 @@ export interface WardrobeItem {
   pattern?: WardrobePatternOption;
   silhouette?: WardrobeSilhouetteOption; // legacy single value
   fit?: WardrobeFitOption;
+  warmth?: WardrobeWarmthOption;
+  sheerness?: WardrobeSheernessOption;
   formalities?: WardrobeFormalityOption[];
   styleTags?: WardrobeStyleTagOption[];
   seasons?: WardrobeSeasonOption[];
