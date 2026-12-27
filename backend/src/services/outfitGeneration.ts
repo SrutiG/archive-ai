@@ -1,6 +1,7 @@
 import * as db from '../database';
 import type { WardrobeItem } from '../domain';
 import { groupByCategory } from '../domain/categories';
+import { normalizeTitleKey } from '../domain/titles';
 import {
   buildContextFilterSummary,
   extractContextFilters,
@@ -34,7 +35,15 @@ interface ItemSelection {
 
 export async function generateOutfitsForUser(userId: string, request: OutfitRequest) {
   const clicksUsed = await requireClicksLeft(userId);
-  const wardrobe: WardrobeItem[] = await db.getItemsByUser(userId);
+  const wardrobe = await db.getItemsByUser(userId);
+  const { outfits, appliedFilters, filterSummary } = await generateFromWardrobe(userId, wardrobe, request);
+
+  await db.insertShownOutfits(userId, findItemIds(outfits, wardrobe), request.prompt);
+  await recordClick(userId, clicksUsed);
+  return { outfits, clicksUsed, maxClicks: MAX_CLICKS_PER_DAY, appliedFilters, filterSummary };
+}
+
+export async function generateFromWardrobe(userId: string, wardrobe: WardrobeItem[], request: OutfitRequest) {
   requireCompleteWardrobe(wardrobe);
 
   const { prompt } = request;
@@ -53,9 +62,13 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
     await db.getSavedOutfits(userId),
     userId
   );
-  await recordClick(userId, clicksUsed);
+  return { outfits, appliedFilters, filterSummary };
+}
 
-  return { outfits, clicksUsed, maxClicks: MAX_CLICKS_PER_DAY, appliedFilters, filterSummary };
+/** This generator names items by title. */
+export function findItemIds(outfits: Array<{ items: string[] }>, wardrobe: WardrobeItem[]): string[][] {
+  const idByTitle = new Map(wardrobe.map(item => [normalizeTitleKey(item.title), item.id]));
+  return outfits.map(outfit => outfit.items.flatMap(title => idByTitle.get(normalizeTitleKey(title)) ?? []));
 }
 
 function requireCompleteWardrobe(wardrobe: WardrobeItem[]): void {

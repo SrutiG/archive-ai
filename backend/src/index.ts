@@ -9,7 +9,7 @@ const IPV6_HELP =
   'Render cannot reach PostgreSQL over IPv6. Set DATABASE_URL to the IPv4 or pooler connection string ' +
   'from Supabase (Settings, Database).';
 
-// The server starts even if this fails, so that the health check and the logs stay reachable.
+// The server starts even if this fails. The health check then reports it, and tries again.
 initializeSchema().catch(error => {
   console.error('Failed to initialize the database schema:', error);
   if (error instanceof Error && error.message.includes('ENETUNREACH')) {

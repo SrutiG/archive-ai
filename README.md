@@ -306,6 +306,19 @@ wardrobe-app/
 
 ## Production Deployment
 
+### How a merge goes live
+
+Render's auto-deploy is off. After a merge to `master`, `ci.yml` runs all the tests, asks Render to deploy the commit, waits until both services report that commit, and then signs in to the live app and adds, edits and deletes an item. If a step fails, GitHub emails whoever merged. A failed live check does not undo the deploy: use **Rollback** on the service's page in Render.
+
+It needs these repository secrets (**Settings → Secrets and variables → Actions**):
+
+| Secret | Value |
+| --- | --- |
+| `RENDER_BACKEND_DEPLOY_HOOK`, `RENDER_SITE_DEPLOY_HOOK` | Each Render service's **Settings → Deploy Hook** address |
+| `LIVE_CHECK_EMAIL`, `LIVE_CHECK_PASSWORD` | A Supabase user made only for this check |
+
+In Render, set each service's **Health Check Path**: `/api/health` for the backend and `/health` for the frontend. Render then keeps the old version running until the new one answers.
+
 ### Deploy Backend to Render
 
 1. **Create a Render Web Service**:
@@ -401,7 +414,19 @@ npm test
 
 #### Continuous Integration
 
-`.github/workflows/ci.yml` builds the backend and frontend and runs all tests on every pull request, with the backend tests on both PostgreSQL and PGlite.
+`.github/workflows/ci.yml` builds the backend and frontend and runs all tests on every pull request, with the backend tests on both PostgreSQL and PGlite. It also runs the browser tests.
+
+#### Browser Tests
+
+These click through the real app in Chromium, against a local backend with a throwaway database and a fake AI service. Build both folders first, and stop anything that is using ports 3000 to 3002.
+
+```bash
+cd frontend
+npx playwright install chromium   # once
+npm run test:browser
+```
+
+The test tagged `@live` also runs against the live app after each deploy. Keep paid AI calls out of it.
 
 #### Manual API Testing
 

@@ -2,7 +2,7 @@ import request from 'supertest';
 import * as db from '../database';
 import { createTestUser, cleanupTestUser, seedTestData, startTestAuth, type TestAuth } from './helpers';
 import { app } from '../app';
-import * as llmService from '../llmService';
+import * as quickEntry from '../services/quickEntry';
 
 let testUser: { id: string; name: string; createdAt: string } | null = null;
 let auth: TestAuth;
@@ -53,6 +53,14 @@ describe('API Integration Tests', () => {
       expect(response.status).toBe(200);
       expect(response.body).toHaveProperty('status', 'ok');
     });
+
+    it('should fail while the database cannot be used', async () => {
+      const initializeSchema = jest.spyOn(db, 'initializeSchema').mockRejectedValueOnce(new Error('No database'));
+      const response = await request(app).get('/api/health');
+      initializeSchema.mockRestore();
+      expect(response.status).toBe(500);
+      expect(response.body).toEqual({ error: 'The database is not ready' });
+    });
   });
 
   describe('Quick entry batch items', () => {
@@ -75,9 +83,9 @@ describe('API Integration Tests', () => {
     });
 
     it('should create items from quick entry text', async () => {
-      jest.spyOn(llmService, 'generateWardrobeItemsFromText').mockResolvedValueOnce([
-        { title: 'Slouchy Burnt Orange Sweater', category: 'Tops' },
-        { title: 'Vintage Dark Rinse Bootcut Jeans', category: 'Bottoms' },
+      jest.spyOn(quickEntry, 'generateWardrobeItemsFromText').mockResolvedValueOnce([
+        { title: 'Slouchy Burnt Orange Sweater', category: 'Tops', description: '' },
+        { title: 'Vintage Dark Rinse Bootcut Jeans', category: 'Bottoms', description: '' },
       ]);
       const response = await apiRequest('POST', '/api/items/batch')
         .send({
@@ -100,9 +108,9 @@ describe('API Integration Tests', () => {
     });
 
     it('should save every item found in a descriptive sentence', async () => {
-      jest.spyOn(llmService, 'generateWardrobeItemsFromText').mockResolvedValueOnce([
-        { title: 'Cropped Pink Faux Fur Jacket', category: 'Outerwear' },
-        { title: 'Black Leather Ankle Boots', category: 'Shoes' },
+      jest.spyOn(quickEntry, 'generateWardrobeItemsFromText').mockResolvedValueOnce([
+        { title: 'Cropped Pink Faux Fur Jacket', category: 'Outerwear', description: '' },
+        { title: 'Black Leather Ankle Boots', category: 'Shoes', description: '' },
       ]);
       const response = await apiRequest('POST', '/api/items/batch')
         .send({
@@ -121,7 +129,7 @@ describe('API Integration Tests', () => {
     });
 
     it('should reject quick entry text that only introduces a list', async () => {
-      jest.spyOn(llmService, 'generateWardrobeItemsFromText').mockResolvedValueOnce([]);
+      jest.spyOn(quickEntry, 'generateWardrobeItemsFromText').mockResolvedValueOnce([]);
       const response = await apiRequest('POST', '/api/items/batch')
         .send({ text: 'I have two items' });
 

@@ -19,9 +19,9 @@ export interface AIFeatureConfig {
 export const AI_FEATURES = {
   attributeExtraction: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 600, timeoutMs: 30_000 },
   quickEntry: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 3_000, timeoutMs: 45_000 },
-  categorization: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 100, timeoutMs: 30_000 },
   productMetadata: { model: TEXT_MODEL, reasoningEffort: 'none', maxOutputTokens: 1_500, timeoutMs: 45_000 },
   outfitGeneration: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 20_000, timeoutMs: 120_000 },
+  outfitStylist: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 12_000, timeoutMs: 90_000 },
   exploreSuggestions: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 8_000, timeoutMs: 60_000 },
   outfitTriage: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 8_000, timeoutMs: 60_000 },
   outfitFinalReview: { model: TEXT_MODEL, reasoningEffort: 'medium', maxOutputTokens: 16_000, timeoutMs: 120_000 },

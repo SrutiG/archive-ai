@@ -3,11 +3,14 @@ import express, { type Router } from 'express';
 import adminRouter from './adminRouter';
 import authRouter from './auth/authRouter';
 import { requireAuth } from './auth/requireAuth';
+import { initializeSchema } from './database';
+import { handle } from './http/handle';
 import { requestLogger } from './http/requestLogger';
 import accountRoutes from './routes/account';
 import catalogRoutes from './routes/catalog';
 import exploreRoutes from './routes/explore';
 import itemRoutes from './routes/items';
+import outfitComparisonRoutes from './routes/outfitComparisons';
 import outfitRoutes from './routes/outfits';
 import productRoutes from './routes/products';
 import profileRoutes from './routes/profile';
@@ -19,6 +22,7 @@ export const SIGNED_IN_ROUTES: Array<[path: string, router: Router]> = [
   ['/api/items', itemRoutes],
   ['/api/products', productRoutes],
   ['/api/outfits', outfitRoutes],
+  ['/api/outfit-comparisons', outfitComparisonRoutes],
   ['/api/user/profile', profileRoutes],
   ['/api/explore', exploreRoutes],
 ];
@@ -28,11 +32,15 @@ export const app = express();
 app.use(cors());
 app.use(express.json());
 app.use('/uploads', express.static('uploads'));
-app.use(requestLogger);
 
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok' });
-});
+// Render asks every few seconds, so this comes before the request log. A new version only goes live
+// once this answers 200, so it must fail while the database cannot be used.
+app.get('/api/health', handle('The database is not ready', async (_req, res) => {
+  await initializeSchema();
+  res.json({ status: 'ok', commit: process.env.RENDER_GIT_COMMIT });
+}));
+
+app.use(requestLogger);
 app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter); // has its own password
 

@@ -6,8 +6,10 @@ export * from './explore';
 export * from './feedback';
 export * from './items';
 export * from './outfits';
+export * from './outfitComparisons';
 export * from './paidCalls';
 export * from './profiles';
+export * from './shownOutfits';
 export * from './users';
 
 let schemaReady: Promise<void> | null = null;
