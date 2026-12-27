@@ -114,6 +114,7 @@ const ItemList: React.FC<ItemListProps> = ({ items, onItemDeleted, onItemUpdated
                   apiUrl={apiUrl}
                   alt={item.title}
                   className="item-image"
+                  exampleLabel="Example photo"
                 />
                 <span className="item-category">{getDisplayCategory(item)}</span>
               </div>
@@ -156,6 +157,7 @@ const ItemList: React.FC<ItemListProps> = ({ items, onItemDeleted, onItemUpdated
                         apiUrl={apiUrl}
                         alt={item.title}
                         className="item-image"
+                        exampleLabel="Example photo"
                       />
                       <span className="item-category">{getDisplayCategory(item)}</span>
                     </div>

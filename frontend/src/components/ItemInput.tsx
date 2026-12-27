@@ -8,6 +8,7 @@ import WardrobeAttributeFields from './WardrobeAttributeFields';
 
 interface ItemInputProps {
   onItemAdded: (aiWarning?: string) => void;
+  onPhotoTaken: () => void;
   loading: boolean;
   setLoading: (loading: boolean) => void;
   apiUrl: string;
@@ -15,7 +16,7 @@ interface ItemInputProps {
 
 type Measurements = MeasurementsType;
 
-const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, loading, setLoading, apiUrl: _apiUrl }) => {
+const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onPhotoTaken, loading, setLoading, apiUrl: _apiUrl }) => {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
   const [subCategory, setSubCategory] = useState('');
@@ -90,6 +91,7 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, loading, setLoading,
       setPhoto(file);
       setPreview(dataUrl);
       setError(null);
+      onPhotoTaken();
       closeCamera();
     });
   };
