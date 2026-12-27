@@ -187,6 +187,14 @@ describe('OutfitsPage', () => {
     expect(screen.getByLabelText<HTMLSelectElement>('Temperature').value).toBe('65');
   });
 
+  it('goes down to a very cold day in both units', async () => {
+    stubServer(baseReplies());
+    renderPage();
+    await userEvent.selectOptions(await screen.findByLabelText('Temperature'), '-20°F, bitterly cold');
+    await userEvent.click(screen.getByLabelText('°C'));
+    screen.getByRole('option', { name: '-28°C, bitterly cold', selected: true });
+  });
+
   describe('adjusting a set', () => {
     const adjust = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
 

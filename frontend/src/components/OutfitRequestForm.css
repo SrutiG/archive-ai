@@ -23,20 +23,19 @@
 .OutfitRequestForm textarea,
 .OutfitRequestForm select {
   box-sizing: border-box;
-  width: 100%;
   max-width: none;
   min-height: 2.75rem;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid #000;
-  border-radius: 0;
-  background: #fff;
-  color: #000;
-  font-family: inherit;
-  font-size: 0.875rem;
   line-height: 1.5;
 }
 
+/* As tall as the unit beside it */
+.OutfitRequestForm select {
+  padding-block: 0.625rem;
+}
+
 .OutfitRequestForm textarea {
+  width: 100%;
+  padding: 0.625rem 0.75rem;
   resize: vertical;
 }
 
@@ -49,6 +48,10 @@
 .OutfitRequestForm__temperature .form-group {
   flex: 1;
   min-width: 0;
+}
+
+.OutfitRequestForm__temperature legend {
+  margin-bottom: 0.75rem;
 }
 
 .OutfitRequestForm__rain {

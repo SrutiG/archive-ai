@@ -2,11 +2,12 @@ export type TemperatureUnit = '°F' | '°C';
 
 /** Every 5 °F and every 2 °C, which are about as far apart as a change of clothes. */
 const DEGREES: Record<TemperatureUnit, number[]> = {
-  '°F': Array.from({ length: 17 }, (_, index) => 20 + index * 5),
-  '°C': Array.from({ length: 23 }, (_, index) => -6 + index * 2),
+  '°F': Array.from({ length: 25 }, (_, index) => -20 + index * 5),
+  '°C': Array.from({ length: 35 }, (_, index) => -30 + index * 2),
 };
 
 const FEELS_LIKE = [
+  { below: 10, word: 'bitterly cold' },
   { below: 35, word: 'freezing' },
   { below: 50, word: 'cold' },
   { below: 60, word: 'cool' },
