@@ -5,7 +5,14 @@
  */
 export const fakeCreateCompletion = jest.fn();
 
+const { default: RealOpenAI } = jest.requireActual('openai');
+
 export class FakeOpenAI {
+  // aiClient.ts checks failures against the client's own error classes
+  static APIError = RealOpenAI.APIError;
+  static APIConnectionTimeoutError = RealOpenAI.APIConnectionTimeoutError;
+  static APIUserAbortError = RealOpenAI.APIUserAbortError;
+
   chat = { completions: { create: fakeCreateCompletion } };
 }
 

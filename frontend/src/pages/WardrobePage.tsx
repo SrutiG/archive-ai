@@ -18,6 +18,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
   const [loading, setLoading] = useState(false);
   const [itemsLoading, setItemsLoading] = useState(false);
   const [showAddItemModal, setShowAddItemModal] = useState(false);
+  const [aiWarning, setAiWarning] = useState<string | null>(null);
 
   const fetchItems = async () => {
     setItemsLoading(true);
@@ -56,6 +57,11 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
     fetchItems();
   };
 
+  const handleNewItemAdded = (warning?: string) => {
+    setAiWarning(warning ?? null);
+    fetchItems();
+  };
+
   const handleItemDeleted = () => {
     fetchItems();
   };
@@ -80,6 +86,13 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
         </Button>
       </div>
       
+      {aiWarning && (
+        <div className="WardrobePage__ai-warning" role="status">
+          <span>Item saved. {aiWarning}</span>
+          <button type="button" onClick={() => setAiWarning(null)} aria-label="Dismiss">×</button>
+        </div>
+      )}
+
       {itemsLoading ? (
         <div className="loading-container">
           <div className="loading-spinner"></div>
@@ -97,7 +110,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
       <AddItemModal
         isOpen={showAddItemModal}
         onClose={() => setShowAddItemModal(false)}
-        onItemAdded={handleItemAdded}
+        onItemAdded={handleNewItemAdded}
         apiUrl={apiUrl}
         loading={loading}
         setLoading={setLoading}

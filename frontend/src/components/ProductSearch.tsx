@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { apiGet } from '../utils/api';
 import './ProductSearch.css';
 
@@ -30,17 +30,15 @@ const ProductSearch: React.FC<ProductSearchProps> = ({ onSelectProduct, onClose 
   const [isSearching, setIsSearching] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [error, setError] = useState<string | null>(null);
-  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The query the current results or "no products" message belong to
+  const [searchedQuery, setSearchedQuery] = useState('');
   const resultsRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Debounced search function
-  const performSearch = useCallback(async (searchQuery: string) => {
-    if (!searchQuery.trim()) {
-      setResults([]);
-      setIsSearching(false);
-      return;
-    }
+  // Searches only when asked to, because every search is billed
+  const performSearch = async () => {
+    const searchQuery = query.trim();
+    if (!searchQuery || isSearching) return;
 
     setIsSearching(true);
     setError(null);
@@ -51,39 +49,23 @@ const ProductSearch: React.FC<ProductSearchProps> = ({ onSelectProduct, onClose 
       );
       
       if (!response.ok) {
-        throw new Error(`Search failed: ${response.status}`);
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || 'Failed to search products. Please try again.');
       }
       
       const data = await response.json() as { results: ProductSearchResult[]; query: string; enriched: boolean };
       setResults(data.results || []);
+      setSearchedQuery(searchQuery);
       setSelectedIndex(-1);
     } catch (err) {
       console.error('Search error:', err);
-      setError('Failed to search products. Please try again.');
+      setError(err instanceof Error ? err.message : 'Failed to search products. Please try again.');
       setResults([]);
+      setSearchedQuery('');
     } finally {
       setIsSearching(false);
     }
-  }, []);
-
-  // Debounce search input
-  useEffect(() => {
-    // Clear previous timeout
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current);
-    }
-
-    // Set new timeout
-    searchTimeoutRef.current = setTimeout(() => {
-      performSearch(query);
-    }, 300); // 300ms debounce
-
-    return () => {
-      if (searchTimeoutRef.current) {
-        clearTimeout(searchTimeoutRef.current);
-      }
-    };
-  }, [query, performSearch]);
+  };
 
   // Focus input on mount
   useEffect(() => {
@@ -104,6 +86,8 @@ const ProductSearch: React.FC<ProductSearchProps> = ({ onSelectProduct, onClose 
       e.preventDefault();
       if (selectedIndex >= 0 && results[selectedIndex]) {
         handleSelectProduct(results[selectedIndex]);
+      } else {
+        performSearch();
       }
     } else if (e.key === 'Escape') {
       onClose();
@@ -144,23 +128,28 @@ const ProductSearch: React.FC<ProductSearchProps> = ({ onSelectProduct, onClose 
             ref={inputRef}
             type="text"
             className="product-search-input"
-            placeholder="Search for products (e.g., 'everlane ribbed turtleneck')..."
+            placeholder="Type a product and press Enter (e.g., 'everlane ribbed turtleneck')"
             value={query}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
           />
-          {isSearching && (
-            <div className="product-search-loading">Searching...</div>
-          )}
+          <button
+            type="button"
+            className="product-search-submit"
+            onClick={performSearch}
+            disabled={isSearching || !query.trim()}
+          >
+            {isSearching ? 'Searching...' : 'Search'}
+          </button>
         </div>
 
         {error && (
           <div className="product-search-error">{error}</div>
         )}
 
-        {query && !isSearching && results.length === 0 && (
+        {searchedQuery && !isSearching && results.length === 0 && (
           <div className="product-search-empty">
-            No products found. Try a different search term.
+            No products found for “{searchedQuery}”. Try a different search term.
           </div>
         )}
 
@@ -193,6 +182,16 @@ const ProductSearch: React.FC<ProductSearchProps> = ({ onSelectProduct, onClose 
                       {product.description.substring(0, 100)}
                       {product.description.length > 100 ? '...' : ''}
                     </div>
+                  )}
+                  {product.productUrl && (
+                    <a
+                      href={product.productUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      View at shop
+                    </a>
                   )}
                   {product.colors && product.colors.length > 0 && (
                     <div className="product-search-result-tags">

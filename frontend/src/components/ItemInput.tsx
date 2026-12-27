@@ -7,7 +7,7 @@ import { apiGet, apiUpload } from '../utils/api';
 import WardrobeAttributeFields from './WardrobeAttributeFields';
 
 interface ItemInputProps {
-  onItemAdded: () => void;
+  onItemAdded: (aiWarning?: string) => void;
   loading: boolean;
   setLoading: (loading: boolean) => void;
   apiUrl: string;
@@ -210,7 +210,7 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, loading, setLoading,
       }
       
       setTimeout(() => {
-        onItemAdded();
+        onItemAdded(newItem.aiWarning);
       }, 100);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add item');
