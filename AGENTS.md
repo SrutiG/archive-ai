@@ -47,7 +47,7 @@ These files at the top of `backend/src` predate this layout and are being split 
 ## SOLID, as it applies here
 
 - **One reason to change.** If you need "and" to describe a function or file, split it. Look twice at a function over 50 lines or a file over 300.
-- **Extend without editing.** Add a case to a table or a new class, not another branch to a long `if`. Product search providers are the example.
+- **Extend without editing.** Add a case to a table or a new class, not another branch to a long `if`. Product search providers and outfit generators are the examples.
 - **Keep implementations interchangeable.** Every product search provider must behave the same, and callers never check which one they have.
 - **Ask only for what you use.** Pass the two values a function needs, not the whole user record. Use an options object past three arguments.
 - **Depend on interfaces at the edges.** Code that uses AI, storage, the database or a shop goes through our own module, never straight to the vendor's library.

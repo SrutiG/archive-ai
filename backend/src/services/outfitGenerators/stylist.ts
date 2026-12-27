@@ -1,0 +1,44 @@
+import { arrayOf, objectSchema, requestJson, STRING } from '../../aiClient';
+import { AI_FEATURES } from '../../aiConfig';
+import type { WardrobeItem } from '../../domain';
+import { type GeneratedOutfit, type OutfitBrief, OutfitGenerator } from './outfitGenerator';
+import { buildStylistMessages } from './stylistPrompt';
+
+interface OutfitAnswer {
+  outfits: Array<{ items: number[]; reason: string; tips: string[] }>;
+}
+
+const ANSWER_SCHEMA = objectSchema({
+  outfits: arrayOf(
+    objectSchema({ items: arrayOf({ type: 'integer' }), reason: STRING, tips: arrayOf(STRING) })
+  ),
+});
+
+/** Shows the AI the whole wardrobe and the user's own words, and asks for all outfits in one go. */
+export class StylistGenerator extends OutfitGenerator {
+  readonly model: string;
+
+  /** The feature decides the model. The prompt is the same for each. */
+  constructor(private readonly feature: 'outfitStylist' | 'strongOutfitStylist') {
+    super();
+    this.model = AI_FEATURES[feature].model;
+  }
+
+  protected async suggestOutfits(brief: OutfitBrief, count: number): Promise<GeneratedOutfit[]> {
+    const { outfits } = await requestJson<OutfitAnswer>(
+      this.feature,
+      ANSWER_SCHEMA,
+      buildStylistMessages(brief, count)
+    );
+    return outfits.flatMap(({ items: numbers, reason, tips }) => {
+      const items = findItems(numbers, brief.wardrobe);
+      return items ? [{ items, reason, tips }] : [];
+    });
+  }
+}
+
+/** Returns null if a number is not in the wardrobe, because the outfit was planned around that item. */
+function findItems(numbers: number[], wardrobe: WardrobeItem[]): WardrobeItem[] | null {
+  const items = [...new Set(numbers)].map(number => wardrobe[number - 1]);
+  return items.every(Boolean) ? items : null;
+}

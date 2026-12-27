@@ -12,8 +12,8 @@ const [tee, blouse] = [item('tee', 'Tops'), item('blouse', 'Tops')];
 const [jeans, skirt] = [item('jeans', 'Bottoms'), item('skirt', 'Bottoms')];
 const [boots, heels] = [item('boots', 'Shoes', 'In repair'), item('heels', 'Shoes')];
 
-const run = (version: string, chances: number[]): BenchRun => ({
-  version,
+const run = (strategy: string, chances: number[]): BenchRun => ({
+  strategy,
   ranAt: '2026-01-01T00:00:00Z',
   model: 'test-model',
   dollars: 0.002,
@@ -69,7 +69,7 @@ describe('the grader', () => {
 });
 
 describe('the report', () => {
-  it('says when one version is clearly better', () => {
+  it('says when one strategy is clearly better', () => {
     const report = writeReport([run('original', [20, 30, 25, 20]), run('stylist', [70, 75, 80, 75])]);
     expect(report).toContain('| stylist | test-model | 4 of 4 | 4 | 0 | 75 | 5 | 0.50 |');
     expect(report).toMatch(/stylist against original:\*\* \+51 points .*The grader sees a clear difference/);
