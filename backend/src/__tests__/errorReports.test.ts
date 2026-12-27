@@ -54,16 +54,14 @@ it('sends what failed, why, and the details of the log entry', async () => {
   expect(received[0]).not.toContain(token);
 });
 
-it('leaves out text that a person may have typed', async () => {
-  log.error('One', new Error('Unexpected token, "{"notes":"my waist is 30"}" is not valid JSON'));
-  log.error('Two', new Error('Could not open https://shop.example/?q=boots for someone@example.com today'));
+it.each([
+  ['Unexpected token, "{"notes":"my waist is 30"}" is not valid JSON', 'Unexpected token, (hidden)'],
+  ['Could not open https://shop.example/?q=boots for someone@example.com today', 'Could not open (link) for (email) today'],
+])('leaves out text that a person may have typed: %s', async (errorMessage, sentMessage) => {
+  log.error('Failed to add an item', new Error(errorMessage));
 
-  const events = await sentEvents();
-  // Each report is a request of its own, so they can arrive in either order
-  expect(events.map(event => event.exception.values[0].value).sort()).toEqual([
-    'Could not open (link) for (email) today',
-    'Unexpected token, (hidden)',
-  ]);
+  const [event] = await sentEvents();
+  expect(event.exception.values[0].value).toBe(sentMessage);
 });
 
 it('sends an error without an error object by its message', async () => {
