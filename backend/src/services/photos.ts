@@ -2,23 +2,24 @@ import fs from 'fs';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { deleteFile, isManagedImageUrl, isSupabaseConfigured, uploadBuffer } from '../supabaseStorage';
+import { cleanPhoto } from './photoCleaning';
 
 export const UPLOADS_DIR = path.join(__dirname, '../../uploads');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
-/** Keeps an uploaded photo and returns its address. */
+/** Keeps an uploaded photo, without its hidden details, and returns its address. */
 export async function storePhoto(file: Express.Multer.File): Promise<string> {
-  if (!isSupabaseConfigured()) {
-    return `/uploads/${file.filename}`; // multer has already written it to UPLOADS_DIR
-  }
+  const { bytes, contentType } = await cleanPhoto(file.buffer);
   const fileName = `${uuidv4()}-${file.originalname}`;
-  try {
-    return await uploadBuffer(file.buffer, fileName, file.mimetype);
-  } catch (error) {
-    console.error('Supabase upload failed, keeping the photo on this server instead:', error);
-    fs.writeFileSync(path.join(UPLOADS_DIR, fileName), file.buffer);
-    return `/uploads/${fileName}`;
+  if (isSupabaseConfigured()) {
+    try {
+      return await uploadBuffer(bytes, fileName, contentType);
+    } catch (error) {
+      console.error('Supabase upload failed, keeping the photo on this server instead:', error);
+    }
   }
+  fs.writeFileSync(path.join(UPLOADS_DIR, fileName), bytes);
+  return `/uploads/${fileName}`;
 }
 
 /** Deletes a photo that this app stored. Links to shop images are left alone. */
