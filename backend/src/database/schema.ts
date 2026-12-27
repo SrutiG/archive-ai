@@ -84,6 +84,13 @@ const TABLES: Record<string, Columns> = {
     saved: 'BOOLEAN NOT NULL DEFAULT FALSE',
     created_at: 'TEXT NOT NULL',
   },
+  outfit_pictures: {
+    user_id: `TEXT NOT NULL ${OWNER}`,
+    item_ids: 'TEXT NOT NULL',
+    image_url: 'TEXT NOT NULL',
+    pieces_drawn: 'TEXT NOT NULL',
+    created_at: 'TEXT NOT NULL',
+  },
   outfit_feedback: {
     id: 'TEXT PRIMARY KEY',
     user_id: `TEXT NOT NULL ${OWNER}`,
@@ -154,6 +161,7 @@ const INDEXES: Record<string, string> = {
   idx_wardrobe_items_user: 'INDEX idx_wardrobe_items_user ON wardrobe_items(user_id)',
   idx_listing_matches_user: 'INDEX idx_listing_matches_user ON listing_matches(user_id)',
   idx_saved_outfits_user: 'INDEX idx_saved_outfits_user ON saved_outfits(user_id)',
+  idx_outfit_pictures_outfit: 'UNIQUE INDEX idx_outfit_pictures_outfit ON outfit_pictures(user_id, item_ids)',
   idx_outfit_feedback_user: 'INDEX idx_outfit_feedback_user ON outfit_feedback(user_id)',
   idx_shown_outfits_user: 'INDEX idx_shown_outfits_user ON shown_outfits(user_id, created_at)',
   idx_outfit_comparisons_user: 'INDEX idx_outfit_comparisons_user ON outfit_comparisons(user_id)',

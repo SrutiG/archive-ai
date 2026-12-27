@@ -4,6 +4,7 @@ import { Button } from '../design-system';
 import type { GeneratedOutfit } from '../hooks/useGeneratedOutfits';
 import type { FeedbackType } from '../hooks/useOutfitFeedback';
 import StockPhotoImage from './StockPhotoImage';
+import VisualizeOutfit from './VisualizeOutfit';
 
 interface GeneratedOutfitCardProps {
   outfit: GeneratedOutfit;
@@ -25,6 +26,8 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
   apiUrl,
 }) => {
   const isLiked = Boolean(outfit.liked);
+  const pieces = outfit.items.map(title => ({ title, item: items.find(candidate => candidate.title === title) }));
+  const itemIds = pieces.flatMap(({ item }) => item?.id ?? []);
 
   return (
     <div className={`outfit-card ${isLiked ? 'liked' : ''}`}>
@@ -36,26 +39,24 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
       )}
       <div className="outfit-number">Outfit {number}</div>
       <div className="outfit-items">
-        {outfit.items.map((title, index) => {
-          const item = items.find(candidate => candidate.title === title);
-          return (
-            <div key={index} className="outfit-item">
-              {item && (
-                <div className="outfit-item-photo">
-                  <StockPhotoImage
-                    item={item}
-                    apiUrl={apiUrl}
-                    alt={title}
-                    className="outfit-item-image"
-                    exampleLabel="Example"
-                  />
-                </div>
-              )}
-              <span className="outfit-item-title">{title}</span>
-            </div>
-          );
-        })}
+        {pieces.map(({ title, item }, index) => (
+          <div key={index} className="outfit-item">
+            {item && (
+              <div className="outfit-item-photo">
+                <StockPhotoImage
+                  item={item}
+                  apiUrl={apiUrl}
+                  alt={title}
+                  className="outfit-item-image"
+                  exampleLabel="Example"
+                />
+              </div>
+            )}
+            <span className="outfit-item-title">{title}</span>
+          </div>
+        ))}
       </div>
+      {itemIds.length === pieces.length && <VisualizeOutfit itemIds={itemIds} apiUrl={apiUrl} />}
       <div className="outfit-actions">
         <Button variant="secondary" size="small" onClick={() => onRate('like')} disabled={isSaving || isLiked} className="like-btn">
           {isLiked ? '✓ Liked' : '✓ Like'}

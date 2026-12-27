@@ -2,9 +2,10 @@ import express from 'express';
 import { getUserFromRequest } from '../auth/requireAuth';
 import { handle } from '../http/handle';
 import { limitText } from '../http/textLimits';
-import { aiLimiter } from '../security/rateLimits';
+import { aiLimiter, pictureLimiter } from '../security/rateLimits';
 import { deleteFeedback, listFeedback, saveFeedback } from '../services/feedback';
 import { generateOutfitsForUser } from '../services/outfitGeneration';
+import { getOutfitPicture } from '../services/outfitPictures';
 import { getClicksUsed, MAX_CLICKS_PER_DAY } from '../services/outfitQuota';
 import { deleteSavedOutfit, listSavedOutfits, saveOutfit } from '../services/savedOutfits';
 
@@ -17,6 +18,10 @@ router.post('/generate', aiLimiter, limitText, handle('Failed to generate outfit
 router.get('/status', handle('Failed to fetch outfit status', async (req, res) => {
   const clicksUsed = await getClicksUsed(getUserFromRequest(req));
   res.json({ clicksUsed, maxClicks: MAX_CLICKS_PER_DAY, remaining: MAX_CLICKS_PER_DAY - clicksUsed });
+}));
+
+router.post('/picture', pictureLimiter, handle('Failed to visualize the outfit', async (req, res) => {
+  res.json(await getOutfitPicture(getUserFromRequest(req), req.body));
 }));
 
 router.get('/saved', handle('Failed to fetch saved outfits', async (req, res) => {
