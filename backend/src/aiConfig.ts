@@ -41,12 +41,24 @@ export const AI_FEATURES = {
 
 export type AIFeature = keyof typeof AI_FEATURES;
 
+export interface PictureSettings {
+  model: string;
+  size: '1024x1024' | '1024x1536';
+  quality: 'low' | 'medium' | 'high';
+  output_format: 'webp';
+  output_compression: number;
+  timeoutMs: number;
+}
+
 /** One picture per type and color of clothing. Costs about 4 cents each at this size and quality. */
-export const EXAMPLE_PHOTO = {
+export const EXAMPLE_PHOTO: PictureSettings = {
   model: IMAGE_MODEL,
   size: '1024x1024',
   quality: 'medium',
   output_format: 'webp',
   output_compression: 80,
   timeoutMs: 120_000,
-} as const;
+};
+
+/** One picture per outfit, when someone asks for it. Costs 3 to 4 cents, and takes 5 to 10 seconds. */
+export const OUTFIT_PICTURE: PictureSettings = { ...EXAMPLE_PHOTO, size: '1024x1536' };

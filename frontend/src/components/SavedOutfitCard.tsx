@@ -3,6 +3,7 @@ import { Button } from '../design-system';
 import type { SavedOutfit } from '../hooks/useSavedOutfits';
 import type { OutfitPiece } from '../utils/outfitPieces';
 import StockPhotoImage from './StockPhotoImage';
+import VisualizeOutfit from './VisualizeOutfit';
 
 interface SavedOutfitCardProps {
   outfit: SavedOutfit;
@@ -14,6 +15,7 @@ interface SavedOutfitCardProps {
 const SavedOutfitCard: React.FC<SavedOutfitCardProps> = ({ outfit, pieces, onDelete, apiUrl }) => {
   const [deleting, setDeleting] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
+  const itemIds = pieces.flatMap(({ item }) => item?.id ?? []);
 
   const handleDelete = async () => {
     if (!window.confirm('Are you sure you want to delete this saved outfit?')) return;
@@ -52,9 +54,12 @@ const SavedOutfitCard: React.FC<SavedOutfitCardProps> = ({ outfit, pieces, onDel
       {deleteFailed && <p role="alert">We couldn't delete this outfit. Please try again.</p>}
       <footer>
         <small>Saved {new Date(outfit.createdAt).toLocaleDateString()}</small>
-        <Button variant="secondary" size="small" onClick={handleDelete} disabled={deleting}>
-          {deleting ? 'Deleting...' : 'Delete'}
-        </Button>
+        <div className="SavedOutfitCard__actions">
+          {itemIds.length === pieces.length && <VisualizeOutfit itemIds={itemIds} apiUrl={apiUrl} />}
+          <Button variant="secondary" size="small" onClick={handleDelete} disabled={deleting}>
+            {deleting ? 'Deleting...' : 'Delete'}
+          </Button>
+        </div>
       </footer>
     </article>
   );

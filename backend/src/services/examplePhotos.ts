@@ -1,9 +1,10 @@
-import { getOpenAI, isAIConfigured, spendPaidCall, toAIServiceError } from '../aiClient';
+import { isAIConfigured } from '../aiClient';
 import { EXAMPLE_PHOTO } from '../aiConfig';
 import type { ExamplePhoto } from '../domain/examplePhotos';
 import { readLimit } from '../shared/readLimit';
 import { uploadBuffer } from '../supabaseStorage';
 import { log } from '../shared/log';
+import { generatePicture } from './pictureGeneration';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_AFTER_MS = 60 * 60 * 1000;
@@ -39,20 +40,5 @@ function mayAttempt(path: string): boolean {
 }
 
 async function makeExamplePhoto({ path, prompt }: ExamplePhoto): Promise<void> {
-  await uploadBuffer(await generatePicture(prompt), path, 'image/webp');
-}
-
-async function generatePicture(prompt: string): Promise<Buffer> {
-  try {
-    await spendPaidCall();
-    const { timeoutMs, ...settings } = EXAMPLE_PHOTO;
-    const response = await getOpenAI().images.generate({ ...settings, prompt }, { timeout: timeoutMs, maxRetries: 0 });
-    const picture = response.data?.[0]?.b64_json;
-    if (!picture) {
-      throw new Error('The answer had no picture in it');
-    }
-    return Buffer.from(picture, 'base64');
-  } catch (error) {
-    throw toAIServiceError(error);
-  }
+  await uploadBuffer(await generatePicture(prompt, EXAMPLE_PHOTO), path, 'image/webp');
 }

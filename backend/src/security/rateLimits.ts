@@ -36,3 +36,6 @@ export const itemLimiter = hourlyLimit('ITEM_RATE_LIMIT_PER_HOUR', 120, byUser);
 
 /** Product search, which pays for web searches. */
 export const searchLimiter = hourlyLimit('SEARCH_RATE_LIMIT_PER_HOUR', 30, byUser);
+
+/** Pictures of outfits. Most requests open a saved one, which is free. */
+export const pictureLimiter = hourlyLimit('PICTURE_RATE_LIMIT_PER_HOUR', 60, byUser);
