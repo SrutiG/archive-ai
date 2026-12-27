@@ -1,0 +1,142 @@
+import OpenAI from 'openai';
+import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import type { Response as ExpressResponse } from 'express';
+import { AI_FEATURES, AIFeature } from './aiConfig';
+
+export type AIErrorCode =
+  | 'not_configured'
+  | 'auth'
+  | 'quota'
+  | 'rate_limited'
+  | 'model_unavailable'
+  | 'timeout'
+  | 'bad_response'
+  | 'unavailable';
+
+const USER_MESSAGES: Record<AIErrorCode, string> = {
+  not_configured: 'AI features are not set up on the server (OPENAI_API_KEY is missing).',
+  auth: 'The AI service rejected the server\'s API key.',
+  quota: 'The AI service account is out of credit.',
+  rate_limited: 'The AI service is busy. Please try again in a minute.',
+  model_unavailable: 'The configured AI model is no longer available.',
+  timeout: 'The AI service took too long to respond. Please try again.',
+  bad_response: 'The AI service returned an answer we could not use. Please try again.',
+  unavailable: 'The AI service is unavailable right now. Please try again.',
+};
+
+/** An AI or product search failure. `message` is safe to show to the user. */
+export class AIServiceError extends Error {
+  constructor(
+    readonly code: AIErrorCode,
+    message: string = USER_MESSAGES[code],
+    readonly cause?: unknown
+  ) {
+    super(message);
+    this.name = 'AIServiceError';
+  }
+
+  get httpStatus(): number {
+    if (this.code === 'timeout') return 504;
+    if (this.code === 'bad_response') return 502;
+    return 503;
+  }
+}
+
+export type JsonSchema = Record<string, unknown>;
+
+/** Strict structured outputs need every property required and no extras. */
+export const objectSchema = (properties: Record<string, JsonSchema>): JsonSchema => ({
+  type: 'object',
+  properties,
+  required: Object.keys(properties),
+  additionalProperties: false,
+});
+export const arrayOf = (items: JsonSchema): JsonSchema => ({ type: 'array', items });
+export const STRING: JsonSchema = { type: 'string' };
+export const NUMBER: JsonSchema = { type: 'number' };
+export const BOOLEAN: JsonSchema = { type: 'boolean' };
+export const NULLABLE_STRING: JsonSchema = { type: ['string', 'null'] };
+
+let client: OpenAI | null = null;
+
+export function isAIConfigured(): boolean {
+  return Boolean(process.env.OPENAI_API_KEY);
+}
+
+export function getOpenAI(): OpenAI {
+  if (!process.env.OPENAI_API_KEY) {
+    throw new AIServiceError('not_configured');
+  }
+  if (!client) {
+    client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 1 });
+  }
+  return client;
+}
+
+export function toAIServiceError(error: unknown): AIServiceError {
+  if (error instanceof AIServiceError) return error;
+
+  let code: AIErrorCode = 'unavailable';
+  if (error instanceof OpenAI.APIConnectionTimeoutError || error instanceof OpenAI.APIUserAbortError) {
+    code = 'timeout';
+  } else if (error instanceof OpenAI.APIError) {
+    if (error.status === 401 || error.status === 403) code = 'auth';
+    else if (error.status === 404) code = 'model_unavailable';
+    else if (error.status === 429) code = error.code === 'insufficient_quota' ? 'quota' : 'rate_limited';
+  }
+  return new AIServiceError(code, undefined, error);
+}
+
+/** Runs one chat request that must answer with JSON matching `schema`. Throws AIServiceError on any failure. */
+export async function requestJson<T>(
+  feature: AIFeature,
+  schema: JsonSchema,
+  messages: ChatCompletionMessageParam[]
+): Promise<T> {
+  const config = AI_FEATURES[feature];
+  const startedAt = Date.now();
+  try {
+    const response = await getOpenAI().chat.completions.create(
+      {
+        model: config.model,
+        messages,
+        reasoning_effort: config.reasoningEffort,
+        max_completion_tokens: config.maxOutputTokens,
+        response_format: { type: 'json_schema', json_schema: { name: feature, strict: true, schema } },
+      },
+      // Outfit generation is slow enough that a second attempt would outlast the browser's patience.
+      { timeout: config.timeoutMs, ...(feature === 'outfitGeneration' ? { maxRetries: 0 } : {}) }
+    );
+
+    const usage = response.usage;
+    console.log(
+      `[AI] ${feature} (${config.model}) took ${Date.now() - startedAt}ms, ` +
+        `${usage?.prompt_tokens ?? '?'} prompt + ${usage?.completion_tokens ?? '?'} completion tokens`
+    );
+
+    const choice = response.choices[0];
+    return parseJsonAnswer<T>(choice?.message?.content, choice?.finish_reason);
+  } catch (error) {
+    const aiError = toAIServiceError(error);
+    console.error(`[AI] ${feature} (${config.model}) failed after ${Date.now() - startedAt}ms [${aiError.code}]:`, error);
+    throw aiError;
+  }
+}
+
+export function parseJsonAnswer<T>(content: string | null | undefined, finishReason?: string | null): T {
+  if (!content || finishReason === 'length' || finishReason === 'content_filter') {
+    throw new AIServiceError('bad_response', undefined, `empty or cut-off answer (finish reason: ${finishReason})`);
+  }
+  try {
+    return JSON.parse(content) as T;
+  } catch (error) {
+    throw new AIServiceError('bad_response', undefined, error);
+  }
+}
+
+/** Sends the failure to the browser if it came from an AI service. Returns false for any other error. */
+export function sendAIError(res: ExpressResponse, error: unknown): boolean {
+  if (!(error instanceof AIServiceError)) return false;
+  res.status(error.httpStatus).json({ error: error.message, code: `ai_${error.code}` });
+  return true;
+}

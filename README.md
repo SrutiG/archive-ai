@@ -19,7 +19,7 @@ A full-stack wardrobe management application with AI-powered categorization and 
 - **Backend**: Express, TypeScript
 - **Database**: PostgreSQL (Supabase) with SQLite fallback for local development
 - **Image Storage**: Supabase Storage with local file system fallback
-- **AI**: OpenAI GPT-4o-mini (vision model for categorization, text model for outfit generation)
+- **AI**: OpenAI GPT-6 Luna (text, image input and web search). Model names live in `backend/src/aiConfig.ts`
 - **File Upload**: Multer
 
 ## Setup Instructions
@@ -78,6 +78,10 @@ PORT=3001
 
 # Optional but recommended
 PEXELS_API_KEY=your_pexels_api_key_here
+
+# Optional product search providers (product search uses OPENAI_API_KEY by default)
+SERPAPI_KEY=your_serpapi_key_here   # tried first when set
+ETSY_API_KEY=your_etsy_key_here     # tried last
 
 # Production (PostgreSQL + Supabase Storage)
 DATABASE_URL=postgresql://postgres:password@host:5432/postgres
@@ -185,18 +189,15 @@ This will:
 
 ## Cost Considerations
 
-This app uses **OpenAI GPT-4o-mini**, which is one of the most cost-effective options:
+Text features use **GPT-6 Luna** ($0.10 per million input tokens and $0.50 per million output tokens in December 2026), so each call costs a fraction of a cent.
 
-- **Categorization**: Uses vision model (GPT-4o-mini) with image input
-  - Approximate cost: ~$0.0001-0.0003 per item categorization
-- **Outfit Generation**: Uses text model (GPT-4o-mini)
-  - Approximate cost: ~$0.0005-0.001 per outfit generation
-  - Limited to 10 clicks per day to control costs
+**Product search** uses your SerpAPI quota when `SERPAPI_KEY` is set. Without that key, or when SerpAPI fails, it uses OpenAI's web search tool at $10 per 1,000 searches plus tokens. One product search runs at most 2 web searches, so it costs about 1 to 2 cents. Adding an item from a link runs 1 web search only when the shop's page has no readable photo.
 
-**Example monthly costs** (assuming moderate usage):
-- 100 items categorized: ~$0.01-0.03
-- 50 outfit generations: ~$0.025-0.05
-- **Total: ~$0.035-0.08/month**
+Check current prices at https://developers.openai.com/api/docs/pricing.
+
+### When the AI is unavailable
+
+Outfits, explore suggestions, quick entry and product search return an error that the app shows. Adding a single item still saves it, with a notice that its details came from keyword matching only.
 
 ### Alternative LLM Options (if you want to switch)
 
@@ -222,7 +223,10 @@ wardrobe-app/
 ├── backend/
 │   ├── src/
 │   │   ├── index.ts              # Express server
-│   │   ├── llmService.ts         # OpenAI integration
+│   │   ├── aiConfig.ts           # AI model names and limits
+│   │   ├── aiClient.ts           # OpenAI client and error handling
+│   │   ├── llmService.ts         # AI features
+│   │   ├── webSearch.ts          # Product search through OpenAI web search
 │   │   ├── database.ts           # Database abstraction layer
 │   │   ├── databasePostgres.ts   # PostgreSQL implementation
 │   │   ├── databaseSQLite.ts     # SQLite implementation

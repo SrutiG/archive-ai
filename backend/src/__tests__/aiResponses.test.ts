@@ -54,18 +54,15 @@ describe('Quick entry with AI', () => {
   });
 
   it.each([
-    ['fails', () => undefined],
-    ['returns invalid JSON', () => queueAIResponse('Sure! Here are your items:')],
-  ])('falls back to the built-in parser when the AI %s', async (_case, arrange) => {
+    ['fails', () => undefined, 503],
+    ['returns invalid JSON', () => queueAIResponse('Sure! Here are your items:'), 502],
+  ])('reports an error when the AI %s', async (_case, arrange, status) => {
     arrange();
 
     const response = await post('/api/items/batch', { text: 'red wool scarf, blue denim jacket' });
 
-    expect(response.status).toBe(201);
-    expect(response.body.createdItems).toEqual([
-      expect.objectContaining({ title: 'Red Wool Scarf', category: 'Accessories' }),
-      expect.objectContaining({ title: 'Blue Denim Jacket', category: 'Outerwear' }),
-    ]);
+    expect(response.status).toBe(status);
+    expect(response.body.error).toContain('AI service');
   });
 });
 

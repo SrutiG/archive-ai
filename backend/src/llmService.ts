@@ -1,4 +1,3 @@
-import OpenAI from 'openai';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import fs from 'fs';
 import path from 'path';
@@ -22,16 +21,20 @@ import { resolveSubCategory } from './wardrobeSubcategories';
 import { computeMetricsFromWardrobeItems } from './styleMetrics';
 import type { StyleMetrics } from './styleMetricsTypes';
 import type { FeedbackSignalSummary } from './outfitFeedback';
+import {
+  AIServiceError,
+  BOOLEAN,
+  NULLABLE_STRING,
+  NUMBER,
+  STRING,
+  arrayOf,
+  isAIConfigured,
+  objectSchema,
+  requestJson,
+  toAIServiceError,
+} from './aiClient';
 
 dotenv.config();
-
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-// Configure OpenAI client with longer timeout for large requests
-const openai = OPENAI_API_KEY ? new OpenAI({ 
-  apiKey: OPENAI_API_KEY,
-  timeout: 120000, // 120 seconds default timeout
-  maxRetries: 0, // We handle retries ourselves
-}) : null;
 
 const CATEGORIES = [
   'Tops',
@@ -580,27 +583,6 @@ const FEEDBACK_STOP_WORDS = new Set([
 
 const QUICK_ENTRY_MAX_TITLE_LENGTH = 60;
 
-const QUICK_ENTRY_FILLER_PATTERNS = [
-  /^i\s+(have|own|got)\s+/i,
-  /^there\s+(is|are)\s+/i,
-  /^these\s+/i,
-  /^here\s+/i,
-  /^my\s+/i,
-];
-
-// No "g" flag: .test() on a global regex remembers its position between calls,
-// which made every other sentence skip the split.
-const QUICK_ENTRY_ARTICLE_SPLIT_REGEX = /\band\s+(?=(?:a|an|the)\s)/i;
-
-// Lead-ins such as "two items" or "a few things" announce a list; they are not items.
-const QUICK_ENTRY_LIST_INTRO_REGEX =
-  /^(?:(?:the|these|a|an|few|couple|of|some|several|many|following|new|\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+)*(?:items?|things|pieces)[:.]?$/i;
-
-const QUICK_ENTRY_DIRECT_CATEGORY_MAP: Record<string, string> = {
-  dress: 'Dresses',
-  dresses: 'Dresses',
-};
-
 function normalizeCategory(rawCategory: string | undefined, fallbackText: string): string {
   if (rawCategory) {
     const trimmed = rawCategory.trim();
@@ -671,6 +653,8 @@ export interface ExtractedAttributes {
   silhouettes?: string[];
   pattern?: string;
   fit?: string;
+  /** Set when the AI step failed and only keyword matching was used. */
+  aiWarning?: string;
 }
 
 /**
@@ -834,19 +818,25 @@ export async function extractAttributesFromDescription(
   }
 
   // If we have some results, try LLM to enhance them
-  if (OPENAI_API_KEY && openai && description.length > 20) {
+  if (description.length > 20) {
     try {
       const colorOptions = ['black', 'white', 'gray', 'charcoal', 'slate', 'silver', 'navy', 'blue', 'teal', 'turquoise', 'cyan', 'sky-blue', 'indigo', 'green', 'emerald', 'mint', 'sage', 'forest', 'lime', 'olive', 'red', 'crimson', 'maroon', 'rust', 'terracotta', 'burgundy', 'pink', 'magenta', 'fuchsia', 'rose', 'coral', 'salmon', 'purple', 'violet', 'eggplant', 'lilac', 'lavender', 'plum', 'yellow', 'gold', 'mustard', 'amber', 'orange', 'peach', 'apricot', 'brown', 'chocolate', 'caramel', 'coffee', 'taupe', 'tan', 'beige', 'cream', 'ivory', 'ecru', 'camel', 'khaki', 'metallic', 'multicolor', 'other'];
       const silhouetteOptions = ['a-line', 'column', 'fit-and-flare', 'cocoon', 'trapeze', 'bodycon', 'wide-leg', 'straight-leg', 'high-rise', 'mid-rise', 'low-rise', 'cropped', 'hip-length', 'mid-thigh', 'waist-length', 'knee-length', 'long', 'ankle-length', 'full-length', 'capri', '7/8-length', '3/4-length', 'mini', 'midi', 'maxi', 'tea-length', 'floor-length', 'long-sleeve', 'short-sleeve', 'sleeveless', 'peplum', 'asymmetrical-hem', 'v-neck', 'boat-neck', 'mock-neck', 'turtleneck', 'crew-neck', 'scoop-neck', 'scoop', 'square-neck', 'sweetheart', 'off-the-shoulder', 'halter-neck', 'cowl-neck', 'hooded', 'collared', 'collarless', 'lapel', 'other'];
       const patternOptions = ['solid', 'striped', 'plaid', 'check', 'floral', 'animal', 'polka-dot', 'geometric', 'graphic', 'abstract', 'textured', 'other'];
       const fitOptions = ['second-skin', 'slim', 'regular', 'relaxed', 'oversized', 'tailored', 'other'];
 
-      const response = await openai.chat.completions.create({
-        model: 'gpt-4o-mini',
-        messages: [
+      const parsed = await requestJson<{ colors: string[]; silhouettes: string[]; pattern: string | null; fit: string | null }>(
+        'attributeExtraction',
+        objectSchema({
+          colors: arrayOf({ type: 'string', enum: colorOptions }),
+          silhouettes: arrayOf({ type: 'string', enum: silhouetteOptions }),
+          pattern: NULLABLE_STRING,
+          fit: NULLABLE_STRING,
+        }),
+        [
           {
             role: 'system',
-            content: `You are a wardrobe assistant. Extract attributes from a clothing item description. Return a JSON object with optional keys: "colors" (array of color strings from the provided list), "silhouettes" (array of silhouette strings from the provided list), "pattern" (single string from the provided list), "fit" (single string from the provided list). 
+            content: `You are a wardrobe assistant. Extract attributes from a clothing item description. Return a JSON object with the keys: "colors" (array of color strings from the provided list), "silhouettes" (array of silhouette strings from the provided list), "pattern" (single string from the provided list), "fit" (single string from the provided list). 
 
 IMPORTANT RULES:
 - Only include attributes that are EXPLICITLY mentioned in the description or title
@@ -854,40 +844,29 @@ IMPORTANT RULES:
 - For colors: only include colors that are directly mentioned (e.g., "white shirt" → white, not red)
 - For silhouettes: use exact matches (e.g., "mock neck" → mock-neck, NOT turtleneck)
 - Use exact strings from the provided lists
-- If an attribute is not mentioned, omit that key entirely`
+- If an attribute is not mentioned, use an empty array or null`
           },
           {
             role: 'user',
             content: `Item: ${title}\nCategory: ${category}\nDescription: ${description}\n\nAvailable colors: ${colorOptions.join(', ')}\nAvailable silhouettes: ${silhouetteOptions.join(', ')}\nAvailable patterns: ${patternOptions.join(', ')}\nAvailable fits: ${fitOptions.join(', ')}\n\nExtract ONLY explicitly mentioned attributes as JSON.`
           }
-        ],
-        max_tokens: 300,
-        temperature: 0.1,
-        response_format: { type: 'json_object' }
-      });
+        ]
+      );
 
-      const content = response.choices[0]?.message?.content?.trim();
-      if (content) {
-        try {
-          const parsed = JSON.parse(content);
-          if (parsed.colors && Array.isArray(parsed.colors) && parsed.colors.length > 0) {
-            result.colors = [...new Set([...(result.colors || []), ...parsed.colors])];
-          }
-          if (parsed.silhouettes && Array.isArray(parsed.silhouettes) && parsed.silhouettes.length > 0) {
-            result.silhouettes = [...new Set([...(result.silhouettes || []), ...parsed.silhouettes])];
-          }
-          if (parsed.pattern && typeof parsed.pattern === 'string') {
-            result.pattern = parsed.pattern;
-          }
-          if (parsed.fit && typeof parsed.fit === 'string') {
-            result.fit = parsed.fit;
-          }
-        } catch (parseError) {
-          console.warn('[LLM] Failed to parse attribute extraction response, using keyword results only');
-        }
+      if (parsed.colors.length > 0) {
+        result.colors = [...new Set([...(result.colors || []), ...parsed.colors])];
+      }
+      if (parsed.silhouettes.length > 0) {
+        result.silhouettes = [...new Set([...(result.silhouettes || []), ...parsed.silhouettes])];
+      }
+      if (parsed.pattern) {
+        result.pattern = parsed.pattern;
+      }
+      if (parsed.fit) {
+        result.fit = parsed.fit;
       }
     } catch (error) {
-      console.warn('[LLM] Error extracting attributes with LLM, using keyword results only:', error);
+      result.aiWarning = `Details were filled in by keyword matching only. ${toAIServiceError(error).message}`;
     }
   }
 
@@ -924,41 +903,6 @@ export function formatQuickEntryTitle(raw: string): string {
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
   return titleCased;
-}
-
-function splitQuickEntrySegments(input: string): string[] {
-  const preprocessed = input
-    .replace(/\n+/g, ', ')
-    .replace(/\s+[-•–—]+\s+/g, ', ');
-
-  let segments = preprocessed
-    .split(/[,;]+/)
-    .map(segment => normalizeWhitespace(segment))
-    .filter(Boolean);
-
-  segments = segments.flatMap(segment => {
-    if (/^(?:a|an|the)\s/i.test(segment) && QUICK_ENTRY_ARTICLE_SPLIT_REGEX.test(segment)) {
-      return segment
-        .split(QUICK_ENTRY_ARTICLE_SPLIT_REGEX)
-        .map(part => normalizeWhitespace(part))
-        .filter(Boolean);
-    }
-    return segment;
-  });
-
-  segments = segments
-    .map(segment => {
-      let result = segment;
-      QUICK_ENTRY_FILLER_PATTERNS.forEach(pattern => {
-        if (pattern.test(result)) {
-          result = result.replace(pattern, '').trim();
-        }
-      });
-      return normalizeWhitespace(result);
-    })
-    .filter(segment => segment && segment.length > 1);
-
-  return segments;
 }
 
 const tokenize = (value: string): string[] =>
@@ -1007,66 +951,21 @@ export function resolveCoreCategory(item?: WardrobeItem, fallbackTitle?: string)
   return categories.length > 0 ? categories[0] : null;
 }
 
-function fallbackGenerateWardrobeItems(input: string): GeneratedWardrobeDraftItem[] {
-  console.log('[LLM] Using fallback parsing for quick entry items');
-  const segments = splitQuickEntrySegments(input);
-
-  if (segments.length === 0) {
-    const cleaned = normalizeWhitespace(removeTrailingPunctuation(stripLeadingMarkers(input)));
-    if (!cleaned) {
-      return [];
-    }
-    segments.push(cleaned);
-  }
-
-  const drafts: GeneratedWardrobeDraftItem[] = [];
-  for (const segment of segments) {
-    if (QUICK_ENTRY_LIST_INTRO_REGEX.test(segment)) {
-      continue;
-    }
-
-    const title = formatQuickEntryTitle(segment);
-    if (!title) {
-      continue;
-    }
-
-    const directCategory = Object.entries(QUICK_ENTRY_DIRECT_CATEGORY_MAP).find(
-      ([keyword]) => title.toLowerCase().includes(keyword)
-    )?.[1];
-
-    const category = directCategory ?? normalizeCategory(undefined, segment);
-    const description = sanitizeDescription(
-      `Quick entry draft item described as: ${segment}`,
-      `Quick entry draft item described as: ${segment}`
-    );
-    const subCategory = resolveSubCategory(category, undefined, title, description);
-
-    drafts.push({
-      title,
-      category,
-      ...(description ? { description } : {}),
-      ...(subCategory ? { subCategory } : {})
-    });
-  }
-
-  return dedupeItems(drafts);
-}
-
 export async function generateWardrobeItemsFromText(input: string): Promise<GeneratedWardrobeDraftItem[]> {
   const trimmed = input.trim();
   if (!trimmed) {
     return [];
   }
 
-  if (!OPENAI_API_KEY || !openai) {
-    return fallbackGenerateWardrobeItems(trimmed);
-  }
-
-  try {
-    console.log(`[LLM] Parsing quick entry wardrobe text (${trimmed.length} characters)`);
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: [
+  console.log(`[LLM] Parsing quick entry wardrobe text (${trimmed.length} characters)`);
+  const parsed = await requestJson<{ items: Array<{ title: string; category: string; description: string }> }>(
+    'quickEntry',
+    objectSchema({
+      items: arrayOf(
+        objectSchema({ title: STRING, category: { type: 'string', enum: CATEGORIES }, description: STRING })
+      ),
+    }),
+    [
         {
           role: 'system',
           content: `You are a wardrobe assistant. The user will share a free-form stream of consciousness describing clothing or accessory items they own. Extract each distinct item and return a JSON object with a single key "items" that maps to an array. Each array element must include:
@@ -1079,156 +978,53 @@ Use only the listed categories. Respond with valid JSON only. If no items are fo
           role: 'user',
           content: trimmed
         }
-      ],
-      max_tokens: 600,
-      temperature: 0.3,
-      response_format: { type: 'json_object' }
-    });
+    ]
+  );
 
-    const content = response.choices[0]?.message?.content?.trim();
-    if (!content) {
-      console.warn('[LLM] Empty response when parsing wardrobe items, using fallback');
-      return fallbackGenerateWardrobeItems(trimmed);
-    }
+  const sanitized = parsed.items
+    .map((item): GeneratedWardrobeDraftItem | null => {
+      const title = formatQuickEntryTitle(item.title);
+      if (!title) {
+        return null;
+      }
+      const category = normalizeCategory(item.category, title);
+      const description = sanitizeDescription(item.description, title);
+      const subCategory = resolveSubCategory(category, undefined, title, description);
+      return {
+        title,
+        category,
+        ...(description ? { description } : {}),
+        ...(subCategory ? { subCategory } : {})
+      };
+    })
+    .filter((item): item is GeneratedWardrobeDraftItem => item !== null);
 
-    let parsed: any;
-    try {
-      parsed = JSON.parse(content);
-    } catch (parseError) {
-      console.error('[LLM] Failed to parse JSON response, using fallback', parseError);
-      return fallbackGenerateWardrobeItems(trimmed);
-    }
-
-    if (!parsed || !Array.isArray(parsed.items) || parsed.items.length === 0) {
-      console.warn('[LLM] Parsed response missing items, using fallback parser');
-      return fallbackGenerateWardrobeItems(trimmed);
-    }
-
-    const sanitized = parsed.items
-      .map((item: any) => {
-        const rawTitle = (item?.title || '').toString();
-        const title = formatQuickEntryTitle(rawTitle);
-        if (!title) {
-          return null;
-        }
-        const category = normalizeCategory((item?.category || '').toString(), title);
-        const description = sanitizeDescription(item?.description ? item.description.toString() : '', title);
-        const subCategory = resolveSubCategory(category, undefined, title, description);
-        return {
-          title,
-          category,
-          ...(description ? { description } : {}),
-          ...(subCategory ? { subCategory } : {})
-        } as GeneratedWardrobeDraftItem;
-      })
-      .filter((item: GeneratedWardrobeDraftItem | null): item is GeneratedWardrobeDraftItem => item !== null);
-
-    if (sanitized.length === 0) {
-      console.warn('[LLM] Sanitized response produced no items, using fallback parser');
-      return fallbackGenerateWardrobeItems(trimmed);
-    }
-
-    return dedupeItems(sanitized);
-  } catch (error) {
-    console.error('[LLM] Error parsing wardrobe items:', error);
-    if (error instanceof Error) {
-      console.error('[LLM] Error details:', error.message);
-    }
-    return fallbackGenerateWardrobeItems(trimmed);
-  }
+  return dedupeItems(sanitized);
 }
+
 export async function categorizeItem(title: string, imagePath: string): Promise<string> {
-  if (!openai) {
-    console.warn('[LLM] OpenAI API key missing, falling back to heuristic categorization');
-    return normalizeCategory(undefined, title);
-  }
-  try {
-    console.log(`[LLM] Starting categorization for: "${title}"`);
-    console.log(`[LLM] Image path: ${imagePath}`);
-    
-    // Read the image file and convert to base64
-    const imageBuffer = fs.readFileSync(imagePath);
-    const base64Image = imageBuffer.toString('base64');
-    const imageSizeKB = (imageBuffer.length / 1024).toFixed(2);
-    console.log(`[LLM] Image size: ${imageSizeKB} KB`);
-    
-    // Determine the image MIME type
-    const ext = path.extname(imagePath).toLowerCase();
-    let mimeType = 'image/jpeg';
-    if (ext === '.png') mimeType = 'image/png';
-    if (ext === '.webp') mimeType = 'image/webp';
-    
-    console.log('[LLM] Calling OpenAI API for categorization...');
-    const startTime = Date.now();
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: [
-        {
-          role: 'system',
-          content: `You are a fashion categorization assistant. Based on the image and title, categorize the item into one of these categories: ${CATEGORIES.join(', ')}. Return only the category name, nothing else.`
-        },
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'text',
-              text: `Categorize this item: "${title}". Return only the category name from this list: ${CATEGORIES.join(', ')}`
-            },
-            {
-              type: 'image_url',
-              image_url: {
-                url: `data:${mimeType};base64,${base64Image}`
-              }
-            }
-          ]
-        }
-      ],
-      max_tokens: 10,
-      temperature: 0.3
-    });
-    const duration = Date.now() - startTime;
-    
-    if (response.usage) {
-      console.log(`[LLM] Token usage: ${response.usage.prompt_tokens} prompt + ${response.usage.completion_tokens} completion = ${response.usage.total_tokens} total`);
-    }
-    console.log(`[LLM] API call took ${duration}ms`);
+  const base64Image = fs.readFileSync(imagePath).toString('base64');
+  const ext = path.extname(imagePath).toLowerCase();
+  const mimeType = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
 
-    const category = response.choices[0]?.message?.content?.trim();
-    if (!category) {
-      console.error('[LLM] No category returned from API');
-      throw new Error('No category returned from LLM');
-    }
-
-    // Validate category
-    const normalizedCategory = category.charAt(0).toUpperCase() + category.slice(1).toLowerCase();
-    if (CATEGORIES.includes(normalizedCategory)) {
-      console.log(`[LLM] Categorized "${title}" as: ${normalizedCategory}`);
-      return normalizedCategory;
-    }
-
-    // Fallback: try to find closest match
-    const closestCategory = CATEGORIES.find(cat => 
-      cat.toLowerCase().includes(category.toLowerCase()) || 
-      category.toLowerCase().includes(cat.toLowerCase())
-    );
-    
-    if (closestCategory) {
-      console.log(`[LLM] Categorized "${title}" as: ${closestCategory} (normalized from "${category}")`);
-      return closestCategory;
-    }
-
-    console.log(`[LLM] Could not match category "${category}", using fallback`);
-    console.log('[LLM] Using fallback category: Accessories');
-    return 'Accessories';
-  } catch (error) {
-    console.error('[LLM] Error categorizing item:', error);
-    if (error instanceof Error) {
-      console.error('[LLM] Error details:', error.message);
-      console.error('[LLM] Stack:', error.stack);
-    }
-    console.log('[LLM] Using fallback category: Accessories');
-    return 'Accessories';
-  }
+  const { category } = await requestJson<{ category: string }>(
+    'categorization',
+    objectSchema({ category: { type: 'string', enum: CATEGORIES } }),
+    [
+      {
+        role: 'system',
+        content: 'You are a fashion categorization assistant. Categorize the item based on the image and title.'
+      },
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: `Categorize this item: "${title}".` },
+          { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64Image}` } }
+        ]
+      }
+    ]
+  );
+  return category;
 }
 
 export interface OutfitFeedback {
@@ -1249,6 +1045,7 @@ export interface GeneratedOutfit {
 
 interface GenerateOutfitsOptions {
   targetCount?: number;
+  /** Skips the AI call and builds rule-based outfits. Used by tests. */
   forceFallback?: boolean;
 }
 
@@ -1418,12 +1215,7 @@ Do NOT mention to the user that any item was pre-selected as an anchor or that a
     }
   }
 
-  const fallbackRunner = (reason: string, error?: unknown) => {
-    if (error) {
-      console.warn('[LLM] Falling back to heuristic outfits:', reason, error);
-    } else {
-      console.warn('[LLM] Falling back to heuristic outfits:', reason);
-    }
+  if (options?.forceFallback) {
     return generateFallbackOutfits(
       itemsByCoreCategory,
       coreCategoriesRequired,
@@ -1436,16 +1228,8 @@ Do NOT mention to the user that any item was pre-selected as an anchor or that a
       },
       targetOutfitCount
     );
-  };
-
-  if (options?.forceFallback) {
-    return fallbackRunner('forceFallback flag set');
   }
 
-  if (!openai) {
-    console.warn('[LLM] OpenAI API key missing, using fallback outfit generator');
-    return fallbackRunner('missing OPENAI_API_KEY');
-  }
   try {
     console.log('[LLM] Starting outfit generation...');
     
@@ -1634,7 +1418,7 @@ Otherwise, vary the items across outfits - use different tops, different bottoms
       },
     ];
 
-    let messages: ChatCompletionMessageParam[] = buildMessages();
+    const messages = buildMessages();
     const systemContent = typeof messages[0]?.content === 'string' ? messages[0].content : '';
     const userContent = typeof messages[1]?.content === 'string' ? messages[1].content : '';
     const totalContextLength = systemContent.length + userContent.length;
@@ -1661,160 +1445,19 @@ Otherwise, vary the items across outfits - use different tops, different bottoms
       console.warn(`[LLM] Large prompt (~${estimatedTokens} tokens). Response may take longer than usual.`);
     }
     
-    let parsed: any = null;
-    let responseDuration = 0;
-    const maxGenerationAttempts = 1;
-    // Increased timeout to 120 seconds to handle large prompts and slow API responses
-    const API_TIMEOUT_MS = 120000;
-    
-    for (let attempt = 1; attempt <= maxGenerationAttempts; attempt++) {
-      const attemptStart = Date.now();
-      try {
-        console.log(`[LLM] Starting OpenAI API call (attempt ${attempt}/${maxGenerationAttempts}, timeout: ${API_TIMEOUT_MS}ms)...`);
-        const controller = new AbortController();
-        const timeout = setTimeout(() => {
-          console.error(`[LLM] API call timed out after ${API_TIMEOUT_MS}ms`);
-          controller.abort();
-        }, API_TIMEOUT_MS);
-        
-        const response = await openai.chat.completions.create(
-          {
-            model: 'gpt-4o',
-            messages,
-            max_tokens: 10000,
-            temperature: 0.65,
-            response_format: { type: 'json_object' },
-          },
-          { signal: controller.signal }
-        );
-        clearTimeout(timeout);
-        responseDuration = Date.now() - attemptStart;
-    
-    if (response.usage) {
-          console.log(
-            `[LLM] Token usage: ${response.usage.prompt_tokens} prompt + ${response.usage.completion_tokens} completion = ${response.usage.total_tokens} total (attempt ${attempt})`
-          );
-    }
-        console.log(`[LLM] API call took ${responseDuration}ms (attempt ${attempt})`);
+    const parsed = await requestJson<{
+      outfits: Array<{ items: string[]; justification: string; stylingSuggestions: string[] }>;
+    }>(
+      'outfitGeneration',
+      objectSchema({
+        outfits: arrayOf(
+          objectSchema({ items: arrayOf(STRING), justification: STRING, stylingSuggestions: arrayOf(STRING) })
+        ),
+      }),
+      messages
+    );
 
-    const content = response.choices[0]?.message?.content?.trim();
-    if (!content) {
-      throw new Error('No response from LLM');
-    }
-    console.log(`[LLM] Response length: ${content.length} characters`);
-    
-        try {
-          parsed = JSON.parse(content);
-          break;
-        } catch (parseError) {
-          console.error(`[LLM] Error parsing LLM response (attempt ${attempt}):`, parseError);
-          if (parseError instanceof Error) {
-            console.error('[LLM] Parse error details:', parseError.message);
-          }
-          if (attempt === maxGenerationAttempts) {
-            throw new Error('LLM returned invalid JSON after multiple attempts');
-          }
-          messages = [
-            ...buildMessages(),
-            { role: 'assistant', content },
-            {
-              role: 'user',
-              content:
-                'The previous reply was not valid JSON. Re-send ONLY valid JSON that follows the required schema without any additional commentary.',
-            },
-          ];
-        }
-      } catch (error) {
-        responseDuration = Date.now() - attemptStart;
-        const isAbortError = error instanceof Error && (error.name === 'AbortError' || error.message?.includes('aborted'));
-        const isTimeoutError = isAbortError && responseDuration >= API_TIMEOUT_MS - 1000; // Within 1 second of timeout
-        
-        console.error(
-          `[LLM] Error during OpenAI call (attempt ${attempt}, duration ${responseDuration}ms):`,
-          error
-        );
-        if (error instanceof Error) {
-          console.error(`[LLM] Error name: ${error.name}, message: ${error.message}`);
-          if (error.stack) {
-            console.error(`[LLM] Stack trace: ${error.stack.substring(0, 500)}`);
-          }
-        }
-        
-        if (isTimeoutError) {
-          console.error(`[LLM] Request timed out after ${responseDuration}ms. This may indicate:
-            - The prompt is too large (current: ~${Math.ceil(totalContextLength / 4)} tokens)
-            - Network latency issues
-            - OpenAI API is experiencing high load
-          Consider reducing the number of items or simplifying the prompt.`);
-        }
-        
-        if (attempt >= maxGenerationAttempts || isAbortError) {
-          throw error;
-        }
-        console.log(`[LLM] Retrying outfit generation (attempt ${attempt + 1} of ${maxGenerationAttempts})...`);
-      }
-    }
-
-    if (!parsed) {
-      throw new Error('LLM did not return valid JSON');
-    }
-
-    let outfits: GeneratedOutfit[];
-      if (Array.isArray(parsed)) {
-        outfits = parsed.map((outfit: any) => {
-          if (typeof outfit === 'object' && outfit.items) {
-            return {
-              items: outfit.items || [],
-              justification: outfit.justification || 'This combination creates a stylish and cohesive look.',
-            stylingSuggestions: outfit.stylingSuggestions || [],
-            styleMetrics: outfit.styleMetrics,
-            };
-        }
-        if (Array.isArray(outfit)) {
-            return {
-              items: outfit,
-              justification: 'This combination creates a stylish and cohesive look.',
-            stylingSuggestions: [],
-            styleMetrics: null,
-            };
-        }
-            return {
-              items: [],
-              justification: 'This combination creates a stylish and cohesive look.',
-          stylingSuggestions: [],
-          styleMetrics: null,
-            };
-        });
-        console.log('[LLM] Parsed as direct array');
-      } else if (parsed.outfits && Array.isArray(parsed.outfits)) {
-        outfits = parsed.outfits.map((outfit: any) => {
-          if (typeof outfit === 'object' && outfit.items) {
-            return {
-              items: outfit.items || [],
-              justification: outfit.justification || 'This combination creates a stylish and cohesive look.',
-            stylingSuggestions: outfit.stylingSuggestions || [],
-            styleMetrics: outfit.styleMetrics,
-            };
-        }
-        if (Array.isArray(outfit)) {
-            return {
-              items: outfit,
-              justification: 'This combination creates a stylish and cohesive look.',
-            stylingSuggestions: [],
-            styleMetrics: null,
-            };
-        }
-            return {
-              items: [],
-              justification: 'This combination creates a stylish and cohesive look.',
-          stylingSuggestions: [],
-          styleMetrics: null,
-            };
-        });
-        console.log('[LLM] Parsed as object with outfits key');
-      } else {
-        throw new Error('Unexpected response format');
-      }
+    let outfits: GeneratedOutfit[] = parsed.outfits;
       console.log(`[LLM] Successfully parsed ${outfits.length} outfits`);
 
     const allItemTitles = allItemsList.map(item => item.title);
@@ -2017,17 +1660,7 @@ Otherwise, vary the items across outfits - use different tops, different bottoms
     outfits = processedOutfits;
 
     if (outfits.length < targetOutfitCount) {
-      console.warn(`[LLM] Only ${outfits.length} valid outfits after enforcement. Supplementing with fallback outfits.`);
-      const fallbackOutfits = fallbackRunner('insufficient valid outfits after enforcement');
-      for (const fallbackOutfit of fallbackOutfits) {
-        if (outfits.length >= targetOutfitCount) {
-          break;
-        }
-        const result = enrichOutfitWithCoreCategories(fallbackOutfit);
-        if (result.valid) {
-          outfits.push(result.outfit);
-        }
-      }
+      console.warn(`[LLM] Only ${outfits.length} of ${targetOutfitCount} requested outfits were valid.`);
     }
 
     outfits = outfits
@@ -2147,8 +1780,7 @@ Otherwise, vary the items across outfits - use different tops, different bottoms
     }
 
     if (outfits.length === 0) {
-      console.log('[LLM] No valid outfits generated, using fallback');
-      return fallbackRunner('no outfits after filtering');
+      throw new AIServiceError('bad_response', 'The AI did not return any complete outfits. Please try again.');
     }
     
     console.log(`[LLM] Successfully generated ${outfits.length} outfit combinations`);
@@ -2161,12 +1793,7 @@ Otherwise, vary the items across outfits - use different tops, different bottoms
     return outfits;
   } catch (error) {
     console.error('[LLM] Error generating outfits:', error);
-    if (error instanceof Error) {
-      console.error('[LLM] Error details:', error.message);
-      console.error('[LLM] Stack:', error.stack);
-    }
-    console.log('[LLM] Using fallback outfit generation');
-    return fallbackRunner('LLM generation failure', error);
+    throw error;
   }
 }
 
@@ -2184,10 +1811,6 @@ export async function generateExploreSuggestions(
   feedback?: OutfitFeedback[],
   feedbackSummary?: FeedbackSignalSummary | null
 ): Promise<ExploreSuggestion[]> {
-  if (!openai) {
-    console.warn('[LLM] OpenAI API key missing, skipping explore suggestions generation');
-    return [];
-  }
   try {
     console.log('[LLM] Starting explore suggestions generation...');
     
@@ -2273,10 +1896,20 @@ export async function generateExploreSuggestions(
     }
 
     console.log('[LLM] Calling OpenAI API for explore suggestions...');
-    const startTime = Date.now();
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: [
+    const parsed = await requestJson<{ suggestions: Array<ExploreSuggestion & { brand: string | null }> }>(
+      'exploreSuggestions',
+      objectSchema({
+        suggestions: arrayOf(
+          objectSchema({
+            title: STRING,
+            category: { type: 'string', enum: CATEGORIES },
+            description: STRING,
+            brand: NULLABLE_STRING,
+            pairsWellWith: arrayOf(STRING),
+          })
+        ),
+      }),
+      [
         {
           role: 'system',
           content: `You are a fashion stylist and wardrobe consultant. Analyze the user's wardrobe and identify gaps or missing pieces that would enhance their style. Suggest specific items that would complement their existing wardrobe and match their style preferences. When suggesting brands, consider the user's favorite brands and suggest items similar in style/aesthetic to those brands, but don't limit yourself to only those brands. Return suggestions as a JSON object with a key "suggestions" containing an array of objects, each with: "title" (specific item name, e.g., "Black Leather Ankle Boots", "Oversized White Button-Down Shirt"), "category" (from: ${CATEGORIES.join(', ')}), "description" (detailed description of the item including color, style, fit, etc.), "brand" (brand or store name where this item could be found - can be the exact brand if appropriate, or "similar to X brand" to indicate items with similar aesthetic to user's favorite brands, e.g., "Rick Owens", "similar to Rick Owens", "Zara", "Everlane", "Vintage"), and "pairsWellWith" (array of 2-4 existing wardrobe item titles it would pair well with). Do NOT include "link" or "imageUrl" fields - these will be generated automatically. Generate up to 9 suggestions.`
@@ -2285,55 +1918,23 @@ export async function generateExploreSuggestions(
           role: 'user',
           content: `${userContext}${feedbackContext}Analyze this wardrobe and suggest items that would fill gaps or enhance the collection:\n\nCurrent wardrobe:\n${categorySummary}\n\nAll items: ${allItemTitles}\n\nBased on the user's style preferences, favorite brands, and existing wardrobe, suggest up to 9 specific items that would complement their collection. When suggesting brands, consider the user's favorite brands and suggest items with similar aesthetic/style to those brands (you can say "similar to [brand name]" if suggesting a different brand with similar aesthetic, or use the exact brand name if appropriate). For each suggestion, provide: a specific item name (e.g., "Black Leather Ankle Boots" not just "boots"), a detailed description including color, style, and fit, a brand/store name where this item could be found (be specific with designer names or stores that match the user's style, or use "similar to [brand]" format), and list 2-4 existing wardrobe items it would pair well with. Do NOT include links or image URLs - these will be generated automatically. Return a JSON object with a "suggestions" key containing an array of suggestion objects.`
         }
-      ],
-      max_tokens: 1500,
-      temperature: 0.8,
-      response_format: { type: 'json_object' }
-    });
-    const duration = Date.now() - startTime;
-    
-    if (response.usage) {
-      console.log(`[LLM] Token usage: ${response.usage.prompt_tokens} prompt + ${response.usage.completion_tokens} completion = ${response.usage.total_tokens} total`);
-    }
-    console.log(`[LLM] API call took ${duration}ms`);
+      ]
+    );
 
-    const content = response.choices[0]?.message?.content?.trim();
-    if (!content) {
-      console.error('[LLM] No response content from API');
-      throw new Error('No response from LLM');
+    const suggestions = parsed.suggestions
+      .slice(0, 9)
+      .map(({ brand, ...suggestion }) => ({
+        ...suggestion,
+        ...(brand ? { brand } : {}),
+        pairsWellWith: suggestion.pairsWellWith.filter(title => allItemTitles.includes(title)).slice(0, 4)
+      }))
+      .filter(suggestion => suggestion.pairsWellWith.length > 0);
+
+    if (suggestions.length === 0 && wardrobeItems.length > 0) {
+      throw new AIServiceError('bad_response', 'The AI did not return any usable suggestions. Please try again.');
     }
 
-    console.log(`[LLM] Response length: ${content.length} characters`);
-    
-    // Parse the response
-    let suggestions: ExploreSuggestion[];
-    try {
-      const parsed = JSON.parse(content);
-      if (parsed.suggestions && Array.isArray(parsed.suggestions)) {
-        suggestions = parsed.suggestions;
-        // Validate and limit to 9
-        suggestions = suggestions
-          .filter(s => s.title && s.category && s.description && Array.isArray(s.pairsWellWith))
-          .slice(0, 9);
-        
-        // Validate pairsWellWith items exist in wardrobe
-        suggestions = suggestions.map(s => ({
-          ...s,
-          pairsWellWith: s.pairsWellWith.filter(title => allItemTitles.includes(title)).slice(0, 4)
-        })).filter(s => s.pairsWellWith.length > 0);
-        
-        console.log(`[LLM] Successfully parsed ${suggestions.length} suggestions`);
-      } else {
-        throw new Error('Unexpected response format');
-      }
-    } catch (parseError) {
-      console.error('[LLM] Error parsing LLM response:', parseError);
-      if (parseError instanceof Error) {
-        console.error('[LLM] Parse error details:', parseError.message);
-      }
-      throw new Error('Failed to parse suggestions');
-    }
-
+    console.log(`[LLM] Generated ${suggestions.length} explore suggestions`);
     return suggestions;
   } catch (error) {
     console.error('[LLM] Error generating explore suggestions:', error);
@@ -2605,7 +2206,7 @@ export async function evaluateAdminOutfits(
     return [];
   }
 
-  if (!openai) {
+  if (!isAIConfigured()) {
     return candidates.map(outfit => ({
       outfitId: outfit.id,
       aiNotes: 'AI evaluation skipped (missing OPENAI_API_KEY).',
@@ -2618,36 +2219,42 @@ export async function evaluateAdminOutfits(
     .map((outfit, index) => `OUTFIT ${index + 1} (id: ${outfit.id})\n${buildAdminOutfitSummary(outfit)}`)
     .join('\n\n');
 
+  const evaluationSchema = (extra: Record<string, typeof STRING>) =>
+    objectSchema({
+      evaluations: arrayOf(
+        objectSchema({
+          outfitId: STRING,
+          score: NUMBER,
+          confidence: NUMBER,
+          verdict: { type: 'string', enum: ['like', 'dislike', 'neutral'] },
+          notes: STRING,
+          ...extra,
+        })
+      ),
+    });
+
   let triageRows: ParsedEvaluationRow[] = [];
+  let triageError: AIServiceError | null = null;
+  let finalError: AIServiceError | null = null;
 
   try {
       console.log('[Admin][triage] Request payload:\n', triagePayload);
-    const triageResponse = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      temperature: 0.2,
-      response_format: { type: 'json_object' },
-      messages: [
-        {
-          role: 'system',
-          content: `You are the triage judge for a fashion curation team. Use the rubric below to score each outfit from 0-12 and assign a confidence score (0-10). Flag any outfit for automatic rejection if SCORE < 5 AND confidence >= 7. Provide concise notes. Rubric:\n\n${rubric}`,
-        },
-        {
-          role: 'user',
-          content: `Evaluate the following outfits. Respond as JSON: {"evaluations": [{"outfitId": "...", "score": number, "confidence": number, "verdict": "like|dislike|neutral", "filteredByTriage": boolean, "notes": "..."}]}.\nRemember: filteredByTriage MUST be true only when score < 5 AND confidence >= 7.\n\n${triagePayload}`,
-        },
-      ],
-      max_tokens: 1500,
-    });
-
-    const triageContent = triageResponse.choices[0]?.message?.content ?? undefined;
-    if (triageContent) {
-      console.log('[Admin][triage] Raw response:\n', triageContent);
-    } else {
-      console.warn('[Admin][triage] Empty response content from gpt-4o-mini.');
+    const answer = await requestJson('outfitTriage', evaluationSchema({ filteredByTriage: BOOLEAN }), [
+      {
+        role: 'system',
+        content: `You are the triage judge for a fashion curation team. Use the rubric below to score each outfit from 0-12 and assign a confidence score (0-10). Flag any outfit for automatic rejection if SCORE < 5 AND confidence >= 7. Provide concise notes. Rubric:\n\n${rubric}`,
+      },
+      {
+        role: 'user',
+        content: `Evaluate the following outfits. Respond as JSON: {"evaluations": [{"outfitId": "...", "score": number, "confidence": number, "verdict": "like|dislike|neutral", "filteredByTriage": boolean, "notes": "..."}]}.\nRemember: filteredByTriage MUST be true only when score < 5 AND confidence >= 7.\n\n${triagePayload}`,
+      },
+    ]);
+    triageRows = parseEvaluationResponse(JSON.stringify(answer), 'triage');
+    if (triageRows.length === 0) {
+      throw new AIServiceError('bad_response');
     }
-    triageRows = parseEvaluationResponse(triageContent, 'triage');
   } catch (error) {
-    console.error('[Admin][triage] Failed to evaluate outfits with gpt-4o-mini:', error);
+    triageError = toAIServiceError(error);
   }
 
   const triageMap = new Map<string, ParsedEvaluationRow>();
@@ -2679,38 +2286,28 @@ export async function evaluateAdminOutfits(
 
     try {
       console.log('[Admin][final] Request payload:\n', finalPayload);
-      const finalResponse = await openai.chat.completions.create({
-        model: 'gpt-4.1',
-        temperature: 0.15,
-        response_format: { type: 'json_object' },
-        messages: [
-          {
-            role: 'system',
-            content: `You are the final fashion judge. Apply the rubric to deliver a definitive verdict. Provide:
+      const answer = await requestJson('outfitFinalReview', evaluationSchema({ rationale: STRING }), [
+        {
+          role: 'system',
+          content: `You are the final fashion judge. Apply the rubric to deliver a definitive verdict. Provide:
 - score (0-12)
 - confidence (0-10)
 - verdict (like/dislike/neutral)
 - rationale (2-3 sentences)
 - notes (optional succinct bullet-style remarks)
 Use JSON format. Use the 'neutral' verdict only when the look truly requires human review; otherwise choose like or dislike based on the rubric. Rubric:\n\n${rubric}`,
-          },
-          {
-            role: 'user',
-            content: `Finalize the evaluation for each outfit. Output {"evaluations": [{"outfitId": "...", "score": number, "confidence": number, "verdict": "like|dislike|neutral", "rationale": "...", "notes": "..."}]}.\n\n${finalPayload}`,
-          },
-        ],
-        max_tokens: 2000,
-      });
-
-      const finalContent = finalResponse.choices[0]?.message?.content ?? undefined;
-      if (finalContent) {
-        console.log('[Admin][final] Raw response:\n', finalContent);
-      } else {
-        console.warn('[Admin][final] Empty response content from gpt-4.1.');
+        },
+        {
+          role: 'user',
+          content: `Finalize the evaluation for each outfit. Output {"evaluations": [{"outfitId": "...", "score": number, "confidence": number, "verdict": "like|dislike|neutral", "rationale": "...", "notes": "..."}]}.\n\n${finalPayload}`,
+        },
+      ]);
+      finalRows = parseEvaluationResponse(JSON.stringify(answer), 'final');
+      if (finalRows.length === 0) {
+        throw new AIServiceError('bad_response');
       }
-      finalRows = parseEvaluationResponse(finalContent, 'final');
     } catch (error) {
-      console.error('[Admin][final] Failed to run GPT-4.1 evaluation:', error);
+      finalError = toAIServiceError(error);
     }
   }
 
@@ -2738,6 +2335,13 @@ Use JSON format. Use the 'neutral' verdict only when the look truly requires hum
       evaluation.finalVerdict = finalEval.verdict;
       evaluation.finalRationale = finalEval.rationale;
       evaluation.aiNotes = finalEval.notes ?? evaluation.aiNotes;
+    }
+
+    if (!finalEval && !triage?.filteredByTriage) {
+      const failure = finalError ?? triageError;
+      if (failure) {
+        evaluation.aiNotes = [`AI review failed: ${failure.message}`, evaluation.aiNotes].filter(Boolean).join(' ');
+      }
     }
 
     const finalScore = evaluation.finalScore ?? evaluation.triageScore;
