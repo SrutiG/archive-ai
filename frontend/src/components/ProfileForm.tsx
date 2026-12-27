@@ -81,17 +81,6 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
             unit={isMetric ? 'kg' : 'lb'}
             disabled={isSaving}
           />
-          <div className="form-group">
-            <label htmlFor="shoeSize">Shoe Size</label>
-            <input
-              type="text"
-              id="shoeSize"
-              value={profile.shoeSize ?? ''}
-              onChange={event => change({ shoeSize: event.target.value })}
-              placeholder="7 or 42 EU"
-              disabled={isSaving}
-            />
-          </div>
           <MoreMeasurements
             profile={profile}
             onChange={change}

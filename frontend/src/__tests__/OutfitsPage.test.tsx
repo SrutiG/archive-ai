@@ -131,7 +131,7 @@ describe('OutfitsPage', () => {
     const fetchMock = stubServer(baseReplies());
     renderPage();
     await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner with friends.');
-    await userEvent.click(screen.getByLabelText('Dressed up'));
+    await userEvent.click(screen.getByLabelText('Formal'));
     await userEvent.click(screen.getByLabelText('Bold'));
     await userEvent.selectOptions(screen.getByLabelText('Temperature'), '65°F, mild');
     await userEvent.click(screen.getByLabelText('It might rain'));
@@ -140,7 +140,7 @@ describe('OutfitsPage', () => {
 
     await screen.findByText('Sharp and simple.');
     expect(requestedPrompt(fetchMock)).toBe(
-      'Dinner with friends. Dressiness: dressed up. Boldness: bold (unusual pairings and statement pieces). ' +
+      'Dinner with friends. Formality: formal (dressed up, like for a wedding). Boldness: bold (unusual pairings and statement pieces). ' +
         'Temperature: 65°F. It might rain. Avoid or include: no suede'
     );
   });
@@ -226,11 +226,11 @@ describe('OutfitsPage', () => {
       stubServer(baseReplies());
       renderPage();
       await userEvent.click(await screen.findByLabelText('Safe'));
-      await userEvent.click(screen.getByLabelText('Dressed up'));
+      await userEvent.click(screen.getByLabelText('Formal'));
       await generate();
 
       const options = within(await screen.findByRole('region', { name: 'Not quite right?' })).getAllByRole('button');
-      expect(options.map(option => option.textContent)).toEqual(['Bolder', 'More relaxed', 'Warmer', 'Cooler']);
+      expect(options.map(option => option.textContent)).toEqual(['Bolder', 'More casual', 'Warmer', 'Cooler']);
     });
 
     it('replaces an earlier wish to dress cooler', async () => {

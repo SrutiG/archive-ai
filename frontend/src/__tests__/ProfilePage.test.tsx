@@ -154,6 +154,7 @@ describe('ProfilePage', () => {
     expect(more?.open).toBe(false);
     await userEvent.click(screen.getByText('More measurements'));
     expect(more?.open).toBe(true);
+    expect(more?.contains(field('Shoe Size'))).toBe(true);
     expect(field('Weight').closest('details')).toBeNull();
   });
 
