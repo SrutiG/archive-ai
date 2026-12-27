@@ -1,5 +1,7 @@
 import { AIServiceError } from '../../aiClient';
-import { breaksRule, type OutfitFeedback, type SavedOutfit, type StyleRule, type WardrobeItem } from '../../domain';
+import {
+  breaksRule, type OutfitComparison, type OutfitFeedback, type SavedOutfit, type StyleRule, type WardrobeItem,
+} from '../../domain';
 import { isRepeat, isWearable } from '../../domain/outfitChecks';
 
 /** Everything a generator may use to make outfits for one person. */
@@ -15,6 +17,8 @@ export interface OutfitBrief {
   styleRules: StyleRule[];
   savedOutfits: SavedOutfit[];
   feedback: OutfitFeedback[];
+  /** Oldest first. */
+  comparisons: OutfitComparison[];
   /** Item ids of outfits the user saw lately, newest first. */
   recentOutfits: string[][];
 }

@@ -1,9 +1,10 @@
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import type { OutfitFeedback, StyleRule, WardrobeItem } from '../../domain';
+import type { OutfitComparison, OutfitFeedback, StyleRule, WardrobeItem } from '../../domain';
 import type { OutfitBrief } from './outfitGenerator';
 
 const MAX_SAVED_EXAMPLES = 15;
 const MAX_FEEDBACK_NOTES = 40;
+const MAX_COMPARISON_NOTES = 40;
 const MAX_NOTE_LENGTH = 300;
 
 const INSTRUCTIONS = `You are a personal stylist. You make outfits from the clothes one person already owns.
@@ -52,6 +53,7 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number):
       request.savedOutfits.slice(0, MAX_SAVED_EXAMPLES).map(outfit => toNumbers(outfit.itemIds))
     ),
     section('Their feedback, newest first', describeFeedback(request.feedback, toNumbers)),
+    section('Their notes on two outfits seen side by side, newest first', describeComparisons(request.comparisons, toNumbers)),
     section('Recent outfits, not to be repeated', request.recentOutfits.map(toNumbers)),
     section(
       'Every outfit must include',
@@ -107,6 +109,20 @@ function describeFeedback(feedback: OutfitFeedback[], toNumbers: (itemIds: strin
       const context = entry.prompt ? ` for "${shorten(entry.prompt)}"` : '';
       return `${verdict} ${toNumbers(entry.itemIds) || 'an outfit'}${context}: ${shorten(entry.feedback ?? '')}`;
     });
+}
+
+const VERDICTS = { left: 'A is better', right: 'B is better', tie: 'About the same' };
+
+/** The better outfit is not always a good one, so the note matters more than the choice. */
+function describeComparisons(comparisons: OutfitComparison[], toNumbers: (itemIds: string[]) => string): string[] {
+  return comparisons
+    .toReversed()
+    .flatMap(({ choice, notes, prompt, leftOutfits, rightOutfits }) => {
+      if (!choice || !notes) return [];
+      const [left, right] = [leftOutfits, rightOutfits].map(outfits => outfits.map(toNumbers).join(' / ') || 'none');
+      return `A: ${left} | B: ${right} | for "${shorten(prompt)}" | ${VERDICTS[choice]}: ${shorten(notes)}`;
+    })
+    .slice(0, MAX_COMPARISON_NOTES);
 }
 
 const shorten = (text: string): string => text.replace(/\s+/g, ' ').slice(0, MAX_NOTE_LENGTH);

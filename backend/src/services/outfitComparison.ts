@@ -97,6 +97,7 @@ export async function answerPastRequest(
     ...taste,
     savedOutfits: taste.savedOutfits.filter(isAboutAnotherRequest),
     feedback: taste.feedback.filter(isAboutAnotherRequest),
+    comparisons: taste.comparisons.filter(isAboutAnotherRequest),
     wardrobe,
     prompt,
     selectedItems: [],

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import * as db from '../database';
 import { app } from '../app';
-import type { WardrobeItem } from '../domain';
+import type { OutfitComparison, WardrobeItem } from '../domain';
 import { OUTFIT_GENERATORS, type OutfitBrief } from '../services/outfitGenerators';
 import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
@@ -37,7 +37,7 @@ const style = async (...outfits: number[][]) => styleWith({}, ...outfits);
 const styleWith = async (details: Partial<OutfitBrief>, ...outfits: number[][]) => {
   queueAIResponse(answer(...outfits));
   const styled = await OUTFIT_GENERATORS.stylist.makeOutfits({
-    wardrobe: WARDROBE, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], recentOutfits: [], ...details,
+    wardrobe: WARDROBE, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [], ...details,
   });
   return styled.map(outfit => outfit.items.map(({ id }) => id));
 };
@@ -137,6 +137,26 @@ describe('style rules', () => {
 });
 
 describe('what the AI is told', () => {
+  it('includes what they wrote about two outfits side by side', async () => {
+    const compared = (id: string, details: Partial<OutfitComparison>): OutfitComparison => ({
+      id, prompt: 'Picnic', createdAt: '2026-01-01T00:00:00Z',
+      leftStrategy: 'stylist', leftOutfits: [['tee', 'jeans', 'boots']], rightStrategy: 'other', rightOutfits: [['dress', 'heels', 'gone']],
+      ...details,
+    });
+    const comparisons = [
+      compared('older', { choice: 'tie', notes: 'Both\nare fine' }),
+      compared('newer', { choice: 'right', notes: 'A has bulky shoes' }),
+      compared('no-note', { choice: 'left' }),
+      compared('unjudged', {}),
+    ];
+    await styleWith({ comparisons }, [TEE, JEANS, BOOTS]);
+    expect(lastPrompt()).toContain(
+      'side by side, newest first\n' +
+        'A: 1, 3, 5 | B: 9, 6 | for "Picnic" | B is better: A has bulky shoes\n' +
+        'A: 1, 3, 5 | B: 9, 6 | for "Picnic" | About the same: Both are fine\n\n'
+    );
+  });
+
   it('includes item notes, feedback notes, saved outfits and the request', async () => {
     const createdAt = '2026-01-01T00:00:00Z';
     await styleWith(
