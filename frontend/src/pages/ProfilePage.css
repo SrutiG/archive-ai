@@ -70,6 +70,17 @@
   max-width: 400px;
 }
 
+/* The grid already spaces them */
+.profile-grid .form-group {
+  margin: 0;
+}
+
+fieldset.form-group {
+  padding: 0;
+  border: 0;
+}
+
+.form-group legend,
 .form-group label {
   display: block;
   margin-bottom: 0.5rem;
@@ -89,7 +100,7 @@
 
 .input-with-unit input {
   flex: 1;
-  min-width: 120px;
+  min-width: 60px;
   max-width: 300px;
   border: 1px solid #000;
   border-radius: 0;
@@ -99,13 +110,6 @@
   align-self: center;
   color: #666;
   font-size: 0.875rem;
-}
-
-.form-group select {
-  max-width: 400px;
-  border: 1px solid #000;
-  border-radius: 0;
-  background: #fff;
 }
 
 .input-with-unit input:focus {

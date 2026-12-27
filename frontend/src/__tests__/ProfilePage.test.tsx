@@ -33,6 +33,7 @@ const openProfile = async (replies: Parameters<typeof stubServer>[0] = {}) => {
   return fetchMock;
 };
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
+const heightInFeet = () => `${field('Height, feet').value} ft ${field('Height, inches').value} in`;
 const save = () => userEvent.click(screen.getByRole('button', { name: 'Save Profile' }));
 const saveStyle = () => userEvent.click(screen.getByRole('button', { name: 'Save style' }));
 const sentProfile = (fetchMock: ReturnType<typeof stubServer>) =>
@@ -45,13 +46,13 @@ const isPicked = (choice: string) => screen.getByRole<HTMLInputElement>('radio',
 describe('ProfilePage', () => {
   it('shows what was saved, and saves changes', async () => {
     const fetchMock = await openProfile();
-    expect(field('Height').value).toBe('66');
-    screen.getByRole('option', { name: '5 ft 6 in', selected: true });
+    expect(heightInFeet()).toBe('5 ft 6 in');
     expect(field('Waist').value).toBe('28.5');
     expect(isPicked('Black')).toBe(true);
     screen.getByText('COS');
 
-    await userEvent.selectOptions(field('Height'), '5 ft 2 in');
+    await userEvent.clear(field('Height, inches'));
+    await userEvent.type(field('Height, inches'), '2');
     await userEvent.clear(field('Waist'));
     await userEvent.type(field('Waist'), '29.');
     expect(field('Waist').value).toBe('29.');
@@ -126,6 +127,36 @@ describe('ProfilePage', () => {
     expect(field('Weight').value).toBe('140');
   });
 
+  it.each([
+    { feet: '5', inches: '', shown: '5 ft  in', height: 60 },
+    { feet: '5', inches: '14', shown: '6 ft 2 in', height: 74 },
+    { feet: '', inches: '66', shown: '5 ft 6 in', height: 66 },
+  ])('reads "$feet" feet and "$inches" inches as $height inches', async ({ feet, inches, shown, height }) => {
+    const fetchMock = await openProfile({ 'GET /api/user/profile': { body: {} } });
+    if (feet) await userEvent.type(field('Height, feet'), feet);
+    if (inches) await userEvent.type(field('Height, inches'), inches);
+    await userEvent.tab();
+    expect(heightInFeet()).toBe(shown);
+    await save();
+    expect(sentProfile(fetchMock)).toMatchObject({ height });
+  });
+
+  it('does not save inches without feet', async () => {
+    const fetchMock = await openProfile();
+    await userEvent.clear(field('Height, feet'));
+    await save();
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'POST' }));
+  });
+
+  it('keeps the less common measurements closed until asked for', async () => {
+    await openProfile();
+    const more = field('Waist').closest('details');
+    expect(more?.open).toBe(false);
+    await userEvent.click(screen.getByText('More measurements'));
+    expect(more?.open).toBe(true);
+    expect(field('Weight').closest('details')).toBeNull();
+  });
+
   it('converts every measurement to metric', async () => {
     const fetchMock = await openProfile({ 'GET /api/user/profile': { body: { ...SAVED, weight: 131, weightUnit: 'lbs' } } });
     await pick('Centimeters and kilograms');
@@ -143,7 +174,7 @@ describe('ProfilePage', () => {
     await openProfile({ 'GET /api/user/profile': { body: { ...SAVED, weight: 131, weightUnit: 'lbs' } } });
     await pick('Centimeters and kilograms');
     await pick('Feet, inches and pounds');
-    expect(field('Height').value).toBe('66');
+    expect(heightInFeet()).toBe('5 ft 6 in');
     expect(field('Weight').value).toBe('131');
     expect(field('Waist').value).toBe('28.5');
   });
@@ -173,7 +204,8 @@ describe('ProfilePage', () => {
   it('clears what the user empties', async () => {
     const fetchMock = await openProfile();
     await userEvent.clear(field('Waist'));
-    await userEvent.selectOptions(field('Height'), 'Not set');
+    await userEvent.clear(field('Height, feet'));
+    await userEvent.clear(field('Height, inches'));
     await userEvent.click(screen.getByRole('button', { name: 'Clear hair color' }));
     await save();
 

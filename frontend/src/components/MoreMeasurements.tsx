@@ -1,0 +1,44 @@
+import React from 'react';
+import type { UserProfile } from '../App';
+import MeasurementInput from './MeasurementInput';
+import './MoreMeasurements.css';
+
+const BODY_MEASUREMENTS = [
+  { field: 'waist', label: 'Waist' },
+  { field: 'chest', label: 'Chest' },
+  { field: 'hips', label: 'Hips' },
+  { field: 'inseam', label: 'Inseam' },
+] as const;
+
+interface MoreMeasurementsProps {
+  profile: UserProfile;
+  onChange: (changes: Partial<UserProfile>) => void;
+  unit: string;
+  disabled: boolean;
+}
+
+/** The measurements that few people know offhand, closed until asked for. */
+const MoreMeasurements: React.FC<MoreMeasurementsProps> = ({ profile, onChange, unit, disabled }) => (
+  <details className="MoreMeasurements">
+    <summary>
+      More measurements <small>Waist, chest, hips and inseam</small>
+    </summary>
+    <div className="profile-grid">
+      {BODY_MEASUREMENTS.map(({ field, label }) => (
+        <MeasurementInput
+          // Starts the text again from the converted number when the units change
+          key={`${field}-${unit}`}
+          id={field}
+          label={label}
+          value={profile[field]}
+          onChange={value => onChange({ [field]: value })}
+          unit={unit}
+          allowDecimal
+          disabled={disabled}
+        />
+      ))}
+    </div>
+  </details>
+);
+
+export default MoreMeasurements;

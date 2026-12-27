@@ -1,0 +1,32 @@
+.MoreMeasurements {
+  max-width: 400px;
+  border: 1px solid #000;
+}
+
+.MoreMeasurements summary {
+  padding: 1rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.MoreMeasurements summary small {
+  display: block;
+  margin-top: 0.25rem;
+  color: #666;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.MoreMeasurements .profile-grid {
+  padding: 0.5rem 1rem 1rem;
+}
+
+@media (max-width: 768px) {
+  .MoreMeasurements {
+    max-width: 100%;
+  }
+}
