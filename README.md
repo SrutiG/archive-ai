@@ -11,13 +11,13 @@ A full-stack wardrobe management application with AI-powered categorization and 
 - 🎨 **Modern UI**: Clean and intuitive user interface
 - 👥 **Multi-User Support**: Support for multiple users with separate wardrobes
 - 💾 **Cloud Storage**: Images stored in Supabase Storage
-- 🗄️ **PostgreSQL Database**: Scalable database with automatic fallback to SQLite for local development
+- 🗄️ **PostgreSQL Database**: Scalable database, with PostgreSQL built into the backend (PGlite) for local development
 
 ## Tech Stack
 
 - **Frontend**: React, TypeScript
 - **Backend**: Express, TypeScript
-- **Database**: PostgreSQL (Supabase) with SQLite fallback for local development
+- **Database**: PostgreSQL (Supabase), and [PGlite](https://pglite.dev) for local development
 - **Image Storage**: Supabase Storage with local file system fallback
 - **AI**: OpenAI GPT-6 Luna (text, image input and web search). Model names live in `backend/src/aiConfig.ts`
 - **File Upload**: Multer
@@ -105,7 +105,7 @@ PAID_CALLS_PER_DAY=500                   # AI and web search requests for the wh
 
 **Database Configuration:**
 - If `DATABASE_URL` is set: Uses PostgreSQL (Supabase)
-- If `DATABASE_URL` is not set: Uses SQLite (local development)
+- If `DATABASE_URL` is not set: Uses PGlite, which is PostgreSQL running inside the backend. It keeps its data in `backend/data/postgres/`. Only one process can use that folder, so stop the backend before you run a database script
 
 **Image Storage Configuration:**
 - If `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set: Uses Supabase Storage
@@ -146,7 +146,7 @@ Every API route except `/api/health` and `/api/auth/*` needs a login. The admin 
 
 ### Real accounts (Supabase Auth)
 
-Used when `SUPABASE_URL` and `SUPABASE_ANON_KEY` are set. It works with PostgreSQL and with SQLite. `SUPABASE_ANON_KEY` is sent to the browser, so it must be the publishable (`sb_publishable_...`) or legacy `anon` key, never a secret key.
+Used when `SUPABASE_URL` and `SUPABASE_ANON_KEY` are set. It works with either database. `SUPABASE_ANON_KEY` is sent to the browser, so it must be the publishable (`sb_publishable_...`) or legacy `anon` key, never a secret key.
 
 In the Supabase dashboard:
 
@@ -172,23 +172,6 @@ npm run link-user -- --user <user-id> --email <their email>
 Set `AUTH_MODE=local` to sign in with only a name. An existing name opens that user's wardrobe. It is refused in production, on Render, with PostgreSQL, and from other computers.
 
 ## Database Migration
-
-### Migrating from SQLite to PostgreSQL
-
-If you have existing SQLite data and want to migrate to PostgreSQL:
-
-1. Set `DATABASE_URL` in your `.env` file
-2. Run the migration script:
-
-```bash
-cd backend
-npm run migrate-postgres
-```
-
-This will:
-- Initialize PostgreSQL schema
-- Copy all data from SQLite to PostgreSQL
-- Show a summary of migrated records
 
 ### Migrating Images to Supabase Storage
 
@@ -270,18 +253,16 @@ wardrobe-app/
 │   │   ├── app.ts                # Express app and list of routes
 │   │   ├── routes/               # One file per API resource
 │   │   ├── services/             # What the app does with items, outfits and so on
+│   │   ├── database/             # Tables, and all SQL, in one file per kind of data
 │   │   ├── domain/               # Types and rules about clothes and outfits
 │   │   ├── http/                 # Error handling, uploads, request log
 │   │   ├── aiConfig.ts           # AI model names and limits
 │   │   ├── aiClient.ts           # OpenAI client and error handling
 │   │   ├── llmService.ts         # AI features
 │   │   ├── webSearch.ts          # Product search through OpenAI web search
-│   │   ├── database.ts           # Database abstraction layer
-│   │   ├── databasePostgres.ts   # PostgreSQL implementation
-│   │   ├── databaseSQLite.ts     # SQLite implementation
 │   │   ├── supabaseStorage.ts    # Supabase Storage integration
 │   │   └── scripts/              # Migration and utility scripts
-│   ├── data/                     # SQLite database (local dev)
+│   ├── data/                     # Local database
 │   ├── uploads/                  # Local image storage (fallback)
 │   ├── package.json
 │   └── tsconfig.json
@@ -408,7 +389,7 @@ The test suite covers:
 - ✅ Outfit generation status
 - ✅ Explore suggestions
 
-**Note**: Tests use a separate test user and clean up their data afterwards. Without `DATABASE_URL` they run on an in-memory SQLite database. If `DATABASE_URL` is set, including in `backend/.env`, they run against that PostgreSQL database, so point it at a throwaway one. OpenAI is always replaced by a fake (`src/__tests__/fakeOpenAI.ts`), so no API keys are needed or used.
+**Note**: Tests use a separate test user and clean up their data afterwards. Without `DATABASE_URL` they run on an in-memory PGlite database. If `DATABASE_URL` is set, including in `backend/.env`, they run against that PostgreSQL database, so point it at a throwaway one. OpenAI is always replaced by a fake (`src/__tests__/fakeOpenAI.ts`), so no API keys are needed or used.
 
 #### Frontend Tests
 
@@ -419,7 +400,7 @@ npm test
 
 #### Continuous Integration
 
-`.github/workflows/ci.yml` builds the backend and frontend and runs all tests on every pull request, with the backend tests on both PostgreSQL and SQLite.
+`.github/workflows/ci.yml` builds the backend and frontend and runs all tests on every pull request, with the backend tests on both PostgreSQL and PGlite.
 
 #### Manual API Testing
 
@@ -437,9 +418,6 @@ npm test
 ### Database Scripts
 
 ```bash
-# Migrate SQLite to PostgreSQL
-npm run migrate-postgres
-
 # Migrate images to Supabase Storage
 npm run migrate-supabase
 
@@ -460,7 +438,7 @@ npm run verify-supabase
 ### Database Connection Issues
 
 1. **PostgreSQL**: Verify `DATABASE_URL` is correct and accessible
-2. **SQLite**: Check that `backend/data/` directory exists and is writable
+2. **Local database**: Check that `backend/data/` is writable and that no other backend is running. To start again with an empty one, delete `backend/data/postgres/`
 3. Check backend logs for connection errors
 
 ### Image Upload Issues

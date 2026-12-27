@@ -20,9 +20,7 @@ const as = (user: TestUser, method: Method, url: string) =>
 
 beforeAll(async () => {
   auth = await startTestAuth();
-  if (db.isPostgresDatabase()) {
-    await db.initializeSchema();
-  }
+  await db.initializeSchema();
   alice = await createTestUser('Alice');
   bob = await createTestUser('Bob');
   aliceItems = (await seedTestData(alice.id)).items;
@@ -152,7 +150,7 @@ describe('one user cannot reach another user\'s data', () => {
     expect((await as(bob, 'put', `/api/items/${item.id}`).send({ title: 'Mine now' })).status).toBe(404);
     expect((await as(bob, 'delete', `/api/items/${item.id}`)).status).toBe(404);
     expect((await as(bob, 'post', '/api/outfits/save').send({ itemIds: [item.id] })).status).toBe(400);
-    expect((await db.getItemById(item.id)).title).toBe(item.title);
+    expect((await db.getItemById(item.id))?.title).toBe(item.title);
   });
 
   it('does not let Bob delete Alice\'s saved outfits', async () => {
@@ -332,7 +330,7 @@ describe('sign-in settings', () => {
   it('signs in by name only in local mode', async () => {
     const signIn = (name: string) => request(app).post('/api/auth/local').send({ name });
     expect((await signIn('Alice')).status).toBe(404);
-    if (db.isPostgresDatabase()) {
+    if (process.env.DATABASE_URL) {
       return;
     }
     process.env.AUTH_MODE = 'local';

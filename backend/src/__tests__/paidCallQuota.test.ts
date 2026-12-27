@@ -8,9 +8,7 @@ const TOMORROW = '2031-05-02';
 const ask = () => requestJson('categorization', objectSchema({ category: STRING }), []);
 
 beforeAll(async () => {
-  if (db.isPostgresDatabase()) {
-    await db.initializeSchema();
-  }
+  await db.initializeSchema();
   process.env.OPENAI_API_KEY = 'test-key';
   process.env.PAID_CALLS_PER_DAY = '2';
 });

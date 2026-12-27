@@ -23,9 +23,7 @@ const addItem = async (title: string, category: string) =>
 
 beforeAll(async () => {
   auth = await startTestAuth();
-  if (db.isPostgresDatabase()) {
-    await db.initializeSchema();
-  }
+  await db.initializeSchema();
 });
 
 beforeEach(async () => {

@@ -1,0 +1,26 @@
+import { database } from './connection';
+import { prepareSchema } from './schema';
+
+export * from './admin';
+export * from './explore';
+export * from './feedback';
+export * from './items';
+export * from './outfits';
+export * from './paidCalls';
+export * from './profiles';
+export * from './users';
+
+let schemaReady: Promise<void> | null = null;
+
+/** Creates missing tables and columns. Run it before the first query. It can be called again if it fails. */
+export function initializeSchema(): Promise<void> {
+  schemaReady ??= prepareSchema(database).catch(error => {
+    schemaReady = null;
+    throw error;
+  });
+  return schemaReady;
+}
+
+export function closeDatabase(): Promise<void> {
+  return database.close();
+}

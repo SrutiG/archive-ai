@@ -9,7 +9,6 @@ import {
   updateSavedOutfitStyleMetrics,
   updateSavedOutfitSavedFlag,
   updateFeedbackOutfitRefs,
-  isPostgresDatabase,
 } from '../database';
 import { computeMetricsFromWardrobeItems } from '../styleMetrics';
 import type { SavedOutfit, WardrobeItem } from '../domain';
@@ -85,8 +84,7 @@ function resolveItems(
 
 async function backfillFeedbackOutfits() {
   await initializeSchema().catch(() => undefined);
-  const dbKind = isPostgresDatabase() ? 'PostgreSQL' : 'SQLite';
-  console.log(`[FeedbackBackfill] Running on ${dbKind} database...`);
+  console.log('[FeedbackBackfill] Running...');
 
   const users = await getAllUsers();
   let createdOutfits = 0;

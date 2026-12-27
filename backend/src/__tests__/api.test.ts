@@ -9,10 +9,7 @@ let auth: TestAuth;
 
 beforeAll(async () => {
   auth = await startTestAuth();
-  // Initialize database schema if using PostgreSQL
-  if (process.env.DATABASE_URL && typeof db.initializeSchema === 'function') {
-    await db.initializeSchema();
-  }
+  await db.initializeSchema();
   
   // Create test user
   testUser = await createTestUser('IntegrationTestUser');
@@ -291,15 +288,6 @@ describe('API Integration Tests', () => {
   });
   
   describe('User Profile', () => {
-    it('should use PostgreSQL when DATABASE_URL is set, and SQLite otherwise', () => {
-      if (process.env.DATABASE_URL) {
-        expect(process.env.DATABASE_URL).toMatch(/^postgres(ql)?:\/\//);
-        expect(db.isPostgresDatabase()).toBe(true);
-      } else {
-        expect(db.isPostgresDatabase()).toBe(false);
-      }
-    });
-    
     it('should get user profile with all seeded details', async () => {
       const response = await apiRequest('GET', '/api/user/profile');
       expect(response.status).toBe(200);
