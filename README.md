@@ -117,12 +117,10 @@ To set this up from scratch, create two Render web services from this repository
 | | Backend | Frontend |
 | --- | --- | --- |
 | Root directory | `backend` | `frontend` |
-| Build command | `npm install && npx puppeteer browsers install chrome && npm run build` | `npm install && npm run build` |
+| Build command | `npm install && npm run build` | `npm install && npm run build` |
 | Start command | `npm start` | `npm start` |
 | Health check path | `/api/health` | `/health` |
-| Environment | The settings above, `NODE_ENV=production` and `PUPPETEER_CACHE_DIR=/opt/render/project/.render/puppeteer-cache` | `VITE_API_URL` |
-
-The backend needs Chrome to read some shops' product pages. [RENDER_PUPPETEER_SETUP.md](backend/RENDER_PUPPETEER_SETUP.md) has the details.
+| Environment | The settings above, and `NODE_ENV=production` | `VITE_API_URL` |
 
 Then add these secrets in GitHub under **Settings → Secrets and variables → Actions**:
 

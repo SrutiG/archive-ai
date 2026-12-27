@@ -1,8 +1,7 @@
 import { readPageText } from '../../security/pageLimits';
 import { safeFetch } from '../../security/urlGuard';
-import { readPageInBrowser } from './browser';
 import { isGapShop } from './shops';
-import { needsBrowser } from './pageChecks';
+import { isEmptyShell } from './pageChecks';
 
 const FETCH_TIMEOUT_MS = 10_000;
 
@@ -19,29 +18,19 @@ const ATTEMPTS = [
 ];
 
 /**
- * Gets a shop page: directly if possible, then in a browser, then through a reading service.
- * Returns null for a shop whose answer Node cannot take, where a browser would not help either.
+ * Gets a shop page: directly if possible, then through a reading service. Returns null when the shop
+ * refuses both, or shows an empty page that only a visitor's browser could fill in.
  */
 export async function fetchPage(url: string): Promise<string | null> {
-  let html: string | null;
-  try {
-    html = await fetchDirectly(url);
-  } catch (error) {
-    if (!hasTooManyHeaders(error)) throw error;
-    return fetchFromReadingService(url);
-  }
-
   const { hostname } = new URL(url);
-  html ??= await fetchFromReadingService(url);
-  if (html && !needsBrowser(html, hostname)) {
-    return html;
-  }
+  const isReadable = (html: string | null) => html !== null && !isEmptyShell(html, hostname);
 
-  html = (await readPageInBrowser(url)) ?? (await fetchFromReadingService(url));
-  if (!html) {
-    throw new Error('Failed to fetch HTML via regular fetch, Puppeteer, or proxy');
+  const shopPage = await fetchDirectly(url);
+  if (isReadable(shopPage)) {
+    return shopPage;
   }
-  return html;
+  const servicePage = await fetchFromReadingService(url);
+  return isReadable(servicePage) ? servicePage : null;
 }
 
 async function fetchDirectly(url: string): Promise<string | null> {
@@ -76,7 +65,7 @@ async function fetchOnce(
     });
     return response.ok ? await readPageText(response) : null;
   } catch (error) {
-    if (signal.aborted) return null;
+    if (signal.aborted || hasTooManyHeaders(error)) return null;
     throw error;
   }
 }

@@ -4,11 +4,7 @@ import { closeDatabase, initializeSchema } from '../database';
 import { findProductDetails } from '../services/productSearch/webSearch';
 
 jest.mock('../security/urlGuard', () => ({ ...jest.requireActual('../security/urlGuard'), safeFetch: jest.fn() }));
-jest.mock('../security/guardedProxy', () => ({ getGuardedBrowserArgs: async () => [] }));
 jest.mock('../services/productSearch/webSearch', () => ({ findProductDetails: jest.fn() }));
-
-const mockLaunch = jest.fn();
-jest.mock('puppeteer', () => ({ launch: (...args: unknown[]) => mockLaunch(...args) }));
 
 const FILLER = `<p>${'Soft cloth for every day. '.repeat(30)}</p>`;
 const page = (head: string, body = '<h1>Product details page</h1>') =>
@@ -32,7 +28,6 @@ afterAll(closeDatabase);
 
 beforeEach(() => {
   delete process.env.OPENAI_API_KEY;
-  mockLaunch.mockReset().mockRejectedValue(new Error('No browser in tests'));
   jest.mocked(safeFetch).mockReset();
   jest.mocked(findProductDetails).mockReset();
 });
@@ -140,14 +135,41 @@ describe('pages that are hard to read', () => {
     await expect(scrapeProductFromUrl('https://store.example/p/1')).rejects.toThrow('non_product_page');
   });
 
-  it('asks three times, then opens a browser, then gives up', async () => {
+  it('asks three times, then works from the address alone', async () => {
     shopAnswers('no', 403);
-    await expect(scrapeProductFromUrl('https://store.example/p/1')).rejects.toThrow('Failed to fetch HTML');
+    expect(await scrapeProductFromUrl('https://www.urbanoutfitters.com/shop/lace-trim-henley-top')).toMatchObject({
+      title: 'Lace Trim Henley Top', brand: 'Urban Outfitters',
+    });
     expect(safeFetch).toHaveBeenCalledTimes(3);
-    expect(mockLaunch).toHaveBeenCalledTimes(1);
+    expect(await scrapeProductFromUrl('https://store.example/p/1')).toBeNull();
   });
 
-  it('asks a reading service for Gap shops that refuse both', async () => {
+  it('looks up a product on the web when the shop refuses', async () => {
+    process.env.OPENAI_API_KEY = 'key';
+    jest.mocked(findProductDetails).mockResolvedValue({ title: 'Quilted Vest', imageUrl: 'https://found.example/a.jpg' });
+    shopAnswers('no', 403);
+    expect(await scrapeProductFromUrl('https://www.macys.com/shop/product/petite-quilted-vest?ID=1')).toMatchObject({
+      title: 'Quilted Vest', brand: 'macys', imageUrl: 'https://found.example/a.jpg',
+    });
+    expect(jest.mocked(findProductDetails).mock.calls[0][0]).toBe('macys Petite Quilted Vest');
+  });
+
+  const SCRIPTS_ONLY = `<div id="app"></div><script>${'load();'.repeat(100)}</script>`;
+
+  it('does not take an empty page that scripts fill in for a product', async () => {
+    shopAnswers(`<html><head><title>Store</title></head><body>${SCRIPTS_ONLY}</body></html>`);
+    expect(await scrapeProductFromUrl('https://store.example/p/1')).toBeNull();
+  });
+
+  it('uses the link preview of a page that scripts fill in', async () => {
+    const preview = og('title', 'Rendered Knit Dress') + og('image', 'https://cdn.example/a.jpg');
+    shopAnswers(`<html><head><title>Store</title>${preview}</head><body>${SCRIPTS_ONLY}</body></html>`);
+    expect(await scrapeProductFromUrl('https://store.example/p/1')).toMatchObject({
+      title: 'Rendered Knit Dress', imageUrl: 'https://cdn.example/a.jpg',
+    });
+  });
+
+  it('asks a reading service for Gap shops that refuse', async () => {
     shopAnswers('no', 403);
     const readingService = jest.spyOn(global, 'fetch').mockResolvedValue(
       new Response(`Title: x\n${page(og('title', 'Linen Shirt') + og('image', 'https://cdn.example/a.jpg'))}`)
@@ -175,7 +197,6 @@ describe('pages that are hard to read', () => {
     // H&M's addresses hold only a number
     expect(await read('https://www2.hm.com/en_us/productpage.0983240057.html')).toBeNull();
     expect(await read('https://store.example/p/unknown-thing')).toBeNull();
-    expect(mockLaunch).not.toHaveBeenCalled();
   });
 
   it('fills in details for an SSENSE item that it only knows from the address', async () => {
