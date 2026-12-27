@@ -1,6 +1,6 @@
 import type { WardrobeItem } from '../domain';
 import { findProblems } from '../scripts/outfitBench/checks';
-import { gradeOutfit } from '../scripts/outfitBench/grader';
+import { gradeOutfit, gradeSideBySide } from '../scripts/outfitBench/grader';
 import { type BenchRun, writeReport } from '../scripts/outfitBench/report';
 import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
 import * as db from '../database';
@@ -12,7 +12,7 @@ const [tee, blouse] = [item('tee', 'Tops'), item('blouse', 'Tops')];
 const [jeans, skirt] = [item('jeans', 'Bottoms'), item('skirt', 'Bottoms')];
 const [boots, heels] = [item('boots', 'Shoes', 'In repair'), item('heels', 'Shoes')];
 
-const run = (strategy: string, chances: number[]): BenchRun => ({
+const run = (strategy: string, chances: number[], leads?: number[]): BenchRun => ({
   strategy,
   ranAt: '2026-01-01T00:00:00Z',
   model: 'test-model',
@@ -21,7 +21,8 @@ const run = (strategy: string, chances: number[]): BenchRun => ({
     prompt: `Request ${index}`,
     seconds: 5,
     failure: chance === 0 ? 'It turned the request down.' : undefined,
-    outfits: chance === 0 ? [] : [{ titles: ['Item tee', 'Item jeans'], problems: [], graderProblems: ['too plain'], chance }],
+    leads: leads && [leads[index]],
+    outfits: chance === 0 ? [] : [{ itemIds: ['tee', 'jeans'], titles: ['Item tee', 'Item jeans'], problems: [], graderProblems: ['too plain'], chance }],
   })),
 });
 
@@ -78,18 +79,37 @@ describe('the grader', () => {
     expect(prompt).toContain('# Request\nPicnic');
     expect(prompt).toContain('Item boots | Shoes | In repair');
   });
+
+  it('judges two outfits side by side, and sees how each piece is cut', async () => {
+    queueAIResponse({ problemsOfA: [], problemsOfB: ['too formal'], chanceOfA: 70, chanceOfB: 30 });
+    const overalls: WardrobeItem = { ...jeans, fit: 'oversized', silhouettes: ['wide-leg'], formalities: ['casual'] };
+    const grades = await gradeSideBySide(
+      { feedback: [], comparisons: [] },
+      { prompt: 'Picnic', pair: [[tee, overalls], [blouse, skirt]] },
+      [tee, blouse, overalls, skirt]
+    );
+
+    expect(grades).toEqual([{ problems: [], chance: 70 }, { problems: ['too formal'], chance: 30 }]);
+    const prompt = fakeCreateCompletion.mock.calls[0][0].messages[1].content;
+    expect(prompt).toContain('# Outfit A\nItem tee | Tops\nItem jeans | Bottoms | fit: oversized | shape: wide-leg | formality: casual');
+    expect(prompt).toContain('# Outfit B\nItem blouse | Tops\nItem skirt | Bottoms');
+  });
 });
 
 describe('the report', () => {
   it('says when one strategy is clearly better', () => {
-    const report = writeReport([run('original', [20, 30, 25, 20]), run('stylist', [70, 75, 80, 75])]);
+    const report = writeReport([run('original', [20, 30, 25, 20]), run('stylist', [70, 75, 80, 75], [50, 45, 55, 54])]);
     expect(report).toContain('| stylist | test-model | 4 of 4 | 4 | 0 | 75 | 5 | 0.50 |');
-    expect(report).toMatch(/stylist against original:\*\* \+51 points .*The grader sees a clear difference/);
+    expect(report).toMatch(/stylist against original, side by side:\*\* \+51 points .*The grader sees a clear difference/);
     expect(report).toContain('- **70** Item tee + Item jeans (too plain)');
   });
 
   it('does not call a winner when the requests disagree', () => {
-    expect(writeReport([run('original', [50, 50, 50, 50]), run('stylist', [90, 10, 80, 20])])).toContain('Too close to call');
+    expect(writeReport([run('original', [50, 50, 50, 50]), run('stylist', [50, 50, 50, 50], [40, -40, 30, -30])])).toContain('Too close to call');
+  });
+
+  it('says so when no request was answered by both', () => {
+    expect(writeReport([run('original', [0]), run('stylist', [50])])).toContain('no request was answered by both');
   });
 
   it('counts a request without outfits as zero', () => {

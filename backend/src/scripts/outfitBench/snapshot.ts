@@ -1,7 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import * as db from '../../database';
+import type { WardrobeItem } from '../../domain';
 import { insertRows } from '../../database/rows';
+import type { Taste } from './grader';
 
 /** Database rows by table, without the user's id. */
 type Snapshot = Record<string, Array<Record<string, unknown>>>;
@@ -22,3 +24,14 @@ export async function loadSnapshot(folder: string): Promise<void> {
     }
   }
 }
+
+/** Everything the grader may read about the user in the snapshot. */
+export const loadTaste = async (): Promise<Taste> => ({
+  stylePreferences: (await db.getProfile(BENCH_USER))?.stylePreferences,
+  feedback: await db.getFeedback(BENCH_USER),
+  comparisons: await db.getOutfitComparisons(BENCH_USER),
+});
+
+/** Leaves out items that the user has deleted since. */
+export const findItems = (ids: string[], wardrobe: WardrobeItem[]): WardrobeItem[] =>
+  ids.flatMap(id => wardrobe.find(item => item.id === id) ?? []);
