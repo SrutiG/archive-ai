@@ -1,10 +1,10 @@
 import { createServer } from 'node:http';
 
-/** Answers every AI request with one outfit, made of the items that outfits.spec.ts adds. */
+/** Answers every AI request with one outfit, made of the three items that outfits.spec.ts adds. */
 const outfit = {
-  items: ['White Linen Shirt', 'Navy Wool Trousers', 'Brown Leather Loafers'],
-  justification: 'Light on top and darker below.',
-  stylingSuggestions: ['Roll up the sleeves'],
+  items: [1, 2, 3],
+  reason: 'Light on top and darker below.',
+  tips: ['Roll up the sleeves'],
 };
 
 const answer = {

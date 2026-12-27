@@ -1,6 +1,7 @@
 import * as db from '../database';
 import type { WardrobeItem } from '../domain';
 import { groupByCategory } from '../domain/categories';
+import { findMissingParts } from '../domain/outfitChecks';
 import { normalizeTitleKey } from '../domain/titles';
 import {
   buildContextFilterSummary,
@@ -14,6 +15,8 @@ import {
 import { RequestError } from '../shared/requestError';
 import { getFeedbackSummary } from './feedback';
 import { MAX_CLICKS_PER_DAY, recordClick, requireClicksLeft } from './outfitQuota';
+import { styleOutfits } from './stylist';
+import type { StylistRequest } from './stylistPrompt';
 
 const REQUIRED_CATEGORIES: CoreCategory[] = ['tops', 'bottoms', 'shoes'];
 
@@ -21,6 +24,11 @@ const REQUIRED_CATEGORIES: CoreCategory[] = ['tops', 'bottoms', 'shoes'];
 const MIN_ITEMS_TO_FILTER = 26;
 const MIN_ITEMS_PER_FILTERED_CATEGORY = 3;
 const FILTERED_CATEGORIES = ['Tops', 'Bottoms', 'Shoes', 'Jewelry'];
+
+const RECENT_OUTFITS = 20;
+const WORN_ONE_AT_A_TIME = ['Shoes', 'Bags'];
+
+type Taste = Pick<StylistRequest, 'stylePreferences' | 'savedOutfits' | 'feedback' | 'recentOutfits'>;
 
 interface OutfitRequest {
   prompt?: string;
@@ -36,19 +44,59 @@ interface ItemSelection {
 export async function generateOutfitsForUser(userId: string, request: OutfitRequest) {
   const clicksUsed = await requireClicksLeft(userId);
   const wardrobe = await db.getItemsByUser(userId);
-  const { outfits, appliedFilters, filterSummary } = await generateFromWardrobe(userId, wardrobe, request);
+  requireCompleteOutfit(wardrobe);
 
-  await db.insertShownOutfits(userId, findItemIds(outfits, wardrobe), request.prompt);
+  const { prompt } = request;
+  const selectedItems = findSelectedItems(wardrobe, request);
+  if (WORN_ONE_AT_A_TIME.some(category => selectedItems.filter(item => item.category === category).length > 1)) {
+    throw new RequestError(400, 'Choose at most one pair of shoes and one bag.');
+  }
+
+  const outfits = await styleOutfits({ ...(await loadTaste(userId)), wardrobe, prompt, selectedItems });
+  await db.insertShownOutfits(userId, outfits.map(({ items }) => items.map(item => item.id)), prompt);
   await recordClick(userId, clicksUsed);
-  return { outfits, clicksUsed, maxClicks: MAX_CLICKS_PER_DAY, appliedFilters, filterSummary };
+  return {
+    outfits: outfits.map(({ items, reason, tips }) => ({
+      items: items.map(item => item.title),
+      justification: reason,
+      stylingSuggestions: tips,
+    })),
+    clicksUsed,
+    maxClicks: MAX_CLICKS_PER_DAY,
+  };
 }
 
+/** What the user has said and seen, which the stylist learns from. */
+export async function loadTaste(userId: string): Promise<Taste> {
+  const [profile, savedOutfits, feedback, recentOutfits] = await Promise.all([
+    db.getProfile(userId),
+    db.getSavedOutfits(userId),
+    db.getFeedback(userId),
+    db.getRecentlyShownOutfits(userId, RECENT_OUTFITS),
+  ]);
+  return { stylePreferences: profile?.stylePreferences, savedOutfits, feedback, recentOutfits };
+}
+
+function requireCompleteOutfit(wardrobe: WardrobeItem[]): void {
+  const missingCategories = findMissingParts(wardrobe).map(part => (part === 'shoes' ? part : `${part}s`));
+  if (missingCategories.length > 0) {
+    throw new RequestError(400, 'Need at least one top, bottom, and pair of shoes to generate outfits', {
+      missingCategories,
+    });
+  }
+}
+
+function findSelectedItems(wardrobe: WardrobeItem[], { selectedItemIds }: OutfitRequest): WardrobeItem[] {
+  const ids = Array.isArray(selectedItemIds) ? selectedItemIds : [];
+  return wardrobe.filter(item => ids.includes(item.id));
+}
+
+/** The first generator, kept to compare new ones with. The app no longer uses it. */
 export async function generateFromWardrobe(userId: string, wardrobe: WardrobeItem[], request: OutfitRequest) {
   requireCompleteWardrobe(wardrobe);
 
   const { prompt } = request;
-  const selectedIds = Array.isArray(request.selectedItemIds) ? request.selectedItemIds : [];
-  const selectedItems = wardrobe.filter(item => selectedIds.includes(item.id));
+  const selectedItems = findSelectedItems(wardrobe, request);
   const { items, appliedFilters, filterSummary } = selectItems(wardrobe, prompt, selectedItems);
 
   const feedback = await db.getFeedback(userId);

@@ -1,13 +1,10 @@
-import * as db from '../database';
 import type { GeneratorVersion, WardrobeItem } from '../domain';
 import { RequestError } from '../shared/requestError';
-import { findItemIds, generateFromWardrobe } from './outfitGeneration';
+import { findItemIds, generateFromWardrobe, loadTaste } from './outfitGeneration';
 import { styleOutfits } from './stylist';
 
 /** Answers a past request again. Each outfit is a list of item ids. */
 type OutfitVersion = (userId: string, wardrobe: WardrobeItem[], prompt: string) => Promise<string[][]>;
-
-const RECENT_OUTFITS = 20;
 
 async function makeOriginalOutfits(userId: string, wardrobe: WardrobeItem[], prompt: string): Promise<string[][]> {
   try {
@@ -24,21 +21,15 @@ async function makeOriginalOutfits(userId: string, wardrobe: WardrobeItem[], pro
  * The user's own answers to this request are left out, or the new version could copy an outfit they already liked.
  */
 async function makeStylistOutfits(userId: string, wardrobe: WardrobeItem[], prompt: string): Promise<string[][]> {
-  const [profile, savedOutfits, feedback, recentOutfits] = await Promise.all([
-    db.getProfile(userId),
-    db.getSavedOutfits(userId),
-    db.getFeedback(userId),
-    db.getRecentlyShownOutfits(userId, RECENT_OUTFITS),
-  ]);
+  const taste = await loadTaste(userId);
   const isAboutAnotherRequest = (outfit: { prompt?: string }) => outfit.prompt?.trim() !== prompt;
   const outfits = await styleOutfits({
+    ...taste,
+    savedOutfits: taste.savedOutfits.filter(isAboutAnotherRequest),
+    feedback: taste.feedback.filter(isAboutAnotherRequest),
     wardrobe,
     prompt,
     selectedItems: [],
-    stylePreferences: profile?.stylePreferences,
-    savedOutfits: savedOutfits.filter(isAboutAnotherRequest),
-    feedback: feedback.filter(isAboutAnotherRequest),
-    recentOutfits,
   });
   return outfits.map(outfit => outfit.items.map(item => item.id));
 }
