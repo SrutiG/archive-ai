@@ -20,6 +20,7 @@ SELECT json_build_object(
   ))) FROM outfit_feedback WHERE user_id = 'USER_ID'),
   'outfit_comparisons', (SELECT json_agg(json_strip_nulls(json_build_object(
     'id', id, 'prompt', prompt, 'left_version', left_version, 'left_outfits', left_outfits,
-    'right_version', right_version, 'right_outfits', right_outfits, 'choice', choice, 'created_at', created_at
+    'right_version', right_version, 'right_outfits', right_outfits, 'choice', choice, 'notes', notes,
+    'created_at', created_at
   ))) FROM outfit_comparisons WHERE user_id = 'USER_ID')
 ) AS snapshot;

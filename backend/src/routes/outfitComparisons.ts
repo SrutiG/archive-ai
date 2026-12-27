@@ -15,7 +15,7 @@ router.post('/', aiLimiter, handle('Failed to make outfits to compare', async (r
 }));
 
 router.put('/:id/choice', handle('Failed to save your choice', async (req, res) => {
-  res.json(await judgeComparison(getUserFromRequest(req), req.params.id, req.body?.choice));
+  res.json(await judgeComparison(getUserFromRequest(req), req.params.id, req.body ?? {}));
 }));
 
 export default router;

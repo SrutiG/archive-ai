@@ -1,5 +1,5 @@
 /** The ways of making outfits that a user can compare without knowing which is which. */
-export type GeneratorVersion = 'original' | 'stylist';
+export type GeneratorVersion = 'original' | 'stylist' | 'strongStylist';
 
 export type ComparisonChoice = 'left' | 'right' | 'tie';
 
@@ -12,5 +12,7 @@ export interface OutfitComparison {
   rightVersion: GeneratorVersion;
   rightOutfits: string[][];
   choice?: ComparisonChoice;
+  /** Why the user chose this. They call the left outfit A and the right one B. */
+  notes?: string;
   createdAt: string;
 }

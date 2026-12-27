@@ -5,7 +5,12 @@ import { findMissingParts } from '../domain/outfitChecks';
 import { RequestError } from '../shared/requestError';
 import { OUTFIT_VERSIONS } from './outfitVersions';
 
+/** The two versions that the page compares now. Answers about any other pair are kept, but not shown. */
+const COMPARED = ['stylist', 'strongStylist'] as const satisfies GeneratorVersion[];
+type ComparedVersion = (typeof COMPARED)[number];
+
 const MAX_REQUESTS = 10;
+const MAX_NOTES_LENGTH = 1_000;
 const CHOICES: ComparisonChoice[] = ['left', 'right', 'tie'];
 
 /** Which version a side came from stays hidden until the last request is judged. */
@@ -26,11 +31,11 @@ export interface ComparisonProgress {
   judged: number;
   open?: OpenComparison;
   /** How often each version's outfit was preferred. Only there once every request is judged. */
-  results?: Record<GeneratorVersion | 'tie', number>;
+  results?: Record<ComparedVersion | 'tie', number>;
 }
 
 export async function getComparisonProgress(userId: string): Promise<ComparisonProgress> {
-  const comparisons = await getUsableComparisons(userId);
+  const comparisons = await getCurrentComparisons(userId);
   const requests = new Set(comparisons.map(comparison => comparison.prompt));
   const unjudged = comparisons.filter(comparison => !comparison.choice);
   const total = requests.size + (await findRequestsLeft(userId, requests)).length;
@@ -45,7 +50,7 @@ export async function getComparisonProgress(userId: string): Promise<ComparisonP
 
 /** Makes outfits with both versions for the next past request, unless some are still waiting for an answer. */
 export async function startNextComparison(userId: string): Promise<ComparisonProgress> {
-  const comparisons = await getUsableComparisons(userId);
+  const comparisons = await getCurrentComparisons(userId);
   const [prompt] = await findRequestsLeft(userId, new Set(comparisons.map(comparison => comparison.prompt)));
   if (comparisons.some(comparison => !comparison.choice) || !prompt) {
     return getComparisonProgress(userId);
@@ -55,13 +60,12 @@ export async function startNextComparison(userId: string): Promise<ComparisonPro
   if (findMissingParts(wardrobe).length > 0) {
     throw new RequestError(400, 'Add at least one top, one bottom and one pair of shoes first.');
   }
-  const [original, stylist] = await Promise.all([
-    OUTFIT_VERSIONS.original(userId, wardrobe, prompt),
-    OUTFIT_VERSIONS.stylist(userId, wardrobe, prompt),
-  ]);
+  const [stylist, strongStylist] = await Promise.all(
+    COMPARED.map(version => OUTFIT_VERSIONS[version](userId, wardrobe, prompt))
+  );
   // One created time for each, because it is what keeps them in order.
   const startedAt = Date.now();
-  for (const [index, pair] of pairOutfits(original, stylist).entries()) {
+  for (const [index, pair] of pairOutfits(stylist, strongStylist).entries()) {
     await db.insertOutfitComparison(userId, {
       ...pair,
       id: uuidv4(),
@@ -75,38 +79,47 @@ export async function startNextComparison(userId: string): Promise<ComparisonPro
 type OutfitPair = Pick<OutfitComparison, 'leftVersion' | 'leftOutfits' | 'rightVersion' | 'rightOutfits'>;
 
 /** Picks the sides again for each pair, so that one answer does not give away the next. */
-function pairOutfits(original: string[][], stylist: string[][]): OutfitPair[] {
+function pairOutfits(stylist: string[][], strongStylist: string[][]): OutfitPair[] {
   // A version without outfits still has to be judged once.
-  const pairCount = Math.max(1, Math.min(original.length, stylist.length));
+  const pairCount = Math.max(1, Math.min(stylist.length, strongStylist.length));
   return Array.from({ length: pairCount }, (_, index): OutfitPair => {
-    const originalOutfit = original.slice(index, index + 1);
-    const stylistOutfit = stylist.slice(index, index + 1);
+    const outfit = stylist.slice(index, index + 1);
+    const strongOutfit = strongStylist.slice(index, index + 1);
     return Math.random() < 0.5
-      ? { leftVersion: 'stylist', leftOutfits: stylistOutfit, rightVersion: 'original', rightOutfits: originalOutfit }
-      : { leftVersion: 'original', leftOutfits: originalOutfit, rightVersion: 'stylist', rightOutfits: stylistOutfit };
+      ? { leftVersion: 'stylist', leftOutfits: outfit, rightVersion: 'strongStylist', rightOutfits: strongOutfit }
+      : { leftVersion: 'strongStylist', leftOutfits: strongOutfit, rightVersion: 'stylist', rightOutfits: outfit };
   });
 }
 
-export async function judgeComparison(userId: string, id: string, choice: unknown): Promise<ComparisonProgress> {
+interface ComparisonAnswer {
+  choice?: unknown;
+  notes?: unknown;
+}
+
+export async function judgeComparison(userId: string, id: string, answer: ComparisonAnswer): Promise<ComparisonProgress> {
   const comparison = (await db.getOutfitComparisons(userId)).find(own => own.id === id);
   if (!comparison) {
     throw new RequestError(404, 'Comparison not found');
   }
-  const known = CHOICES.find(option => option === choice);
+  const known = CHOICES.find(option => option === answer.choice);
   if (!known) {
     throw new RequestError(400, 'Choose "left", "right" or "tie"');
   }
-  await db.updateComparisonChoice(id, known);
+  const notes = typeof answer.notes === 'string' ? answer.notes.trim() : '';
+  if (notes.length > MAX_NOTES_LENGTH) {
+    throw new RequestError(400, `Keep your note under ${MAX_NOTES_LENGTH} characters.`);
+  }
+  await db.updateComparisonChoice(id, known, notes);
   return getComparisonProgress(userId);
 }
 
-/** Leaves out unanswered comparisons of whole sets, from before outfits were judged one by one. */
-async function getUsableComparisons(userId: string): Promise<OutfitComparison[]> {
+async function getCurrentComparisons(userId: string): Promise<OutfitComparison[]> {
   const comparisons = await db.getOutfitComparisons(userId);
-  return comparisons.filter(({ choice, leftOutfits, rightOutfits }) =>
-    choice || (leftOutfits.length <= 1 && rightOutfits.length <= 1)
-  );
+  return comparisons.filter(({ leftVersion, rightVersion }) => isCompared(leftVersion) && isCompared(rightVersion));
 }
+
+const isCompared = (version: GeneratorVersion): version is ComparedVersion =>
+  COMPARED.some(compared => compared === version);
 
 /** Past requests that are not compared yet, newest first. */
 async function findRequestsLeft(userId: string, compared: Set<string>): Promise<string[]> {
@@ -137,12 +150,11 @@ function describeOpen(open: OutfitComparison, comparisons: OutfitComparison[]): 
   };
 }
 
-function countChoices(judged: OutfitComparison[]): Record<GeneratorVersion | 'tie', number> {
-  const results = { original: 0, stylist: 0, tie: 0 };
-  for (const { choice, leftVersion, rightVersion } of judged) {
-    if (choice === 'left') results[leftVersion] += 1;
-    else if (choice === 'right') results[rightVersion] += 1;
-    else results.tie += 1;
-  }
-  return results;
+function countChoices(judged: OutfitComparison[]): Record<ComparedVersion | 'tie', number> {
+  const winners = judged.map(({ choice, leftVersion, rightVersion }) => {
+    if (choice === 'tie') return 'tie';
+    return choice === 'left' ? leftVersion : rightVersion;
+  });
+  const count = (winner: ComparedVersion | 'tie') => winners.filter(other => other === winner).length;
+  return { stylist: count('stylist'), strongStylist: count('strongStylist'), tie: count('tie') };
 }

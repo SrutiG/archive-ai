@@ -18,7 +18,7 @@ export interface ComparisonProgress {
   total: number;
   judged: number;
   open?: OpenComparison;
-  results?: { original: number; stylist: number; tie: number };
+  results?: { stylist: number; strongStylist: number; tie: number };
 }
 
 const BASE = '/api/outfit-comparisons';
@@ -65,11 +65,11 @@ export function useOutfitComparison() {
     }
   };
 
-  const choose = async (id: string, choice: ComparisonChoice) => {
+  const choose = async (id: string, choice: ComparisonChoice, notes: string) => {
     setError(null);
     setIsSaving(true);
     try {
-      const next = await readProgress(await apiPut(`${BASE}/${id}/choice`, { choice }));
+      const next = await readProgress(await apiPut(`${BASE}/${id}/choice`, { choice, notes }));
       setProgress(next);
       if (!next.results && !next.open) {
         await makeNext();
