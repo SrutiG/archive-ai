@@ -54,6 +54,8 @@ const TABLES: Record<string, Columns> = {
     silhouettes: 'TEXT',
     silhouette: 'TEXT',
     fit: 'TEXT',
+    warmth: 'TEXT',
+    sheerness: 'TEXT',
     formalities: 'TEXT',
     style_tags: 'TEXT',
     seasons: 'TEXT',

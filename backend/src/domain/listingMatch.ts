@@ -5,7 +5,7 @@ import type { WardrobeItem } from './wardrobeItem';
 export type ListedDetails = Partial<
   Pick<
     WardrobeItem,
-    'brand' | 'colors' | 'fabrics' | 'pattern' | 'silhouettes' | 'fit' | 'formalities' | 'styleTags' | 'seasons' | 'occasions'
+    'brand' | 'colors' | 'fabrics' | 'pattern' | 'silhouettes' | 'fit' | 'warmth' | 'sheerness' | 'formalities' | 'styleTags' | 'seasons' | 'occasions'
   >
 >;
 

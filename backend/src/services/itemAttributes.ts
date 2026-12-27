@@ -10,7 +10,7 @@ const LIST_FIELDS = [
   'occasions',
   'silhouettes',
 ] as const;
-const TEXT_FIELDS = ['pattern', 'silhouette', 'fit', 'brand', 'careNotes'] as const;
+const TEXT_FIELDS = ['pattern', 'silhouette', 'fit', 'warmth', 'sheerness', 'brand', 'careNotes'] as const;
 
 export type ItemAttributes = Pick<WardrobeItem, (typeof LIST_FIELDS)[number] | (typeof TEXT_FIELDS)[number]>;
 

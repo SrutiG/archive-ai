@@ -5,6 +5,8 @@ import {
   PATTERN_OPTIONS,
   SILHOUETTE_OPTIONS,
   FIT_OPTIONS,
+  WARMTH_OPTIONS,
+  SHEERNESS_OPTIONS,
   FORMALITY_OPTIONS,
   STYLE_TAG_OPTIONS,
   SEASON_OPTIONS,
@@ -226,6 +228,10 @@ interface WardrobeAttributeFieldsProps {
   onPatternChange: (value: string) => void;
   fit: string;
   onFitChange: (value: string) => void;
+  warmth: string;
+  onWarmthChange: (value: string) => void;
+  sheerness: string;
+  onSheernessChange: (value: string) => void;
   brand: string;
   onBrandChange: (value: string) => void;
   careNotes: string;
@@ -258,6 +264,10 @@ const WardrobeAttributeFields: React.FC<WardrobeAttributeFieldsProps> = ({
   onPatternChange,
   fit,
   onFitChange,
+  warmth,
+  onWarmthChange,
+  sheerness,
+  onSheernessChange,
   brand,
   onBrandChange,
   careNotes,
@@ -337,6 +347,8 @@ const WardrobeAttributeFields: React.FC<WardrobeAttributeFieldsProps> = ({
       parts.push(`Silhouettes: ${labels}`);
     }
     if (hasAttribute('fit') && fit) parts.push(`Fit: ${findLabel(FIT_OPTIONS, fit)}`);
+    if (hasAttribute('warmth') && warmth) parts.push(`Warmth: ${findLabel(WARMTH_OPTIONS, warmth)}`);
+    if (hasAttribute('sheerness') && sheerness) parts.push(`Sheerness: ${findLabel(SHEERNESS_OPTIONS, sheerness)}`);
     if (hasAttribute('brand') && brand) parts.push(`Brand: ${brand}`);
     if (hasAttribute('careNotes') && careNotes.trim().length > 0) parts.push('Care notes added');
 
@@ -359,6 +371,8 @@ const WardrobeAttributeFields: React.FC<WardrobeAttributeFieldsProps> = ({
     selectedOccasions,
     pattern,
     fit,
+    warmth,
+    sheerness,
     brand,
     careNotes,
   ]);
@@ -428,6 +442,22 @@ const WardrobeAttributeFields: React.FC<WardrobeAttributeFieldsProps> = ({
                 options={FIT_OPTIONS}
                 value={fit}
                 onChange={onFitChange}
+              />
+            )}
+            {hasAttribute('warmth') && (
+              <SingleSelectAutocomplete
+                label="Warmth"
+                options={WARMTH_OPTIONS}
+                value={warmth}
+                onChange={onWarmthChange}
+              />
+            )}
+            {hasAttribute('sheerness') && (
+              <SingleSelectAutocomplete
+                label="Sheerness"
+                options={SHEERNESS_OPTIONS}
+                value={sheerness}
+                onChange={onSheernessChange}
               />
             )}
             {hasAttribute('formalities') && (

@@ -5,6 +5,7 @@ import { Button, PageHeader } from '../design-system';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
 import { useUser } from '../contexts/UserContext';
 import AddItemModal from '../components/AddItemModal';
+import ListingMatches from '../components/ListingMatches';
 import LoadError from '../components/LoadError';
 import MissingFieldsButton from '../components/MissingFieldsButton';
 
@@ -55,12 +56,15 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
       ) : loadFailed ? (
         <LoadError message="We couldn't load your wardrobe. Your items are safe." onRetry={reload} />
       ) : (
-        <ItemList 
-          items={items} 
-          onItemDeleted={removeItem}
-          onItemUpdated={replaceItem}
-          apiUrl={apiUrl}
-        />
+        <>
+          <ListingMatches items={items} onItemUpdated={replaceItem} />
+          <ItemList 
+            items={items} 
+            onItemDeleted={removeItem}
+            onItemUpdated={replaceItem}
+            apiUrl={apiUrl}
+          />
+        </>
       )}
 
       <AddItemModal
