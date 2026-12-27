@@ -258,6 +258,16 @@ describe('product search', () => {
     expect(requests[0].body).toMatchObject({ model: 'gpt-6-luna', max_tool_calls: 2, tools: [{ type: 'web_search' }] });
   });
 
+  it('does not offer a listing for an item when the AI made up its link', async () => {
+    const { findExactListing } = await import('../services/productSearch/webSearch');
+    reply = () => searchAnswer([product('https://invented.example/p/9')], ['https://shop.example/p/1']);
+    expect(await findExactListing('Item: Everlane Trench')).toBeUndefined();
+
+    reply = () => searchAnswer([product(`${PHOTO_SHOP}/shop/2`)], [`${PHOTO_SHOP}/shop/2`]);
+    expect(await findExactListing('Item: Everlane Trench')).toMatchObject({ imageUrl: `${PHOTO_SHOP}/preview.jpg` });
+    expect(requests[0].body.input).toBe('Item: Everlane Trench');
+  });
+
   it('does not open a product link that points at an internal address', async () => {
     shopVisits = 0;
     reply = () => searchAnswer([product(`${baseUrl}/shop/2`)], [`${baseUrl}/shop/2`]);

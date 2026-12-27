@@ -62,6 +62,14 @@ const TABLES: Record<string, Columns> = {
     measurements: 'TEXT',
     created_at: 'TEXT NOT NULL',
   },
+  listing_matches: {
+    item_id: 'TEXT PRIMARY KEY REFERENCES wardrobe_items(id) ON DELETE CASCADE',
+    user_id: `TEXT NOT NULL ${OWNER}`,
+    status: 'TEXT NOT NULL',
+    listing: 'TEXT',
+    details: 'TEXT',
+    created_at: 'TEXT NOT NULL',
+  },
   saved_outfits: {
     id: 'TEXT PRIMARY KEY',
     user_id: `TEXT NOT NULL ${OWNER}`,
@@ -180,6 +188,7 @@ const TABLES: Record<string, Columns> = {
 const INDEXES: Record<string, string> = {
   idx_users_auth_user: 'UNIQUE INDEX idx_users_auth_user ON users(auth_user_id)',
   idx_wardrobe_items_user: 'INDEX idx_wardrobe_items_user ON wardrobe_items(user_id)',
+  idx_listing_matches_user: 'INDEX idx_listing_matches_user ON listing_matches(user_id)',
   idx_saved_outfits_user: 'INDEX idx_saved_outfits_user ON saved_outfits(user_id)',
   idx_outfit_feedback_user: 'INDEX idx_outfit_feedback_user ON outfit_feedback(user_id)',
   idx_shown_outfits_user: 'INDEX idx_shown_outfits_user ON shown_outfits(user_id, created_at)',
