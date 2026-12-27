@@ -1,6 +1,6 @@
 import type { ChatCompletionContentPart } from 'openai/resources/chat/completions';
 import { z } from 'zod';
-import { AIServiceError, requestAnswer, toAIServiceError } from '../aiClient';
+import { couldNotReadPhoto, requestAnswer, toAIServiceError } from '../aiClient';
 import type { WardrobeItem } from '../domain';
 import { CATEGORIES } from '../domain/categories';
 import { findCategoryInText, findCategoryInTitle } from '../domain/categoryKeywords';
@@ -112,8 +112,7 @@ ${imageUrl ? 'The photo is attached. Use it for details such as neckline, sleeve
       measurements: Object.keys(measurements).length > 0 ? measurements : undefined,
     };
   } catch (error) {
-    // A 400 usually means OpenAI could not download the shop's photo, so try again with the text alone
-    if (imageUrl && error instanceof AIServiceError && (error.cause as { status?: number } | undefined)?.status === 400) {
+    if (imageUrl && couldNotReadPhoto(error)) {
       return extractItemMetadata(title, description);
     }
     return {
