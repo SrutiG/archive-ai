@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import type { OutfitPlan } from '../utils/outfitPlan';
 
 export interface GeneratedOutfit {
   items: string[];
@@ -11,6 +12,10 @@ export interface GeneratedSet {
   outfits: GeneratedOutfit[];
   /** The request the outfits answer. Saved with an outfit and with feedback about it. */
   prompt?: string;
+  /** What the prompt was written from. Missing in a set that was stored before there were plans. */
+  plan?: OutfitPlan;
+  /** The items that every outfit had to include. */
+  selectedItemIds?: string[];
 }
 
 const EMPTY_SET: GeneratedSet = { outfits: [] };

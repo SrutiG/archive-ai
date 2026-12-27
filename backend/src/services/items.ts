@@ -9,6 +9,7 @@ import { extractAttributes, type ExtractedAttributes } from './attributeExtracti
 import { readItemAttributes, readMeasurements, withoutBlanks, type ItemAttributes } from './itemAttributes';
 import { extractItemMetadata } from './itemMetadata';
 import { generateWardrobeItemsFromText, type GeneratedWardrobeDraftItem } from './quickEntry';
+import { deletePicturesWithItem } from './outfitPictures';
 import { cleanPhoto, toAIPhoto, type CleanPhoto } from './photoCleaning';
 import { deletePhoto, externalImageUrl, storePhoto, withPhotoLinks } from './photos';
 
@@ -105,6 +106,7 @@ export async function updateItem(
 export async function deleteItem(userId: string, itemId: string): Promise<void> {
   const item = await getOwnItem(userId, itemId);
   await deletePhoto(item.imageUrl);
+  await deletePicturesWithItem(userId, itemId);
   await db.deleteItem(itemId);
 }
 

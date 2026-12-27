@@ -67,6 +67,8 @@ These limits keep costs down. All are optional:
 | `AI_RATE_LIMIT_PER_HOUR` | 30 | Outfits, Explore, pasted lists and shop links, per user |
 | `ITEM_RATE_LIMIT_PER_HOUR` | 120 | Items added one at a time, per user |
 | `SEARCH_RATE_LIMIT_PER_HOUR` | 30 | Product searches, per user |
+| `PICTURE_RATE_LIMIT_PER_HOUR` | 60 | Pictures of outfits opened or made, per user |
+| `OUTFIT_PICTURES_PER_DAY` | 10 | New pictures of outfits, per user and UTC day |
 | `EXAMPLE_PHOTOS_PER_DAY` | 80 | Pictures made for clothes without a photo |
 
 The frontend has two settings, which are read when it is built:
@@ -78,7 +80,7 @@ The frontend has two settings, which are read when it is built:
 
 ### What the AI costs
 
-In December 2026, most AI requests cost a fraction of a cent. A product search through OpenAI costs 1 to 2 cents, and an example picture about 4 cents. Model names are in `backend/src/aiConfig.ts`, and current prices are on [OpenAI's pricing page](https://developers.openai.com/api/docs/pricing).
+In December 2026, most AI requests cost a fraction of a cent. A product search through OpenAI costs 1 to 2 cents, an example picture about 4 cents, and a picture of an outfit 3 to 4 cents. Model names are in `backend/src/aiConfig.ts`, and current prices are on [OpenAI's pricing page](https://developers.openai.com/api/docs/pricing).
 
 ## Tests
 

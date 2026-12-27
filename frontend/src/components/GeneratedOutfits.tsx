@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
 import { SectionHeader } from '../design-system';
+import { useBringIntoView } from '../hooks/useBringIntoView';
 import type { GeneratedOutfit, useGeneratedOutfits } from '../hooks/useGeneratedOutfits';
 import { type FeedbackType, useOutfitFeedback } from '../hooks/useOutfitFeedback';
 import { apiPost } from '../utils/api';
@@ -12,8 +13,12 @@ import GeneratedOutfitCard from './GeneratedOutfitCard';
 interface GeneratedOutfitsProps {
   generated: ReturnType<typeof useGeneratedOutfits>;
   items: WardrobeItem[];
+  /** Goes up with each new set, which is then brought into view, because the form fills the screen. */
+  setsMade: number;
   onSaved: () => void;
   apiUrl: string;
+  /** Shown under the outfits, also once the user has saved or disliked them all. */
+  children?: React.ReactNode;
 }
 
 async function saveOutfit(outfit: GeneratedOutfit, items: WardrobeItem[], prompt?: string): Promise<void> {
@@ -25,11 +30,12 @@ async function saveOutfit(outfit: GeneratedOutfit, items: WardrobeItem[], prompt
 }
 
 /** The latest outfits, to save or rate, and what the user said about earlier ones. */
-const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, onSaved, apiUrl }) => {
+const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, setsMade, onSaved, apiUrl, children }) => {
   const { outfits, prompt, updateOutfits } = generated;
   const feedback = useOutfitFeedback();
   const [savingIndex, setSavingIndex] = useState<number | null>(null);
   const [rating, setRating] = useState<{ index: number; type: FeedbackType } | null>(null);
+  const section = useBringIntoView(setsMade);
 
   const takeOffList = (index: number) => updateOutfits(current => current.filter((_, i) => i !== index));
 
@@ -75,8 +81,8 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, o
   return (
     <>
       {outfits.length > 0 && (
-        <div className="generated-outfits-section">
-          <SectionHeader title={`Generated Outfits (${outfits.length})`} />
+        <div className="generated-outfits-section" ref={section} tabIndex={-1}>
+          <SectionHeader title={`Generated Outfits (${outfits.length})`} description={prompt} />
           <div className="outfits-list">
             {outfits.map((outfit, index) => (
               <GeneratedOutfitCard
@@ -93,6 +99,7 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, o
           </div>
         </div>
       )}
+      {children}
 
       <FeedbackModal
         isOpen={rating !== null}

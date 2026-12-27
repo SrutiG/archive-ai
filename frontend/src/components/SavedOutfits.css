@@ -82,6 +82,11 @@
   margin-top: auto;
 }
 
+.SavedOutfitCard__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .SavedOutfitCard small {
   color: #666;
 }
