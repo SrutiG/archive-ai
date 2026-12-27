@@ -1,6 +1,4 @@
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import fs from 'fs';
-import path from 'path';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import {
@@ -12,14 +10,13 @@ import {
   SavedOutfit,
 } from './domain';
 import { CATEGORIES } from './domain/categories';
-import { normalizeTitleKey, normalizeWhitespace, stripLeadingMarkers } from './domain/titles';
+import { normalizeTitleKey } from './domain/titles';
 import {
   AdminOutfitCandidate,
   AdminOutfitEvaluation,
   AdminFeedbackType,
 } from './adminTypes';
 import { getAdminOutfitRubric } from './adminRubric';
-import { resolveSubCategory } from './wardrobeSubcategories';
 import { computeMetricsFromWardrobeItems } from './styleMetrics';
 import type { StyleMetrics } from './styleMetricsTypes';
 import type { FeedbackSignalSummary } from './outfitFeedback';
@@ -569,97 +566,6 @@ const FEEDBACK_STOP_WORDS = new Set([
   'any', 'some', 'just', 'can', 'cant', 'cannot', 'shouldnt', 'wouldnt', 'couldnt'
 ]);
 
-const QUICK_ENTRY_MAX_TITLE_LENGTH = 60;
-
-function normalizeCategory(rawCategory: string | undefined, fallbackText: string): string {
-  if (rawCategory) {
-    const trimmed = rawCategory.trim();
-    if (trimmed) {
-      const lower = trimmed.toLowerCase();
-      const exact = CATEGORIES.find(cat => cat.toLowerCase() === lower);
-      if (exact) return exact;
-      const partial = CATEGORIES.find(cat => cat.toLowerCase().includes(lower) || lower.includes(cat.toLowerCase()));
-      if (partial) return partial;
-    }
-  }
-
-  const lowerFallback = fallbackText.toLowerCase();
-  if (/\b(shoe|shoes|sneaker|sneakers|boot|boots|heel|heels|loafer|loafers|flat|flats|sandal|sandals|mule|mules)\b/.test(lowerFallback)) {
-    return 'Shoes';
-  }
-  if (/\b(pant|pants|trouser|trousers|jean|jeans|short|shorts|skirt|skirts|bottom|bottoms|legging|leggings|jogger|joggers)\b/.test(lowerFallback)) {
-    return 'Bottoms';
-  }
-  if (/\b(dress|gown)\b/.test(lowerFallback)) {
-    return 'Dresses';
-  }
-  if (/\b(coats?|jackets?|blazers?|outerwear)\b/.test(lowerFallback)) {
-    return 'Outerwear';
-  }
-  if (/\b(cardigan|sweater|sweatshirt|hoodie|top|tops|shirt|tee|t-shirt|tank)\b/.test(lowerFallback)) {
-    return 'Tops';
-  }
-  if (/\b(swim|swimsuit|bikini|tankini|rashguard|rash guard|boardshort|board short)\b/.test(lowerFallback)) {
-    return 'Swimwear';
-  }
-  if (/\b(pajama|pyjama|sleep|nightgown|nightdress|nightwear|lingerie|underwear|panty|brief|robe)\b/.test(lowerFallback)) {
-    return 'Underwear & Sleepwear';
-  }
-  if (/\b(bag|purse|belt|hat|scarf|glove|watch|ring|bracelet|necklace|jewelry|earring|earrings|cuff|pendant)\b/.test(lowerFallback)) {
-    return 'Accessories';
-  }
-  return 'Accessories';
-}
-
-function sanitizeDescription(description: string | undefined, fallbackText: string): string | undefined {
-  const value = (description || fallbackText || '').trim();
-  if (!value) return undefined;
-  return value.length > 200 ? `${value.slice(0, 197)}...` : value;
-}
-
-function dedupeItems(items: GeneratedWardrobeDraftItem[]): GeneratedWardrobeDraftItem[] {
-  const seen = new Set<string>();
-  return items.filter(item => {
-    const key = item.title.toLowerCase();
-    if (seen.has(key)) {
-      return false;
-    }
-    seen.add(key);
-    return true;
-  });
-}
-
-export interface GeneratedWardrobeDraftItem {
-  title: string;
-  category: string;
-  description?: string;
-  subCategory?: string;
-}
-
-function removeTrailingPunctuation(value: string): string {
-  return value.replace(/[,\.;:\-]+$/g, '').trim();
-}
-
-function enforceTitleLength(value: string): string {
-  if (value.length <= QUICK_ENTRY_MAX_TITLE_LENGTH) {
-    return value;
-  }
-  return `${value.slice(0, QUICK_ENTRY_MAX_TITLE_LENGTH - 3).trimEnd()}...`;
-}
-
-export function formatQuickEntryTitle(raw: string): string {
-  const cleaned = enforceTitleLength(
-    normalizeWhitespace(removeTrailingPunctuation(stripLeadingMarkers(raw || '')))
-  );
-  const titleCased = cleaned
-    .toLowerCase()
-    .split(' ')
-    .filter(Boolean)
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-  return titleCased;
-}
-
 const tokenize = (value: string): string[] =>
   (value || '')
     .toLowerCase()
@@ -704,82 +610,6 @@ export function getCoreCategoryFlags(item?: WardrobeItem, fallbackTitle?: string
 export function resolveCoreCategory(item?: WardrobeItem, fallbackTitle?: string): CoreCategory | null {
   const categories = getCoreCategoryFlags(item, fallbackTitle);
   return categories.length > 0 ? categories[0] : null;
-}
-
-export async function generateWardrobeItemsFromText(input: string): Promise<GeneratedWardrobeDraftItem[]> {
-  const trimmed = input.trim();
-  if (!trimmed) {
-    return [];
-  }
-
-  console.log(`[LLM] Parsing quick entry wardrobe text (${trimmed.length} characters)`);
-  const parsed = await requestJson<{ items: Array<{ title: string; category: string; description: string }> }>(
-    'quickEntry',
-    objectSchema({
-      items: arrayOf(
-        objectSchema({ title: STRING, category: { type: 'string', enum: CATEGORIES }, description: STRING })
-      ),
-    }),
-    [
-        {
-          role: 'system',
-          content: `You are a wardrobe assistant. The user will share a free-form stream of consciousness describing clothing or accessory items they own. Extract each distinct item and return a JSON object with a single key "items" that maps to an array. Each array element must include:
-- "title": human-friendly title in Title Case, ideally 3-8 words.
-- "category": one of the following exactly: ${CATEGORIES.join(', ')}.
-- "description": short sentence (max 160 characters) summarizing the item's color, fabric, fit, or style.
-Use only the listed categories. Respond with valid JSON only. If no items are found, return {"items": []}.`
-        },
-        {
-          role: 'user',
-          content: trimmed
-        }
-    ]
-  );
-
-  const sanitized = parsed.items
-    .map((item): GeneratedWardrobeDraftItem | null => {
-      const title = formatQuickEntryTitle(item.title);
-      if (!title) {
-        return null;
-      }
-      const category = normalizeCategory(item.category, title);
-      const description = sanitizeDescription(item.description, title);
-      const subCategory = resolveSubCategory(category, undefined, title, description);
-      return {
-        title,
-        category,
-        ...(description ? { description } : {}),
-        ...(subCategory ? { subCategory } : {})
-      };
-    })
-    .filter((item): item is GeneratedWardrobeDraftItem => item !== null);
-
-  return dedupeItems(sanitized);
-}
-
-export async function categorizeItem(title: string, imagePath: string): Promise<string> {
-  const base64Image = fs.readFileSync(imagePath).toString('base64');
-  const ext = path.extname(imagePath).toLowerCase();
-  const mimeType = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
-
-  const { category } = await requestJson<{ category: string }>(
-    'categorization',
-    objectSchema({ category: { type: 'string', enum: CATEGORIES } }),
-    [
-      {
-        role: 'system',
-        content: 'You are a fashion categorization assistant. Categorize the item based on the image and title.'
-      },
-      {
-        role: 'user',
-        content: [
-          { type: 'text', text: `Categorize this item: "${title}".` },
-          { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64Image}` } }
-        ]
-      }
-    ]
-  );
-  return category;
 }
 
 export interface OutfitFeedback {

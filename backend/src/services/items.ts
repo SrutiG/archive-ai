@@ -1,17 +1,13 @@
 import { v4 as uuidv4 } from 'uuid';
 import * as db from '../database';
 import type { WardrobeItem } from '../domain';
-import { normalizeTitleKey } from '../domain/titles';
+import { formatQuickEntryTitle, normalizeTitleKey } from '../domain/titles';
 import { RequestError } from '../shared/requestError';
-import {
-  formatQuickEntryTitle,
-  generateWardrobeItemsFromText,
-  type GeneratedWardrobeDraftItem,
-} from '../llmService';
 import { detectCategoryFromKeywords, extractItemMetadata, type ProductSearchResult } from '../productSearch';
 import { resolveSubCategory } from '../wardrobeSubcategories';
 import { extractAttributesFromDescription, type ExtractedAttributes } from './attributeExtraction';
 import { readItemAttributes, readMeasurements, withoutBlanks, type ItemAttributes } from './itemAttributes';
+import { generateWardrobeItemsFromText, type GeneratedWardrobeDraftItem } from './quickEntry';
 import { deletePhoto, externalImageUrl, storePhoto } from './photos';
 
 const MAX_PRODUCT_TITLE_LENGTH = 150;
@@ -134,16 +130,14 @@ export async function createItemsFromText(userId: string, text: string) {
 }
 
 async function createItemFromDraft(userId: string, draft: GeneratedWardrobeDraftItem) {
-  const { title, category, subCategory, description } = draft;
-  const { aiWarning, ...detected }: ExtractedAttributes = description
-    ? await extractAttributesFromDescription(description, title, category)
-    : {};
+  const { title, category, description } = draft;
+  const { aiWarning, ...detected } = await extractAttributesFromDescription(description, title, category);
 
   const item: WardrobeItem = {
     id: uuidv4(),
     title,
     category,
-    subCategory: resolveSubCategory(category, subCategory, title, description),
+    subCategory: resolveSubCategory(category, undefined, title, description),
     description,
     createdAt: new Date().toISOString(),
     ...asItemAttributes(detected),

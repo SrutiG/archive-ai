@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import * as db from '../database';
-import { formatQuickEntryTitle } from '../llmService';
+import { formatQuickEntryTitle } from '../domain/titles';
 
 dotenv.config();
 
