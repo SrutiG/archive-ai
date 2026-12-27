@@ -11,6 +11,7 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import EditIcon from '@mui/icons-material/Edit';
 import CloseIcon from '@mui/icons-material/Close';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { reportFailure } from '../utils/errorReports';
 
 interface AddItemModalProps {
   isOpen: boolean;
@@ -78,7 +79,7 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
       onItemsAdded([item], aiWarning);
       closeModal();
     } catch (err) {
-      console.error('Error adding product:', err);
+      reportFailure('Could not add a product', err);
       // Use a more user-friendly alert or could be replaced with a toast/notification
       const errorMessage = err instanceof Error ? err.message : 'Failed to add product';
       alert(errorMessage);

@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDelete, apiGet } from '../utils/api';
 import { readJson } from '../utils/readJson';
+import { reportFailure } from '../utils/errorReports';
 
 export interface SavedOutfit {
   id: string;
@@ -34,7 +35,7 @@ export function useSavedOutfits() {
       queryClient.setQueryData<SavedOutfit[]>(SAVED_OUTFITS, outfits => outfits?.filter(outfit => outfit.id !== id));
       return true;
     } catch (error) {
-      console.error('Could not delete a saved outfit:', error);
+      reportFailure('Could not delete a saved outfit', error);
       return false;
     }
   }, [queryClient]);

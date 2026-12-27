@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { reportFailure } from '../utils/errorReports';
 
 const createClient = () =>
   new QueryClient({
     queryCache: new QueryCache({
-      onError: (error, query) => console.error(`Could not load ${query.queryKey.join(' ')}:`, error),
+      onError: (error, query) => reportFailure(`Could not load ${query.queryKey.join(' ')}`, error),
     }),
     defaultOptions: {
       queries: {

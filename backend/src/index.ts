@@ -3,7 +3,10 @@ import { app } from './app';
 import { initializeSchema } from './database';
 import { startListingSearches } from './services/listingSearchSchedule';
 import { createPhotoBucket, isSupabaseConfigured } from './supabaseStorage';
+import { startErrorReports } from './shared/errorReports';
 import { log } from './shared/log';
+
+startErrorReports();
 
 const PORT = process.env.PORT || 3001;
 
@@ -29,6 +32,6 @@ startListingSearches();
 
 app.listen(PORT, () => {
   const isSet = (name: string) => `${name}=${process.env[name] ? 'set' : 'missing'}`;
-  const settings = ['DATABASE_URL', 'OPENAI_API_KEY', 'PEXELS_API_KEY', 'SERPAPI_KEY', 'ETSY_API_KEY'];
+  const settings = ['DATABASE_URL', 'OPENAI_API_KEY', 'PEXELS_API_KEY', 'SERPAPI_KEY', 'ETSY_API_KEY', 'SENTRY_DSN'];
   log.info(`Server running on port ${PORT} (${settings.map(isSet).join(', ')})`);
 });

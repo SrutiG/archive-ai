@@ -55,6 +55,7 @@ These go in `backend/.env`, or in the backend service's environment on Render.
 | `SERPAPI_KEY` | Product search through SerpAPI, tried before OpenAI |
 | `ETSY_API_KEY` | Product search on Etsy, tried after OpenAI |
 | `PEXELS_API_KEY` | Pictures for Explore suggestions |
+| `SENTRY_DSN` | Sends errors to this [Sentry](https://sentry.io) project |
 | `PORT` | Default: 3001 |
 
 These limits keep costs down. All are optional:
@@ -70,7 +71,12 @@ These limits keep costs down. All are optional:
 | `OUTFIT_PICTURES_PER_DAY` | 10 | New pictures of outfits, per user and UTC day |
 | `EXAMPLE_PHOTOS_PER_DAY` | 80 | Pictures made for clothes without a photo |
 
-The frontend has one setting, `VITE_API_URL`, for the backend's address. It defaults to `http://localhost:3001` and is read when the frontend is built.
+The frontend has two settings, which are read when it is built:
+
+| Setting | What it does |
+| --- | --- |
+| `VITE_API_URL` | The backend's address. Default: `http://localhost:3001` |
+| `VITE_SENTRY_DSN` | Sends errors to this Sentry project. The backend can use the same one |
 
 ### What the AI costs
 
@@ -122,7 +128,7 @@ To set this up from scratch, create two Render web services from this repository
 | Build command | `npm install && npm run build` | `npm install && npm run build` |
 | Start command | `npm start` | `npm start` |
 | Health check path | `/api/health` | `/health` |
-| Environment | The settings above, and `NODE_ENV=production` | `VITE_API_URL` |
+| Environment | The settings above, and `NODE_ENV=production` | `VITE_API_URL`, `VITE_SENTRY_DSN` |
 
 Then add these secrets in GitHub under **Settings → Secrets and variables → Actions**:
 
