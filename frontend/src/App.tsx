@@ -75,6 +75,7 @@ export type WardrobeColorOption =
 
 export type WardrobeFabricOption =
   | 'cotton'
+  | 'canvas'
   | 'linen'
   | 'silk'
   | 'wool'

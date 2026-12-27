@@ -1,26 +1,32 @@
 import React, { useState } from 'react';
 import './WardrobePage.css';
 import ItemList from '../components/ItemList';
+import type { WardrobeItem } from '../App';
 import { Button, PageHeader } from '../design-system';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
 import AddItemModal from '../components/AddItemModal';
 import ListingMatches from '../components/ListingMatches';
 import LoadError from '../components/LoadError';
 import MissingFieldsButton from '../components/MissingFieldsButton';
+import MissingFieldsQuiz from '../components/MissingFieldsQuiz';
 
 interface WardrobePageProps {
   apiUrl: string;
 }
 
 const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
-  const { items, loading: itemsLoading, loadFailed, reload, replaceItem, removeItem } = useWardrobeItems();
+  const { items, loading: itemsLoading, loadFailed, reload, addItems, replaceItem, removeItem } = useWardrobeItems();
   const [loading, setLoading] = useState(false);
   const [showAddItemModal, setShowAddItemModal] = useState(false);
   const [aiWarning, setAiWarning] = useState<string | null>(null);
 
-  const handleNewItemAdded = (warning?: string) => {
+  const [newItemIds, setNewItemIds] = useState<string[]>([]);
+  const newItems = items.filter(item => newItemIds.includes(item.id));
+
+  const handleItemsAdded = (added: WardrobeItem[], warning?: string) => {
     setAiWarning(warning ?? null);
-    reload();
+    setNewItemIds(added.map(item => item.id));
+    addItems(added);
   };
 
   return (
@@ -65,10 +71,20 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
       <AddItemModal
         isOpen={showAddItemModal}
         onClose={() => setShowAddItemModal(false)}
-        onItemAdded={handleNewItemAdded}
+        onItemsAdded={handleItemsAdded}
         loading={loading}
         setLoading={setLoading}
       />
+
+      {!showAddItemModal && newItems.length > 0 && (
+        <MissingFieldsQuiz
+          intro="Added to your wardrobe. We couldn't tell a few details, so a quick answer helps."
+          items={newItems}
+          onItemUpdated={replaceItem}
+          onClose={() => setNewItemIds([])}
+          apiUrl={apiUrl}
+        />
+      )}
       
       {!itemsLoading && !loadFailed && (
         <MissingFieldsButton

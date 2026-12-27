@@ -138,6 +138,14 @@ it('looks up three items at a time, those that miss the most first, and each onl
   expect(findExactListing).toHaveBeenCalledTimes(4);
 });
 
+it('searches with the size of a bag, but not of other items', async () => {
+  await addItem('Everlane Sling Bag', { category: 'Bags', measurements: { size: 'Small' } });
+  await addItem('Everlane Trench', { measurements: { size: 'M' } });
+  await findMoreMatches(user.id);
+  expect(findExactListing).toHaveBeenCalledWith(expect.stringMatching(/Sling Bag[^]*Size: Small/));
+  expect(findExactListing).not.toHaveBeenCalledWith(expect.stringContaining('Size: M'));
+});
+
 it('searches with the material of the item when it is known', async () => {
   await addItem('Everlane Sling Bag', { fabrics: ['nylon'] });
   await findMoreMatches(user.id);

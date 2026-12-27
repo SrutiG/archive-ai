@@ -13,7 +13,7 @@ export const COLORS = [
 ] as const;
 
 export const FABRICS = [
-  'cotton', 'linen', 'silk', 'wool', 'cashmere', 'denim', 'leather', 'suede', 'knit', 'synthetic',
+  'cotton', 'canvas', 'linen', 'silk', 'wool', 'cashmere', 'denim', 'leather', 'suede', 'knit', 'synthetic',
   'chiffon', 'satin', 'velvet', 'lace', 'modal', 'rayon', 'tencel', 'nylon', 'polyester', 'cupro',
   'acetate', 'acrylic', 'other',
 ] as const;

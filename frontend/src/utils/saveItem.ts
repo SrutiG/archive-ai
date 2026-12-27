@@ -28,7 +28,7 @@ async function send<T>(request: Promise<Response>, failure: string): Promise<T> 
 /** Leaves out what is blank, because the server fills in missing details from the description. */
 export function addItem(values: ItemFormValues, photo: File | null) {
   const filledIn = Object.fromEntries(Object.entries(values).filter(([, value]) => !isBlank(value)));
-  return send<{ aiWarning?: string }>(apiUpload('/api/items', toFormData(filledIn, photo)), 'Failed to add item');
+  return send<WardrobeItem & { aiWarning?: string }>(apiUpload('/api/items', toFormData(filledIn, photo)), 'Failed to add item');
 }
 
 interface PhotoChange {

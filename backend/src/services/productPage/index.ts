@@ -12,6 +12,7 @@ import {
   searchTermsFromAddress,
 } from './address';
 import { findPageColors } from './colors';
+import { findDescription } from './description';
 import { fetchPage } from './fetchPage';
 import { isErrorPage } from './pageChecks';
 import { findPhoto, isUsablePhoto } from './photo';
@@ -20,7 +21,6 @@ import { isShop, ownBrandOf, shopSlugOf } from './shops';
 import { findTitle, shortenTitle } from './title';
 import { log } from '../../shared/log';
 
-const MAX_DESCRIPTION_LENGTH = 2_000;
 const MIN_SEARCH_LENGTH = 4;
 
 /**
@@ -49,9 +49,7 @@ function readListing(html: string, productUrl: string): ProductListing {
   const url = new URL(productUrl);
   const published = readProductData($, html, productUrl);
   const title = findTitle($, published.name, url);
-  const description = ($('meta[property="og:description"]').attr('content') ?? '')
-    .trim()
-    .slice(0, MAX_DESCRIPTION_LENGTH);
+  const description = findDescription($, html, published);
   const productText = `${title} ${description}`;
 
   return {

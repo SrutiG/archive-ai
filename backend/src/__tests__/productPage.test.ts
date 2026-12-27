@@ -53,6 +53,29 @@ describe('details on a shop page', () => {
     expect(jest.mocked(safeFetch).mock.calls[0][0]).toBe('https://www.store.example/p/bow-blouse');
   });
 
+  it('takes the longer description, as plain text, and adds the published material', async () => {
+    shopAnswers(
+      page(
+        og('title', 'Sling Bag') + og('image', 'https://cdn.example/a.jpg') + og('description', 'Meet your new bag') +
+          linkedData({ name: 'Sling Bag', description: '<p>A small bag with a padded strap.</p>', material: 'Ballistic nylon' })
+      )
+    );
+    expect((await scrapeProductFromUrl('https://store.example/p/1'))!.description).toBe(
+      'A small bag with a padded strap.\nMaterial: Ballistic nylon'
+    );
+  });
+
+  it('finds what the product is made of in the page, and not in its discounts', async () => {
+    const readDescription = async (body: string) => {
+      shopAnswers(page(og('title', 'Zip Jacket') + og('image', 'https://cdn.example/a.jpg'), body));
+      return (await scrapeProductFromUrl('https://store.example/p/1'))!.description;
+    };
+    expect(await readDescription('<p>Shell: 80% recycled nylon, 20% cotton.</p><p>Next: 100% silk</p>')).toBe(
+      'Material: 80% nylon, 20% cotton'
+    );
+    expect(await readDescription('<p>Take 30% off wool coats</p>')).toBe('');
+  });
+
   it('uses the link preview, and completes a relative photo address', async () => {
     shopAnswers(page(og('title', 'Navy Wool Trousers') + og('image', '/images/trousers.jpg')));
     expect(await scrapeProductFromUrl('https://store.example/p/1')).toMatchObject({

@@ -19,7 +19,8 @@ const ItemNameFields: React.FC<ItemNameFieldsProps> = ({ values, onChange, disab
   const changeCategory = (nextCategory: string) =>
     onChange({
       category: nextCategory,
-      subCategory: subcategories[nextCategory]?.find(option => option !== 'Other') ?? '',
+      // Left blank, the server works it out from the title
+      subCategory: '',
       // Each category is measured differently
       measurements: {},
     });

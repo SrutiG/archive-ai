@@ -5,10 +5,11 @@ import { findCategoryInText, findCategoryInTitle } from '../domain/categoryKeywo
 import { formatQuickEntryTitle, normalizeTitleKey } from '../domain/titles';
 import { RequestError } from '../shared/requestError';
 import { resolveSubCategory } from '../wardrobeSubcategories';
-import { extractAttributesFromDescription, type ExtractedAttributes } from './attributeExtraction';
+import { extractAttributes, type ExtractedAttributes } from './attributeExtraction';
 import { readItemAttributes, readMeasurements, withoutBlanks, type ItemAttributes } from './itemAttributes';
 import { extractItemMetadata } from './itemMetadata';
 import { generateWardrobeItemsFromText, type GeneratedWardrobeDraftItem } from './quickEntry';
+import { cleanPhoto, toAIPhoto, type CleanPhoto } from './photoCleaning';
 import { deletePhoto, externalImageUrl, storePhoto, withPhotoLinks } from './photos';
 
 const MAX_PRODUCT_TITLE_LENGTH = 150;
@@ -43,7 +44,8 @@ export async function createItem(
   requireTitleAndCategory(title, category);
 
   const attributes = readItemAttributes(form);
-  const { aiWarning, ...detected } = await detectMissingAttributes(form, attributes);
+  const cleanedPhoto = photo && (await cleanPhoto(photo.buffer));
+  const { aiWarning, measurements, ...detected } = await detectMissingAttributes(form, attributes, cleanedPhoto);
 
   const item: WardrobeItem = {
     id: uuidv4(),
@@ -51,8 +53,8 @@ export async function createItem(
     category,
     subCategory: resolveSubCategory(category, form.subCategory, title, description),
     description: description || undefined,
-    imageUrl: photo && (await storePhoto(photo)),
-    measurements: readMeasurements(form.measurements),
+    imageUrl: photo && cleanedPhoto && (await storePhoto(cleanedPhoto, photo.originalname)),
+    measurements: readMeasurements(form.measurements) ?? measurements,
     createdAt: new Date().toISOString(),
     ...asItemAttributes(detected),
     ...withoutBlanks(attributes),
@@ -79,7 +81,7 @@ export async function updateItem(
     category,
     description: form.description === undefined ? existing.description : form.description || undefined,
     measurements: readMeasurements(form.measurements) ?? existing.measurements,
-    imageUrl: photo ? await storePhoto(photo) : keptPhoto,
+    imageUrl: photo ? await storePhoto(await cleanPhoto(photo.buffer), photo.originalname) : keptPhoto,
     ...readItemAttributes(form),
   };
   const subCategory = resolveSubCategory(
@@ -139,7 +141,7 @@ export async function createItemsFromText(userId: string, text: string) {
 
 async function createItemFromDraft(userId: string, draft: GeneratedWardrobeDraftItem) {
   const { title, category, description } = draft;
-  const { aiWarning, ...detected } = await extractAttributesFromDescription(description, title, category);
+  const { aiWarning, measurements, ...detected } = await extractAttributes(draft);
 
   const item: WardrobeItem = {
     id: uuidv4(),
@@ -147,6 +149,7 @@ async function createItemFromDraft(userId: string, draft: GeneratedWardrobeDraft
     category,
     subCategory: resolveSubCategory(category, undefined, title, description),
     description,
+    measurements,
     createdAt: new Date().toISOString(),
     ...asItemAttributes(detected),
   };
@@ -218,17 +221,22 @@ function requireTitleAndCategory(title: unknown, category: unknown): void {
   }
 }
 
-/** Reads the description for details that the form left out. Costs an AI call, so only when needed. */
+/** Reads the title, description and photo for details that the form left out. Costs an AI call, so only when needed. */
 async function detectMissingAttributes(
   form: Record<string, any>,
-  sent: ItemAttributes
+  sent: ItemAttributes,
+  photo: CleanPhoto | undefined
 ): Promise<ExtractedAttributes> {
-  const detectable = ['colors', 'fabrics', 'pattern', 'fit', 'warmth', 'sheerness', 'silhouettes'] as const;
+  const detectable = [
+    'brand', 'colors', 'fabrics', 'pattern', 'fit', 'warmth', 'sheerness', 'silhouettes',
+    'formalities', 'styleTags', 'seasons', 'occasions',
+  ] as const;
   const isComplete = detectable.every(field => field in sent);
-  if (!form.description || isComplete) {
+  if (isComplete) {
     return {};
   }
-  return extractAttributesFromDescription(form.description, form.title, form.category);
+  const { title, category, description } = form;
+  return extractAttributes({ title, category, description, photoUrl: photo && (await toAIPhoto(photo)) });
 }
 
 /** AI answers and shops give plain strings. This is the one place where they are taken as our option types. */

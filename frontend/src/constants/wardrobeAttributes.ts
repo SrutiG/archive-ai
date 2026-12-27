@@ -77,8 +77,12 @@ export const COLOR_OPTIONS = buildOptions([
   'other',
 ]);
 
+/** Bags have no standard sizes, so these are the words that shops use. */
+export const BAG_SIZE_OPTIONS = ['Mini', 'Small', 'Medium', 'Large'].map(size => ({ value: size, label: size }));
+
 export const FABRIC_OPTIONS = buildOptions([
   'cotton',
+  'canvas',
   'linen',
   'silk',
   'wool',

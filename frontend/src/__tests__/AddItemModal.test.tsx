@@ -13,13 +13,13 @@ const openModal = (answerToConfirm = false) => {
   const confirm = vi.fn(() => answerToConfirm);
   vi.stubGlobal('confirm', confirm);
   const onClose = vi.fn();
-  const onItemAdded = vi.fn();
+  const onItemsAdded = vi.fn();
   const { container } = render(
-    <AddItemModal isOpen onClose={onClose} onItemAdded={onItemAdded} loading={false} setLoading={vi.fn()} />,
+    <AddItemModal isOpen onClose={onClose} onItemsAdded={onItemsAdded} loading={false} setLoading={vi.fn()} />,
     { wrapper: ServerData }
   );
   const clickOutside = () => userEvent.click(container.querySelector('.add-item-modal-overlay')!);
-  return { confirm, onClose, onItemAdded, clickOutside };
+  return { confirm, onClose, onItemsAdded, clickOutside };
 };
 
 describe('AddItemModal', () => {
@@ -63,14 +63,14 @@ describe('AddItemModal', () => {
         body: { createdItems: [wardrobeItem('1', 'Gray Sweater', 'Tops')], skippedTitles: ['White Sneakers'] },
       },
     });
-    const { confirm, onClose, onItemAdded } = openModal();
+    const { confirm, onClose, onItemsAdded } = openModal();
     await userEvent.click(screen.getByText('Batch Text Input'));
     await userEvent.type(screen.getByRole('textbox'), 'gray sweater, white sneakers');
     await userEvent.click(screen.getByRole('button', { name: 'Add items' }));
 
     await screen.findByText('Gray Sweater');
     screen.getByText(/White Sneakers/);
-    expect(onItemAdded).toHaveBeenCalledTimes(1);
+    expect(onItemsAdded).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));

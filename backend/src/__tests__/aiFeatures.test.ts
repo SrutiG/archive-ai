@@ -1,5 +1,8 @@
+import fs from 'fs';
 import http from 'http';
 import type { AddressInfo } from 'net';
+import path from 'path';
+import sharp from 'sharp';
 import request from 'supertest';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
@@ -203,30 +206,70 @@ describe('item details', () => {
   const addItem = async (title: string, description: string) =>
     (await as(request(app).post('/api/items')).send({ title, category: 'Tops', description })).body;
 
+  /** The AI answers every field, and leaves blank what it cannot tell. */
+  const readsAs = (attributes: object) => {
+    reply = () =>
+      chatAnswer({
+        brand: null, colors: [], fabrics: [], silhouettes: [], pattern: null, fit: null, warmth: null, sheerness: null,
+        size: null, shoeSize: null, formalities: [], styleTags: [], seasons: [], occasions: [], ...attributes,
+      });
+  };
+
   it('keeps the exact color the AI read, without a broader one from the keywords', async () => {
-    reply = () => chatAnswer({ colors: ['cream'], fabrics: [], silhouettes: ['v-neck'], pattern: null, fit: null, warmth: null, sheerness: null });
+    readsAs({ colors: ['cream'], silhouettes: ['v-neck'] });
     const item = await addItem('Blouse', 'A relaxed cream blouse with a v-neck');
     expect(item).toMatchObject({ colors: ['cream'], silhouettes: ['v-neck'], fit: 'relaxed' });
     expect(item.aiWarning).toBeUndefined();
   });
 
   it('saves the fabric, from the AI or else from the words', async () => {
-    reply = () => chatAnswer({ colors: [], fabrics: ['silk'], silhouettes: [], pattern: null, fit: null, warmth: null, sheerness: null });
+    readsAs({ fabrics: ['silk'] });
     expect(await addItem('Blouse', 'Washed mulberry silk, very light')).toMatchObject({ fabrics: ['silk'] });
     reply = () => outage;
     expect(await addItem('Wool Sweater', 'A warm sweater for winter')).toMatchObject({ fabrics: ['wool'] });
   });
 
   it('saves how warm and how sheer an item is', async () => {
-    reply = () => chatAnswer({ colors: [], fabrics: [], silhouettes: [], pattern: null, fit: null, warmth: 'lightweight', sheerness: null });
+    readsAs({ warmth: 'lightweight' });
     expect(await addItem('Turtleneck', 'Thin see-through turtleneck for layering')).toMatchObject({
       warmth: 'lightweight',
       sheerness: 'sheer',
     });
   });
 
+  it('reads an item that has only a title', async () => {
+    readsAs({ brand: 'Everlane', size: 'Small', seasons: ['all-season'], occasions: ['weekend'], formalities: ['casual'] });
+    const item = await addItem('Small Everlane Tee', '');
+    expect(item).toMatchObject({
+      brand: 'Everlane', measurements: { size: 'Small' }, seasons: ['all-season'], occasions: ['weekend'], formalities: ['casual'],
+    });
+    expect((await addItem('Tee', '')).description).toBeUndefined();
+  });
+
+  it('never replaces what the user entered', async () => {
+    readsAs({ brand: 'Everlane', size: 'Small', colors: ['black'] });
+    const { body } = await as(request(app).post('/api/items')).send({
+      title: 'Tee', category: 'Tops', brand: 'COS', colors: ['navy'], measurements: { size: 'M' },
+    });
+    expect(body).toMatchObject({ brand: 'COS', colors: ['navy'], measurements: { size: 'M' } });
+  });
+
+  it('lets the AI see a small copy of an uploaded photo', async () => {
+    readsAs({ fabrics: ['leather'] });
+    const photo = await sharp({ create: { width: 3000, height: 1500, channels: 3, background: '#111' } }).jpeg().toBuffer();
+    const { body } = await as(request(app).post('/api/items'))
+      .field('title', 'Bag').field('category', 'Bags').attach('photo', photo, { filename: 'bag.jpg', contentType: 'image/jpeg' });
+    fs.rmSync(path.join(__dirname, '../../uploads', path.basename(body.imageUrl)));
+
+    expect(body).toMatchObject({ fabrics: ['leather'] });
+    const [, { image_url: sent }] = requests[0].body.messages[1].content;
+    const [address, base64] = sent.url.split(',');
+    expect(address).toBe('data:image/jpeg;base64');
+    expect(await sharp(Buffer.from(base64, 'base64')).metadata()).toMatchObject({ width: 1024, height: 512 });
+  });
+
   it('does not save a value that the app does not offer', async () => {
-    reply = () => chatAnswer({ colors: ['cosmic pearl'], fabrics: [], silhouettes: [], pattern: 'polka_dot', fit: null, warmth: null, sheerness: null });
+    readsAs({ colors: ['cosmic pearl'], pattern: 'polka_dot' });
     const item = await addItem('Blouse', 'An olive blouse with polka dots');
     expect(item).toMatchObject({ colors: ['olive'], pattern: 'polka-dot' });
     expect(item.aiWarning).toContain('keyword matching');

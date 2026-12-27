@@ -12,7 +12,7 @@ afterEach(cleanup);
 
 const Wardrobe = () => {
   const [items, setItems] = useState<WardrobeItem[]>([
-    wardrobeItem('1', 'Wool Coat', 'Outerwear'),
+    wardrobeItem('1', 'Wool Coat', 'Outerwear', { fabrics: ['wool'] }),
     wardrobeItem('2', 'Silver Ring', 'Jewelry'),
   ]);
   const replaceItem = (updated: WardrobeItem) =>

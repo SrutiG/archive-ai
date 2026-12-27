@@ -31,7 +31,7 @@ export async function waitForWardrobe(page: Page) {
 
 export const itemCard = (page: Page, title: string) => page.locator('.item-card').filter({ hasText: title });
 
-/** Leaves the description empty, because the app pays for an AI call to read one. */
+/** Adds an item, and closes the questions about details that the app could not tell. */
 export async function addItem(page: Page, title: string, category: string) {
   await page.getByRole('button', { name: '+ Add Item' }).click();
   await page.getByRole('button', { name: /Add Manually/ }).click();
@@ -39,6 +39,10 @@ export async function addItem(page: Page, title: string, category: string) {
   await page.getByLabel('Category *', { exact: true }).selectOption(category);
   await page.locator('.ItemInput button[type="submit"]').click();
   await expect(itemCard(page, title)).toBeVisible();
+  const questions = page.getByRole('dialog', { name: 'Missing details' });
+  if (await questions.isVisible()) {
+    await questions.getByRole('button', { name: 'Close' }).click();
+  }
 }
 
 export async function renameItem(page: Page, title: string, newTitle: string) {

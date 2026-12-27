@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import './ItemInput.css';
+import type { WardrobeItem } from '../App';
 import { Button } from '../design-system';
 import { useItemForm } from '../hooks/useItemForm';
 import { useItemPhoto } from '../hooks/useItemPhoto';
@@ -11,7 +12,7 @@ import ItemPhotoField from './ItemPhotoField';
 import WardrobeAttributeFields from './WardrobeAttributeFields';
 
 interface ItemInputProps {
-  onItemAdded: (aiWarning?: string) => void;
+  onItemAdded: (item: WardrobeItem, aiWarning?: string) => void;
   onUnsavedChange: (hasUnsavedChanges: boolean) => void;
   loading: boolean;
   setLoading: (loading: boolean) => void;
@@ -32,8 +33,8 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onUnsavedChange, loa
     setLoading(true);
     setError(null);
     try {
-      const { aiWarning } = await addItem(values, photo.file);
-      onItemAdded(aiWarning);
+      const { aiWarning, ...item } = await addItem(values, photo.file);
+      onItemAdded(item, aiWarning);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add item');
     } finally {
