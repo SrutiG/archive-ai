@@ -5,6 +5,7 @@ import { Button, Message } from '../design-system';
 import type { useOutfitRequest } from '../hooks/useOutfitRequest';
 import type { OutfitTries } from '../hooks/useOutfitTries';
 import { BOLDNESS_CHOICES, FORMALITY_CHOICES, meaningOf } from '../utils/outfitPlan';
+import { precipitationAt } from '../utils/temperature';
 import ChoiceChips from './ChoiceChips';
 import ItemAutocomplete from './ItemAutocomplete';
 import PhraseButtons from './PhraseButtons';
@@ -64,15 +65,17 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
         disabled={isGenerating}
       />
       <TemperatureSelect plan={plan} onChange={changePlan} disabled={isGenerating} />
-      <label className="OutfitRequestForm__rain">
-        <input
-          type="checkbox"
-          checked={plan.mayRain}
-          onChange={event => changePlan({ mayRain: event.target.checked })}
-          disabled={isGenerating}
-        />
-        It might rain
-      </label>
+      {plan.degrees !== undefined && (
+        <label className="OutfitRequestForm__precipitation">
+          <input
+            type="checkbox"
+            checked={plan.mayRainOrSnow}
+            onChange={event => changePlan({ mayRainOrSnow: event.target.checked })}
+            disabled={isGenerating}
+          />
+          It might {precipitationAt(plan.degrees, plan.temperatureUnit)}
+        </label>
+      )}
       <div className="form-group">
         <label htmlFor="selectedItems">Start from pieces you own</label>
         <small>Every outfit will include them. Up to 3.</small>

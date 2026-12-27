@@ -26,6 +26,13 @@ export const temperatureChoices = (unit: TemperatureUnit) =>
     return { degrees, label: `${degrees}${unit}, ${feeling?.word}` };
   });
 
+/** What could fall from the sky. Around freezing it can be either. */
+export function precipitationAt(degrees: number, unit: TemperatureUnit): string {
+  const fahrenheit = toFahrenheit(degrees, unit);
+  if (fahrenheit < 32) return 'snow';
+  return fahrenheit <= 40 ? 'rain or snow' : 'rain';
+}
+
 /** The choice in the other unit that is closest to the same temperature. */
 export function convertDegrees(degrees: number, from: TemperatureUnit, to: TemperatureUnit): number {
   const distance = (choice: number) => Math.abs(toFahrenheit(choice, to) - toFahrenheit(degrees, from));

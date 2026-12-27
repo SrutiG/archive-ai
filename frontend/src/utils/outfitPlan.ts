@@ -1,4 +1,4 @@
-import type { TemperatureUnit } from './temperature';
+import { precipitationAt, type TemperatureUnit } from './temperature';
 
 /** What an outfit is for. Every answer is optional. */
 export interface OutfitPlan {
@@ -7,12 +7,13 @@ export interface OutfitPlan {
   boldness?: string;
   degrees?: number;
   temperatureUnit: TemperatureUnit;
-  mayRain: boolean;
+  /** Only counts with a temperature, which decides between rain and snow. */
+  mayRainOrSnow: boolean;
   /** What to avoid or include. */
   wishes: string;
 }
 
-export const EMPTY_PLAN: OutfitPlan = { occasion: '', temperatureUnit: '°F', mayRain: false, wishes: '' };
+export const EMPTY_PLAN: OutfitPlan = { occasion: '', temperatureUnit: '°F', mayRainOrSnow: false, wishes: '' };
 
 interface PlanChoice {
   value: string;
@@ -44,14 +45,14 @@ const withMeaning = (answer: string, choices: PlanChoice[]): string =>
  * Undefined if nothing was answered.
  */
 export function describePlan(plan: OutfitPlan): string | undefined {
-  const { formality, boldness, degrees, temperatureUnit, mayRain } = plan;
+  const { formality, boldness, degrees, temperatureUnit, mayRainOrSnow } = plan;
   const wishes = withoutFinalStop(plan.wishes);
   const answers = [
     withoutFinalStop(plan.occasion),
     formality && `Formality: ${withMeaning(formality, FORMALITY_CHOICES)}`,
     boldness && `Boldness: ${withMeaning(boldness, BOLDNESS_CHOICES)}`,
     degrees !== undefined && `Temperature: ${degrees}${temperatureUnit}`,
-    mayRain && 'It might rain',
+    mayRainOrSnow && degrees !== undefined && `It might ${precipitationAt(degrees, temperatureUnit)}`,
     wishes && `Avoid or include: ${wishes}`,
   ];
   return answers.filter(Boolean).join('. ') || undefined;

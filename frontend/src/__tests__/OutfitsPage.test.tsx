@@ -187,6 +187,24 @@ describe('OutfitsPage', () => {
     expect(screen.getByLabelText<HTMLSelectElement>('Temperature').value).toBe('65');
   });
 
+  it('asks about rain or snow once there is a temperature, and tells the stylist which', async () => {
+    const fetchMock = stubServer(baseReplies());
+    renderPage();
+    const temperature = await screen.findByLabelText('Temperature');
+    expect(screen.queryByLabelText(/It might/)).toBeNull();
+
+    await userEvent.selectOptions(temperature, '65°F, mild');
+    await userEvent.click(screen.getByLabelText('It might rain'));
+    await userEvent.selectOptions(temperature, '35°F, cold');
+    expect(screen.getByLabelText<HTMLInputElement>('It might rain or snow').checked).toBe(true);
+    await userEvent.selectOptions(temperature, '30°F, freezing');
+    screen.getByLabelText('It might snow');
+    await generate();
+
+    await screen.findByText('Sharp and simple.');
+    expect(requestedPrompt(fetchMock)).toBe('Temperature: 30°F. It might snow');
+  });
+
   it.each([
     ['-20°F, bitterly cold', '-28°C, bitterly cold'],
     ['125°F, extremely hot', '52°C, extremely hot'],
