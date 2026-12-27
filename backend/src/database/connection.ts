@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { createPgConfig } from '@electric-sql/pglite/node-postgres';
 import { Pool, type PoolConfig } from 'pg';
 import { SUPABASE_CERTIFICATE } from './supabaseCertificate';
+import { log } from '../shared/log';
 
 export interface Queryable {
   /** Runs one statement and returns its rows. Parameters are $1, $2 and so on. */
@@ -60,7 +61,7 @@ function createDatabase(config: PoolConfig, afterClose?: () => Promise<void>): D
 
   // The pool replaces idle connections that the server closes, which Supabase does routinely.
   // Without a listener, Node would treat the event as a crash.
-  pool.on('error', error => console.warn('Lost an idle database connection:', error.message));
+  pool.on('error', error => log.warn('Lost an idle database connection', error));
 
   return {
     query: (sql, params) => queryWithRetry(pool, sql, params),
@@ -95,7 +96,7 @@ async function queryWithRetry<Row>(pool: Pool, sql: string, params?: unknown[], 
     const { rows } = await pool.query(sql, params);
     const duration = Date.now() - startedAt;
     if (duration > SLOW_QUERY_MS) {
-      console.warn(`Slow query (${duration}ms): ${sql.slice(0, 100)}`);
+      log.warn('Slow query', undefined, { ms: duration, sql: sql.slice(0, 100) });
     }
     return rows;
   } catch (error) {

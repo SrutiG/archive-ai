@@ -18,6 +18,7 @@ import { findPhoto, isUsablePhoto } from './photo';
 import { readProductData } from './productData';
 import { isShop, ownBrandOf, shopSlugOf } from './shops';
 import { findTitle, shortenTitle } from './title';
+import { log } from '../../shared/log';
 
 const MAX_DESCRIPTION_LENGTH = 2_000;
 const MIN_SEARCH_LENGTH = 4;
@@ -124,7 +125,7 @@ async function searchWebForProduct(
   try {
     return await findProductDetails(searchTerms, productUrl, isUsablePhoto);
   } catch (error) {
-    console.warn('Could not look up a product on the web:', error);
+    log.warn('Could not look up a product on the web', error);
     return {};
   }
 }

@@ -74,8 +74,6 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
       }
 
       const newItem = await response.json();
-      console.log('Product added successfully:', newItem);
-
       onItemAdded(newItem.aiWarning);
       closeModal();
     } catch (err) {

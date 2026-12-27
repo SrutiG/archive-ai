@@ -4,6 +4,7 @@ import { EtsyProvider } from './etsy';
 import { GoogleShoppingProvider } from './googleShopping';
 import type { ProductSearchProvider } from './provider';
 import { OpenAIWebSearchProvider } from './webSearch';
+import { log } from '../../shared/log';
 
 /** The services that have a key, in the order they are tried. */
 function configuredProviders(): ProductSearchProvider[] {
@@ -34,7 +35,7 @@ export async function searchProducts(query: string): Promise<ProductListing[]> {
       return await provider.search(query);
     } catch (error) {
       lastError = error;
-      console.warn(`Product search with ${provider.name} failed:`, error);
+      log.warn('A product search failed', error, { provider: provider.name });
     }
   }
   throw lastError instanceof AIServiceError

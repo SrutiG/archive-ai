@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import * as db from '../database';
 import { getAuthMode, getSupabaseAuthKey } from './authMode';
 import { verifyLocalToken } from './localTokens';
+import { log } from '../shared/log';
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -83,7 +84,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     }
     req.userId = userId;
   } catch (error) {
-    console.error('[Auth] Could not verify a login:', error);
+    log.error('Could not verify a login', error);
     return res.status(503).json({ error: 'Could not check your login. Please try again.' });
   }
   next();

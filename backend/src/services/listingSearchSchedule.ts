@@ -1,6 +1,7 @@
 import { isAIConfigured } from '../aiClient';
 import * as db from '../database';
 import { findMoreMatches } from './listingMatches';
+import { log } from '../shared/log';
 
 const MINUTE_MS = 60 * 1000;
 const TIME_BETWEEN_SEARCHES_MS = 60 * MINUTE_MS;
@@ -31,7 +32,7 @@ export async function searchForOneWardrobe(): Promise<void> {
       }
     }
   } catch (error) {
-    console.error('Could not look for listings of wardrobe items:', error);
+    log.error('Could not look for listings of wardrobe items', error);
   }
 }
 

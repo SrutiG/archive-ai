@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * Test image extraction across multiple retailers to measure success rate.
  * Usage (from backend/): ts-node src/scripts/testImageExtraction.ts

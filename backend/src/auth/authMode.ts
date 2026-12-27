@@ -1,3 +1,5 @@
+import { log } from '../shared/log';
+
 export type AuthMode = 'supabase' | 'local' | 'unconfigured';
 
 export function getSupabaseAuthKey(): string | undefined {
@@ -36,7 +38,7 @@ export function getPublishableKey(): string | null {
     key.startsWith('sb_secret_') ||
     legacyKeyRole(key) === 'service_role';
   if (isSecret) {
-    console.error('[Auth] SUPABASE_ANON_KEY holds a secret key. Use the publishable (anon) key.');
+    log.error('SUPABASE_ANON_KEY holds a secret key. Use the publishable (anon) key.');
     return null;
   }
   return key;
