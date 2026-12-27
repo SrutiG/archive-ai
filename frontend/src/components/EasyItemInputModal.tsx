@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import './EasyItemInputModal.css';
+import type { WardrobeItem } from '../App';
 import { Button, SectionHeader } from '../design-system';
 import { apiPost } from '../utils/api';
 
@@ -8,20 +9,11 @@ interface EasyItemInputModalProps {
   onClose: () => void;
   /** Closes the summary of what was added. */
   onDone: () => void;
-  onItemsCreated: (aiWarning?: string) => void;
-}
-
-interface GeneratedItem {
-  id: string;
-  title: string;
-  category: string;
-  subCategory?: string;
-  description?: string;
-  createdAt: string;
+  onItemsCreated: (items: WardrobeItem[], aiWarning?: string) => void;
 }
 
 interface BatchCreateResponse {
-  createdItems: GeneratedItem[];
+  createdItems: WardrobeItem[];
   skippedTitles?: string[];
   aiWarning?: string;
 }
@@ -86,7 +78,7 @@ const EasyItemInputModal: React.FC<EasyItemInputModalProps> = ({ isOpen, onClose
       }
       const data: BatchCreateResponse = await response.json();
       setSuccessState(data);
-      onItemsCreated(data.aiWarning);
+      onItemsCreated(data.createdItems, data.aiWarning);
     } catch (submitError) {
       const message =
         submitError instanceof Error ? submitError.message : 'Unexpected error while creating items.';

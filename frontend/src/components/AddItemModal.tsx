@@ -3,6 +3,7 @@ import './AddItemModal.css';
 import ProductSearch, { ProductSearchResult } from './ProductSearch';
 import EasyItemInputModal from './EasyItemInputModal';
 import ItemInput from './ItemInput';
+import type { WardrobeItem } from '../App';
 import { apiPost } from '../utils/api';
 import SearchIcon from '@mui/icons-material/Search';
 import AddLinkIcon from '@mui/icons-material/AddLink';
@@ -14,7 +15,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 interface AddItemModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onItemAdded: (aiWarning?: string) => void;
+  onItemsAdded: (items: WardrobeItem[], aiWarning?: string) => void;
   loading: boolean;
   setLoading: (loading: boolean) => void;
 }
@@ -24,7 +25,7 @@ type AddMode = 'select' | 'search' | 'batch' | 'manual' | 'link';
 const AddItemModal: React.FC<AddItemModalProps> = ({
   isOpen,
   onClose,
-  onItemAdded,
+  onItemsAdded,
   loading,
   setLoading,
 }) => {
@@ -73,8 +74,8 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
         throw new Error(errorData.error || 'Failed to add product');
       }
 
-      const newItem = await response.json();
-      onItemAdded(newItem.aiWarning);
+      const { aiWarning, ...item } = await response.json();
+      onItemsAdded([item], aiWarning);
       closeModal();
     } catch (err) {
       console.error('Error adding product:', err);
@@ -87,13 +88,13 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
   };
 
   // The form stays open to show what was added and what was skipped.
-  const handleItemsCreated = (aiWarning?: string) => {
+  const handleItemsCreated = (items: WardrobeItem[], aiWarning?: string) => {
     setHasUnsavedInput(false);
-    onItemAdded(aiWarning);
+    onItemsAdded(items, aiWarning);
   };
 
-  const handleManualItemAdded = (aiWarning?: string) => {
-    onItemAdded(aiWarning);
+  const handleManualItemAdded = (item: WardrobeItem, aiWarning?: string) => {
+    onItemsAdded([item], aiWarning);
     closeModal();
   };
 

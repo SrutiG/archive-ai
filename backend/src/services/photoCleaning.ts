@@ -7,6 +7,8 @@ const MAX_PIXELS = 60_000_000;
 /** Sharp on any screen the app is used on. Reading a phone photo at full size takes most of the server's 512 MB. */
 const MAX_SIDE = 2_048;
 const QUALITY = 90;
+/** Enough to tell a knit from a weave. A larger picture costs more to have read. */
+const MAX_SIDE_FOR_AI = 1_024;
 
 /** How each kind of photo is saved again. SVG and other formats that sharp can read are not accepted. */
 const SAVE_AS: Record<string, (photo: Sharp) => Sharp> = {
@@ -45,4 +47,14 @@ export async function cleanPhoto(original: Buffer): Promise<CleanPhoto> {
     log.warn('Could not read an uploaded photo', error);
     throw new RequestError(400, "We couldn't read that photo. Try a different one, or a smaller version of it.");
   }
+}
+
+/** A small copy for the AI to look at, as a `data:` address. */
+export async function toAIPhoto({ bytes }: CleanPhoto): Promise<string> {
+  const small = await sharp(bytes)
+    .resize({ width: MAX_SIDE_FOR_AI, height: MAX_SIDE_FOR_AI, fit: 'inside', withoutEnlargement: true })
+    .flatten({ background: 'white' })
+    .jpeg()
+    .toBuffer();
+  return `data:image/jpeg;base64,${small.toString('base64')}`;
 }

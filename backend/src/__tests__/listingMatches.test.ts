@@ -144,6 +144,14 @@ it('searches with the material of the item when it is known', async () => {
   expect(findExactListing).toHaveBeenCalledWith(expect.stringContaining('Material: nylon'));
 });
 
+it('searches with the size of a bag, but not of other items', async () => {
+  await addItem('Everlane Sling Bag', { category: 'Bags', measurements: { size: 'Small' } });
+  await addItem('Everlane Trench', { measurements: { size: 'M' } });
+  await findMoreMatches(user.id);
+  expect(findExactListing).toHaveBeenCalledWith(expect.stringMatching(/Sling Bag[^]*Size: Small/));
+  expect(findExactListing).not.toHaveBeenCalledWith(expect.stringContaining('Size: M'));
+});
+
 it('looks up items with a brand before the others', async () => {
   for (const title of ['One', 'Two', 'Three']) await addItem(title);
   await addItem('Trench', { brand: 'Everlane', colors: ['green'], fabrics: ['cotton'] });

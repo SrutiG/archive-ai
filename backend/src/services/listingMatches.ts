@@ -80,13 +80,15 @@ async function findListing(item: WardrobeItem): Promise<FoundListing | null> {
   };
 }
 
-function describeItem({ title, brand, category, colors, fabrics, description }: WardrobeItem): string {
+function describeItem({ title, brand, category, colors, fabrics, measurements, description }: WardrobeItem): string {
   return [
     `Item: ${title}`,
     brand && `Brand: ${brand}`,
     `Category: ${category}`,
     colors?.length && `Color: ${colors.join(', ')}`,
     fabrics?.length && `Material: ${fabrics.join(', ')}`,
+    // The size of a bag tells which bag it is. Other listings come in every size.
+    category === 'Bags' && measurements?.size && `Size: ${measurements.size}`,
     description && `Owner's notes: ${description}`,
   ]
     .filter(Boolean)

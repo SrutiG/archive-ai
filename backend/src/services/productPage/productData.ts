@@ -8,6 +8,8 @@ export interface ProductData {
   image?: string;
   brand?: string;
   color?: string;
+  description?: string;
+  material?: string;
 }
 
 type Json = Record<string, unknown>;
@@ -23,6 +25,8 @@ export function readProductData($: LoadedPage, html: string, pageUrl: string): P
     productData.image ||= source.image;
     productData.brand ||= source.brand;
     productData.color ||= source.color;
+    productData.description ||= source.description;
+    productData.material ||= source.material;
   }
   if (productData.image) {
     productData.image = completeUrl(productData.image, pageUrl);
@@ -101,12 +105,14 @@ function cutOutObject(text: string, start: number): string {
 }
 
 function asProductData(product: Json): ProductData {
-  const { name, image, brand, color } = product;
+  const { name, image, brand, color, description, material } = product;
   return {
     name: asText(name),
     image: firstPhoto(image),
     brand: asText(isJson(brand) ? brand.name : brand),
     color: asText(color),
+    description: asText(description),
+    material: asText(material),
   };
 }
 

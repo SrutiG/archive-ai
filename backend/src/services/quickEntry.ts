@@ -3,7 +3,7 @@ import { requestAnswer } from '../aiClient';
 import { CATEGORIES } from '../domain/categories';
 import { formatQuickEntryTitle } from '../domain/titles';
 
-const MAX_DESCRIPTION_LENGTH = 200;
+const MAX_DESCRIPTION_LENGTH = 300;
 
 export interface GeneratedWardrobeDraftItem {
   title: string;
@@ -16,9 +16,9 @@ const LISTED_ITEMS = z.object({
 });
 
 const INSTRUCTIONS = `You are a wardrobe assistant. The user will share a free-form stream of consciousness describing clothing or accessory items they own. Extract each distinct item:
-- "title": human-friendly title in Title Case, ideally 3-8 words.
+- "title": human-friendly title in Title Case, ideally 3-8 words. Start with the brand if the user names one.
 - "category": the category that fits best.
-- "description": short sentence (max 160 characters) summarizing the item's color, fabric, fit, or style.
+- "description": one or two short sentences (max 250 characters) that keep every detail the user gave about the item: brand, color, material, size, shape, fit, style and where they wear it. Add nothing that they did not say.
 If no items are found, return an empty list.`;
 
 /** Finds the separate items in a free-text list of clothes. Throws AIServiceError if the AI fails. */

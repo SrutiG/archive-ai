@@ -59,6 +59,49 @@ describe('WardrobePage', () => {
     expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/api/items'))).toHaveLength(1);
   });
 
+  it('asks for the details that a new bag still misses', async () => {
+    const bag = wardrobeItem('9', 'Everlane Sling Bag', 'Bags', { colors: ['black'] });
+    const fetchMock = stubServer({
+      'GET /api/items': { body: [] },
+      'POST /api/items/batch': { body: { createdItems: [bag] } },
+      'PUT /api/items/9': { body: {} },
+    });
+    renderPage();
+    await screen.findByText(/No items yet/);
+    await userEvent.click(screen.getByRole('button', { name: '+ Add Item' }));
+    await userEvent.click(screen.getByText('Batch Text Input'));
+    await userEvent.type(screen.getByRole('textbox'), 'black everlane sling bag');
+    await userEvent.click(screen.getByRole('button', { name: 'Add items' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Done' }));
+
+    screen.getByText("What's the material of Everlane Sling Bag?");
+    expect(screen.queryByRole('button', { name: 'Denim' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Nylon' }));
+    await screen.findByText("What's the size of Everlane Sling Bag?");
+    await userEvent.click(screen.getByRole('button', { name: 'Small' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Missing details' })).toBeNull());
+    const saved = fetchMock.mock.calls
+      .filter(([, options]) => options?.method === 'PUT')
+      .map(([, options]) => JSON.parse(String(options?.body)));
+    expect(saved).toEqual([{ fabrics: ['nylon'] }, { measurements: { size: 'Small' } }]);
+  });
+
+  it('asks nothing about a new item that has everything', async () => {
+    const boots = wardrobeItem('9', 'Chelsea Boots', 'Shoes', { colors: ['black'], fabrics: ['leather'] });
+    stubServer({ 'GET /api/items': { body: [] }, 'POST /api/items/batch': { body: { createdItems: [boots] } } });
+    renderPage();
+    await screen.findByText(/No items yet/);
+    await userEvent.click(screen.getByRole('button', { name: '+ Add Item' }));
+    await userEvent.click(screen.getByText('Batch Text Input'));
+    await userEvent.type(screen.getByRole('textbox'), 'black leather chelsea boots');
+    await userEvent.click(screen.getByRole('button', { name: 'Add items' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Done' }));
+
+    screen.getByRole('button', { name: 'Edit Chelsea Boots' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('labels only the pictures that are not of the item itself', async () => {
     stubServer({
       'GET /api/items': {

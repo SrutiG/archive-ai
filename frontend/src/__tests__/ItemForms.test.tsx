@@ -55,28 +55,28 @@ function sentForm(fetchMock: ReturnType<typeof stubServer>) {
 describe('adding an item by hand', () => {
   const openForm = async (reply: { status?: number; body: unknown } = { body: wardrobeItem('1', 'Silk Blouse', 'Tops') }) => {
     const fetchMock = stubServer({ ...CATEGORIES, 'POST /api/items': reply });
-    const onItemAdded = vi.fn();
+    const onItemsAdded = vi.fn();
     const onClose = vi.fn();
     render(
-      <AddItemModal isOpen onClose={onClose} onItemAdded={onItemAdded} loading={false} setLoading={vi.fn()} />,
+      <AddItemModal isOpen onClose={onClose} onItemsAdded={onItemsAdded} loading={false} setLoading={vi.fn()} />,
       { wrapper: ServerData }
     );
     await userEvent.click(screen.getByText('Add Manually'));
     await screen.findByRole('option', { name: 'Tops' });
-    return { fetchMock, onItemAdded, onClose };
+    return { fetchMock, onItemsAdded, onClose };
   };
 
   it('sends only what was filled in', async () => {
-    const { fetchMock, onItemAdded, onClose } = await openForm();
+    const { fetchMock, onItemsAdded, onClose } = await openForm();
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add Item' }).disabled).toBe(true);
     await userEvent.type(field('Item Title *'), 'Silk Blouse');
     await userEvent.selectOptions(field('Category *'), 'Tops');
-    expect(field('Sub-category').value).toBe('Button-Ups');
+    expect(field('Sub-category').value).toBe('');
     await click('Add Item');
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-    expect(onItemAdded).toHaveBeenCalledTimes(1);
-    expect(sentForm(fetchMock)).toEqual({ title: 'Silk Blouse', category: 'Tops', subCategory: 'Button-Ups' });
+    expect(onItemsAdded).toHaveBeenCalledTimes(1);
+    expect(sentForm(fetchMock)).toEqual({ title: 'Silk Blouse', category: 'Tops' });
   });
 
   it('sends every detail', async () => {
@@ -118,7 +118,7 @@ describe('adding an item by hand', () => {
     await click('Add Item');
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(sentForm(fetchMock)).toEqual({ title: 'Trousers', category: 'Bottoms', subCategory: 'Pants' });
+    expect(sentForm(fetchMock)).toEqual({ title: 'Trousers', category: 'Bottoms' });
   });
 
   it('says why an item was not added, and keeps what was typed', async () => {
@@ -148,7 +148,7 @@ it('turns the camera off when the form is left', async () => {
   });
   stubServer(CATEGORIES);
   render(
-    <AddItemModal isOpen onClose={vi.fn()} onItemAdded={vi.fn()} loading={false} setLoading={vi.fn()} />,
+    <AddItemModal isOpen onClose={vi.fn()} onItemsAdded={vi.fn()} loading={false} setLoading={vi.fn()} />,
     { wrapper: ServerData }
   );
   await userEvent.click(screen.getByText('Add Manually'));

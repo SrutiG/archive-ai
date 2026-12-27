@@ -24,6 +24,10 @@ export function useWardrobeItems() {
     },
     [queryClient]
   );
+  const addItems = useCallback(
+    (added: WardrobeItem[]) => changeItems(items => [...added, ...items]),
+    [changeItems]
+  );
   const replaceItem = useCallback(
     (updated: WardrobeItem) => changeItems(items => items.map(item => (item.id === updated.id ? updated : item))),
     [changeItems]
@@ -38,6 +42,7 @@ export function useWardrobeItems() {
     loading: isFetching && !data,
     loadFailed: isError,
     reload: refetch,
+    addItems,
     replaceItem,
     removeItem,
   };

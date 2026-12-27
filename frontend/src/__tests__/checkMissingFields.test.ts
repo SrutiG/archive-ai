@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WardrobeItem } from '../App';
-import { checkMissingFields, getMissingFieldsSummary } from '../utils/checkMissingFields';
+import { checkMissingFields } from '../utils/checkMissingFields';
 
 const item = (overrides: Partial<WardrobeItem>): WardrobeItem => ({
   id: 'item-1',
@@ -16,35 +16,25 @@ const missingFor = (overrides: Partial<WardrobeItem>) =>
 
 describe('checkMissingFields', () => {
   it('asks for the fields that apply to each category', () => {
-    expect(missingFor({ category: 'Tops' })).toEqual(['color', 'neckline', 'length']);
-    expect(missingFor({ category: 'Bottoms' })).toEqual(['color', 'length', 'rise']);
-    expect(missingFor({ category: 'Shoes' })).toEqual(['color']);
+    expect(missingFor({ category: 'Tops' })).toEqual(['color', 'material', 'neckline', 'length']);
+    expect(missingFor({ category: 'Bottoms' })).toEqual(['color', 'material', 'length', 'rise']);
+    expect(missingFor({ category: 'Shoes' })).toEqual(['color', 'material']);
+    expect(missingFor({ category: 'Bags' })).toEqual(['color', 'material', 'size']);
+    expect(missingFor({ category: 'Jewelry' })).toEqual(['color']);
   });
 
   it('leaves out items that are complete', () => {
     expect(
-      missingFor({ category: 'Tops', colors: ['black'], silhouettes: ['v-neck', 'cropped'] })
+      missingFor({ category: 'Tops', colors: ['black'], fabrics: ['silk'], silhouettes: ['v-neck', 'cropped'] })
+    ).toEqual([]);
+    expect(
+      missingFor({ category: 'Bags', colors: ['black'], fabrics: ['nylon'], measurements: { size: 'Small' } })
     ).toEqual([]);
   });
 
   it('does not ask for the length of a bodysuit', () => {
     expect(
-      missingFor({ title: 'Lace Bodysuit', category: 'Tops', colors: ['black'] })
+      missingFor({ title: 'Lace Bodysuit', category: 'Tops', colors: ['black'], fabrics: ['lace'] })
     ).toEqual(['neckline']);
-  });
-});
-
-describe('getMissingFieldsSummary', () => {
-  it('counts each missing field across items', () => {
-    const missing = checkMissingFields([
-      item({ category: 'Shoes' }),
-      item({ category: 'Bottoms', silhouettes: ['high-rise'] }),
-    ]);
-
-    expect(getMissingFieldsSummary(missing)).toBe('2 missing colors, 1 missing length');
-  });
-
-  it('is empty when nothing is missing', () => {
-    expect(getMissingFieldsSummary([])).toBe('');
   });
 });

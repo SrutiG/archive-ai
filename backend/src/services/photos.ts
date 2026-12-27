@@ -11,8 +11,8 @@ import {
   savePrivatePhoto,
   signPrivatePhotos,
 } from '../supabaseStorage';
-import { cleanPhoto } from './photoCleaning';
 import { log } from '../shared/log';
+import type { CleanPhoto } from './photoCleaning';
 
 export const UPLOADS_DIR = path.join(__dirname, '../../uploads');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -25,11 +25,10 @@ export function hasWorkingPhoto({ imageUrl }: { imageUrl?: string }): boolean {
   return Boolean(imageUrl) && !(isSupabaseConfigured() && imageUrl!.startsWith('/uploads/'));
 }
 
-/** Keeps an uploaded photo, without its hidden details, and returns how the item should refer to it. */
-export async function storePhoto(file: Express.Multer.File): Promise<string> {
-  const { bytes, contentType } = await cleanPhoto(file.buffer);
+/** Keeps an uploaded photo, and returns how the item should refer to it. */
+export async function storePhoto({ bytes, contentType }: CleanPhoto, originalName: string): Promise<string> {
   if (!isSupabaseConfigured()) {
-    const fileName = `${uuidv4()}-${file.originalname}`;
+    const fileName = `${uuidv4()}-${originalName}`;
     fs.writeFileSync(path.join(UPLOADS_DIR, fileName), bytes);
     return `/uploads/${fileName}`;
   }
