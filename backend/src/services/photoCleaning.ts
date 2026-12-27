@@ -50,8 +50,9 @@ export async function cleanPhoto(original: Buffer): Promise<CleanPhoto> {
 }
 
 /** A small copy for the AI to look at, as a `data:` address. */
-export async function toAIPhoto({ bytes }: CleanPhoto): Promise<string> {
-  const small = await sharp(bytes)
+export async function toAIPhoto({ bytes }: Pick<CleanPhoto, 'bytes'>): Promise<string> {
+  const small = await sharp(bytes, { limitInputPixels: MAX_PIXELS })
+    .autoOrient()
     .resize({ width: MAX_SIDE_FOR_AI, height: MAX_SIDE_FOR_AI, fit: 'inside', withoutEnlargement: true })
     .flatten({ background: 'white' })
     .jpeg()

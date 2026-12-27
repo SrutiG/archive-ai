@@ -29,7 +29,7 @@ afterEach(cleanup);
 
 describe('VisualizeOutfit', () => {
   it('asks for a picture only when the button is pressed', async () => {
-    const fetchMock = stubServer({ [ROUTE]: { body: { imageUrl: signed('a.webp'), isOutdated: false } } });
+    const fetchMock = stubServer({ [ROUTE]: { body: { imageUrl: signed('a.webp'), isOutdated: false, drawnFromPhotos: [] } } });
     renderButton();
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -42,18 +42,26 @@ describe('VisualizeOutfit', () => {
 
   it('offers a new picture when an item changed since', async () => {
     const replies: Parameters<typeof stubServer>[0] = {
-      [ROUTE]: { body: { imageUrl: signed('old.webp'), isOutdated: true } },
+      [ROUTE]: { body: { imageUrl: signed('old.webp'), isOutdated: true, drawnFromPhotos: [] } },
     };
     const fetchMock = stubServer(replies);
     renderButton();
     await visualize();
     expect(await shownPicture()).toBe(signed('old.webp'));
 
-    replies[ROUTE] = { body: { imageUrl: signed('new.webp'), isOutdated: false } };
+    replies[ROUTE] = { body: { imageUrl: signed('new.webp'), isOutdated: false, drawnFromPhotos: [] } };
     await userEvent.click(screen.getByRole('button', { name: 'Update picture' }));
 
     await waitFor(async () => expect(await shownPicture()).toBe(signed('new.webp')));
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toMatchObject({ redraw: true });
+  });
+
+  it('says which pieces were drawn from their photos', async () => {
+    stubServer({ [ROUTE]: { body: { imageUrl: signed('a.webp'), isOutdated: false, drawnFromPhotos: ['Ankle Boots'] } } });
+    renderButton();
+    await visualize();
+
+    await screen.findByText(/from your photos of: Ankle Boots\./);
   });
 
   it('says why there is no picture', async () => {

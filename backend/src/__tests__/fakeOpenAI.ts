@@ -5,6 +5,7 @@
  */
 export const fakeCreateCompletion = jest.fn();
 export const fakeGenerateImage = jest.fn();
+export const fakeEditImage = jest.fn();
 
 const { default: RealOpenAI } = jest.requireActual('openai');
 
@@ -15,7 +16,7 @@ export class FakeOpenAI {
   static APIUserAbortError = RealOpenAI.APIUserAbortError;
 
   chat = { completions: { create: fakeCreateCompletion } };
-  images = { generate: fakeGenerateImage };
+  images = { generate: fakeGenerateImage, edit: fakeEditImage };
 }
 
 export function resetFakeAI(): void {
@@ -23,6 +24,8 @@ export function resetFakeAI(): void {
   fakeCreateCompletion.mockRejectedValue(new Error('No fake AI response queued'));
   fakeGenerateImage.mockReset();
   fakeGenerateImage.mockRejectedValue(new Error('No fake picture queued'));
+  fakeEditImage.mockReset();
+  fakeEditImage.mockRejectedValue(new Error('No fake picture queued'));
 }
 
 export function queueAIResponse(content: unknown): void {

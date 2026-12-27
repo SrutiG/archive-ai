@@ -1,19 +1,26 @@
 import request from 'supertest';
+import sharp from 'sharp';
+import { Response } from 'undici';
 import { app } from '../app';
 import * as db from '../database';
 import type { WardrobeItem } from '../domain';
+import { safeFetch } from '../security/urlGuard';
 import * as storage from '../supabaseStorage';
-import { fakeGenerateImage, resetFakeAI } from './fakeOpenAI';
+import { fakeEditImage, fakeGenerateImage, resetFakeAI } from './fakeOpenAI';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
 jest.mock('../supabaseStorage');
+jest.mock('../security/urlGuard', () => ({ ...jest.requireActual('../security/urlGuard'), safeFetch: jest.fn() }));
 const { deletePrivatePhoto, isSupabaseConfigured, savePrivatePhoto, signPrivatePhotos } = jest.mocked(storage);
+
+const openAddress = jest.mocked(safeFetch);
 
 const PICTURE = { data: [{ b64_json: Buffer.from('a picture').toString('base64') }] };
 
 let auth: TestAuth;
 let user: TestUser;
 let stored: Set<string>;
+let photo: Buffer;
 
 const call = (method: 'post' | 'put' | 'delete', url: string, caller = user) =>
   request(app)[method](url).set('Authorization', `Bearer ${auth.token(caller.id)}`);
@@ -31,6 +38,7 @@ const addSkirt = () => addItem('Pleated skirt', 'Bottoms', { colors: ['gray'], d
 beforeAll(async () => {
   auth = await startTestAuth();
   await db.initializeSchema();
+  photo = await sharp({ create: { width: 4, height: 4, channels: 3, background: 'white' } }).jpeg().toBuffer();
 });
 
 beforeEach(async () => {
@@ -44,6 +52,9 @@ beforeEach(async () => {
     async fileNames => new Map(fileNames.filter(name => stored.has(name)).map(name => [name, `https://signed/${name}`]))
   );
   fakeGenerateImage.mockResolvedValue(PICTURE);
+  fakeEditImage.mockResolvedValue(PICTURE);
+  openAddress.mockReset();
+  openAddress.mockImplementation(async () => new Response(new Uint8Array(photo)));
 });
 
 afterEach(async () => {
@@ -65,7 +76,7 @@ it('draws an outfit once, and opens the saved picture after that, whatever the o
   const { body: second } = await visualize({ itemIds: [skirt, top] });
 
   expect(status).toBe(200);
-  expect(first).toEqual({ imageUrl: `https://signed/${[...stored][0]}`, isOutdated: false });
+  expect(first).toEqual({ imageUrl: `https://signed/${[...stored][0]}`, isOutdated: false, drawnFromPhotos: [] });
   expect(second).toEqual(first);
   expect(fakeGenerateImage).toHaveBeenCalledTimes(1);
 });
@@ -110,7 +121,7 @@ it('keeps the old picture after an item changes, until a new one is asked for', 
   const [oldPicture] = stored;
   await call('put', `/api/items/${itemIds[0]}`).send({ colors: ['red'] });
 
-  expect((await visualize({ itemIds })).body).toEqual({ imageUrl: `https://signed/${oldPicture}`, isOutdated: true });
+  expect((await visualize({ itemIds })).body).toEqual({ imageUrl: `https://signed/${oldPicture}`, isOutdated: true, drawnFromPhotos: [] });
   expect(fakeGenerateImage).toHaveBeenCalledTimes(1);
 
   const { body } = await visualize({ itemIds, redraw: true });
@@ -157,4 +168,53 @@ it("refuses items from someone else's wardrobe, and an empty outfit", async () =
   expect((await visualize({ itemIds }, other)).status).toBe(400);
   expect((await visualize({})).status).toBe(400);
   await cleanupTestUser(other.id);
+});
+
+describe('items with a photo', () => {
+  const addBoots = () =>
+    addItem('Combat boots', 'Shoes', { imageUrl: 'private-photo:boots.jpg', description: 'With a zip.' });
+
+  beforeEach(() => stored.add('boots.jpg'));
+
+  it('sends the photo in place of the written details, and says which pieces it shows', async () => {
+    const { body } = await visualize({ itemIds: [await addTop(), await addBoots()] });
+
+    expect(body).toMatchObject({ isOutdated: false, drawnFromPhotos: ['Combat boots'] });
+    expect(openAddress.mock.calls.map(([url]) => url)).toEqual(['https://signed/boots.jpg']);
+    const [{ prompt, images }] = fakeEditImage.mock.calls[0];
+    expect(images).toEqual([{ image_url: expect.stringMatching(/^data:image\/jpeg;base64,/) }]);
+    expect(prompt).toContain('- Combat boots (Shoes): the item in input image 1.');
+    expect(prompt).not.toContain('With a zip');
+    expect(prompt).toContain('- Silk blouse (Tops): navy, silk.');
+  });
+
+  it('draws from the details when the photo cannot be opened, and offers a new picture', async () => {
+    openAddress.mockImplementation(async () => new Response('gone', { status: 404 }));
+    const boots = await addItem('Boots', 'Shoes', { imageUrl: 'https://shop.test/a.jpg', colors: ['black'], fit: 'slim' });
+
+    const { body } = await visualize({ itemIds: [boots] });
+
+    expect(body).toMatchObject({ isOutdated: true, drawnFromPhotos: [] });
+    expect(promptSent()).toContain('- Boots (Shoes): black, slim.');
+    expect(fakeEditImage).not.toHaveBeenCalled();
+  });
+
+  it('asks for details when the only thing known is a photo that cannot be opened', async () => {
+    openAddress.mockRejectedValue(new Error('blocked'));
+
+    expect((await visualize({ itemIds: [await addBoots()] })).status).toBe(422);
+  });
+
+  it('offers a new picture when a photo is added later', async () => {
+    const itemIds = [await addTop()];
+    await visualize({ itemIds });
+    stored.add('blouse.jpg');
+    await db.updateItem(itemIds[0], { imageUrl: 'private-photo:blouse.jpg' });
+
+    expect((await visualize({ itemIds })).body.isOutdated).toBe(true);
+    expect((await visualize({ itemIds, redraw: true })).body).toMatchObject({
+      isOutdated: false,
+      drawnFromPhotos: ['Silk blouse'],
+    });
+  });
 });

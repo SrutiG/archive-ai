@@ -80,7 +80,7 @@ The frontend has two settings, which are read when it is built:
 
 ### What the AI costs
 
-In December 2026, most AI requests cost a fraction of a cent. A product search through OpenAI costs 1 to 2 cents, an example picture about 4 cents, and a picture of an outfit 3 to 4 cents. Model names are in `backend/src/aiConfig.ts`, and current prices are on [OpenAI's pricing page](https://developers.openai.com/api/docs/pricing).
+In December 2026, most AI requests cost a fraction of a cent. A product search through OpenAI costs 1 to 2 cents, an example picture about 4 cents, and a picture of an outfit 3 to 4 cents, plus up to 1 cent for each item photo sent with it. Model names are in `backend/src/aiConfig.ts`, and current prices are on [OpenAI's pricing page](https://developers.openai.com/api/docs/pricing).
 
 ## Tests
 
