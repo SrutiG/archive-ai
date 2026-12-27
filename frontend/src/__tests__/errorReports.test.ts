@@ -25,7 +25,11 @@ beforeEach(() => {
 
 async function sentEvents() {
   await Sentry.flush();
-  return received.map(envelope => JSON.parse(envelope.split('\n')[2]));
+  return received
+    .map(envelope => envelope.split('\n').map(line => JSON.parse(line)))
+    // Sentry also sends counts of what was left out
+    .filter(([, { type }]) => type === 'event')
+    .map(([, , event]) => event);
 }
 
 it('sends what failed and why, without the address of the page', async () => {
@@ -36,6 +40,16 @@ it('sends what failed and why, without the address of the page', async () => {
   expect(event.exception.values[0].value).toBe('The server did not answer');
   expect(event.user).toBeUndefined();
   expect(received[0]).not.toContain('login-token');
+});
+
+it('sends nothing for requests that stop because the page closes', async () => {
+  window.dispatchEvent(new Event('pagehide'));
+  reportFailure('Could not load items', new TypeError('Failed to fetch'));
+  expect(await sentEvents()).toEqual([]);
+
+  window.dispatchEvent(new Event('pageshow'));
+  reportFailure('Could not load items', new TypeError('Failed to fetch'));
+  expect(await sentEvents()).toHaveLength(1);
 });
 
 it('sends a crash that nothing caught, without the text a person typed', async () => {

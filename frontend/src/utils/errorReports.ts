@@ -16,12 +16,19 @@ const NOTHING_PERSONAL = {
   frameContextLines: 0,
 } satisfies Sentry.ExhaustiveDataCollection;
 
+/** Closing or reloading a page cancels its requests, and each one then fails although nothing is wrong. */
+let isPageClosing = false;
+
 /**
  * Starts sending errors to Sentry, if the app was built with VITE_SENTRY_DSN. Only errors are sent: no
  * recordings, no trail of clicks, and not the page's address, which holds a login token after sign-in.
  */
 export function startErrorReports(): void {
   if (!import.meta.env.VITE_SENTRY_DSN) return;
+
+  window.addEventListener('pagehide', () => { isPageClosing = true; });
+  // The browser can bring back a page that was left
+  window.addEventListener('pageshow', () => { isPageClosing = false; });
 
   Sentry.init({
     dsn: import.meta.env.VITE_SENTRY_DSN,
@@ -35,7 +42,7 @@ export function startErrorReports(): void {
     dataCollection: NOTHING_PERSONAL,
     maxBreadcrumbs: 0,
     initialScope: { tags: { app: 'website' } },
-    beforeSend: withoutTypedText,
+    beforeSend: event => (isPageClosing ? null : withoutTypedText(event)),
   });
 }
 
