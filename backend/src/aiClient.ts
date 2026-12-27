@@ -82,7 +82,7 @@ export function toAIServiceError(error: unknown): AIServiceError {
   } else if (error instanceof OpenAI.APIError) {
     if (error.status === 401 || error.status === 403) code = 'auth';
     else if (error.status === 404) code = 'model_unavailable';
-    else if (error.status === 429) code = error.code === 'insufficient_quota' ? 'quota' : 'rate_limited';
+    else if (error.status === 429) code = error.type === 'insufficient_quota' ? 'quota' : 'rate_limited';
   }
   return new AIServiceError(code, undefined, error);
 }

@@ -107,6 +107,14 @@ describe('AI requests', () => {
     await expect(llm.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'model_unavailable' });
   });
 
+  it('tells an empty account apart from a busy service', async () => {
+    reply = () => ({ status: 429, body: { error: { message: 'No credits', type: 'insufficient_quota', code: 'credit_balance_exhausted' } } });
+    await expect(llm.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'quota' });
+
+    reply = () => ({ status: 429, body: { error: { message: 'Slow down', type: 'requests', code: 'rate_limit_exceeded' } } });
+    await expect(llm.generateWardrobeItemsFromText('coat')).rejects.toMatchObject({ code: 'rate_limited' });
+  });
+
   it('notes a failed admin review on each outfit', async () => {
     const [evaluation] = await llm.evaluateAdminOutfits([
       { id: 'o1', itemIds: [], itemTitles: [], items: [], justification: '', stylingSuggestions: [] },
