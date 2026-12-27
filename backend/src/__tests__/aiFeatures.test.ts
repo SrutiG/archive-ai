@@ -160,7 +160,7 @@ describe('AI failures reach the browser', () => {
     expect(failed.status).toBe(503);
     expect((await as(request(app).get('/api/outfits/status'))).body.clicksUsed).toBe(0);
 
-    const outfit = { items: ['White Shirt', 'Blue Jeans', 'Black Boots', 'Silver Ring'], justification: 'Classic', stylingSuggestions: ['Tuck in'] };
+    const outfit = { items: [1, 2, 3, 4], reason: 'Classic', tips: ['Tuck in'] };
     reply = () => chatAnswer({ outfits: [outfit] });
     const ok = await as(request(app).post('/api/outfits/generate')).send({});
     expect(ok.status).toBe(200);

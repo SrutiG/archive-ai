@@ -83,6 +83,8 @@ function describeItem(item: WardrobeItem): string {
     ['formality', item.formalities],
     ['style', item.styleTags],
     ['season', item.seasons],
+    ['warmth', item.warmth],
+    ['see-through', item.sheerness === 'opaque' ? undefined : item.sheerness],
     ['occasion', item.occasions],
     ['notes', item.description?.replace(/\s+/g, ' ')],
   ];
