@@ -127,7 +127,7 @@ describe('comparing two models', () => {
     request(app).post('/api/outfits/generate').set('Authorization', `Bearer ${auth.token(user.id)}`).send(body);
   const own = (id: string) => `${user.id}-${id}`;
 
-  /** The two versions run side by side, so the reply depends on which one is asking. */
+  /** The two strategies run side by side, so the reply depends on which one is asking. */
   const answerBoth = (current = [['tee', 'jeans', 'boots']], strong = [['blouse', 'skirt', 'heels']]) =>
     fakeCreateCompletion.mockImplementation(async ({ response_format }) => {
       const outfits = response_format.json_schema.name === 'outfitStylist' ? current : strong;
@@ -160,14 +160,14 @@ describe('comparing two models', () => {
   });
   afterEach(() => cleanupTestUser(user.id));
 
-  it('hides the versions until every request is judged, then counts them', async () => {
+  it('hides the strategies until every request is judged, then counts them', async () => {
     answerBoth();
     expect((await call('get')).body).toEqual({ total: 2, judged: 0 });
 
     for (const prompt of ['Picnic', 'Office day']) {
       const { body } = await call('post');
       expect(body.open.prompt).toBe(prompt);
-      expect(JSON.stringify(body)).not.toMatch(/stylist|strong|version/i);
+      expect(JSON.stringify(body)).not.toMatch(/stylist|strong|strategy/i);
       expect(body.results).toBeUndefined();
 
       const strongSide = body.open.left.includes(own('blouse')) ? 'left' : 'right';
@@ -202,11 +202,11 @@ describe('comparing two models', () => {
     expect((await db.getOutfitComparisons(user.id))[0]).toMatchObject({ choice: 'left', notes: 'B is too plain' });
   });
 
-  it('leaves out answers about versions that are no longer compared', async () => {
+  it('leaves out answers about strategies that are no longer compared', async () => {
     const outfits = [[own('tee')]];
     await db.insertOutfitComparison(user.id, {
       id: own('old'), prompt: 'Picnic', createdAt: '2026-01-01T00:00:00Z',
-      leftVersion: 'stylist', leftOutfits: outfits, rightVersion: 'original', rightOutfits: outfits,
+      leftStrategy: 'stylist', leftOutfits: outfits, rightStrategy: 'original', rightOutfits: outfits,
     });
     await db.updateComparisonChoice(own('old'), 'left', '');
     expect((await call('get')).body).toEqual({ total: 2, judged: 0 });

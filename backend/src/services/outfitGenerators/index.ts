@@ -1,11 +1,11 @@
-import type { GeneratorName } from '../../domain';
+import type { OutfitStrategy } from '../../domain';
 import type { OutfitGenerator } from './outfitGenerator';
 import { StylistGenerator } from './stylist';
 
 export type { GeneratedOutfit, OutfitBrief } from './outfitGenerator';
 
-/** Every generator, by strategy. The comparison page and the test bench can use any of them. */
-export const OUTFIT_GENERATORS: Record<GeneratorName, OutfitGenerator> = {
+/** The generator for each strategy. The comparison page and the test bench can use any of them. */
+export const OUTFIT_GENERATORS: Record<OutfitStrategy, OutfitGenerator> = {
   stylist: new StylistGenerator('outfitStylist'),
   strongStylist: new StylistGenerator('strongOutfitStylist'),
 };

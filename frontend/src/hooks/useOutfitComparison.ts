@@ -6,7 +6,7 @@ export type ComparisonChoice = 'left' | 'right' | 'tie';
 export interface OpenComparison {
   id: string;
   prompt: string;
-  /** Item ids. Null if this version made no outfits for the request. */
+  /** Item ids. Null if this strategy made no outfits for the request. */
   left: string[] | null;
   right: string[] | null;
   outfitNumber: number;

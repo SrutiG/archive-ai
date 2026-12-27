@@ -1,18 +1,18 @@
-/** The strategies for making outfits. Each is a class in `services/outfitGenerators`. */
-export type GeneratorName = 'stylist' | 'strongStylist';
+/** The ways of making outfits. `services/outfitGenerators` has the generator for each. */
+export type OutfitStrategy = 'stylist' | 'strongStylist';
 
 export type ComparisonChoice = 'left' | 'right' | 'tie';
 
 /**
- * Outfits from two generators for the same request. Each outfit is a list of item ids. An old
- * comparison may name a generator that no longer exists.
+ * Outfits from two strategies for the same request. Each outfit is a list of item ids. An old
+ * comparison may have a strategy that no longer exists.
  */
 export interface OutfitComparison {
   id: string;
   prompt: string;
-  leftVersion: string;
+  leftStrategy: string;
   leftOutfits: string[][];
-  rightVersion: string;
+  rightStrategy: string;
   rightOutfits: string[][];
   choice?: ComparisonChoice;
   /** Why the user chose this. They call the left outfit A and the right one B. */

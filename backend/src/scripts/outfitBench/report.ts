@@ -1,4 +1,4 @@
-/** One outfit that a version made, with what the checks and the grader said about it. */
+/** One outfit that a strategy made, with what the checks and the grader said about it. */
 export interface BenchOutfit {
   titles: string[];
   problems: string[];
@@ -10,13 +10,13 @@ export interface BenchOutfit {
 export interface BenchAnswer {
   prompt: string;
   seconds: number;
-  /** Why the version made no outfits. */
+  /** Why the strategy made no outfits. */
   failure?: string;
   outfits: BenchOutfit[];
 }
 
 export interface BenchRun {
-  version: string;
+  strategy: string;
   ranAt: string;
   model: string;
   dollars: number;
@@ -32,7 +32,7 @@ export function writeReport(runs: BenchRun[]): string {
     const outfits = run.answers.flatMap(answer => answer.outfits);
     const flawed = outfits.filter(outfit => outfit.problems.length > 0).length;
     return `| ${[
-      run.version,
+      run.strategy,
       run.model,
       `${run.answers.filter(answer => answer.outfits.length > 0).length} of ${run.answers.length}`,
       outfits.length,
@@ -44,7 +44,7 @@ export function writeReport(runs: BenchRun[]): string {
   });
   return [
     '# Outfit test bench',
-    '| Version | Model | Requests answered | Outfits | Failed a check | Average grade | Seconds | Dollars per 1,000 requests |\n' +
+    '| Strategy | Model | Requests answered | Outfits | Failed a check | Average grade | Seconds | Dollars per 1,000 requests |\n' +
       '| --- | --- | --- | --- | --- | --- | --- | --- |\n' +
       rows.join('\n'),
     'The grade is the predicted chance, from 0 to 100, that you would like an outfit. A request without outfits counts as 0.',
@@ -57,7 +57,7 @@ const average = (numbers: number[]): number => numbers.reduce((sum, number) => s
 
 const gradeOf = (answer: BenchAnswer): number => average(answer.outfits.map(outfit => outfit.chance));
 
-/** Resamples the requests, because a few lucky ones can make either version look better. */
+/** Resamples the requests, because a few lucky ones can make either strategy look better. */
 function describeDifference(baseline: BenchRun, run: BenchRun): string {
   const gradeByPrompt = new Map(baseline.answers.map(answer => [answer.prompt, gradeOf(answer)]));
   const differences = run.answers.flatMap(answer => {
@@ -71,7 +71,7 @@ function describeDifference(baseline: BenchRun, run: BenchRun): string {
   const high = resampled[Math.floor(RESAMPLES * 0.975)];
   const verdict = low > 0 || high < 0 ? 'The grader sees a clear difference.' : 'Too close to call.';
   return (
-    `**${run.version} against ${baseline.version}:** ${signed(average(differences))} points ` +
+    `**${run.strategy} against ${baseline.strategy}:** ${signed(average(differences))} points ` +
     `(95% range ${signed(low)} to ${signed(high)}, ${differences.length} requests). ${verdict}`
   );
 }
@@ -85,7 +85,7 @@ function describeRequest(prompt: string, runs: BenchRun[]): string {
       const notes = [...problems, ...graderProblems].join('; ');
       return `- **${chance}** ${titles.join(' + ')}${notes && ` (${notes})`}`;
     });
-    return `### ${run.version}\n${outfits?.join('\n') || `- No outfits. ${answer?.failure ?? ''}`}`;
+    return `### ${run.strategy}\n${outfits?.join('\n') || `- No outfits. ${answer?.failure ?? ''}`}`;
   });
   return [`## ${prompt}`, ...answers].join('\n\n');
 }

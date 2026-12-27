@@ -2,6 +2,7 @@ import type { ComparisonChoice, OutfitComparison } from '../domain';
 import { database } from './connection';
 import { insertRows, readJson, toJson, updateRow } from './rows';
 
+/** The `version` columns hold strategies. They are older than that word. */
 interface ComparisonRow {
   id: string;
   prompt: string;
@@ -29,9 +30,9 @@ export async function insertOutfitComparison(userId: string, comparison: OutfitC
       id: comparison.id,
       user_id: userId,
       prompt: comparison.prompt,
-      left_version: comparison.leftVersion,
+      left_version: comparison.leftStrategy,
       left_outfits: toJson(comparison.leftOutfits),
-      right_version: comparison.rightVersion,
+      right_version: comparison.rightStrategy,
       right_outfits: toJson(comparison.rightOutfits),
       created_at: comparison.createdAt,
     },
@@ -46,9 +47,9 @@ function toComparison(row: ComparisonRow): OutfitComparison {
   return {
     id: row.id,
     prompt: row.prompt,
-    leftVersion: row.left_version,
+    leftStrategy: row.left_version,
     leftOutfits: readJson<string[][]>(row.left_outfits) ?? [],
-    rightVersion: row.right_version,
+    rightStrategy: row.right_version,
     rightOutfits: readJson<string[][]>(row.right_outfits) ?? [],
     choice: row.choice ?? undefined,
     notes: row.notes ?? undefined,

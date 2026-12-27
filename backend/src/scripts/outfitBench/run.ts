@@ -1,10 +1,10 @@
-/** Runs versions of the outfit generator on past requests and grades the outfits. See README.md. */
+/** Runs outfit strategies on past requests and grades the outfits. See README.md. */
 import fs from 'fs';
 import path from 'path';
 import { tokensUsed } from '../../aiClient';
 import { TEXT_MODEL_PRICES } from '../../aiConfig';
 import * as db from '../../database';
-import type { GeneratorName, WardrobeItem } from '../../domain';
+import type { OutfitStrategy, WardrobeItem } from '../../domain';
 import { answerPastRequest, findPastRequests } from '../../services/outfitComparison';
 import { OUTFIT_GENERATORS } from '../../services/outfitGenerators';
 import { findProblems } from './checks';
@@ -13,7 +13,7 @@ import { mapInParallel } from './mapInParallel';
 import { type BenchAnswer, type BenchRun, writeReport } from './report';
 import { BENCH_USER, loadSnapshot } from './snapshot';
 
-async function runVersion(version: GeneratorName): Promise<BenchRun> {
+async function runStrategy(strategy: OutfitStrategy): Promise<BenchRun> {
   const wardrobe = await db.getItemsByUser(BENCH_USER);
   const itemById = new Map(wardrobe.map(item => [item.id, item]));
   const findItems = (ids: string[]) => ids.flatMap(id => itemById.get(id) ?? []);
@@ -24,7 +24,7 @@ async function runVersion(version: GeneratorName): Promise<BenchRun> {
   const spentBefore = dollarsSpent();
   const made = await mapInParallel(await findPastRequests(BENCH_USER), async prompt => {
     const startedAt = Date.now();
-    const { outfits, failure } = await makeOutfits(version, wardrobe, prompt);
+    const { outfits, failure } = await makeOutfits(strategy, wardrobe, prompt);
     return { prompt, seconds: (Date.now() - startedAt) / 1000, failure, outfits: outfits.map(findItems) };
   });
   const dollars = dollarsSpent() - spentBefore;
@@ -42,13 +42,13 @@ async function runVersion(version: GeneratorName): Promise<BenchRun> {
       })),
     };
   });
-  return { version, ranAt: new Date().toISOString(), model: OUTFIT_GENERATORS[version].model, dollars, answers };
+  return { strategy, ranAt: new Date().toISOString(), model: OUTFIT_GENERATORS[strategy].model, dollars, answers };
 }
 
-/** A failure is a finding about the version, so it goes in the report instead of stopping the run. */
-async function makeOutfits(version: GeneratorName, wardrobe: WardrobeItem[], prompt: string) {
+/** A failure is a finding about the strategy, so it goes in the report instead of stopping the run. */
+async function makeOutfits(strategy: OutfitStrategy, wardrobe: WardrobeItem[], prompt: string) {
   try {
-    const outfits = await answerPastRequest(version, { userId: BENCH_USER, wardrobe, prompt });
+    const outfits = await answerPastRequest(strategy, { userId: BENCH_USER, wardrobe, prompt });
     return { outfits };
   } catch (error) {
     return { outfits: [], failure: error instanceof Error ? error.message : String(error) };
@@ -61,19 +61,19 @@ const dollarsSpent = (): number =>
     return total + (prompt * price.prompt + completion * price.completion) / 1_000_000;
   }, 0);
 
-const isVersion = (name: string): name is GeneratorName => name in OUTFIT_GENERATORS;
+const isStrategy = (word: string): word is OutfitStrategy => word in OUTFIT_GENERATORS;
 
 async function main() {
-  const [folder, ...names] = process.argv.slice(2);
-  const versions = names.filter(isVersion);
-  if (!folder || versions.length === 0 || versions.length < names.length) {
+  const [folder, ...words] = process.argv.slice(2);
+  const strategies = words.filter(isStrategy);
+  if (!folder || strategies.length === 0 || strategies.length < words.length) {
     throw new Error(`Give a snapshot folder and one or more of: ${Object.keys(OUTFIT_GENERATORS).join(', ')}`);
   }
   await loadSnapshot(folder);
 
   const runs: BenchRun[] = [];
-  for (const version of versions) {
-    runs.push(await runVersion(version));
+  for (const strategy of strategies) {
+    runs.push(await runStrategy(strategy));
   }
   const runFolder = path.join(folder, 'runs', new Date().toISOString().replace(/:/g, '-').slice(0, 19));
   fs.mkdirSync(runFolder, { recursive: true });
