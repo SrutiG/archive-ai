@@ -84,3 +84,14 @@
   font-size: 1.25rem;
   cursor: pointer;
 }
+
+/* The title and the button share one line, so both get smaller where they would overlap */
+@media (max-width: 380px) {
+  .WardrobePage .ds-page-header__content .ds-heading--h1 {
+    font-size: 5.6vw;
+  }
+
+  .WardrobePage .ds-page-header__actions .ds-button {
+    padding-inline: 0.625rem;
+  }
+}
