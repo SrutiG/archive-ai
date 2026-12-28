@@ -17,8 +17,11 @@ const FEELS_LIKE = [
   { below: Infinity, word: 'extremely hot' },
 ];
 
-const toFahrenheit = (degrees: number, unit: TemperatureUnit): number =>
+export const toFahrenheit = (degrees: number, unit: TemperatureUnit): number =>
   unit === '°F' ? degrees : degrees * 1.8 + 32;
+
+export const formatDegrees = (fahrenheit: number, unit: TemperatureUnit): string =>
+  `${Math.round(unit === '°F' ? fahrenheit : (fahrenheit - 32) / 1.8)}${unit}`;
 
 export const temperatureChoices = (unit: TemperatureUnit) =>
   DEGREES[unit].map(degrees => {

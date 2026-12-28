@@ -31,9 +31,11 @@ interface OutfitRequestFormProps {
   tries?: OutfitTries;
   onGenerate: () => void;
   apiUrl: string;
+  /** Shown below the questions about comfort. */
+  children?: React.ReactNode;
 }
 
-const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, tries, onGenerate, apiUrl }) => {
+const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, tries, onGenerate, apiUrl, children }) => {
   const { plan, changePlan, selectedItems, setSelectedItems, isGenerating, error } = request;
 
   return (
@@ -51,6 +53,7 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
         />
         {NO_HAIR_OR_MAKEUP}
       </label>
+      {children}
       <ChoiceChips
         name="formality"
         label="How formal?"

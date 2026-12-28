@@ -9,10 +9,10 @@ import {
   type WardrobeItem,
 } from '../domain';
 import { formatQuickEntryTitle } from '../domain/titles';
-import { log } from '../shared/log';
 import { RequestError } from '../shared/requestError';
 import { inferSubCategory } from '../wardrobeSubcategories';
-import { getWeather, type CityWeather } from './weather';
+import { getWeatherAtHome } from './homeWeather';
+import type { CityWeather } from './weather';
 
 const MAX_KINDS = 4;
 const HIDDEN_AFTER_DISMISSAL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -94,18 +94,6 @@ export async function dismissSuggestions(userId: string): Promise<void> {
 
 export async function restoreSuggestions(userId: string): Promise<void> {
   await db.setSuggestionsDismissedAt(userId, null);
-}
-
-/** Null without a city, and also when the weather cannot be loaded, because the other suggestions still help. */
-async function getWeatherAtHome(userId: string): Promise<CityWeather | null> {
-  const city = (await db.getProfile(userId))?.city;
-  if (!city) {
-    return null;
-  }
-  return getWeather(city).catch(error => {
-    log.warn('Could not load the weather for suggestions', error);
-    return null;
-  });
 }
 
 function reasonInWeather({ feelsLike }: CityWeather): 'cold' | 'hot' | undefined {
