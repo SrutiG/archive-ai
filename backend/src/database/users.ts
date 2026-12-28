@@ -13,6 +13,8 @@ export interface OutfitUsageRow {
   outfit_generation_clicks: number;
   last_click_reset_date: string | null;
   suggestions_dismissed_at: string | null;
+  /** This person's own limit on new outfit pictures, set by hand in the database. Null is the usual limit. */
+  pictures_per_day: number | null;
 }
 
 const today = () => new Date().toDateString();
