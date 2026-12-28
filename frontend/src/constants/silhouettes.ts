@@ -1,6 +1,8 @@
-import { LEG_SHAPES, SLEEVES, STRAPS } from './silhouetteGroups';
+import { getLengths, hasRise } from '../utils/questionFit';
+import { LEG_SHAPES, NECKLINES, OUTERWEAR_NECKLINES, RISES, SKIRT_LENGTHS, SLEEVES, STRAPS } from './silhouetteGroups';
 import { SILHOUETTE_OPTIONS } from './wardrobeAttributes';
 
+/** Lengths and rises are added to these, so that the form offers every answer that the quick questions do. */
 const SILHOUETTES_BY_CATEGORY: Record<string, string[]> = {
   Tops: [
     'fit-and-flare', 'cocoon', 'trapeze', 'bodycon', 'cropped', 'column', ...SLEEVES, ...STRAPS, 'peplum',
@@ -23,11 +25,11 @@ const SILHOUETTES_BY_CATEGORY: Record<string, string[]> = {
   ],
   'Tanks & Camis': [
     'column', 'cropped', 'bodycon', ...STRAPS, 'peplum', 'v-neck', 'asymmetrical-hem', 'halter-neck',
-    'scoop-neck', 'square-neck', 'sweetheart', 'mock-neck', 'turtleneck',
+    'scoop-neck', 'square-neck', 'sweetheart', 'mock-neck', 'turtleneck', 'crew-neck', 'boat-neck',
   ],
   Bodysuits: [
     'column', 'cropped', 'bodycon', ...STRAPS, ...SLEEVES, 'v-neck', 'mock-neck', 'turtleneck', 'halter-neck',
-    'off-the-shoulder', 'sweetheart',
+    'off-the-shoulder', 'sweetheart', 'crew-neck', 'scoop-neck', 'square-neck', 'boat-neck',
   ],
   Bottoms: ['a-line', 'fit-and-flare', ...LEG_SHAPES, 'cropped', 'column', 'bodycon', 'asymmetrical-hem'],
   Pants: [...LEG_SHAPES, 'cropped', 'column', 'bodycon', 'asymmetrical-hem'],
@@ -38,15 +40,15 @@ const SILHOUETTES_BY_CATEGORY: Record<string, string[]> = {
   Joggers: [...LEG_SHAPES, 'cropped', 'column'],
   Dresses: [
     'a-line', 'fit-and-flare', 'column', 'trapeze', 'bodycon', 'cocoon', ...STRAPS, ...SLEEVES, 'peplum',
-    'asymmetrical-hem', 'v-neck', 'boat-neck', 'mock-neck', 'turtleneck',
+    'asymmetrical-hem', ...NECKLINES, ...SKIRT_LENGTHS,
   ],
   'Dresses & One-Pieces': [
     'a-line', 'fit-and-flare', 'column', 'trapeze', 'bodycon', 'cocoon', ...STRAPS, ...SLEEVES, 'peplum',
-    'asymmetrical-hem', 'v-neck', 'boat-neck', 'mock-neck', 'turtleneck',
+    'asymmetrical-hem', ...NECKLINES, ...SKIRT_LENGTHS,
   ],
   'Jumpsuits & Rompers': [...LEG_SHAPES, 'column', 'bodycon', 'fit-and-flare', 'cropped', ...SLEEVES, ...STRAPS],
   Overalls: ['column', 'cropped', ...LEG_SHAPES],
-  Outerwear: ['cocoon', 'trapeze', 'bodycon', 'column', 'cropped', ...SLEEVES],
+  Outerwear: ['cocoon', 'trapeze', 'bodycon', 'column', 'cropped', 'sleeveless', ...SLEEVES, ...OUTERWEAR_NECKLINES],
   'Underwear & Sleepwear': ['bodycon', 'fit-and-flare', 'column', ...STRAPS, ...SLEEVES],
   Swimwear: ['bodycon', ...STRAPS, ...SLEEVES],
   Activewear: [...LEG_SHAPES, 'bodycon', 'fit-and-flare', 'cropped', 'column', ...STRAPS, ...SLEEVES],
@@ -60,8 +62,12 @@ const SILHOUETTES_BY_CATEGORY: Record<string, string[]> = {
 
 /** The silhouettes that suit a kind of item, and any others that it already has, so that they can be removed. */
 export function getSilhouetteOptions(category: string, subCategory: string, selected: string[]) {
-  const suitable =
-    SILHOUETTES_BY_CATEGORY[subCategory] ?? SILHOUETTES_BY_CATEGORY[category] ?? SILHOUETTES_BY_CATEGORY.default;
+  const kind = { category, subCategory };
+  const suitable = [
+    ...(SILHOUETTES_BY_CATEGORY[subCategory] ?? SILHOUETTES_BY_CATEGORY[category] ?? SILHOUETTES_BY_CATEGORY.default),
+    ...getLengths(kind),
+    ...(hasRise(kind) ? RISES : []),
+  ];
   const options = SILHOUETTE_OPTIONS.filter(({ value }) => suitable.includes(value));
   const extra = selected
     .filter(value => !options.some(option => option.value === value))

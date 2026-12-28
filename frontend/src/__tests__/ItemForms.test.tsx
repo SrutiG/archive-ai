@@ -189,6 +189,48 @@ describe('editing an item', () => {
     });
   });
 
+  describe('shows only the details that fit the piece', () => {
+    const openDetails = async (title: string, category: string, subCategory: string) => {
+      await openForm(wardrobeItem('1', title, category, { subCategory }) as WardrobeItem);
+      await click(/additional attributes/);
+    };
+    const shown = (label: string) => screen.queryByText(label, { selector: '.attribute-group-title' }) !== null;
+
+    it('asks nothing about the size, warmth or sheerness of sunglasses', async () => {
+      await openDetails('Cat Eye Sunglasses', 'Accessories', 'Sunglasses');
+      expect(screen.queryByText('Measurements (Optional)')).toBeNull();
+      expect([shown('Warmth'), shown('Sheerness'), shown('Formalities')]).toEqual([false, false, true]);
+    });
+
+    it('asks how warm a scarf is', async () => {
+      await openDetails('Wool Scarf', 'Accessories', 'Scarf');
+      expect([shown('Warmth'), shown('Sheerness')]).toEqual([true, true]);
+    });
+
+    it('asks for a shoe size, and not for a clothing size', async () => {
+      await openDetails('Chelsea Boots', 'Shoes', 'Boots');
+      screen.getByText(/^Shoe Size/);
+      expect(screen.queryByText('Size (e.g., S, M, L, XL)')).toBeNull();
+    });
+
+    it('does not ask for the inseam of a skirt', async () => {
+      await openDetails('Pleated Skirt', 'Bottoms', 'Skirt');
+      screen.getByText('Waist (inches)');
+      expect(screen.queryByText('Inseam (inches)')).toBeNull();
+    });
+
+    it.each([
+      { category: 'Bottoms', subCategory: 'Pants', choices: ['High Rise', 'Full Length'] },
+      { category: 'Bottoms', subCategory: 'Skirt', choices: ['Mid Rise', 'Midi'] },
+      { category: 'Outerwear', subCategory: 'Coat', choices: ['Hooded', 'Knee Length'] },
+    ])('offers $choices for $subCategory', async ({ category, subCategory, choices }) => {
+      await openDetails('Black Piece', category, subCategory);
+      for (const choice of choices) {
+        await chooseAttribute('Silhouettes', choice);
+      }
+    });
+  });
+
   it('reads the older single silhouette', async () => {
     const { save } = await openForm({ ...blouse, silhouettes: undefined, silhouette: 'cropped' });
     expect(await save()).toMatchObject({ silhouettes: '["cropped"]' });

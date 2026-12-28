@@ -34,6 +34,7 @@ const ItemDescriptionFields: React.FC<ItemDescriptionFieldsProps> = ({ values, o
     {values.category && (
       <ItemMeasurements
         category={values.category}
+        subCategory={values.subCategory}
         measurements={values.measurements}
         onChange={measurements => onChange({ measurements })}
         disabled={disabled}
