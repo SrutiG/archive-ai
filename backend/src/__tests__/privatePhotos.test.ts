@@ -2,10 +2,12 @@ import request from 'supertest';
 import sharp from 'sharp';
 import { app } from '../app';
 import * as db from '../database';
+import { safeFetch } from '../security/urlGuard';
 import * as storage from '../supabaseStorage';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
 jest.mock('../supabaseStorage');
+jest.mock('../security/urlGuard', () => ({ ...jest.requireActual('../security/urlGuard'), safeFetch: jest.fn() }));
 const { deletePrivatePhoto, isManagedImageUrl, isSupabaseConfigured, savePrivatePhoto, signPrivatePhotos } =
   jest.mocked(storage);
 
@@ -109,4 +111,23 @@ it('leaves shop photos and photos from before this change as they are', async ()
   }
   const { body } = await call('get', '/api/items');
   expect(body.map((item: { title: string; imageUrl: string }) => item.imageUrl === item.title)).toEqual([true, true]);
+});
+
+describe('a photo from a shop', () => {
+  const link = 'https://shop.example/boots.jpg';
+  const addBoots = () => call('post', '/api/items').send({ title: 'Boots', category: 'Shoes', imageUrl: link });
+
+  it('is copied, so that it stays when the shop takes it down', async () => {
+    jest.mocked(safeFetch).mockResolvedValueOnce(new Response(new Uint8Array(photo)) as never);
+    const { body } = await addBoots();
+    const [fileName] = stored;
+    expect(body.imageUrl).toBe(SIGNED + fileName);
+    expect((await db.getItemById(body.id))?.imageUrl).toBe(`private-photo:${fileName}`);
+  });
+
+  it('stays a link when it cannot be copied', async () => {
+    jest.mocked(safeFetch).mockResolvedValueOnce(new Response('Not here', { status: 404 }) as never);
+    expect((await addBoots()).body.imageUrl).toBe(link);
+    expect(stored.size).toBe(0);
+  });
 });

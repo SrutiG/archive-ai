@@ -7,6 +7,7 @@ import { extractItemMetadata } from './itemMetadata';
 import { getOwnItem } from './items';
 import { isSureMatch } from './listingCheck';
 import { countListingSearch } from './paidCallQuota';
+import { keepShopPhoto } from './photoLoading';
 import { externalImageUrl, hasWorkingPhoto, withPhotoLinks } from './photos';
 import { findExactListing } from './productSearch/webSearch';
 
@@ -114,6 +115,9 @@ export async function answerMatch(
   }
 
   const missing = isMatch ? missingDetails(item, match) : {};
+  if (missing.imageUrl) {
+    missing.imageUrl = await keepShopPhoto(missing.imageUrl);
+  }
   await db.updateItem(itemId, missing);
   const [updated] = await withPhotoLinks([await getOwnItem(userId, itemId)]);
   return { item: updated, filled: Object.keys(missing) };

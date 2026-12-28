@@ -167,4 +167,66 @@ describe('adding clothes from photos, links and lists', () => {
     await click('Add more');
     screen.getByText('Show us what you own');
   });
+
+  describe('finding a photo of a piece', () => {
+    const boots = { title: 'Black Boots', brand: 'Ganni', category: 'Shoes', colors: ['black'], likelyFabrics: ['synthetic'] };
+    const tall = { title: 'Tall boots', imageUrl: 'https://shop.test/tall.jpg' };
+    const short = { title: 'Short boots', imageUrl: 'https://shop.test/short.jpg' };
+
+    const openVersions = async (item: object, replies = {}) => {
+      const modal = openModal({
+        'POST /api/found-items/from-text': { body: { items: [item] } },
+        'POST /api/found-items/shop-versions': { body: { versions: [tall, short] } },
+        'POST /api/found-items/from-version': {
+          body: { items: [{ ...short, category: 'Shoes', colors: ['brown'], fabrics: ['leather'], pattern: 'solid' }] },
+        },
+        ...replies,
+      });
+      await findIn('boots');
+      await userEvent.click(await screen.findByRole('button', { name: 'Find a photo of Black Boots' }));
+      return modal;
+    };
+
+    it('fills in the picked listing without changing what was already known', async () => {
+      const { sentItems, sentTo } = await openVersions(boots);
+      await userEvent.click(await screen.findByRole('button', { name: 'Short boots' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Add 1 piece' }));
+
+      await waitFor(() => expect(sentItems()).toHaveLength(1));
+      expect(sentTo('/shop-versions')).toEqual([{ description: 'Ganni Black Boots', difference: '' }]);
+      expect(sentItems()[0]).toMatchObject({
+        title: 'Black Boots', colors: '["black"]', fabrics: '["leather"]', pattern: 'solid', imageUrl: short.imageUrl,
+      });
+    });
+
+    it('searches again with what is different', async () => {
+      const { sentTo } = await openVersions(boots);
+      await screen.findByText('Which one is yours?');
+      await click('Shorter');
+      await click('Search');
+
+      await screen.findByText('Which one is yours?');
+      expect(sentTo('/shop-versions')[1]).toEqual({ description: 'Ganni Black Boots', difference: 'Shorter' });
+    });
+
+    it('asks for the brand before it searches', async () => {
+      const { sentTo } = await openVersions({ ...boots, brand: undefined });
+      expect(sentTo('/shop-versions')).toEqual([]);
+      await userEvent.type(screen.getByLabelText('What brand is it?'), 'Everlane');
+      await click('Search');
+
+      await screen.findByText('Which one is yours?');
+      expect(sentTo('/shop-versions')[0].description).toBe('Everlane Black Boots');
+    });
+
+    it('takes a photo when no shop has it', async () => {
+      const { sentItems } = await openVersions(boots, { 'POST /api/found-items/shop-versions': { body: { versions: [] } } });
+      await screen.findByText(/We couldn't find it in the shops/);
+      await userEvent.upload(screen.getByLabelText('Use my own photo'), new File(['x'], 'mine.jpg', { type: 'image/jpeg' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Add 1 piece' }));
+
+      await waitFor(() => expect(sentItems()).toHaveLength(1));
+      expect((sentItems()[0].photo as File).name).toBe('mine.jpg');
+    });
+  });
 });

@@ -3,7 +3,6 @@ import type { WardrobeItem } from '../App';
 import { reportFailure } from '../utils/errorReports';
 import { findItems, type FoundItem, type Source } from '../utils/findItems';
 import { inTurns } from '../utils/inTurns';
-import type { ItemFormValues } from '../utils/itemForm';
 import { addFoundItem } from '../utils/saveItem';
 
 const nameOf = (source: Source) => {
@@ -41,8 +40,8 @@ export function useFoundItems() {
     return inTurns(sources, read);
   };
 
-  const change = (key: string, values: ItemFormValues) =>
-    setItems(current => current.map(item => (item.key === key ? { ...item, values, isMaterialGuessed: false } : item)));
+  const replace = (changed: FoundItem) =>
+    setItems(current => current.map(item => (item.key === changed.key ? changed : item)));
 
   const remove = (key: string) => setItems(current => current.filter(item => item.key !== key));
 
@@ -64,5 +63,5 @@ export function useFoundItems() {
     return added;
   };
 
-  return { items, readingCount, problems, isAdding, find, change, remove, addAll };
+  return { items, readingCount, problems, isAdding, find, replace, remove, addAll };
 }

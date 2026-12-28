@@ -55,7 +55,7 @@ async function findItemsInPhoto(original: File): Promise<FoundItem[]> {
   );
 }
 
-async function readAnswer(request: Promise<Response>): Promise<ItemAnswer[]> {
+export async function readAnswer(request: Promise<Response>): Promise<ItemAnswer[]> {
   const response = await request;
   const body = await response.json();
   if (!response.ok) {
@@ -65,7 +65,7 @@ async function readAnswer(request: Promise<Response>): Promise<ItemAnswer[]> {
 }
 
 /** A guess at the material counts as the answer, because the user sees it before adding the item. */
-function toFoundItem(answer: ItemAnswer, photo?: File): FoundItem {
+export function toFoundItem(answer: ItemAnswer, photo?: File): FoundItem {
   const { fabrics = [], likelyFabrics = [], imageUrl } = answer;
   const isMaterialGuessed = fabrics.length === 0 && likelyFabrics.length > 0;
   return {

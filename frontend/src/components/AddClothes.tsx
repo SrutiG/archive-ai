@@ -7,7 +7,7 @@ import ClothesSources from './ClothesSources';
 import ClothesAdded from './ClothesAdded';
 import FoundItemDetails from './FoundItemDetails';
 import FoundItemList from './FoundItemList';
-import SeeThroughQuestion, { mayBeSeeThrough } from './SeeThroughQuestion';
+import ShopVersions from './ShopVersions';
 
 interface AddClothesProps {
   /** The titles in the user's wardrobe, to point out what they may be adding twice. */
@@ -27,7 +27,7 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
   const [isListOpen, setIsListOpen] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [addedItems, setAddedItems] = useState<WardrobeItem[]>([]);
-  const [isAsking, setIsAsking] = useState(false);
+  const [isFindingPhoto, setIsFindingPhoto] = useState(false);
   const openItem = found.items.find(({ key }) => key === openKey);
   const hasFound = found.items.length > 0 || found.readingCount > 0;
 
@@ -45,7 +45,11 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
     if (added.length === 0) return;
     onItemsAdded(added);
     setAddedItems(current => [...current, ...added]);
-    setIsAsking(true);
+  };
+
+  const open = (key: string, forPhoto: boolean) => {
+    setOpenKey(key);
+    setIsFindingPhoto(forPhoto);
   };
 
   const startAgain = () => {
@@ -55,11 +59,19 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
 
   // Pieces that failed to add stay in the list, and come before the question
   if (addedItems.length > 0 && !hasFound) {
-    const itemsToAsk = addedItems.filter(mayBeSeeThrough);
-    return isAsking && itemsToAsk.length > 0 ? (
-      <SeeThroughQuestion items={itemsToAsk} onItemUpdated={onItemUpdated} onAnswered={() => setIsAsking(false)} apiUrl={apiUrl} />
-    ) : (
-      <ClothesAdded items={addedItems} onAddMore={startAgain} onDone={onDone} apiUrl={apiUrl} />
+    return <ClothesAdded items={addedItems} onItemUpdated={onItemUpdated} onAddMore={startAgain} onDone={onDone} apiUrl={apiUrl} />;
+  }
+
+  if (openItem && isFindingPhoto) {
+    return (
+      <ShopVersions
+        item={openItem}
+        onChange={changed => {
+          found.replace(changed);
+          setOpenKey(null);
+        }}
+        onBack={() => setOpenKey(null)}
+      />
     );
   }
 
@@ -68,7 +80,7 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
       <FoundItemDetails
         item={openItem}
         onSave={values => {
-          found.change(openItem.key, values);
+          found.replace({ ...openItem, values, isMaterialGuessed: false });
           setOpenKey(null);
         }}
         onRemove={() => found.remove(openItem.key)}
@@ -82,7 +94,8 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
       <FoundItemList
         found={found}
         ownedTitles={ownedTitles}
-        onOpen={setOpenKey}
+        onOpen={key => open(key, false)}
+        onFindPhoto={key => open(key, true)}
         onAddMore={() => setIsListOpen(false)}
         onAddAll={addAll}
       />

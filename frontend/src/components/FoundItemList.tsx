@@ -18,11 +18,12 @@ interface FoundItemRowProps {
   item: FoundItem;
   isOwned: boolean;
   onOpen: () => void;
+  onFindPhoto: () => void;
   onRemove: () => void;
   disabled: boolean;
 }
 
-const FoundItemRow: React.FC<FoundItemRowProps> = ({ item, isOwned, onOpen, onRemove, disabled }) => {
+const FoundItemRow: React.FC<FoundItemRowProps> = ({ item, isOwned, onOpen, onFindPhoto, onRemove, disabled }) => {
   const { values, isMaterialGuessed } = item;
   const picture = item.photoUrl ?? item.imageUrl;
   const details = [
@@ -33,8 +34,13 @@ const FoundItemRow: React.FC<FoundItemRowProps> = ({ item, isOwned, onOpen, onRe
 
   return (
     <li>
+      {!picture && (
+        <button type="button" className="FoundItemList__find-photo" onClick={onFindPhoto} disabled={disabled} aria-label={`Find a photo of ${values.title}`}>
+          Find photo
+        </button>
+      )}
       <button type="button" className="FoundItemList__item" onClick={onOpen} disabled={disabled} aria-label={`Change ${values.title}`}>
-        {picture ? <img src={picture} alt="" /> : <span className="FoundItemList__no-picture">{values.category}</span>}
+        {picture && <img src={picture} alt="" referrerPolicy="no-referrer" />}
         <span className="FoundItemList__text">
           <strong>{values.title}</strong>
           {isOwned && <small>You already have a piece with this name.</small>}
@@ -63,12 +69,13 @@ interface FoundItemListProps {
   found: ReturnType<typeof useFoundItems>;
   ownedTitles: string[];
   onOpen: (key: string) => void;
+  onFindPhoto: (key: string) => void;
   onAddMore: () => void;
   onAddAll: () => void;
 }
 
 /** Everything that was found, to skim before it is added. */
-const FoundItemList: React.FC<FoundItemListProps> = ({ found, ownedTitles, onOpen, onAddMore, onAddAll }) => {
+const FoundItemList: React.FC<FoundItemListProps> = ({ found, ownedTitles, onOpen, onFindPhoto, onAddMore, onAddAll }) => {
   const { items, readingCount, problems, isAdding } = found;
   const owned = new Set(ownedTitles.map(normalize));
 
@@ -91,6 +98,7 @@ const FoundItemList: React.FC<FoundItemListProps> = ({ found, ownedTitles, onOpe
             item={item}
             isOwned={owned.has(normalize(item.values.title))}
             onOpen={() => onOpen(item.key)}
+            onFindPhoto={() => onFindPhoto(item.key)}
             onRemove={() => found.remove(item.key)}
             disabled={isAdding}
           />

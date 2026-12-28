@@ -8,6 +8,7 @@ import { extractItemMetadata } from './itemMetadata';
 import { cleanPhoto, cropPhoto, fromSquare, toAIPhoto, toSquareAIPhoto, type PhotoArea } from './photoCleaning';
 import { findItemsInPhoto } from './photoItems';
 import { externalImageUrl } from './photos';
+import { findVersions } from './productSearch/webSearch';
 import { readProductPage } from './productPage/readProductPage';
 import { generateWardrobeItemsFromText, type GeneratedWardrobeDraftItem } from './quickEntry';
 
@@ -36,6 +37,12 @@ export async function findItemAtLink(url: string): Promise<DescribedItem> {
     throw new RequestError(422, "We couldn't read that page.");
   }
   return describeProduct(product);
+}
+
+/** Shop listings that could be the user's item. Those without a photo are left out, as nobody could tell. */
+export async function findShopVersions(description: string, difference?: string): Promise<ProductListing[]> {
+  const versions = await findVersions(description, difference);
+  return versions.filter(({ imageUrl }) => externalImageUrl(imageUrl));
 }
 
 /** Each item comes with its place in the photo, unless it is the only one there. */
