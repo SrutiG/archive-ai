@@ -103,11 +103,11 @@ describe('ProfilePage', () => {
     const ownWords = 'Which is closest to your shape? Something else';
     expect(field(ownWords).value).toBe('long legs');
 
-    await pick('Hips wider than shoulders');
+    await pick('Pear Hips wider than shoulders');
     expect(screen.queryByLabelText(ownWords)).toBeNull();
     await expectSaved(fetchMock, { bodyShape: 'Hips wider than shoulders' });
 
-    await pick('Something else');
+    await pick('Something else Describe it yourself');
     await userEvent.type(field(ownWords), 'short waist');
     await expectSaved(fetchMock, { bodyShape: 'short waist' });
   });
