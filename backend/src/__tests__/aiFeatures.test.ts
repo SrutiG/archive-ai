@@ -143,7 +143,7 @@ describe('AI requests', () => {
 
 describe('AI failures reach the browser', () => {
   it('quick entry returns the error instead of guessing', async () => {
-    const res = await as(request(app).post('/api/items/batch')).send({ text: 'a coat' });
+    const res = await as(request(app).post('/api/found-items/from-text')).send({ text: 'a coat' });
     expect(res.status).toBe(503);
     expect(res.body).toMatchObject({ code: 'ai_unavailable', error: expect.stringContaining('AI service') });
   });

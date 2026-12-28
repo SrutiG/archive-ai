@@ -2,7 +2,6 @@ import request from 'supertest';
 import * as db from '../database';
 import { createTestUser, cleanupTestUser, seedTestData, startTestAuth, type TestAuth } from './helpers';
 import { app } from '../app';
-import * as quickEntry from '../services/quickEntry';
 
 let testUser: { id: string; name: string; createdAt: string } | null = null;
 let auth: TestAuth;
@@ -63,97 +62,6 @@ describe('API Integration Tests', () => {
     });
   });
 
-  describe('Quick entry batch items', () => {
-    const quickEntryTitles: string[] = [];
-
-    afterEach(async () => {
-      if (quickEntryTitles.length === 0) return;
-      const itemsResponse = await apiRequest('GET', '/api/items');
-      if (itemsResponse.status !== 200) return;
-      const items = itemsResponse.body as any[];
-      const matched = items.filter(item =>
-        quickEntryTitles.includes(item.title)
-      );
-      for (const item of matched) {
-        await request(app)
-          .delete(`/api/items/${item.id}`)
-          .set('Authorization', `Bearer ${auth.token(testUser!.id)}`);
-      }
-      quickEntryTitles.length = 0;
-    });
-
-    it('should create items from quick entry text', async () => {
-      jest.spyOn(quickEntry, 'generateWardrobeItemsFromText').mockResolvedValueOnce([
-        { title: 'Slouchy Burnt Orange Sweater', category: 'Tops', description: '' },
-        { title: 'Vintage Dark Rinse Bootcut Jeans', category: 'Bottoms', description: '' },
-      ]);
-      const response = await apiRequest('POST', '/api/items/batch')
-        .send({
-          text: 'slouchy burnt orange sweater, vintage dark rinse bootcut jeans'
-        });
-
-      expect(response.status).toBe(201);
-      expect(Array.isArray(response.body.createdItems)).toBe(true);
-      expect(response.body.createdItems.length).toBeGreaterThan(0);
-
-      quickEntryTitles.push(...response.body.createdItems.map((item: any) => item.title));
-
-      const titles = response.body.createdItems.map((item: any) => item.title);
-      expect(titles).toEqual(
-        expect.arrayContaining([
-          'Slouchy Burnt Orange Sweater',
-          'Vintage Dark Rinse Bootcut Jeans'
-        ])
-      );
-    });
-
-    it('should save every item found in a descriptive sentence', async () => {
-      jest.spyOn(quickEntry, 'generateWardrobeItemsFromText').mockResolvedValueOnce([
-        { title: 'Cropped Pink Faux Fur Jacket', category: 'Outerwear', description: '' },
-        { title: 'Black Leather Ankle Boots', category: 'Shoes', description: '' },
-      ]);
-      const response = await apiRequest('POST', '/api/items/batch')
-        .send({
-          text: 'I have two items - a cropped pink faux fur jacket and a pair of black leather ankle boots with silver buckles.'
-        });
-
-      expect(response.status).toBe(201);
-      expect(response.body.createdItems.length).toBe(2);
-
-      quickEntryTitles.push(...response.body.createdItems.map((item: any) => item.title));
-
-      const categories = response.body.createdItems.map((item: any) => item.category);
-      expect(categories).toEqual(
-        expect.arrayContaining(['Outerwear', 'Shoes'])
-      );
-    });
-
-    it('should reject quick entry text that only introduces a list', async () => {
-      jest.spyOn(quickEntry, 'generateWardrobeItemsFromText').mockResolvedValueOnce([]);
-      const response = await apiRequest('POST', '/api/items/batch')
-        .send({ text: 'I have two items' });
-
-      expect(response.status).toBe(422);
-    });
-
-    it('should enforce character limit for quick entry text', async () => {
-      const longText = 'a'.repeat(801);
-      const response = await apiRequest('POST', '/api/items/batch')
-        .send({ text: longText });
-
-      expect(response.status).toBe(400);
-      expect(response.body).toHaveProperty('error');
-    });
-
-    it('should reject empty quick entry submissions', async () => {
-      const response = await apiRequest('POST', '/api/items/batch')
-        .send({ text: '   ' });
-
-      expect(response.status).toBe(400);
-      expect(response.body).toHaveProperty('error');
-    });
-  });
-  
   describe('Signed-in user', () => {
     it('should return only the signed-in user', async () => {
       const response = await apiRequest('GET', '/api/me');

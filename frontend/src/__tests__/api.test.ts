@@ -48,7 +48,7 @@ describe('api helpers', () => {
   });
 
   it('sends POST bodies as JSON', async () => {
-    await apiPost('/api/items/batch', { text: 'red scarf' });
+    await apiPost('/api/found-items/from-text', { text: 'red scarf' });
 
     const options = fetchMock.mock.calls[0][1];
     expect(options.method).toBe('POST');
