@@ -113,6 +113,26 @@ describe('checks on the AI\'s outfits', () => {
     expect(styled).toEqual([['tee', 'skirt', 'boots']]);
   });
 
+  it('asks once more to fill up the set, and names every outfit it already tried', async () => {
+    const recentOutfits = [['blouse', 'skirt', 'heels']];
+    queueAIResponse(answer([TEE, JEANS, BOOTS], [BLOUSE, SKIRT, BOOTS]));
+    const styled = await styleWith({ recentOutfits }, [DRESS, HEELS]);
+    expect(styled).toEqual([['tee', 'jeans', 'boots'], ['dress', 'heels']]);
+    expect(fakeCreateCompletion).toHaveBeenCalledTimes(2);
+    expect(fakeCreateCompletion.mock.calls[1][0].messages[1].content).toContain('# Recent outfits, not to be repeated\n1, 3, 5\n2, 4, 5\n2, 4, 6\n');
+  });
+
+  it('asks only once when the first answer fills the set', async () => {
+    const styled = await style([TEE, JEANS, BOOTS], [BLOUSE, SKIRT, BOOTS], [DRESS, HEELS], [TEE, SKIRT, HEELS], [BLOUSE, JEANS, HEELS]);
+    expect(styled).toHaveLength(5);
+    expect(fakeCreateCompletion).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the first outfits when the second try fails', async () => {
+    expect(await style([TEE, JEANS, BOOTS])).toEqual([['tee', 'jeans', 'boots']]);
+    expect(fakeCreateCompletion).toHaveBeenCalledTimes(2);
+  });
+
   it('reports a failure when no outfit is usable', async () => {
     await expect(style([TEE])).rejects.toMatchObject({ code: 'bad_response' });
   });
@@ -476,9 +496,10 @@ describe('comparing two models', () => {
   it('keeps an open comparison instead of paying for another', async () => {
     answerBoth();
     const first = await call('post');
+    const paidCalls = fakeCreateCompletion.mock.calls.length;
     const again = await call('post');
     expect(again.body).toEqual(first.body);
-    expect(fakeCreateCompletion).toHaveBeenCalledTimes(2);
+    expect(fakeCreateCompletion).toHaveBeenCalledTimes(paidCalls);
   });
 
   it('saves nothing when the AI fails', async () => {

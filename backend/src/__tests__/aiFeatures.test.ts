@@ -146,6 +146,9 @@ describe('AI requests', () => {
   });
 });
 
+/** Comes with each set here, because the fake AI makes one outfit. */
+const TOO_FEW = "We couldn't find 5 outfits this time that suit your plan and differ enough from each other and your recent ones.";
+
 describe('AI failures reach the browser', () => {
   it('quick entry returns the error instead of guessing', async () => {
     const res = await as(request(app).post('/api/found-items/from-text')).send({ text: 'a coat' });
@@ -174,7 +177,7 @@ describe('AI failures reach the browser', () => {
     expect(ok.status).toBe(200);
     expect(ok.body.outfits).toHaveLength(1);
     expect(ok.body.outfits[0].justification).toBe('Classic');
-    expect(ok.body.warning).toBeUndefined();
+    expect(ok.body.warning).toBe(TOO_FEW);
   });
 
   describe('outfits for the cold', () => {
@@ -207,13 +210,14 @@ describe('AI failures reach the browser', () => {
 
     it('name what a winter wardrobe still lacks in bitter cold', async () => {
       expect(await warningAt(-20, WINTER)).toBe(
-        'These may not keep you warm in this weather. They have fewer layers than it calls for. ' +
+        `${TOO_FEW} ` +
+          'These may not keep you warm in this weather. They have fewer layers than it calls for. ' +
           'Your wardrobe has no insulated gloves or thermal leggings for under your pants. Add any that you own. Keep your time outside short.'
       );
     });
 
     it('need no warning in a winter wardrobe when it is only cold', async () => {
-      expect(await warningAt(40, WINTER)).toBeUndefined();
+      expect(await warningAt(40, WINTER)).toBe(TOO_FEW);
     });
 
     it.each([
@@ -225,7 +229,7 @@ describe('AI failures reach the browser', () => {
     });
 
     it('need no warning in summer clothes when it is mild', async () => {
-      expect(await warningAt(70, SUMMER)).toBeUndefined();
+      expect(await warningAt(70, SUMMER)).toBe(TOO_FEW);
     });
   });
 

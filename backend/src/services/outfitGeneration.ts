@@ -5,7 +5,7 @@ import { findColdGaps, hasLayersForCold, isFreezing } from '../domain/coldWeathe
 import { canBeWornTogether, findMissingParts, includesShoes } from '../domain/outfitChecks';
 import { describeTastePicks, wearsShoes } from '../domain/userProfile';
 import { RequestError } from '../shared/requestError';
-import { appGenerator, type OutfitBrief, type OutfitSet } from './outfitGenerators';
+import { appGenerator, OUTFITS_SHOWN, type OutfitBrief, type OutfitSet } from './outfitGenerators';
 import { MAX_CLICKS_PER_DAY, recordClick, requireClicksLeft } from './outfitQuota';
 
 const RECENT_OUTFITS = 20;
@@ -42,10 +42,15 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
       justification: reason,
       stylingSuggestions: tips,
     })),
-    warning: warnAboutCold({ outfits, fahrenheit }, allItems),
+    warning: [explainFewOutfits(outfits.length), warnAboutCold({ outfits, fahrenheit }, allItems)].filter(Boolean).join(' ') || undefined,
     clicksUsed,
     maxClicks: MAX_CLICKS_PER_DAY,
   };
+}
+
+function explainFewOutfits(count: number): string | undefined {
+  if (count >= OUTFITS_SHOWN) return undefined;
+  return `We couldn't find ${OUTFITS_SHOWN} outfits this time that suit your plan and differ enough from each other and your recent ones.`;
 }
 
 /** Says so when the clothes are not enough for the weather, because the outfits alone look as if they were. */

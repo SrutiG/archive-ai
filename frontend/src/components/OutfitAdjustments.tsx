@@ -48,7 +48,7 @@ const OutfitAdjustments: React.FC<OutfitAdjustmentsProps> = ({ plan, tries, isGe
 };
 
 function describeStatus(isGenerating: boolean, tries?: OutfitTries): string {
-  if (isGenerating) return 'Making 5 new outfits. This takes about 10 seconds.';
+  if (isGenerating) return 'Making 5 new outfits. This takes 10 to 25 seconds.';
   if (!tries) return 'Pick one for 5 new outfits.';
   const left = describeTries(tries.remaining);
   return tries.remaining === 0 ? left : `Pick one for 5 new outfits. ${left}.`;
