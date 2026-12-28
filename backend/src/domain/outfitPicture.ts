@@ -14,6 +14,8 @@ export interface OutfitPicture {
 export interface OutfitToDraw {
   pieces: WardrobeItem[];
   body: BodyInPicture;
+  /** Why the stylist chose it. Often the only place that says how a piece is worn, such as back to front. */
+  justification?: string;
   /** What the stylist said about wearing it, which the user reads next to the picture. */
   stylingSuggestions: string[];
 }
@@ -37,8 +39,8 @@ export function canBeDrawn(item: WardrobeItem): boolean {
 export const inFixedOrder = (items: WardrobeItem[]): WardrobeItem[] => [...items].sort((a, b) => (a.id < b.id ? -1 : 1));
 
 /**
- * Everything a picture is drawn from: the details of the pieces, which photos, the person's body and the styling
- * suggestions. It stays the same until one of them changes. A piece's photo counts when its address is in `photoUrls`.
+ * What makes a picture out of date when it changes: the details of the pieces, which photos, the person's body and the
+ * styling suggestions. A piece's photo counts when its address is in `photoUrls`.
  */
 export function describeSources({ pieces, body, stylingSuggestions }: OutfitToDraw, photoUrls: string[]): string {
   const person = describeBody(body);
@@ -90,7 +92,8 @@ function lengthNote(item: WardrobeItem, body: BodyInPicture): string | undefined
 }
 
 /** `withPhotos` are the pieces whose photos are sent along, in the order they are sent. The outline of the body goes after them. */
-export function outfitPicturePrompt({ pieces, body, stylingSuggestions }: OutfitToDraw, withPhotos: WardrobeItem[]): string {
+export function outfitPicturePrompt(outfit: OutfitToDraw, withPhotos: WardrobeItem[]): string {
+  const { pieces, body } = outfit;
   // Told to leave outerwear open, the AI adds a coat to outfits that have none
   const layering = pieces.some(item => item.category === 'Outerwear')
     ? 'Leave the outerwear open, so that the pieces under it can be seen.'
@@ -101,7 +104,7 @@ export function outfitPicturePrompt({ pieces, body, stylingSuggestions }: Outfit
     const photoNumber = withPhotos.indexOf(item) + 1;
     const piece =
       photoNumber > 0 ? `- ${item.title} (${typeOf(item)}): the item in input image ${photoNumber}.` : describePiece(item);
-    return [piece, ...notesOn(item, body)].join(' ');
+    return [piece, ...notesOn(item, body), backToFrontNote(item, outfit)].filter(Boolean).join(' ');
   };
   const photoRules =
     withPhotos.length > 0
@@ -115,7 +118,7 @@ export function outfitPicturePrompt({ pieces, body, stylingSuggestions }: Outfit
     'Studio product picture of one outfit on a full-length shop mannequin, plain matte light gray, with a smooth ' +
     'head that has no face or hair. Seen from the front, standing straight, whole from head to shoes. ' +
     'Plain light warm gray background and soft even light. No person, text or logo. ' +
-    `${describeMannequin(body)}${describeStyling(stylingSuggestions)}Layer the pieces the way they would really be worn. ${layering}\n\n` +
+    `${describeMannequin(body)}${describeStyling(outfit)}Layer the pieces the way they would really be worn, and leave none out. ${layering}\n\n` +
     'The outfit is exactly the pieces below. Some notes name other clothes that a piece goes with, or occasions ' +
     `to wear it. Do not draw those. ${photoRules}\n\n${inFixedOrder(pieces).map(describe).join('\n')}`
   );
@@ -140,10 +143,26 @@ function describeMannequin(body: BodyInPicture): string {
   );
 }
 
-/** The suggestions are shown next to the picture, so a shirt that they tuck in has to be tucked in there too. */
-function describeStyling(stylingSuggestions: string[]): string {
-  return stylingSuggestions.length > 0
-    ? `The stylist said how to wear this outfit: "${stylingSuggestions.join(' ')}" Show it worn that way, such as what ` +
-        'is tucked in, open, rolled or on top. This never adds a piece, and never changes how a piece itself looks. '
+/** The user reads these next to the picture, so a shirt that they tuck in has to be tucked in there too. */
+function describeStyling(outfit: OutfitToDraw): string {
+  const words = stylistWords(outfit);
+  return words
+    ? `The stylist said about this outfit: "${words}" Show every piece worn the way this says, even if it is unusual, ` +
+        'such as which piece goes over which, and what is tucked in, open, rolled or back to front. This never adds a ' +
+        'piece, and never changes the color, fabric or cut of one. '
     : '';
+}
+
+const stylistWords = ({ justification, stylingSuggestions }: OutfitToDraw): string =>
+  [justification, ...stylingSuggestions].filter(Boolean).join(' ');
+
+const BACK_TO_FRONT = /\bback[- ]to[- ]front\b|\bbackwards?\b|\breversed (shirt|button)/i;
+
+/** On the shirt itself, because the AI otherwise copies the buttons from its photo. */
+function backToFrontNote({ subCategory }: WardrobeItem, outfit: OutfitToDraw): string | undefined {
+  return subCategory === 'Button-Ups' && BACK_TO_FRONT.test(stylistWords(outfit))
+    ? 'It is worn back to front, so its buttons and collar opening are on the back of the mannequin and cannot be seen. ' +
+        'The chest shows the plain back panel of the shirt, closed up to the neck. A photo shows the side that is now ' +
+        'behind: take only the color, fabric and fit from it.'
+    : undefined;
 }

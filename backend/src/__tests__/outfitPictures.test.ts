@@ -383,7 +383,7 @@ describe('the body of the person', () => {
 
 describe("the stylist's suggestions", () => {
   const show = (itemIds: string[], ...stylingSuggestions: string[]) =>
-    db.insertShownOutfits(user.id, [{ itemIds, stylingSuggestions }]);
+    db.insertShownOutfits(user.id, [{ itemIds, stylingSuggestions, justification: 'The skirt balances the top.' }]);
 
   it('are followed in the picture, for exactly those pieces in any order', async () => {
     const [top, skirt] = [await addTop(), await addSkirt()];
@@ -393,8 +393,25 @@ describe("the stylist's suggestions", () => {
     await visualize({ itemIds: [top] });
 
     const [[together], [alone]] = fakeGenerateImage.mock.calls;
-    expect(together.prompt).toContain('The stylist said how to wear this outfit: "Tuck in the blouse."');
+    expect(together.prompt).toContain('The stylist said about this outfit: "The skirt balances the top. Tuck in the blouse."');
     expect(alone.prompt).not.toContain('The stylist said');
+  });
+
+  it('turn a shirt back to front, also when its photo shows the buttons', async () => {
+    stored.add('shirt.jpg');
+    const shirt = await addItem('White shirt', 'Tops', { subCategory: 'Button-Ups', imageUrl: 'private-photo:shirt.jpg' });
+    const [skirt, blouse] = [await addSkirt(), await addTop()];
+    await db.insertShownOutfits(user.id, [
+      { itemIds: [shirt, skirt, blouse], justification: 'The back-to-front shirt is a surprise.', stylingSuggestions: [] },
+    ]);
+
+    await visualize({ itemIds: [shirt, skirt, blouse] });
+    await visualize({ itemIds: [shirt, skirt] });
+
+    const [[backToFront], [usual]] = fakeEditImage.mock.calls;
+    expect(backToFront.prompt).toContain('- White shirt (Tops, Button-Ups): the item in input image 1. It is worn back to front');
+    expect(backToFront.prompt.match(/It is worn back to front/g)).toHaveLength(1);
+    expect(usual.prompt).not.toContain('back to front');
   });
 
   it('offer a new picture when they change', async () => {
