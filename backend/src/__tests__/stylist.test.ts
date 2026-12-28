@@ -1,7 +1,7 @@
 import request from 'supertest';
 import * as db from '../database';
 import { app } from '../app';
-import type { OutfitComparison, WardrobeItem } from '../domain';
+import type { OutfitComparison, OutfitFeedback, WardrobeItem } from '../domain';
 import { OUTFIT_GENERATORS, type OutfitBrief } from '../services/outfitGenerators';
 import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
@@ -264,6 +264,15 @@ describe('what the AI is told', () => {
     expect(prompt).toContain('# Request\nFamily lunch');
     expect(prompt).not.toContain('Recent outfits');
   });
+});
+
+it('names the pieces of an earlier outfit that are left out of this request', async () => {
+  const feedback: OutfitFeedback = {
+    id: 'f', itemIds: ['tee', 'silk'], itemTitles: ['Item tee', 'Silk scarf shirt'], type: 'dislike', feedback: 'Too nice for this',
+    createdAt: '2026-01-01T00:00:00Z',
+  };
+  await styleWith({ feedback: [feedback] }, [TEE, JEANS, BOOTS]);
+  expect(lastPrompt()).toContain('Disliked 1, Silk scarf shirt: Too nice for this');
 });
 
 it('tells the AI how comfortable each item is, and nothing about the ones the user was not asked about', async () => {
