@@ -66,21 +66,51 @@ describe('reading the logs from Render', () => {
     answer({ logs: [{ message: 'first' }], hasMore: true, nextStartTime: '2026-01-02T00:00:00Z', nextEndTime: '2026-01-03T00:00:00Z' });
     answer({ logs: [{ message: 'second' }], hasMore: false, nextStartTime: '', nextEndTime: '' });
 
-    expect(await readServerLogs(new Date('2026-01-01T00:00:00Z'))).toEqual(['first', 'second']);
+    const onPage = jest.fn();
+    expect(await readServerLogs(new Date('2026-01-01T00:00:00Z'), onPage)).toEqual(['first', 'second']);
+    expect(onPage.mock.calls).toEqual([[1], [2]]);
     const [, firstPage, secondPage] = fetchMock.mock.calls.map(([url]) => new URL(String(url)).searchParams);
     expect(firstPage.get('resource')).toBe('srv-1');
     expect(firstPage.get('startTime')).toBe('2026-01-01T00:00:00.000Z');
     expect(secondPage.get('startTime')).toBe('2026-01-02T00:00:00Z');
   });
 
+  describe('when Render says to slow down', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.spyOn(console, 'error').mockImplementation();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.mocked(console.error).mockRestore();
+    });
+
+    it('waits and carries on', async () => {
+      answer([{ service }]);
+      answer({}, 429);
+      answer({ logs: [{ message: 'first' }], hasMore: false, nextStartTime: '', nextEndTime: '' });
+      const reading = readServerLogs(new Date(), jest.fn());
+      await jest.advanceTimersByTimeAsync(20_000);
+      expect(await reading).toEqual(['first']);
+    });
+
+    it('gives up after more than a minute', async () => {
+      answer([{ service }]);
+      for (let attempt = 0; attempt < 5; attempt++) answer({}, 429);
+      const reading = expect(readServerLogs(new Date(), jest.fn())).rejects.toThrow('Render answered 429 for /logs');
+      await jest.advanceTimersByTimeAsync(80_000);
+      await reading;
+    });
+  });
+
   it('says when Render refuses the key', async () => {
-    answer({}, 401);
-    await expect(readServerLogs(new Date())).rejects.toThrow('Render answered 401 for /services');
+    answer({ message: 'missing scope' }, 403);
+    await expect(readServerLogs(new Date(), jest.fn())).rejects.toThrow('Render answered 403 for /services: {"message":"missing scope"}');
   });
 
   it('says when there is no key', async () => {
     process.env.RENDER_API_KEY = '';
-    await expect(readServerLogs(new Date())).rejects.toThrow('Set RENDER_API_KEY');
+    await expect(readServerLogs(new Date(), jest.fn())).rejects.toThrow('Set RENDER_API_KEY');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

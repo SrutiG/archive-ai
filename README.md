@@ -158,7 +158,7 @@ npm run make-photos-private              # count them
 npm run make-photos-private -- --apply   # make them private
 ```
 
-**See how long the app takes.** This reads the live server's logs and lists the typical and slowest times for each request and AI feature. It needs `RENDER_API_KEY` in `backend/.env`, which you create in Render under **Account Settings → API Keys**. It can't go further back than Render keeps logs. The live check after each deploy also adds an item, so those requests are counted too.
+**See how long the app takes.** This reads the live server's logs and lists the typical and slowest times for each request and AI feature. It needs `RENDER_API_KEY` in `backend/.env`, which you create in Render under **Account Settings → API Keys** with Read permission for Services and Monitoring. It can't go further back than Render keeps logs. The live check after each deploy also adds an item, so those requests are counted too.
 
 ```bash
 npm run latency-report               # the last 7 days
