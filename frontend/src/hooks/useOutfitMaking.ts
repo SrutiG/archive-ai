@@ -19,12 +19,13 @@ export function useOutfitMaking(userId: string) {
     setSetsMade(count => count + 1);
     // With the new set, so that the page scrolls to where it ends up
     fold.finishMaking(true);
+    // Not before, so that a failure does not lose the cleared outfits
+    forgetCleared();
   });
 
   const { canClear, cleared, clear, forgetCleared } = useOutfitClearing(request, generated);
 
   const generate = async () => {
-    forgetCleared();
     fold.startMaking();
     const isMade = await request.generate();
     if (!isMade) fold.finishMaking(false);

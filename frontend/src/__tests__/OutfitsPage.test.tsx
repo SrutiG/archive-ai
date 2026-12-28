@@ -345,6 +345,20 @@ describe('OutfitsPage', () => {
       screen.getByRole('button', { name: /certain piece\? Silk Blouse/ });
     });
 
+    it('can still be undone when a new set cannot be made', async () => {
+      const replies = baseReplies();
+      stubServer(replies);
+      renderPage();
+      await generate();
+      await clearAll();
+      replies['POST /api/outfits/generate'] = { status: 503, body: { error: 'The AI is busy.' } };
+      await generate();
+      await screen.findByText('The AI is busy.');
+      await undo();
+
+      screen.getByText('Sharp and simple.');
+    });
+
     it('cannot be undone once there is a new set', async () => {
       stubServer(baseReplies());
       renderPage();
