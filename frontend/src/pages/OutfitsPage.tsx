@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import './OutfitsPage.css';
+import type { WardrobeItem } from '../App';
 import GeneratedOutfits from '../components/GeneratedOutfits';
 import LoadError from '../components/LoadError';
 import OutfitAdjustments from '../components/OutfitAdjustments';
@@ -14,6 +15,7 @@ import { useOutfitRequest } from '../hooks/useOutfitRequest';
 import { useOutfitTries } from '../hooks/useOutfitTries';
 import { useSavedOutfits } from '../hooks/useSavedOutfits';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
+import { useWearsShoes } from '../hooks/useWearsShoes';
 import { findMissingClothes } from '../utils/missingClothes';
 import type { OutfitPlan } from '../utils/outfitPlan';
 
@@ -24,6 +26,7 @@ interface OutfitsPageProps {
 const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const { currentUser } = useUser();
   const wardrobe = useWardrobeItems();
+  const { wearsShoes } = useWearsShoes();
   const saved = useSavedOutfits();
   const { tries, loading: triesLoading, reload: reloadTries } = useOutfitTries();
   const generated = useGeneratedOutfits(currentUser?.id ?? '');
@@ -53,9 +56,8 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
     if (wardrobe.loadFailed) {
       return <LoadError message="We couldn't load your wardrobe. Your items are safe." onRetry={wardrobe.reload} />;
     }
-    const missingClothes = findMissingClothes(wardrobe.items);
-    if (missingClothes.length > 0) {
-      return <MissingClothes pieces={missingClothes} />;
+    if (findMissingClothes(wardrobe.items, wearsShoes).length > 0) {
+      return <MissingClothes items={wardrobe.items} />;
     }
     return (
       <OutfitRequestForm items={wardrobe.items} request={request} tries={tries} onGenerate={handleGenerate} apiUrl={apiUrl}>
@@ -109,13 +111,22 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   );
 };
 
-const MissingClothes: React.FC<{ pieces: string[] }> = ({ pieces }) => (
-  <div className="OutfitsPage__missing">
-    <Heading level={2}>Add {pieces.join(' and ')} first</Heading>
-    <p>An outfit needs a top, a bottom and a pair of shoes. A dress counts as both a top and a bottom.</p>
-    <Link className="ds-button ds-button--primary ds-button--medium" to="/wardrobe">Go to your wardrobe</Link>
-  </div>
-);
+const MissingClothes: React.FC<{ items: WardrobeItem[] }> = ({ items }) => {
+  const { wearsShoes, loading } = useWearsShoes();
+  // Until then it might ask for shoes that the user does not wear
+  if (loading) return <LoadingGenerator />;
+
+  return (
+    <div className="OutfitsPage__missing">
+      <Heading level={2}>Add {findMissingClothes(items, wearsShoes).join(' and ')} first</Heading>
+      <p>
+        An outfit needs {wearsShoes ? 'a top, a bottom and a pair of shoes' : 'a top and a bottom'}. A dress counts as both a
+        top and a bottom.
+      </p>
+      <Link className="ds-button ds-button--primary ds-button--medium" to="/wardrobe">Go to your wardrobe</Link>
+    </div>
+  );
+};
 
 const LoadingGenerator: React.FC = () => (
   <div className="loading-container">

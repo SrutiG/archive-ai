@@ -9,7 +9,8 @@ const COVERED_BY_CATEGORY: Record<string, string[]> = {
 };
 
 /** What to add before the first outfit can be made, such as "a pair of shoes". */
-export function findMissingClothes(items: WardrobeItem[]): string[] {
+export function findMissingClothes(items: WardrobeItem[], wearsShoes: boolean): string[] {
   const covered = new Set(items.flatMap(({ category }) => COVERED_BY_CATEGORY[category] ?? []));
-  return ['a top', 'a bottom', 'a pair of shoes'].filter(piece => !covered.has(piece));
+  const needed = wearsShoes ? ['a top', 'a bottom', 'a pair of shoes'] : ['a top', 'a bottom'];
+  return needed.filter(piece => !covered.has(piece));
 }

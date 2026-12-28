@@ -250,6 +250,45 @@ describe('the picks in the profile', () => {
   });
 });
 
+describe('someone who does not wear shoes', () => {
+  let user: TestUser;
+  const generate = (form: object = {}) =>
+    request(app).post('/api/outfits/generate').set('Authorization', `Bearer ${auth.token(user.id)}`).send(form);
+  const own = async (id: string, category: string) => db.insertItem({ ...item(id, category), id: `${user.id}-${id}` }, user.id);
+
+  beforeEach(async () => {
+    user = await createTestUser();
+    await db.upsertProfile(user.id, { comfortNeeds: ['No shoes in my outfits'] });
+    await own('own-tee', 'Tops');
+  });
+  afterEach(() => cleanupTestUser(user.id));
+
+  it('needs only a top and a bottom', async () => {
+    const refused = await generate();
+    expect(refused.status).toBe(400);
+    expect(refused.body).toMatchObject({
+      error: 'Need at least one top and bottom to generate outfits', missingCategories: ['bottoms'],
+    });
+
+    await own('own-jeans', 'Bottoms');
+    queueAIResponse(answer([1, 2]));
+    const made = await generate();
+    expect(made.body.outfits[0].items.toSorted()).toEqual(['Item own-jeans', 'Item own-tee']);
+  });
+
+  it('leaves out the shoes they own, unless they picked a pair for this outfit', async () => {
+    await own('own-jeans', 'Bottoms');
+    await own('own-boots', 'Shoes');
+    queueAIResponse(answer([1, 2]));
+    await generate();
+    expect(lastPrompt()).not.toContain('own-boots');
+
+    queueAIResponse(answer([1, 2, 3]));
+    const made = await generate({ selectedItemIds: [`${user.id}-own-boots`] });
+    expect(made.body.outfits[0].items).toContain('Item own-boots');
+  });
+});
+
 describe('comparing two models', () => {
   let user: TestUser;
   const call = (method: 'get' | 'post' | 'put', url = '', as = user) =>

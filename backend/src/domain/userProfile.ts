@@ -31,6 +31,11 @@ export interface UserProfile {
   skinUndertone?: string;
 }
 
+/** Picked on the profile by people who get outfits without shoes. */
+const NO_SHOES = 'No shoes in my outfits';
+
+export const wearsShoes = ({ comfortNeeds }: UserProfile): boolean => !comfortNeeds?.includes(NO_SHOES);
+
 export const describeSkin = ({ skinColor, skinUndertone }: UserProfile): string | undefined =>
   [skinColor, skinUndertone && `${skinUndertone.toLowerCase()} undertone`].filter(Boolean).join(', ') || undefined;
 

@@ -16,12 +16,13 @@ function partsOf(item: WardrobeItem): OutfitPart[] {
   return PARTS_BY_CATEGORY[item.category] ?? ['other'];
 }
 
-const REQUIRED_PARTS: OutfitPart[] = ['top', 'bottom', 'shoes'];
+export const includesShoes = (items: WardrobeItem[]): boolean => items.some(item => partsOf(item).includes('shoes'));
 
-/** The parts that every outfit needs and none of these items covers. */
-export function findMissingParts(items: WardrobeItem[]): OutfitPart[] {
+/** The parts that an outfit needs and none of these items covers. */
+export function findMissingParts(items: WardrobeItem[], needsShoes = true): OutfitPart[] {
+  const required: OutfitPart[] = needsShoes ? ['top', 'bottom', 'shoes'] : ['top', 'bottom'];
   const covered = new Set(items.flatMap(partsOf));
-  return REQUIRED_PARTS.filter(part => !covered.has(part));
+  return required.filter(part => !covered.has(part));
 }
 
 /** Accessories that take each other's place, so an outfit has one from each group at most. */
@@ -39,8 +40,8 @@ export function canBeWornTogether(items: WardrobeItem[]): boolean {
 }
 
 /** Whether the items make one complete outfit that a person can put on. */
-export const isWearable = (items: WardrobeItem[]): boolean =>
-  findMissingParts(items).length === 0 && canBeWornTogether(items);
+export const isWearable = (items: WardrobeItem[], needsShoes = true): boolean =>
+  findMissingParts(items, needsShoes).length === 0 && canBeWornTogether(items);
 
 const ACCESSORY_CATEGORIES = ['Accessories', 'Bags', 'Jewelry'];
 
