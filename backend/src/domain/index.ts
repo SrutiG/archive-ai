@@ -5,5 +5,6 @@ export type { OutfitPicture } from './outfitPicture';
 export * from './productListing';
 export * from './outfitComparison';
 export * from './styleRule';
+export * from './suggestedPieces';
 export * from './userProfile';
 export * from './wardrobeItem';

@@ -12,6 +12,7 @@ export interface OutfitUsageRow {
   user_id: string;
   outfit_generation_clicks: number;
   last_click_reset_date: string | null;
+  suggestions_dismissed_at: string | null;
 }
 
 const today = () => new Date().toDateString();

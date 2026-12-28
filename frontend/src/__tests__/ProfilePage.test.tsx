@@ -60,6 +60,7 @@ describe('ProfilePage', () => {
     await userEvent.type(field('Hips'), '38');
     await userEvent.type(field('Weight'), '140');
     await userEvent.type(field('Shoe Size'), '42 EU');
+    await userEvent.type(field('City'), 'Portland, Maine');
     await pick('Tan');
     await pick('Cool');
     await pick('Wavy 2C');
@@ -68,7 +69,7 @@ describe('ProfilePage', () => {
     await screen.findByText('Profile updated successfully!');
     expect(sentProfile(fetchMock)).toEqual({
       heightUnit: 'inches', measurementsUnit: 'inches', hairColor: 'Black', weightUnit: 'lbs', height: 62, waist: 29.5, hips: 38, weight: 140, shoeSize: '42 EU',
-      skinColor: 'Tan', skinUndertone: 'Cool', hairTexture: 'Wavy 2C', chest: null, inseam: null,
+      skinColor: 'Tan', skinUndertone: 'Cool', hairTexture: 'Wavy 2C', chest: null, inseam: null, city: 'Portland, Maine',
     });
   });
 

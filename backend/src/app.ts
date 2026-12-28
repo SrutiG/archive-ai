@@ -13,6 +13,7 @@ import itemRoutes from './routes/items';
 import listingMatchRoutes from './routes/listingMatches';
 import outfitComparisonRoutes from './routes/outfitComparisons';
 import outfitRoutes from './routes/outfits';
+import pieceSuggestionRoutes from './routes/pieceSuggestions';
 import productRoutes from './routes/products';
 import profileRoutes from './routes/profile';
 import styleRuleRoutes from './routes/styleRules';
@@ -25,6 +26,7 @@ export const SIGNED_IN_ROUTES: Array<[path: string, router: Router]> = [
   ['/api/found-items', foundItemRoutes],
   ['/api/products', productRoutes],
   ['/api/listing-matches', listingMatchRoutes],
+  ['/api/piece-suggestions', pieceSuggestionRoutes],
   ['/api/outfits', outfitRoutes],
   ['/api/outfit-comparisons', outfitComparisonRoutes],
   ['/api/style-rules', styleRuleRoutes],

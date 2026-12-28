@@ -9,6 +9,7 @@ export * from './outfitPictures';
 export * from './outfits';
 export * from './outfitComparisons';
 export * from './paidCalls';
+export * from './pieceSuggestions';
 export * from './profiles';
 export * from './shownOutfits';
 export * from './styleRules';

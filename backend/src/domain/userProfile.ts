@@ -5,6 +5,7 @@ export interface UserProfile {
   weightUnit?: 'lbs' | 'kg';
   stylePreferences?: string; // Personal style preferences description
   brands?: string[]; // Array of favorite brands
+  city?: string; // For the weather. Never an address
   // What the user picked about their taste. The lists can end with something they typed.
   usualBoldness?: string; // Where the outfit form starts
   favoriteStyles?: string[];

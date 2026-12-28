@@ -1,5 +1,9 @@
 import * as db from '../database';
 import type { UserProfile } from '../domain';
+import { parseText } from '../shared/formFields';
+import { log } from '../shared/log';
+import { RequestError } from '../shared/requestError';
+import { findCity } from './weather';
 
 const NUMBER_FIELDS = ['height', 'weight', 'waist', 'chest', 'hips', 'inseam'] as const;
 const LIST_FIELDS = ['brands', 'favoriteStyles', 'favoriteColors', 'comfortNeeds'] as const;
@@ -42,9 +46,30 @@ export async function updateUserProfile(userId: string, form: Record<string, any
     }
   }
 
-  const profile = { ...DEFAULT_UNITS, ...withoutUndefined(await getUserProfile(userId)), ...changes };
+  const saved = await getUserProfile(userId);
+  if (form.city !== undefined) {
+    const city = parseText(form.city);
+    await checkCity(city, saved.city);
+    changes.city = city || undefined;
+  }
+
+  const profile = { ...DEFAULT_UNITS, ...withoutUndefined(saved), ...changes };
   await db.upsertProfile(userId, profile);
   return profile;
+}
+
+/** Refuses a city that has no weather, because the user would never find out why it is missing. */
+async function checkCity(city: string, savedCity: string | undefined): Promise<void> {
+  if (!city || city === savedCity) {
+    return;
+  }
+  const isKnown = await findCity(city).catch(error => {
+    log.warn('Could not check a city, so it was saved as typed', error);
+    return true;
+  });
+  if (!isKnown) {
+    throw new RequestError(400, "We couldn't find that city. Try adding a state or country, such as Portland, Maine.");
+  }
 }
 
 /** The database returns unset fields as undefined, which would overwrite the defaults. */

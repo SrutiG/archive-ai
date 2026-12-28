@@ -97,8 +97,9 @@ const CATEGORY_SUBCATEGORY_DEFINITIONS: Record<string, SubcategoryDefinition[]> 
   Jewelry: [
     { name: 'Necklace', keywords: ['necklace', 'pendant', 'choker'] },
     { name: 'Bracelet', keywords: ['bracelet', 'bangle', 'cuff'] },
-    { name: 'Ring', keywords: ['ring'] },
+    // Before the ring, because "earring" has "ring" in it
     { name: 'Earrings', keywords: ['earring', 'earrings', 'stud', 'hoop'] },
+    { name: 'Ring', keywords: ['ring'] },
     DEFAULT_OTHER,
   ],
   Accessories: [
