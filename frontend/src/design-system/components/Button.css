@@ -10,6 +10,7 @@
   background: var(--color-black);
   color: var(--color-white);
   text-transform: uppercase;
+  text-decoration: none;
   letter-spacing: var(--letter-spacing-wide);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
