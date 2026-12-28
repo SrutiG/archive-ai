@@ -128,4 +128,33 @@ describe('Outfit generation with AI', () => {
     expect(JSON.stringify(response.body)).toContain('Fake AI justification');
     expect(fakeCreateCompletion).toHaveBeenCalledTimes(1);
   });
+
+  it('uses pieces that stay comfortable for as long as asked, and the ones the user picked', async () => {
+    const [blouse, trousers, loafers] = wardrobe.map((_, index) => `${user.id}-${index}`);
+    for (const id of [trousers, loafers]) await db.updateItem(id, { comfort: 'all-day' });
+    const more = [
+      { id: 'corset', title: 'Lace Corset', category: 'Tops', comfort: 'few-minutes' as const },
+      { id: 'tee', title: 'Cotton Tee', category: 'Tops', comfort: 'all-day' as const },
+      { id: 'coat', title: 'Wool Coat', category: 'Outerwear' },
+      { id: 'parka', title: 'Stiff Parka', category: 'Outerwear', comfort: 'few-hours' as const },
+    ];
+    for (const { id, ...item } of more) {
+      await db.insertItem({ ...item, id: `${user.id}-${id}`, createdAt: new Date().toISOString() }, user.id);
+    }
+    const offeredTitles = async (comfort: string, selectedItemIds: string[] = []) => {
+      resetFakeAI();
+      queueAIResponse({ outfits: [] });
+      await post('/api/outfits/generate', { comfort, selectedItemIds });
+      const prompt: string = fakeCreateCompletion.mock.calls[0][0].messages[1].content;
+      return [...wardrobe, ...more].map(({ title }) => title).filter(title => prompt.includes(title));
+    };
+
+    const allDay = ['Black Wool Trousers', 'Brown Leather Loafers', 'Cotton Tee', 'Wool Coat'];
+    expect(await offeredTitles('all-day')).toEqual(allDay);
+    expect(await offeredTitles('all-day', [blouse])).toEqual(['White Silk Blouse', ...allDay]);
+    // Nobody was asked about the blouse, so it may last
+    expect(await offeredTitles('few-hours')).toEqual(['White Silk Blouse', ...allDay, 'Stiff Parka']);
+    expect(await offeredTitles('any')).toContain('Lace Corset');
+    expect(fakeCreateCompletion.mock.calls[0][0].messages[1].content).not.toContain('comfortable: for a few minutes');
+  });
 });

@@ -36,6 +36,9 @@ Items can say how long they are comfortable to wear. An item that does not say i
 - For plans that last most of a day, such as work, travel or errands, take pieces that are comfortable all day.
 - Pieces that are comfortable for a few hours suit dinner and other short plans.
 - Leave out pieces that are comfortable for only a few minutes, except in the one case they give. "Over a layer" means that a soft top or tights go under it, in the same outfit.
+- If the request says how long the outfit should stay comfortable, that decides, whatever the plan is, and the pieces that do not last that long are already left out. Dress the rest for the occasion as you would any others, not as loungewear.
+
+If the request says there is no time for hair or makeup, the clothes do the work. Use at most five pieces, coat and bag included, and let one strong piece lead, such as a long coat, big boots, a hat or an unusual shape, so that loose hair and a bare face look deliberate. Leave out looks that seem unfinished without styling, such as a delicate dress with bare shoulders.
 
 The person's own notes on an item, and their feedback on earlier outfits, come before your taste. Work out the reason behind each note and apply it to similar items. A note about one occasion applies to occasions like it, not to all of them.
 

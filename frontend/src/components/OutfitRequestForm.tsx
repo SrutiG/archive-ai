@@ -4,10 +4,11 @@ import type { WardrobeItem } from '../App';
 import { Button, Message } from '../design-system';
 import type { useOutfitRequest } from '../hooks/useOutfitRequest';
 import type { OutfitTries } from '../hooks/useOutfitTries';
-import { BOLDNESS_CHOICES, FORMALITY_CHOICES, meaningOf } from '../utils/outfitPlan';
+import { BOLDNESS_CHOICES, FORMALITY_CHOICES, meaningOf, NO_HAIR_OR_MAKEUP } from '../utils/outfitPlan';
 import { precipitationAt } from '../utils/temperature';
 import ChoiceChips from './ChoiceChips';
 import ItemAutocomplete from './ItemAutocomplete';
+import OutfitComfortField from './OutfitComfortField';
 import PhraseButtons from './PhraseButtons';
 import TemperatureSelect from './TemperatureSelect';
 
@@ -40,8 +41,16 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
       <OccasionField
         occasion={plan.occasion}
         onChange={occasion => changePlan({ occasion })}
-        disabled={isGenerating}
       />
+      <OutfitComfortField comfort={plan.comfort} onChange={comfort => changePlan({ comfort })} items={items} />
+      <label className="OutfitRequestForm__checkbox">
+        <input
+          type="checkbox"
+          checked={plan.noHairOrMakeup}
+          onChange={event => changePlan({ noHairOrMakeup: event.target.checked })}
+        />
+        {NO_HAIR_OR_MAKEUP}
+      </label>
       <ChoiceChips
         name="formality"
         label="How formal?"
@@ -51,7 +60,6 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
         onClear={() => changePlan({ formality: undefined })}
         hint={meaningOf(plan.formality, FORMALITY_CHOICES) ?? 'Whatever suits the plan'}
         isJoined
-        disabled={isGenerating}
       />
       <ChoiceChips
         name="boldness"
@@ -62,16 +70,14 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
         onClear={() => changePlan({ boldness: undefined })}
         hint={meaningOf(plan.boldness, BOLDNESS_CHOICES) ?? 'A mix, from easy to daring'}
         isJoined
-        disabled={isGenerating}
       />
-      <TemperatureSelect plan={plan} onChange={changePlan} disabled={isGenerating} />
+      <TemperatureSelect plan={plan} onChange={changePlan} />
       {plan.degrees !== undefined && (
-        <label className="OutfitRequestForm__precipitation">
+        <label className="OutfitRequestForm__checkbox">
           <input
             type="checkbox"
             checked={plan.mayRainOrSnow}
             onChange={event => changePlan({ mayRainOrSnow: event.target.checked })}
-            disabled={isGenerating}
           />
           It might {precipitationAt(plan.degrees, plan.temperatureUnit)}
         </label>
@@ -85,7 +91,6 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
           selectedItems={selectedItems}
           onItemsChange={setSelectedItems}
           maxItems={3}
-          disabled={isGenerating}
           apiUrl={apiUrl}
         />
       </div>
@@ -98,7 +103,6 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
           placeholder="No suede, and I want to wear a belt"
           rows={2}
           maxLength={MAX_ANSWER_LENGTH}
-          disabled={isGenerating}
         />
       </div>
       <div className="OutfitRequestForm__make">
@@ -112,10 +116,9 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
 interface OccasionFieldProps {
   occasion: string;
   onChange: (occasion: string) => void;
-  disabled: boolean;
 }
 
-const OccasionField: React.FC<OccasionFieldProps> = ({ occasion, onChange, disabled }) => {
+const OccasionField: React.FC<OccasionFieldProps> = ({ occasion, onChange }) => {
   const textarea = useRef<HTMLTextAreaElement>(null);
 
   const startWith = (starter: string) => {
@@ -136,11 +139,10 @@ const OccasionField: React.FC<OccasionFieldProps> = ({ occasion, onChange, disab
         rows={3}
         maxLength={MAX_ANSWER_LENGTH}
         aria-describedby="occasionHint"
-        disabled={disabled}
       />
       {/* Hidden once there is text, because a starter would replace it */}
       {!occasion && (
-        <PhraseButtons label="Start with" phrases={Object.keys(OCCASION_STARTERS)} onPick={startWith} disabled={disabled} />
+        <PhraseButtons label="Start with" phrases={Object.keys(OCCASION_STARTERS)} onPick={startWith} />
       )}
     </div>
   );
