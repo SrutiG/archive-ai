@@ -61,7 +61,8 @@ async function askRender(path: string, query: Record<string, string>): Promise<u
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) {
-    throw new Error(`Render answered ${response.status} for ${path}`);
+    // The answer says which permission the key lacks
+    throw new Error(`Render answered ${response.status} for ${path}: ${await response.text()}`);
   }
   return response.json();
 }

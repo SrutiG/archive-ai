@@ -76,8 +76,8 @@ describe('reading the logs from Render', () => {
   });
 
   it('says when Render refuses the key', async () => {
-    answer({}, 401);
-    await expect(readServerLogs(new Date(), jest.fn())).rejects.toThrow('Render answered 401 for /services');
+    answer({ message: 'missing scope' }, 403);
+    await expect(readServerLogs(new Date(), jest.fn())).rejects.toThrow('Render answered 403 for /services: {"message":"missing scope"}');
   });
 
   it('says when there is no key', async () => {
