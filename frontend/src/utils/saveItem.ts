@@ -1,5 +1,6 @@
 import type { WardrobeItem } from '../App';
 import { apiUpload } from './api';
+import type { FoundItem } from './findItems';
 import type { ItemFormValues, Measurements } from './itemForm';
 
 const isBlank = (value: string | string[] | Measurements) =>
@@ -29,6 +30,15 @@ async function send<T>(request: Promise<Response>, failure: string): Promise<T> 
 export function addItem(values: ItemFormValues, photo: File | null) {
   const filledIn = Object.fromEntries(Object.entries(values).filter(([, value]) => !isBlank(value)));
   return send<WardrobeItem & { aiWarning?: string }>(apiUpload('/api/items', toFormData(filledIn, photo)), 'Failed to add item');
+}
+
+/** Sends blanks too. The server has looked at this item before, and would pay to look for them again. */
+export function addFoundItem({ values, photo, imageUrl }: FoundItem) {
+  const form = toFormData(values, photo ?? null);
+  if (imageUrl) {
+    form.append('imageUrl', imageUrl);
+  }
+  return send<WardrobeItem>(apiUpload('/api/items', form), 'Please try again.');
 }
 
 interface PhotoChange {

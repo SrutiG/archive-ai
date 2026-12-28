@@ -44,7 +44,7 @@ export const EMPTY_ITEM: ItemFormValues = {
   careNotes: '',
 };
 
-export function toFormValues(item: WardrobeItem): ItemFormValues {
+export function toFormValues(item: Omit<WardrobeItem, 'id' | 'createdAt' | 'imageUrl'>): ItemFormValues {
   const olderSilhouette = item.silhouette ? [item.silhouette] : [];
   return {
     title: item.title,

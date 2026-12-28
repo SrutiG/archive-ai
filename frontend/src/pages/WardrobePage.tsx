@@ -74,6 +74,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
         isOpen={showAddItemModal}
         onClose={() => setShowAddItemModal(false)}
         onItemsAdded={handleItemsAdded}
+        ownedTitles={items.map(item => item.title)}
         loading={loading}
         setLoading={setLoading}
       />
@@ -88,7 +89,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
         />
       )}
       
-      {!itemsLoading && !loadFailed && (
+      {!itemsLoading && !loadFailed && !showAddItemModal && (
         <MissingFieldsButton
           items={items}
           onItemUpdated={replaceItem}
