@@ -12,8 +12,7 @@ const PRODUCT_PHOTO_HINTS: Array<[hint: string, score: number]> = [
 /** Finds the main photo of the product. `publishedPhoto` is the one from the page's product data. */
 export function findPhoto($: LoadedPage, publishedPhoto: string | undefined, pageUrl: string): string | undefined {
   const mainPhoto =
-    $('meta[property="og:image:secure_url"]').attr('content') ||
-    $('meta[property="og:image"]').attr('content') ||
+    sharedPhoto($) ||
     $('meta[name="twitter:image"]').attr('content') ||
     $('link[rel="image_src"]').attr('href') ||
     publishedPhoto ||
@@ -22,6 +21,16 @@ export function findPhoto($: LoadedPage, publishedPhoto: string | undefined, pag
   const url = correctShopifyPath(completeUrl(mainPhoto.trim(), pageUrl));
   const isWebAddress = /^(https?:)?\/\/.+\..+/i.test(url);
   return isWebAddress && isUsablePhoto(url) ? url : bestPhotoShown($, pageUrl);
+}
+
+/**
+ * The photo that a page gives to sites that link to it. Some shops keep an old logo in the secure address,
+ * so that one only counts when the other is not secure.
+ */
+function sharedPhoto($: LoadedPage): string | undefined {
+  const photo = $('meta[property="og:image"]').attr('content')?.trim();
+  const securePhoto = $('meta[property="og:image:secure_url"]').attr('content');
+  return photo && !photo.startsWith('http:') ? photo : securePhoto || photo;
 }
 
 /** Tracking pixels and placeholders look like photos to a program. */

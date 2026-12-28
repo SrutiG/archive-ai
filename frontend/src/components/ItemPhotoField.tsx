@@ -61,7 +61,7 @@ const ItemPhotoField: React.FC<ItemPhotoFieldProps> = ({ photo, disabled }) => {
           </div>
           {photo.preview && (
             <div className="preview-container">
-              <img src={photo.preview} alt="Preview" className="preview-image" />
+              <img src={photo.preview} alt="Preview" referrerPolicy="no-referrer" className="preview-image" />
               <Button type="button" variant="secondary" size="small" onClick={photo.remove}>
                 {photo.isNew ? labels.removeNew : 'Remove Photo'}
               </Button>

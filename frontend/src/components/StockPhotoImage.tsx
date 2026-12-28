@@ -27,6 +27,7 @@ const StockPhotoImage: React.FC<StockPhotoImageProps> = ({ item, apiUrl, example
       <img
         {...imgProps}
         src={shownUrl}
+        referrerPolicy="no-referrer"
         alt={imgProps.alt || category}
         onError={() => setBrokenUrls(urls => (urls.includes(shownUrl) ? urls : [...urls, shownUrl]))}
       />

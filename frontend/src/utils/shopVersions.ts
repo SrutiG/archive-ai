@@ -2,6 +2,7 @@ import type { WardrobeItem } from '../App';
 import { apiPost, apiUpload } from './api';
 import { readAnswer, toFoundItem, type FoundItem } from './findItems';
 import { isBlank, isOnlyTitle, type ItemFormValues } from './itemForm';
+import { doesPhotoOpen } from './photoLoading';
 import { readJson } from './readJson';
 
 /** A shop's listing that could be the user's piece. */
@@ -21,7 +22,9 @@ export async function findShopVersions(description: string, difference: string):
   const { versions } = await readJson<{ versions: ShopVersion[] }>(
     apiPost('/api/found-items/shop-versions', { description, difference })
   );
-  return versions;
+  // One without a photo cannot be recognized
+  const doOpen = await Promise.all(versions.map(({ imageUrl }) => doesPhotoOpen(imageUrl)));
+  return versions.filter((_, index) => doOpen[index]);
 }
 
 /** Reads the details on the listing that the user picked. */

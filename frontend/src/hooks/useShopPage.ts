@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { reportFailure } from '../utils/errorReports';
 import { findItems } from '../utils/findItems';
 import type { ItemFormValues } from '../utils/itemForm';
+import { doesPhotoOpen } from '../utils/photoLoading';
 import type { ItemPhoto } from './useItemPhoto';
 
 export type ShopPage = ReturnType<typeof useShopPage>;
@@ -21,7 +22,7 @@ const describeOutcome = (hasShopPhoto: boolean, isPhotoUsed: boolean) => {
   if (isPhotoUsed) return "We used the shop's photo, and filled in details that were missing.";
   return hasShopPhoto
     ? 'We filled in details that were missing, and kept your photo.'
-    : 'We filled in details that were missing, but found no photo on this page.';
+    : 'We filled in details that were missing, but found no photo on this page that opens.';
 };
 
 /** Fills in an item's form from the shop's page that the user links to. */
@@ -39,14 +40,15 @@ export function useShopPage({ savedLink, photo, onDetails }: ShopPageOptions) {
     setOutcome(null);
     try {
       const [listed] = await findItems({ kind: 'link', url: link });
+      const shopPhoto = listed.imageUrl && (await doesPhotoOpen(listed.imageUrl)) ? listed.imageUrl : undefined;
       if (thisRead !== currentRead.current) return;
-      const isPhotoUsed = Boolean(listed.imageUrl) && (replacesPhoto || !photo.preview);
-      if (listed.imageUrl && isPhotoUsed) {
-        photo.chooseFromShop(listed.imageUrl);
+      const isPhotoUsed = Boolean(shopPhoto) && (replacesPhoto || !photo.preview);
+      if (shopPhoto && isPhotoUsed) {
+        photo.chooseFromShop(shopPhoto);
       }
       // Nobody checks a guess at the material here, so it must not pass for the user's answer
       onDetails(listed.isMaterialGuessed ? { ...listed.values, fabrics: [] } : listed.values);
-      setOutcome({ tone: 'success', text: describeOutcome(Boolean(listed.imageUrl), isPhotoUsed) });
+      setOutcome({ tone: 'success', text: describeOutcome(Boolean(shopPhoto), isPhotoUsed) });
     } catch (error) {
       if (thisRead !== currentRead.current) return;
       reportFailure("Could not read an item's shop page", error);

@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { WardrobeItem } from '../App';
 import PhotoFinder from '../components/PhotoFinder';
 import ServerData from '../components/ServerData';
-import { stubServer, wardrobeItem } from './fakeServer';
+import { FakeImage, stubServer, wardrobeItem } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
 
+beforeEach(() => vi.stubGlobal('Image', FakeImage));
 afterEach(cleanup);
 
 const photo = { imageUrl: 'https://shop.test/a.jpg' };
@@ -41,4 +42,21 @@ it('goes through the pieces without a photo, newest first', async () => {
 
   const searches = fetchMock.mock.calls.filter(([url]) => url.endsWith('/shop-versions'));
   expect(searches.map(([, options]) => JSON.parse(String(options?.body)).description)).toEqual(['S Max Mara Poldo Coat']);
+});
+
+it('counts a photo that the shop took down as none, and leaves out listings whose photo does not open', async () => {
+  const gone = { imageUrl: 'https://shop.test/gone.jpg' };
+  const bag = wardrobeItem('bag', 'Sling Bag', 'Bags', { ...gone, brand: 'Everlane' });
+  stubServer({
+    'POST /api/found-items/shop-versions': { body: { versions: [{ title: 'Old listing', ...gone }, { title: 'Sling bag', ...photo }] } },
+    'POST /api/items/bag/version': { body: { ...bag, ...photo } },
+  });
+  const onItemUpdated = vi.fn();
+  render(<PhotoFinder items={[bag, wardrobeItem('done', 'Blue Jeans', 'Bottoms', photo)]} onItemUpdated={onItemUpdated} />, { wrapper: ServerData });
+  await userEvent.click(await screen.findByRole('button', { name: 'Find photos of 1 piece' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Sling bag' }));
+
+  await screen.findByText('Added to Sling Bag: photo.');
+  expect(screen.queryByRole('button', { name: 'Old listing' })).toBeNull();
+  expect(onItemUpdated).toHaveBeenCalledWith(expect.objectContaining(photo));
 });

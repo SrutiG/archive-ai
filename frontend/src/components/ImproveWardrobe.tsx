@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import './ImproveWardrobe.css';
 import type { WardrobeItem } from '../App';
+import { useItemsWithoutPhoto } from '../hooks/useItemsWithoutPhoto';
 import { useListingMatches } from '../hooks/useListingMatches';
 import { usePieceSuggestions } from '../hooks/usePieceSuggestions';
 import { checkMissingFields } from '../utils/checkMissingFields';
 import ListingMatches from './ListingMatches';
-import PhotoFinder, { lacksPhoto } from './PhotoFinder';
+import PhotoFinder from './PhotoFinder';
 import PieceSuggestions from './PieceSuggestions';
 import type { Outcome } from './SuggestionOutcome';
 import WardrobeProgress from './WardrobeProgress';
@@ -25,13 +26,14 @@ const ImproveWardrobe: React.FC<ImproveWardrobeProps> = props => {
   // An empty wardrobe has nothing else to show
   const [isOpen, setIsOpen] = useState(items.length === 0);
   const [suggestionOutcome, setSuggestionOutcome] = useState<Outcome | null>(null);
+  const itemsWithoutPhoto = useItemsWithoutPhoto(items);
   const { matches } = useListingMatches();
   const { suggestions } = usePieceSuggestions(items.length);
 
   const thingsToDo = [
     matches.some(({ itemId }) => items.some(({ id }) => id === itemId)),
     checkMissingFields(items).length > 0,
-    items.some(lacksPhoto),
+    itemsWithoutPhoto.length > 0,
     !suggestionOutcome && Boolean(suggestions?.kinds.length),
   ].filter(Boolean).length;
 

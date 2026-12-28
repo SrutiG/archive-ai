@@ -5,7 +5,7 @@ import type { WardrobeItem } from '../App';
 import AddItemModal from '../components/AddItemModal';
 import ItemEdit from '../components/ItemEdit';
 import ServerData from '../components/ServerData';
-import { stubServer, wardrobeItem } from './fakeServer';
+import { FakeImage, stubServer, wardrobeItem } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
 
@@ -14,17 +14,7 @@ const CATEGORIES = {
   'GET /api/subcategories': { body: { Tops: ['Other', 'Button-Ups', 'Tees'], Bottoms: ['Pants', 'Skirt'] } },
 };
 
-/** jsdom does not download pictures, so this says that every one arrived. */
-class LoadedImage {
-  width = 100;
-  height = 100;
-  onload?: () => void;
-  set src(_url: string) {
-    queueMicrotask(() => this.onload?.());
-  }
-}
-
-beforeEach(() => vi.stubGlobal('Image', LoadedImage));
+beforeEach(() => vi.stubGlobal('Image', FakeImage));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -254,8 +244,7 @@ describe('editing an item', () => {
     });
 
     it('takes the photo when the saved one no longer opens', async () => {
-      vi.stubGlobal('Image', class {});
-      await openForm(blouse, undefined, page);
+      await openForm({ ...blouse, imageUrl: 'https://shop.test/gone.jpg' }, undefined, page);
       await pasteLink();
       await waitFor(() => expect(preview()?.src).toBe(SHOP_PHOTO));
     });
@@ -269,6 +258,15 @@ describe('editing an item', () => {
       await click("Use this page's photo and details");
       await waitFor(() => expect(preview()?.src).toBe(SHOP_PHOTO));
       expect(await save()).toMatchObject({ imageUrl: SHOP_PHOTO });
+    });
+
+    it('does not use a photo that does not open', async () => {
+      const gone = { body: { items: [{ ...listed, imageUrl: 'https://shop.test/gone.jpg' }] } };
+      const { save } = await openForm({ ...blouse, imageUrl: '' }, undefined, gone);
+      await pasteLink();
+      await screen.findByText('We filled in details that were missing, but found no photo on this page that opens.');
+      expect(preview()).toBeNull();
+      expect(await save()).not.toHaveProperty('imageUrl');
     });
 
     it('still saves the link when the page cannot be read', async () => {
