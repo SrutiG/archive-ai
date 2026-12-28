@@ -1,0 +1,64 @@
+import { z } from 'zod';
+
+const RENDER_API = 'https://api.render.com/v1';
+const SERVER_NAME = 'archive-ai';
+const PAGE_SIZE = '100'; // the most that Render allows
+
+const Services = z.array(z.object({
+  service: z.object({ id: z.string(), name: z.string(), ownerId: z.string() }),
+}));
+
+const LogPage = z.object({
+  logs: z.array(z.object({ message: z.string() })),
+  hasMore: z.boolean(),
+  nextStartTime: z.string(),
+  nextEndTime: z.string(),
+});
+
+/** Every log line with a time in it, since `start`. */
+export async function readServerLogs(start: Date): Promise<string[]> {
+  const server = await findServer();
+  const lines: string[] = [];
+  let startTime = start.toISOString();
+  let endTime = new Date().toISOString();
+
+  for (;;) {
+    const page = LogPage.parse(await askRender('/logs', {
+      ownerId: server.ownerId,
+      resource: server.id,
+      type: 'app',
+      text: '"ms":',
+      direction: 'forward',
+      limit: PAGE_SIZE,
+      startTime,
+      endTime,
+    }));
+    lines.push(...page.logs.map(({ message }) => message));
+    if (!page.hasMore) return lines;
+    startTime = page.nextStartTime;
+    endTime = page.nextEndTime;
+  }
+}
+
+async function findServer() {
+  const services = Services.parse(await askRender('/services', { name: SERVER_NAME }));
+  const found = services.find(({ service }) => service.name === SERVER_NAME);
+  if (!found) {
+    throw new Error(`This Render account has no service named ${SERVER_NAME}`);
+  }
+  return found.service;
+}
+
+async function askRender(path: string, query: Record<string, string>): Promise<unknown> {
+  const { RENDER_API_KEY } = process.env;
+  if (!RENDER_API_KEY) {
+    throw new Error('Set RENDER_API_KEY in backend/.env. Create one in Render under Account Settings → API Keys.');
+  }
+  const response = await fetch(`${RENDER_API}${path}?${new URLSearchParams(query)}`, {
+    headers: { Authorization: `Bearer ${RENDER_API_KEY}` },
+  });
+  if (!response.ok) {
+    throw new Error(`Render answered ${response.status} for ${path}`);
+  }
+  return response.json();
+}
