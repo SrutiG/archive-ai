@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
-import { Button } from '../design-system';
+import { Button, Message } from '../design-system';
 import { useShopVersions } from '../hooks/useShopVersions';
+import { describeFilled, listFilled } from '../utils/filledDetails';
 import { changeItem } from '../utils/saveItem';
 import { describePiece, savePhoto, saveVersion } from '../utils/shopVersions';
 import './AddClothes.css';
@@ -20,6 +21,7 @@ const PhotoFinder: React.FC<PhotoFinderProps> = ({ items, onItemUpdated }) => {
   // Kept from the start, so that saving a photo does not shift the pieces still to come
   const [queue, setQueue] = useState<string[] | null>(null);
   const [position, setPosition] = useState(0);
+  const [filledText, setFilledText] = useState<string | null>(null);
   const withoutPhoto = items.filter(lacksPhoto).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const current = items.find(({ id }) => id === queue?.[position]);
   const next = items.find(({ id }) => id === queue?.[position + 1]);
@@ -29,15 +31,23 @@ const PhotoFinder: React.FC<PhotoFinderProps> = ({ items, onItemUpdated }) => {
   const start = () => {
     setQueue(withoutPhoto.map(({ id }) => id));
     setPosition(0);
+    setFilledText(null);
   };
   const goOn = () => setPosition(position + 1);
-  const save = async (saving: Promise<WardrobeItem>) => {
-    onItemUpdated(await saving);
+  const skip = () => {
+    setFilledText(null);
     goOn();
   };
+  const save = async (before: WardrobeItem, saving: Promise<WardrobeItem>) => {
+    const after = await saving;
+    onItemUpdated(after);
+    setFilledText(describeFilled(listFilled(before, after), after.title));
+    goOn();
+  };
+  const filledMessage = filledText && <Message tone="success" inline>{filledText}</Message>;
 
   if (withoutPhoto.length === 0 && !current) {
-    return null;
+    return filledMessage && <div className="PhotoFinder">{filledMessage}</div>;
   }
 
   return (
@@ -45,9 +55,11 @@ const PhotoFinder: React.FC<PhotoFinderProps> = ({ items, onItemUpdated }) => {
       <Button variant="secondary" onClick={start}>
         Find photos of {withoutPhoto.length === 1 ? '1 piece' : `${withoutPhoto.length} pieces`}
       </Button>
+      {!current && filledMessage}
       {queue && current && (
         <QuizDialog label="Find photos" onClose={() => setQueue(null)}>
           <QuizProgress step={position + 1} total={queue.length} />
+          {filledMessage}
           <div className="AddClothes">
             <ShopVersions
               key={current.id}
@@ -56,10 +68,10 @@ const PhotoFinder: React.FC<PhotoFinderProps> = ({ items, onItemUpdated }) => {
                 await changeItem(current.id, { brand });
                 onItemUpdated({ ...current, brand });
               }}
-              onChoose={version => save(saveVersion(current.id, version))}
-              onPhoto={photo => save(savePhoto(current.id, photo))}
+              onChoose={version => save(current, saveVersion(current.id, version))}
+              onPhoto={photo => save(current, savePhoto(current.id, photo))}
             />
-            <button type="button" className="AddClothes__link" onClick={goOn}>Skip this one</button>
+            <button type="button" className="AddClothes__link" onClick={skip}>Skip this one</button>
           </div>
         </QuizDialog>
       )}

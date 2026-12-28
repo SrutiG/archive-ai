@@ -1,8 +1,9 @@
 import { AIServiceError } from '../aiClient';
 import * as db from '../database';
 import type { FoundListing, ListedDetails, ProductListing, WardrobeItem } from '../domain';
+import { formatQuickEntryTitle } from '../domain/titles';
 import { RequestError } from '../shared/requestError';
-import { describeProduct } from './foundItems';
+import { describeVersion, readFullDescription } from './foundItems';
 import { withoutBlanks } from './itemAttributes';
 import { extractItemMetadata } from './itemMetadata';
 import { getOwnItem } from './items';
@@ -71,7 +72,7 @@ async function findListing(item: WardrobeItem): Promise<FoundListing | null> {
     return null;
   }
 
-  const metadata = await extractItemMetadata(listing.title, listing.description, imageUrl);
+  const metadata = await extractItemMetadata(listing.title, await readFullDescription(listing), imageUrl);
   if (metadata.aiWarning) {
     throw new AIServiceError('unavailable');
   }
@@ -125,15 +126,23 @@ export async function answerMatch(
 /** Fills in what an item is missing from the listing that its owner picked. */
 export async function fillInFromVersion(userId: string, itemId: string, version: ProductListing): Promise<WardrobeItem> {
   const item = await getOwnItem(userId, itemId);
-  const { title, category, subCategory, imageUrl, ...details } = await describeProduct(version);
+  const { title, category, subCategory, imageUrl, productUrl, description, ...details } = await describeVersion(version);
   if (!imageUrl) {
     throw new RequestError(400, 'That listing has no photo.');
   }
-  const missing = missingDetails(item, { listing: { title, imageUrl, productUrl: version.productUrl }, details: withoutBlanks(pickListed(details)) });
+  const missing = {
+    ...missingDetails(item, { listing: { title, imageUrl }, details: withoutBlanks(pickListed(details)) }),
+    // The page of the listing they just picked, also when the item had another one
+    ...withoutBlanks({ productUrl, description: isUndescribed(item) ? description : undefined }),
+  };
   // The item's name alone did not tell what kind of piece it is, so its category was a guess too
   const isKindUnknown = !item.subCategory || item.subCategory === 'Other';
   return fillIn(userId, itemId, isKindUnknown ? { ...missing, category, subCategory } : missing);
 }
+
+/** Quick entry repeats the title when the user said nothing more. */
+const isUndescribed = ({ title, description = '' }: WardrobeItem) =>
+  !description || formatQuickEntryTitle(description) === formatQuickEntryTitle(title);
 
 async function fillIn(userId: string, itemId: string, missing: Partial<WardrobeItem>): Promise<WardrobeItem> {
   const imageUrl = missing.imageUrl && (await keepShopPhoto(missing.imageUrl));
@@ -145,11 +154,14 @@ async function fillIn(userId: string, itemId: string, missing: Partial<WardrobeI
 function missingDetails(item: WardrobeItem, { listing, details }: FoundListing): Partial<WardrobeItem> {
   // `silhouette` is the older, single-value field, and an item can have only that one
   const known = withoutBlanks({ ...item, silhouettes: item.silhouettes ?? item.silhouette });
-  const missing: ListedDetails & { imageUrl?: string } = Object.fromEntries(
+  const missing: ListedDetails & { imageUrl?: string; productUrl?: string } = Object.fromEntries(
     Object.entries(details).filter(([field]) => !(field in known))
   );
   if (!hasWorkingPhoto(item)) {
     missing.imageUrl = listing.imageUrl;
+  }
+  if (!item.productUrl && listing.productUrl) {
+    missing.productUrl = listing.productUrl;
   }
   return missing;
 }

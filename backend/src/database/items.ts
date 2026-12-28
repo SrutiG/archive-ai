@@ -9,6 +9,7 @@ const TEXT_COLUMNS = {
   brand: 'brand',
   description: 'description',
   imageUrl: 'image_url',
+  productUrl: 'product_url',
   pattern: 'pattern',
   silhouette: 'silhouette',
   fit: 'fit',

@@ -169,7 +169,7 @@ describe('adding clothes from photos, links and lists', () => {
   });
 
   describe('finding a photo of a piece', () => {
-    const boots = { title: 'Black Boots', brand: 'Ganni', category: 'Shoes', colors: ['black'], likelyFabrics: ['synthetic'] };
+    const boots = { title: 'Black Boots', description: 'Black boots.', brand: 'Ganni', category: 'Shoes', colors: ['black'], likelyFabrics: ['synthetic'] };
     const tall = { title: 'Tall boots', imageUrl: 'https://shop.test/tall.jpg' };
     const short = { title: 'Short boots', imageUrl: 'https://shop.test/short.jpg' };
 
@@ -178,7 +178,7 @@ describe('adding clothes from photos, links and lists', () => {
         'POST /api/found-items/from-text': { body: { items: [item] } },
         'POST /api/found-items/shop-versions': { body: { versions: [tall, short] } },
         'POST /api/found-items/from-version': {
-          body: { items: [{ ...short, category: 'Shoes', colors: ['brown'], fabrics: ['leather'], pattern: 'solid' }] },
+          body: { items: [{ ...short, productUrl: 'https://shop.test/short', description: 'Brown leather, 4 cm heel', category: 'Shoes', colors: ['brown'], fabrics: ['leather'], pattern: 'solid' }] },
         },
         ...replies,
       });
@@ -196,6 +196,7 @@ describe('adding clothes from photos, links and lists', () => {
       expect(sentTo('/shop-versions')).toEqual([{ description: 'Ganni Black Boots', difference: '' }]);
       expect(sentItems()[0]).toMatchObject({
         title: 'Black Boots', colors: '["black"]', fabrics: '["leather"]', pattern: 'solid', imageUrl: short.imageUrl,
+        productUrl: 'https://shop.test/short', description: 'Brown leather, 4 cm heel',
       });
     });
 

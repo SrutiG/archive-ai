@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import * as db from '../database';
 import type { ProductListing, WardrobeItem } from '../domain';
+import { parseWebUrl } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';
 import { resolveSubCategory } from '../wardrobeSubcategories';
 import { extractAttributes, type ExtractedAttributes } from './attributeExtraction';
@@ -47,6 +48,7 @@ export async function createItem(
     subCategory: resolveSubCategory(category, form.subCategory, title, description),
     description: description || undefined,
     imageUrl: photo && cleanedPhoto ? await storePhoto(cleanedPhoto, photo.originalname) : await keepShopPhoto(form.imageUrl),
+    productUrl: parseWebUrl(form.productUrl),
     measurements: readMeasurements(form.measurements) ?? measurements,
     createdAt: new Date().toISOString(),
     ...asItemAttributes(detected),
@@ -75,6 +77,7 @@ export async function updateItem(
     description: form.description === undefined ? existing.description : form.description || undefined,
     measurements: readMeasurements(form.measurements) ?? existing.measurements,
     imageUrl: photo ? await storePhoto(await cleanPhoto(photo.buffer), photo.originalname) : keptPhoto,
+    productUrl: form.productUrl === undefined ? existing.productUrl : parseWebUrl(form.productUrl),
     ...readItemAttributes(form),
   };
   const subCategory = resolveSubCategory(

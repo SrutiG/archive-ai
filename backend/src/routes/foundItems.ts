@@ -2,7 +2,7 @@ import express from 'express';
 import { handle } from '../http/handle';
 import { readPhoto } from '../http/photoUpload';
 import { foundItemsLimiter, searchLimiter } from '../security/rateLimits';
-import { describeProduct, findItemAtLink, findItemsInText, findItemsOnPhoto, findShopVersions } from '../services/foundItems';
+import { describeVersion, findItemAtLink, findItemsInText, findItemsOnPhoto, findShopVersions } from '../services/foundItems';
 import { parseText } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';
 
@@ -52,7 +52,7 @@ router.post('/shop-versions', searchLimiter, handle("We couldn't search the shop
 }));
 
 router.post('/from-version', foundItemsLimiter, handle("We couldn't read that listing", async (req, res) => {
-  res.json({ items: [await describeProduct(req.body?.version ?? {})] });
+  res.json({ items: [await describeVersion(req.body?.version ?? {})] });
 }));
 
 export default router;

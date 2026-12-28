@@ -11,6 +11,7 @@ import {
   savePrivatePhoto,
   signPrivatePhotos,
 } from '../supabaseStorage';
+import { parseWebUrl } from '../shared/formFields';
 import { log } from '../shared/log';
 import type { CleanPhoto } from './photoCleaning';
 
@@ -98,10 +99,6 @@ async function removePhoto(imageUrl: string | undefined): Promise<void> {
  * held someone else's stored photo would let its owner delete that photo.
  */
 export function externalImageUrl(value: unknown): string | undefined {
-  if (typeof value !== 'string' || !URL.canParse(value)) {
-    return undefined;
-  }
-  const url = new URL(value);
-  const isWebUrl = url.protocol === 'http:' || url.protocol === 'https:';
-  return isWebUrl && !isManagedImageUrl(url.href) ? url.href : undefined;
+  const url = parseWebUrl(value);
+  return url && !isManagedImageUrl(url) ? url : undefined;
 }

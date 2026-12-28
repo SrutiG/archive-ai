@@ -57,6 +57,7 @@ const TABLES: Record<string, Columns> = {
     brand: 'TEXT',
     description: 'TEXT',
     image_url: 'TEXT',
+    product_url: 'TEXT',
     color_palette: 'TEXT',
     fabric: 'TEXT',
     likely_fabric: 'TEXT',

@@ -9,6 +9,8 @@ interface ItemDescriptionFieldsProps {
   disabled: boolean;
 }
 
+const isWebPage = (link: string) => /^https?:\/\//i.test(link);
+
 const ItemDescriptionFields: React.FC<ItemDescriptionFieldsProps> = ({ values, onChange, disabled }) => (
   <>
     <div className="form-group">
@@ -21,6 +23,20 @@ const ItemDescriptionFields: React.FC<ItemDescriptionFieldsProps> = ({ values, o
         rows={3}
         disabled={disabled}
       />
+    </div>
+    <div className="form-group">
+      <label htmlFor="productUrl">Link to the shop</label>
+      <input
+        id="productUrl"
+        type="url"
+        value={values.productUrl}
+        onChange={event => onChange({ productUrl: event.target.value })}
+        placeholder="https://"
+        disabled={disabled}
+      />
+      {isWebPage(values.productUrl) && (
+        <a href={values.productUrl} target="_blank" rel="noreferrer">See it in the shop</a>
+      )}
     </div>
     {values.category && (
       <ItemMeasurements

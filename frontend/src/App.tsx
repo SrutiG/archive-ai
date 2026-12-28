@@ -265,6 +265,8 @@ export interface WardrobeItem {
   id: string;
   title: string;
   imageUrl: string;
+  /** The shop's page for this item. */
+  productUrl?: string;
   category: string;
   subCategory?: string;
   brand?: string;

@@ -3,12 +3,14 @@ import request from 'supertest';
 import { app } from '../app';
 import * as db from '../database';
 import { database } from '../database/connection';
+import { safeFetch } from '../security/urlGuard';
 import { findMoreMatches } from '../services/listingMatches';
 import { searchForOneWardrobe } from '../services/listingSearchSchedule';
 import { findExactListing } from '../services/productSearch/webSearch';
 import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
+jest.mock('../security/urlGuard', () => ({ ...jest.requireActual('../security/urlGuard'), safeFetch: jest.fn() }));
 jest.mock('../services/productSearch/webSearch', () => ({
   ...jest.requireActual('../services/productSearch/webSearch'),
   findExactListing: jest.fn(),
@@ -73,6 +75,7 @@ beforeEach(async () => {
   delete process.env.LISTING_SEARCHES_PER_DAY;
   await database.query("DELETE FROM paid_calls WHERE day LIKE '%listing searches'");
   resetFakeAI();
+  jest.mocked(safeFetch).mockReset().mockRejectedValue(new Error('The shop refuses us'));
   jest.mocked(findExactListing).mockReset().mockResolvedValue(undefined);
   user = await createTestUser('Owner');
   other = await createTestUser('Someone else');
@@ -98,10 +101,10 @@ it('fills in only what is missing after a yes', async () => {
   expect(response.status).toBe(200);
   expect(response.body.item).toMatchObject({
     title: 'Everlane Trench', description: 'My favorite', colors: ['olive'], fit: 'oversized', silhouette: 'hooded',
-    brand: 'Everlane', imageUrl: PHOTO, fabrics: ['cotton'], seasons: ['spring', 'fall'], occasions: ['work'],
+    brand: 'Everlane', imageUrl: PHOTO, productUrl: LISTING.productUrl, fabrics: ['cotton'], seasons: ['spring', 'fall'], occasions: ['work'],
   });
   expect(response.body.filled.sort()).toEqual(
-    ['brand', 'fabrics', 'formalities', 'imageUrl', 'occasions', 'pattern', 'seasons', 'sheerness', 'styleTags', 'warmth']
+    ['brand', 'fabrics', 'formalities', 'imageUrl', 'occasions', 'pattern', 'productUrl', 'seasons', 'sheerness', 'styleTags', 'warmth']
   );
   expect(await openMatches()).toEqual([]);
 });
@@ -291,13 +294,39 @@ describe('a listing that the owner picked', () => {
   const pick = (itemId: string, version: object, as = user) => call('post', `/api/items/${itemId}/version`, as).send({ version });
 
   it('fills in the photo and what is missing, and corrects a guessed category', async () => {
-    const itemId = await addItem('Everlane Trench', { category: 'Bottoms', subCategory: 'Other', colors: ['black'] });
+    const itemId = await addItem('Everlane Trench', { category: 'Bottoms', subCategory: 'Other', colors: ['black'], description: 'Everlane trench.' });
     queueAIResponse(DETAILS);
     const { status, body } = await pick(itemId, LISTING);
     expect(status).toBe(200);
     expect(body).toMatchObject({
       title: 'Everlane Trench', category: 'Outerwear', imageUrl: PHOTO, colors: ['black'], fabrics: ['cotton'], brand: 'Everlane',
+      productUrl: LISTING.productUrl, description: LISTING.description,
     });
+  });
+
+  it('reads the page of the listing for more details', async () => {
+    const page = '<html><head><title>The Long Trench</title><meta property="og:description" content="Shell: 68% cotton, 32% nylon. Fully lined."></head><body><h1>The Long Trench</h1><p>Add to bag</p></body></html>';
+    jest.mocked(safeFetch).mockResolvedValue(new Response(page) as never);
+    queueAIResponse(DETAILS);
+    const { body } = await pick(await addItem('Everlane Trench', { description: 'Bought in Rome' }), LISTING);
+    const [{ text }] = fakeCreateCompletion.mock.calls[0][0].messages[1].content;
+    expect(text).toContain('68% cotton');
+    expect(body.description).toBe('Bought in Rome');
+  });
+
+  it('links the page of the last listing they picked, and nothing that is not a web page', async () => {
+    const itemId = await addItem('Everlane Trench', { productUrl: 'https://everlane.example/other' });
+    queueAIResponse(DETAILS);
+    expect((await pick(itemId, LISTING)).body.productUrl).toBe(LISTING.productUrl);
+    queueAIResponse(DETAILS);
+    expect((await pick(itemId, { ...LISTING, productUrl: 'javascript:alert(1)' })).body.productUrl).toBe(LISTING.productUrl);
+  });
+
+  it('can be unlinked in the edit form', async () => {
+    const itemId = await addItem('Everlane Trench', { productUrl: LISTING.productUrl });
+    const edit = (form: object) => request(app).put(`/api/items/${itemId}`).set('Authorization', `Bearer ${auth.token(user.id)}`).send(form);
+    expect((await edit({ title: 'Trench' })).body.productUrl).toBe(LISTING.productUrl);
+    expect((await edit({ productUrl: 'javascript:alert(1)' })).body.productUrl).toBeUndefined();
   });
 
   it('keeps a category that the owner knows', async () => {

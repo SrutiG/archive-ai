@@ -3,22 +3,7 @@ import './ListingMatches.css';
 import type { WardrobeItem } from '../App';
 import { Button, Message, type MessageTone } from '../design-system';
 import { useListingMatches } from '../hooks/useListingMatches';
-
-/** How to say which details a yes filled in. Details that are not listed here keep their field name. */
-const DETAIL_NAMES: Record<string, string> = {
-  imageUrl: 'photo',
-  formalities: 'formality',
-  styleTags: 'style',
-  silhouettes: 'silhouette',
-};
-
-const describeFilled = (filled: string[], title: string): string => {
-  if (filled.length === 0) {
-    return `Thanks. ${title} already had everything.`;
-  }
-  const names = filled.map(field => DETAIL_NAMES[field] ?? field);
-  return `Added to ${title}: ${names.join(', ')}.`;
-};
+import { describeFilled } from '../utils/filledDetails';
 
 interface ListingMatchesProps {
   items: WardrobeItem[];
