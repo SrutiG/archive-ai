@@ -2,9 +2,14 @@ import { v4 as uuidv4 } from 'uuid';
 import { database } from './connection';
 import { insertRows, readList, toJson } from './rows';
 
-interface ShownOutfit {
-  itemIds: string[];
+/** What the stylist told the user about an outfit. */
+export interface StylistNotes {
+  justification?: string;
   stylingSuggestions: string[];
+}
+
+interface ShownOutfit extends StylistNotes {
+  itemIds: string[];
 }
 
 /** Item ids of the outfits that the user was shown last, newest first. */
@@ -20,11 +25,12 @@ export async function insertShownOutfits(userId: string, outfits: ShownOutfit[],
   const createdAt = new Date().toISOString();
   await insertRows(
     'shown_outfits',
-    outfits.map(({ itemIds, stylingSuggestions }) => ({
+    outfits.map(({ itemIds, justification, stylingSuggestions }) => ({
       id: uuidv4(),
       user_id: userId,
       item_ids: toJson(itemIds),
       prompt,
+      justification,
       styling_suggestions: toJson(stylingSuggestions),
       created_at: createdAt,
     }))
@@ -32,17 +38,17 @@ export async function insertShownOutfits(userId: string, outfits: ShownOutfit[],
 }
 
 /** What the stylist last said about wearing exactly these pieces, in any order. Empty when the user put them together. */
-export async function getStylingSuggestions(userId: string, itemIds: string[]): Promise<string[]> {
-  const [row] = await database.query<{ styling_suggestions: string }>(
-    `SELECT styling_suggestions FROM (
-       SELECT user_id, item_ids, styling_suggestions, created_at FROM shown_outfits
+export async function getStylistNotes(userId: string, itemIds: string[]): Promise<StylistNotes> {
+  const [row] = await database.query<{ justification: string | null; styling_suggestions: string }>(
+    `SELECT justification, styling_suggestions FROM (
+       SELECT user_id, item_ids, justification, styling_suggestions, created_at FROM shown_outfits
        UNION ALL
-       SELECT user_id, item_ids, styling_suggestions, created_at FROM saved_outfits
+       SELECT user_id, item_ids, justification, styling_suggestions, created_at FROM saved_outfits
      ) AS outfits
      WHERE user_id = $1 AND styling_suggestions IS NOT NULL
        AND item_ids::jsonb @> $2::jsonb AND item_ids::jsonb <@ $2::jsonb
      ORDER BY created_at DESC LIMIT 1`,
     [userId, toJson(itemIds)]
   );
-  return row ? readList(row.styling_suggestions) : [];
+  return { justification: row?.justification ?? undefined, stylingSuggestions: row ? readList(row.styling_suggestions) : [] };
 }
