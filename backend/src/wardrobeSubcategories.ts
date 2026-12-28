@@ -28,6 +28,9 @@ export type WardrobeSubCategory =
   | 'Ring'
   | 'Earrings'
   | 'Belt'
+  | 'Beanie'
+  | 'Headband'
+  | 'Earmuffs'
   | 'Hat'
   | 'Scarf'
   | 'Gloves'
@@ -100,13 +103,16 @@ const CATEGORY_SUBCATEGORY_DEFINITIONS: Record<string, SubcategoryDefinition[]> 
   ],
   Accessories: [
     { name: 'Belt', keywords: ['belt'] },
-    { name: 'Hat', keywords: ['hat', 'beanie', 'fedora', 'cap', 'bucket'] },
+    { name: 'Beanie', keywords: ['beanie', 'toque', 'knit cap', 'skull cap'] },
+    { name: 'Headband', keywords: ['headband', 'head band', 'ear warmer'] },
+    { name: 'Earmuffs', keywords: ['earmuff', 'ear muff'] },
+    { name: 'Hat', keywords: ['hat', 'fedora', 'beret', 'cap', 'bucket'] },
     { name: 'Scarf', keywords: ['scarf', 'shawl', 'wrap'] },
     { name: 'Gloves', keywords: ['glove', 'mittens', 'mitten'] },
     { name: 'Tights', keywords: ['tight', 'hosiery'] },
     { name: 'Socks', keywords: ['sock', 'socks'] },
     { name: 'Sunglasses', keywords: ['sunglass', 'sunglasses', 'shades', 'sunnies'] },
-    { name: 'Hair Accessory', keywords: ['hair accessory', 'hair clip', 'barrette', 'headband', 'scrunchie'] },
+    { name: 'Hair Accessory', keywords: ['hair accessory', 'hair clip', 'barrette', 'scrunchie'] },
     DEFAULT_OTHER,
   ],
   Dresses: [
@@ -143,12 +149,11 @@ function getDefinitions(category: string): SubcategoryDefinition[] {
   return CATEGORY_SUBCATEGORY_DEFINITIONS[category] ?? [DEFAULT_OTHER];
 }
 
-function sanitizeText(...values: Array<string | undefined>): string {
-  return values
-    .filter(Boolean)
-    .map(value => value!.toLowerCase())
-    .join(' ');
-}
+/** Short words hide in others, such as "hat" in "that", so they count only on their own. */
+const MAX_HIDDEN_WORD_LENGTH = 3;
+
+const names = (text: string, keyword: string): boolean =>
+  keyword.length > MAX_HIDDEN_WORD_LENGTH ? text.includes(keyword) : new RegExp(`\\b${keyword}s?\\b`).test(text);
 
 export function listAllSubCategories(): Record<string, WardrobeSubCategory[]> {
   return Object.entries(CATEGORY_SUBCATEGORY_DEFINITIONS).reduce<Record<string, WardrobeSubCategory[]>>(
@@ -188,17 +193,16 @@ export function inferSubCategory(
   description?: string
 ): WardrobeSubCategory | undefined {
   const defs = getDefinitions(category);
-  const text = sanitizeText(title, description);
-  if (!text.trim()) {
+  const texts = [title, description].flatMap(text => text?.trim().toLowerCase() || []);
+  if (texts.length === 0) {
     return undefined;
   }
 
-  for (const def of defs) {
-    if (def.name === 'Other') {
-      continue;
-    }
-    if (def.keywords.some(keyword => text.includes(keyword))) {
-      return def.name;
+  // The title first, because a description can name other clothes to wear the item with
+  for (const text of texts) {
+    const named = defs.find(({ keywords }) => keywords.some(keyword => names(text, keyword)));
+    if (named) {
+      return named.name;
     }
   }
 

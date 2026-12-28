@@ -24,7 +24,10 @@ const findCategories = optionFinder(CATEGORIES, {
     'flats', 'hoka',
   ],
   Accessories: [
-    ...withPlurals(['belt', 'hat', 'beanie', 'scarf', 'watch', 'glove', 'headband', 'shawl']),
+    ...withPlurals([
+      'belt', 'hat', 'beanie', 'beret', 'scarf', 'watch', 'glove', 'mitten', 'headband', 'earmuff', 'ear muff',
+      'ear warmer', 'shawl',
+    ]),
     'scarves', 'sunglasses',
   ],
   Bags: [...withPlurals(['bag', 'handbag', 'purse', 'clutch', 'backpack', 'tote'])],

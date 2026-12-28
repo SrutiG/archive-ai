@@ -1,13 +1,12 @@
 import * as db from '../database';
 import type { WardrobeItem } from '../domain';
-import { findMissingParts } from '../domain/outfitChecks';
+import { canBeWornTogether, findMissingParts } from '../domain/outfitChecks';
 import { describeTastePicks } from '../domain/userProfile';
 import { RequestError } from '../shared/requestError';
 import { appGenerator, type OutfitBrief } from './outfitGenerators';
 import { MAX_CLICKS_PER_DAY, recordClick, requireClicksLeft } from './outfitQuota';
 
 const RECENT_OUTFITS = 20;
-const WORN_ONE_AT_A_TIME = ['Shoes', 'Bags'];
 
 type Taste = Omit<OutfitBrief, 'wardrobe' | 'prompt' | 'selectedItems'>;
 
@@ -23,8 +22,8 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
 
   const { prompt } = request;
   const selectedItems = findSelectedItems(wardrobe, request);
-  if (WORN_ONE_AT_A_TIME.some(category => selectedItems.filter(item => item.category === category).length > 1)) {
-    throw new RequestError(400, 'Choose at most one pair of shoes and one bag.');
+  if (!canBeWornTogether(selectedItems)) {
+    throw new RequestError(400, 'Choose at most one pair of shoes, one bag, one hat, one scarf and one pair of gloves.');
   }
 
   const outfits = await appGenerator.makeOutfits({ ...(await loadTaste(userId)), wardrobe, prompt, selectedItems });

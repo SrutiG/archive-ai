@@ -7,6 +7,9 @@ it.each([
   ['Short Sleeve Tee', 'Tops'],
   ['Denim Jacket with Belt', 'Outerwear'],
   ['Pleated Skirts', 'Bottoms'],
+  ['Fluffy White Earmuffs', 'Accessories'],
+  ['Red Mittens', 'Accessories'],
+  ['Fleece Ear Warmer', 'Accessories'],
   ['Spring Something', undefined],
 ])('files "%s" under %s', (title, category) => {
   expect(findCategoryInTitle(title)).toBe(category);

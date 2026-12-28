@@ -13,7 +13,7 @@ type ItemKind = Pick<WardrobeItem, 'category' | 'subCategory'>;
 const CLOTHS: WardrobeFabricOption[] = [
   'cotton', 'canvas', 'linen', 'silk', 'wool', 'cashmere', 'denim', 'leather', 'suede', 'knit', 'synthetic', 'chiffon',
   'satin', 'velvet', 'lace', 'modal', 'rayon', 'tencel', 'nylon', 'polyester', 'cupro', 'acetate', 'acrylic',
-  'faux-leather', 'patent-leather', 'shearling', 'other',
+  'faux-leather', 'patent-leather', 'shearling', 'fleece', 'faux-fur', 'other',
 ];
 
 /** Starts with what anyone can see. Few people know the exact metal. */
@@ -41,6 +41,12 @@ const BELTS = oneGroup([
   'leather', 'suede', 'patent-leather', 'faux-leather', 'canvas', 'nylon', 'cotton', 'silk', 'cord', 'metal', 'beads',
 ]);
 const SUNGLASSES = oneGroup(['acetate', 'plastic', 'metal', 'titanium', 'stainless-steel', 'nylon', 'wood']);
+/** What goes on the head, neck and hands. */
+const SOFT_ACCESSORIES = oneGroup([
+  'wool', 'cashmere', 'knit', 'acrylic', 'cotton', 'fleece', 'leather', 'suede', 'shearling', 'faux-fur', 'silk', 'satin',
+  'velvet', 'linen', 'modal', 'rayon', 'chiffon', 'lace', 'polyester', 'nylon', 'synthetic', 'faux-leather', 'denim', 'canvas',
+  'straw', 'plastic', 'metal',
+]);
 /** Watches, hair clips and jewelry that was saved as an accessory. */
 const OTHER_ACCESSORIES: MaterialGroup[] = [
   ...JEWELRY,
@@ -51,6 +57,12 @@ const BY_CATEGORY: Record<string, MaterialGroup[]> = { Jewelry: JEWELRY, Shoes: 
 const BY_ACCESSORY: Record<string, MaterialGroup[]> = {
   Belt: BELTS,
   Sunglasses: SUNGLASSES,
+  Beanie: SOFT_ACCESSORIES,
+  Headband: SOFT_ACCESSORIES,
+  Earmuffs: SOFT_ACCESSORIES,
+  Hat: SOFT_ACCESSORIES,
+  Scarf: SOFT_ACCESSORIES,
+  Gloves: SOFT_ACCESSORIES,
   'Hair Accessory': OTHER_ACCESSORIES,
   Other: OTHER_ACCESSORIES,
 };
@@ -70,7 +82,7 @@ const toOptions = (materials: WardrobeFabricOption[]): AutocompleteOption[] =>
 const CLOTH_OPTIONS = toOptions(CLOTHS);
 /** Built once, because MUI empties the search field whenever it gets a new list. */
 const OPTIONS_BY_GROUPS = new Map(
-  [JEWELRY, SHOES, BAGS, BELTS, SUNGLASSES, OTHER_ACCESSORIES].map(groups => [
+  [JEWELRY, SHOES, BAGS, BELTS, SUNGLASSES, SOFT_ACCESSORIES, OTHER_ACCESSORIES].map(groups => [
     groups,
     toOptions(groups.flatMap(({ materials }) => materials)),
   ])

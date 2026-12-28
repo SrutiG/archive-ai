@@ -40,6 +40,7 @@ const FABRIC_KEYWORDS: Keywords<(typeof CLOTHS)[number]> = {
   rayon: ['viscose'],
   tencel: ['lyocell'],
   synthetic: ['spandex', 'elastane'],
+  'faux-fur': ['fake fur'],
   'faux-leather': ['vegan leather', 'imitation leather', 'pu leather'],
 };
 

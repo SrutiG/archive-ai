@@ -26,8 +26,15 @@ const WARDROBE = [
   item('clutch', 'Bags'),
   item('dress', 'Dresses'),
   item('coat', 'Outerwear'),
+  item('beanie', 'Accessories', { subCategory: 'Beanie' }),
+  item('earmuffs', 'Accessories', { subCategory: 'Earmuffs' }),
+  item('wool scarf', 'Accessories', { subCategory: 'Scarf' }),
+  item('silk scarf', 'Accessories', { subCategory: 'Scarf' }),
+  item('gloves', 'Accessories', { subCategory: 'Gloves' }),
+  item('mittens', 'Accessories', { subCategory: 'Gloves' }),
 ];
-const [TEE, BLOUSE, JEANS, SKIRT, BOOTS, HEELS, TOTE, CLUTCH, DRESS, COAT] = WARDROBE.map((_, index) => index + 1);
+const [TEE, BLOUSE, JEANS, SKIRT, BOOTS, HEELS, TOTE, CLUTCH, DRESS, COAT, BEANIE, EARMUFFS, WOOL_SCARF, SILK_SCARF, GLOVES, MITTENS] =
+  WARDROBE.map((_, index) => index + 1);
 
 const answer = (...outfits: number[][]) => ({
   outfits: outfits.map(items => ({ items, reason: 'It works.', tips: [] })),
@@ -77,10 +84,18 @@ describe('checks on the AI\'s outfits', () => {
     ['has no shoes', [TEE, JEANS]],
     ['has two pairs of shoes', [TEE, JEANS, BOOTS, HEELS]],
     ['has two bags', [TEE, JEANS, BOOTS, TOTE, CLUTCH]],
+    ['has two things on the head', [TEE, JEANS, BOOTS, BEANIE, EARMUFFS]],
+    ['has two scarves', [TEE, JEANS, BOOTS, WOOL_SCARF, SILK_SCARF]],
+    ['has two pairs of gloves', [TEE, JEANS, BOOTS, GLOVES, MITTENS]],
     ['uses a number that is not in the wardrobe', [TEE, JEANS, BOOTS, 99]],
     ['uses number zero', [0, TEE, JEANS, BOOTS]],
   ])('drops an outfit that %s', async (_problem, outfit) => {
     expect(await style(outfit, [DRESS, HEELS])).toEqual([['dress', 'heels']]);
+  });
+
+  it('keeps a beanie, a scarf and gloves worn together', async () => {
+    const outfit = [TEE, JEANS, BOOTS, COAT, BEANIE, WOOL_SCARF, GLOVES];
+    expect(await style(outfit)).toEqual([['tee', 'jeans', 'boots', 'coat', 'beanie', 'wool scarf', 'gloves']]);
   });
 
   it('drops outfits that change only the shoes or were shown lately', async () => {
@@ -353,7 +368,7 @@ describe('comparing two models', () => {
   it('refuses two selected pairs of shoes before paying for an answer', async () => {
     const response = await generate({ selectedItemIds: [own('boots'), own('heels')] });
     expect(response.status).toBe(400);
-    expect(response.body.error).toBe('Choose at most one pair of shoes and one bag.');
+    expect(response.body.error).toBe('Choose at most one pair of shoes, one bag, one hat, one scarf and one pair of gloves.');
     expect(fakeCreateCompletion).not.toHaveBeenCalled();
   });
 });

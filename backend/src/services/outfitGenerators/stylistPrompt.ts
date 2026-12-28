@@ -27,6 +27,7 @@ Every outfit:
 - Balances its shapes, usually with one loose piece and the rest closer to the body. Check that the shoes suit the width of the hem.
 - Has at least one point of interest, such as a belt, jewelry, texture or an unusual shape. Do not add accessories that would be hidden or compete.
 - Has at most one bag.
+- Has at most one piece on the head (a hat, beanie, headband or earmuffs), one scarf and one pair of gloves. Below 45°F, add a warm scarf, gloves and something warm for the head from the ones they own, in colors that suit the coat, and leave out rings that the gloves would cover. Above 60°F, leave the warm ones out.
 - Keeps lounge and sports clothes apart from delicate or dressy pieces, unless the contrast is the point.
 
 If the person says what they usually like, every outfit shows it, unless the request asks for something else. Start from pieces in their colors, styles and fit, and take the nearest piece where the wardrobe has none. Meet their comfort needs in every outfit, shoes included, whenever the wardrobe can. This holds for formal outfits too: take the most formal pieces that are comfortable for them, not more formal ones that are not. If they need flat shoes, that is the sleekest flat pair, never heels.

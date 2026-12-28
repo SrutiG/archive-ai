@@ -63,6 +63,9 @@ const TYPES: Record<string, { usual: string } & Record<string, string>> = {
   Accessories: {
     usual: 'leather belt',
     Belt: 'leather belt',
+    Beanie: 'ribbed knit beanie',
+    Headband: 'wide knit headband',
+    Earmuffs: 'pair of fluffy earmuffs',
     Hat: 'felt hat',
     Scarf: 'folded wool scarf',
     Gloves: 'pair of leather gloves',
