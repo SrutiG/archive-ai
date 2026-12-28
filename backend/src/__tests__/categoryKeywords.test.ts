@@ -7,6 +7,7 @@ it.each([
   ['Short Sleeve Tee', 'Tops'],
   ['Denim Jacket with Belt', 'Outerwear'],
   ['Pleated Skirts', 'Bottoms'],
+  ['Metallic Gray Overalls', 'Bottoms'],
   ['Fluffy White Earmuffs', 'Accessories'],
   ['Red Mittens', 'Accessories'],
   ['Fleece Ear Warmer', 'Accessories'],

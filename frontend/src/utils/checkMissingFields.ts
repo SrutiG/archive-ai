@@ -20,7 +20,8 @@ const lacksAll = (item: WardrobeItem, choices: string[]) => {
 };
 
 const isTop = ({ category }: WardrobeItem) => category === 'Tops' || category === 'Outerwear';
-const isBottom = ({ category }: WardrobeItem) => category === 'Bottoms';
+/** Overalls hang from the shoulders, so nobody thinks about where the waist sits. */
+const hasRise = ({ category, subCategory }: WardrobeItem) => category === 'Bottoms' && subCategory !== 'Overalls';
 /** Some bodysuits are saved as another kind of top, so the name counts too. */
 const isBodysuit = ({ title }: WardrobeItem) => /bodysuit/i.test(title);
 const hasMaterial = ({ category }: WardrobeItem) => getVisibleAttributes(category).includes('fabrics');
@@ -34,7 +35,7 @@ const IS_MISSING: Array<[MissingField, (item: WardrobeItem) => boolean]> = [
   ['size', item => item.category === 'Bags' && !item.measurements?.size],
   ['neckline', item => isTop(item) && lacksAll(item, [...NECKLINES, ...WITHOUT_NECKLINE])],
   ['length', item => getLengths(item).length > 0 && !isBodysuit(item) && lacksAll(item, getLengths(item))],
-  ['rise', item => isBottom(item) && lacksAll(item, RISES)],
+  ['rise', item => hasRise(item) && lacksAll(item, RISES)],
   ['warmth', item => !item.warmth && canBeWarm(item)],
   ['dressiness', item => !item.formalities?.length && canBeDressy(item)],
 ];

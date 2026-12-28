@@ -62,6 +62,10 @@ describe('checkMissingFields', () => {
     expect(missingFor({ category: 'Bottoms', subCategory: 'Shorts' })).not.toContain('length');
   });
 
+  it('asks for the length of overalls, but not where the waist sits', () => {
+    expect(missingFor({ category: 'Bottoms', subCategory: 'Overalls' })).toEqual(['color', 'length', 'warmth', 'dressiness']);
+  });
+
   it('does not ask for the neckline of a strapless top', () => {
     expect(missingFor({ category: 'Tops', silhouettes: ['strapless'] })).not.toContain('neckline');
   });

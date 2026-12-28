@@ -20,12 +20,12 @@ const TYPES: Record<string, { usual: string } & Record<string, string>> = {
     Shorts: 'tailored shorts',
     Leggings: 'leggings',
     Joggers: 'cuffed jogger pants',
+    Overalls: 'bib overalls',
   },
   Dresses: {
     usual: 'midi dress',
     Dresses: 'midi dress',
     'Jumpsuits & Rompers': 'wide-leg jumpsuit',
-    Overalls: 'bib overalls',
   },
   Outerwear: {
     usual: 'zip-up jacket',
