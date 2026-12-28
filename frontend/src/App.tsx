@@ -320,6 +320,8 @@ export interface UserProfile {
   stylePreferences?: string;
   brands?: string[]; // Array of favorite brands
   usualBoldness?: string;
+  /** Which clothes the user shops for. */
+  shopSection?: string;
   favoriteStyles?: string[];
   preferredFit?: string;
   favoriteColors?: string[];

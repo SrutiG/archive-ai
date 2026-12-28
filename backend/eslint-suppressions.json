@@ -9,7 +9,7 @@
   },
   "src/__tests__/api.test.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 31
+      "count": 26
     },
     "@typescript-eslint/no-require-imports": {
       "count": 2
@@ -22,11 +22,6 @@
   },
   "src/__tests__/helpers.ts": {
     "@typescript-eslint/no-require-imports": {
-      "count": 1
-    }
-  },
-  "src/__tests__/routes.test.ts": {
-    "@typescript-eslint/no-explicit-any": {
       "count": 1
     }
   },
@@ -201,11 +196,6 @@
   "src/services/productSearch/etsy.ts": {
     "complexity": {
       "count": 1
-    }
-  },
-  "src/services/productSearch/googleShopping.ts": {
-    "@typescript-eslint/naming-convention": {
-      "count": 5
     }
   },
   "src/services/productSearch/webSearch.ts": {

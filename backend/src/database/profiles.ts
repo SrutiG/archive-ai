@@ -11,6 +11,7 @@ interface ProfileRow {
   style_preferences: string | null;
   favorite_brands: string | null;
   usual_boldness: string | null;
+  shop_section: UserProfile['shopSection'] | null;
   favorite_styles: string | null;
   preferred_fit: string | null;
   favorite_colors: string | null;
@@ -47,6 +48,7 @@ export async function getProfile(userId: string): Promise<UserProfile | null> {
     stylePreferences: row.style_preferences ?? undefined,
     brands: readOptionalList(row.favorite_brands),
     usualBoldness: row.usual_boldness ?? undefined,
+    shopSection: row.shop_section ?? undefined,
     favoriteStyles: readOptionalList(row.favorite_styles),
     preferredFit: row.preferred_fit ?? undefined,
     favoriteColors: readOptionalList(row.favorite_colors),
@@ -78,6 +80,7 @@ export async function upsertProfile(userId: string, profile: UserProfile): Promi
     style_preferences: profile.stylePreferences,
     favorite_brands: toJson(profile.brands),
     usual_boldness: profile.usualBoldness,
+    shop_section: profile.shopSection,
     favorite_styles: toJson(profile.favoriteStyles),
     preferred_fit: profile.preferredFit,
     favorite_colors: toJson(profile.favoriteColors),

@@ -1,4 +1,5 @@
 import { closeDatabase, initializeSchema } from '../database';
+import type { ShopSection } from '../domain/shopSection';
 import { searchProducts } from '../services/productSearch';
 
 const reply = (body: unknown, status = 200) =>
@@ -26,29 +27,44 @@ describe('Google Shopping through SerpAPI', () => {
     process.env.SERPAPI_KEY = 'serp-key';
   });
 
-  it('searches for women\'s clothing unless the query already says so', async () => {
-    reply({ shopping_results: [] });
-    expect(await searchProducts('linen shirt')).toEqual([]);
-    expect(requestedUrl().searchParams.get('q')).toBe('womens linen shirt clothing');
-    expect(requestedUrl().searchParams.get('engine')).toBe('google_shopping');
-
+  const searchFor = async (query: string, shopSection?: ShopSection, titles: string[] = []) => {
     jest.restoreAllMocks();
-    reply({ shopping_results: [] });
-    await searchProducts("women's fashion belt");
-    expect(requestedUrl().searchParams.get('q')).toBe("women's fashion belt");
+    reply({ shopping_results: titles.map(title => ({ title })) });
+    const found = await searchProducts(query, shopSection);
+    return { asked: requestedUrl().searchParams.get('q'), found: found.map(product => product.title) };
+  };
+
+  it.each([
+    ['linen shirt', undefined, 'linen shirt clothing'],
+    ['linen shirt', 'Both', 'linen shirt clothing'],
+    ['linen shirt', "Women's", 'womens linen shirt clothing'],
+    ['linen shirt', "Men's", 'mens linen shirt clothing'],
+    ["women's fashion belt", "Women's", "women's fashion belt"],
+    ["women's fashion belt", "Men's", "women's fashion belt"],
+  ] as const)('searches for "%s" by someone who shops for %s as "%s"', async (query, shopSection, asked) => {
+    expect((await searchFor(query, shopSection)).asked).toBe(asked);
+    expect(requestedUrl().searchParams.get('engine')).toBe('google_shopping');
   });
 
-  it('leaves out men\'s and other products, and keeps ones it cannot place', async () => {
-    const titles = ['Mens Boots', 'Womens and Mens Boots', 'Phone Charger', 'Laptop Handbag', 'Mystery Thing'];
-    reply({ shopping_results: titles.map(title => ({ title })) });
-    const found = await searchProducts('boots');
-    expect(found.map(product => product.title)).toEqual(['Womens and Mens Boots', 'Laptop Handbag', 'Mystery Thing']);
+  it.each([
+    [undefined, ['Mens Boots', 'Womens Boots', 'Womens and Mens Boots', 'Laptop Handbag', 'Mystery Thing']],
+    ['Both', ['Mens Boots', 'Womens Boots', 'Womens and Mens Boots', 'Laptop Handbag', 'Mystery Thing']],
+    ["Women's", ['Womens Boots', 'Womens and Mens Boots', 'Laptop Handbag', 'Mystery Thing']],
+    ["Men's", ['Mens Boots', 'Womens and Mens Boots', 'Laptop Handbag', 'Mystery Thing']],
+  ] as const)('shows someone who shops for %s only what suits', async (shopSection, expected) => {
+    const titles = ['Mens Boots', 'Womens Boots', 'Womens and Mens Boots', 'Phone Charger', 'Laptop Handbag', 'Mystery Thing'];
+    expect((await searchFor('boots', shopSection, titles)).found).toEqual(expected);
+  });
+
+  it('goes by what the search says before the profile', async () => {
+    const { found } = await searchFor("women's boots", "Men's", ['Mens Boots', 'Womens Boots']);
+    expect(found).toEqual(['Womens Boots']);
   });
 
   it('matches whole words, so a laptop is not a top and a garment is not for men', async () => {
     const titles = ['Laptop Stand', 'Garment Dyed Shirt', "Men's Shirt", 'Laptop Tote'];
     reply({ shopping_results: titles.map(title => ({ title })) });
-    const found = await searchProducts('shirt');
+    const found = await searchProducts('shirt', "Women's");
     expect(found.map(product => product.title)).toEqual(['Garment Dyed Shirt', 'Laptop Tote']);
   });
 
@@ -84,5 +100,13 @@ describe('Google Shopping through SerpAPI', () => {
         category: 'Bags',
       }),
     ]);
+  });
+
+  it('names the section to Etsy, which has no filter for it', async () => {
+    delete process.env.SERPAPI_KEY;
+    process.env.ETSY_API_KEY = 'etsy-key';
+    reply({ results: [] });
+    await searchProducts('linen shirt', "Men's");
+    expect(requestedUrl().searchParams.get('keywords')).toBe('mens linen shirt');
   });
 });

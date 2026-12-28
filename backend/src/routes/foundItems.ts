@@ -1,4 +1,5 @@
 import express from 'express';
+import { getUserFromRequest } from '../auth/requireAuth';
 import { handle } from '../http/handle';
 import { readPhoto } from '../http/photoUpload';
 import { foundItemsLimiter, searchLimiter } from '../security/rateLimits';
@@ -48,7 +49,7 @@ router.post('/shop-versions', searchLimiter, handle("We couldn't search the shop
   if (description.length > MAX_DESCRIPTION_LENGTH || difference.length > MAX_DESCRIPTION_LENGTH) {
     throw new RequestError(400, `Please keep it within ${MAX_DESCRIPTION_LENGTH} characters.`);
   }
-  res.json({ versions: await findShopVersions(description, difference) });
+  res.json({ versions: await findShopVersions(getUserFromRequest(req), description, difference) });
 }));
 
 router.post('/from-version', foundItemsLimiter, handle("We couldn't read that listing", async (req, res) => {

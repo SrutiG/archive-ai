@@ -3,7 +3,7 @@ import type { UserProfile } from '../App';
 import ChoiceChips from './ChoiceChips';
 
 interface ScaleFieldProps {
-  field: 'usualBoldness' | 'preferredFit' | 'bodyTemperature';
+  field: 'usualBoldness' | 'shopSection' | 'preferredFit' | 'bodyTemperature';
   label: string;
   hint?: string;
   choices: React.ComponentProps<typeof ChoiceChips>['choices'];
@@ -11,7 +11,7 @@ interface ScaleFieldProps {
   onChange: (changes: Partial<UserProfile>) => void;
 }
 
-/** A profile question with a short scale of answers. */
+/** A profile question with a few answers, to pick one from. */
 const ScaleField: React.FC<ScaleFieldProps> = ({ field, label, hint, choices, profile, onChange }) => (
   <ChoiceChips
     name={field}

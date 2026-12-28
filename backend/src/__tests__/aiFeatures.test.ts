@@ -485,6 +485,23 @@ describe('product search', () => {
     expect((await find({})).status).toBe(400);
   });
 
+  it('searches the section that the user shops in, and leans neither way without an answer', async () => {
+    reply = () => searchAnswer([], []);
+    const searchFor = async (profile: object) => {
+      await as(request(app).post('/api/user/profile')).send(profile);
+      requests.length = 0;
+      await as(request(app).get('/api/products/search?q=boots'));
+      await as(request(app).post('/api/found-items/shop-versions')).send({ description: 'Ganni boots' });
+      return requests.map(({ body }) => body.instructions);
+    };
+    const [search, versions] = await searchFor({ shopSection: "Men's" });
+    expect(search).toContain("Return men's items");
+    expect(versions).toContain("prefer the men's one");
+    for (const instructions of await searchFor({ shopSection: null })) {
+      expect(instructions).toContain("Do not lean to women's or men's");
+    }
+  });
+
   it('does not offer a listing for an item when the AI made up its link', async () => {
     const { findExactListing } = await import('../services/productSearch/webSearch');
     reply = () => searchAnswer([product('https://invented.example/p/9')], ['https://shop.example/p/1']);

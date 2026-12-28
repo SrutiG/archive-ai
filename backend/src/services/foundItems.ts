@@ -12,6 +12,7 @@ import { externalImageUrl } from './photos';
 import { findVersions } from './productSearch/webSearch';
 import { readPageDescription } from './productPage';
 import { readProductPage } from './productPage/readProductPage';
+import { getUserProfile } from './userProfile';
 import { generateWardrobeItemsFromText, type GeneratedWardrobeDraftItem } from './quickEntry';
 
 const MAX_PRODUCT_TITLE_LENGTH = 150;
@@ -42,8 +43,13 @@ export async function findItemAtLink(url: string): Promise<DescribedItem> {
 }
 
 /** Shop listings that could be the user's item. Those without a photo are left out, as nobody could tell. */
-export async function findShopVersions(description: string, difference?: string): Promise<ProductListing[]> {
-  const versions = await findVersions(description, difference);
+export async function findShopVersions(
+  userId: string,
+  description: string,
+  difference?: string
+): Promise<ProductListing[]> {
+  const { shopSection } = await getUserProfile(userId);
+  const versions = await findVersions(description, { difference, shopSection });
   return versions.filter(({ imageUrl }) => externalImageUrl(imageUrl));
 }
 

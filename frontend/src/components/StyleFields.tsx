@@ -1,7 +1,7 @@
 import React from 'react';
 import { BOLDNESS_CHOICES } from '../utils/outfitPlan';
 import type { ProfileFieldsProps } from '../utils/profileFields';
-import { FAVORITE_COLORS, MAX_STYLES, STYLES } from '../utils/styleChoices';
+import { FAVORITE_COLORS, MAX_STYLES, SHOP_SECTIONS, STYLES } from '../utils/styleChoices';
 import BrandAutocomplete from './BrandAutocomplete';
 import MultiChoiceChips from './MultiChoiceChips';
 import ScaleField from './ScaleField';
@@ -20,6 +20,14 @@ const StyleFields: React.FC<ProfileFieldsProps> = ({ profile, onChange }) => (
       label="How bold do you usually dress?"
       hint="The outfit form starts here. You can change it each time."
       choices={USUAL_BOLDNESS_CHOICES}
+      profile={profile}
+      onChange={onChange}
+    />
+    <ScaleField
+      field="shopSection"
+      label="Which clothes do you shop for?"
+      hint="Shop search looks here. You can leave it empty."
+      choices={SHOP_SECTIONS}
       profile={profile}
       onChange={onChange}
     />
