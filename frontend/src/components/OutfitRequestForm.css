@@ -72,6 +72,14 @@
   accent-color: #000;
 }
 
+.OutfitRequestForm__temperature + .OutfitRequestForm__checkbox {
+  margin-top: 0.5rem;
+}
+
+.PlanQuestions {
+  border: 1px solid #000;
+}
+
 .OutfitRequestForm__tries {
   margin: 0;
   color: #595959;

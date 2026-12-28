@@ -3,6 +3,7 @@ import { BOLDNESS_CHOICES } from '../utils/outfitPlan';
 import type { ProfileFieldsProps } from '../utils/profileFields';
 import { FAVORITE_COLORS, MAX_STYLES, SHOP_SECTIONS, STYLES } from '../utils/styleChoices';
 import BrandAutocomplete from './BrandAutocomplete';
+import ExplainedChoices from './ExplainedChoices';
 import MultiChoiceChips from './MultiChoiceChips';
 import ScaleField from './ScaleField';
 
@@ -15,13 +16,14 @@ const MAX_TEXT_LENGTH = 2000;
 /** What the user likes the look of. */
 const StyleFields: React.FC<ProfileFieldsProps> = ({ profile, onChange }) => (
   <div className="profile-grid">
-    <ScaleField
-      field="usualBoldness"
+    <ExplainedChoices
+      name="usualBoldness"
       label="How bold do you usually dress?"
       hint="The outfit form starts here. You can change it each time."
       choices={USUAL_BOLDNESS_CHOICES}
-      profile={profile}
-      onChange={onChange}
+      value={profile.usualBoldness}
+      onChange={usualBoldness => onChange({ usualBoldness })}
+      onClear={() => onChange({ usualBoldness: undefined })}
     />
     <ScaleField
       field="shopSection"

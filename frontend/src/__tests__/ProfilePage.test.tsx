@@ -130,7 +130,7 @@ describe('ProfilePage', () => {
     });
     screen.getByText('COS');
     expect(field('What colors do you like to wear? Other').value).toBe('rust');
-    await pick('Safe');
+    await pick('Safe: easy, familiar combinations');
     await pick("Men's");
     await toggle('Classic');
     await toggle('Neutrals');
