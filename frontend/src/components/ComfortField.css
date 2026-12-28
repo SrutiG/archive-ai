@@ -1,0 +1,28 @@
+.ComfortField {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 400px;
+  margin-bottom: 2rem;
+}
+
+.ComfortField__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: -0.75rem 0 0;
+  color: #595959;
+  font-size: 0.8125rem;
+}
+
+.ComfortField__summary button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #000;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

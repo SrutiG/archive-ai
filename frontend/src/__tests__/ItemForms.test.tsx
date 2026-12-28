@@ -237,6 +237,46 @@ describe('editing an item', () => {
     });
   });
 
+  describe('comfort', () => {
+    const bothers = () => screen.queryByRole('group', { name: 'What bothers you?' });
+
+    it('asks what bothers you only about a piece that is not comfortable', async () => {
+      const { save } = await openForm();
+      await userEvent.click(field('A few hours'));
+      expect(bothers()).toBeNull();
+
+      await userEvent.click(field('A few minutes'));
+      await userEvent.click(field('Digs in'));
+      await userEvent.click(field('Other'));
+      await userEvent.type(field('What bothers you? Other'), 'cold zipper');
+      await userEvent.click(field('For something special'));
+      expect(await save()).toMatchObject({
+        comfort: 'few-minutes', discomforts: '["Digs in","cold zipper"]', wearableWhen: 'special-occasion',
+      });
+    });
+
+    const uncomfortable = { ...blouse, comfort: 'few-minutes', discomforts: ['Digs in', 'Heavy'], wearableWhen: 'asked-for' } as WardrobeItem;
+
+    it('shows saved reasons as one line until the user changes them', async () => {
+      await openForm(uncomfortable);
+      screen.getByText('Digs in, heavy. Only if I ask.');
+      expect(bothers()).toBeNull();
+      await click('Change what bothers you');
+      expect(field('Heavy').checked).toBe(true);
+    });
+
+    it('forgets the reasons once a piece is comfortable', async () => {
+      const { save } = await openForm(uncomfortable);
+      await userEvent.click(field('All day'));
+      expect(await save()).toMatchObject({ comfort: 'all-day', discomforts: '[]', wearableWhen: '' });
+    });
+
+    it('is not asked about a bag', async () => {
+      await openForm(wardrobeItem('1', 'Leather Tote', 'Bags') as WardrobeItem);
+      expect(screen.queryByLabelText('All day')).toBeNull();
+    });
+  });
+
   it('reads the older single silhouette', async () => {
     const { save } = await openForm({ ...blouse, silhouettes: undefined, silhouette: 'cropped' });
     expect(await save()).toMatchObject({ silhouettes: '["cropped"]' });

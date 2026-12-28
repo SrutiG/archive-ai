@@ -6,7 +6,9 @@ import { useItemForm } from '../hooks/useItemForm';
 import { useItemPhoto } from '../hooks/useItemPhoto';
 import { useShopPage } from '../hooks/useShopPage';
 import { toFormValues } from '../utils/itemForm';
+import { isWorn } from '../utils/questionFit';
 import { updateItem } from '../utils/saveItem';
+import ComfortField from './ComfortField';
 import ItemDescriptionFields from './ItemDescriptionFields';
 import ItemNameFields from './ItemNameFields';
 import ItemPhotoField from './ItemPhotoField';
@@ -59,6 +61,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
       </div>
       <form onSubmit={handleSubmit}>
         <ItemNameFields values={values} onChange={change} disabled={loading} />
+        {isWorn(values) && <ComfortField values={values} onChange={change} disabled={loading} />}
         <WardrobeAttributeFields values={values} onChange={change} />
         <ItemDescriptionFields values={values} onChange={change} shopPage={shopPage} disabled={loading} />
         <ItemPhotoField photo={photo} disabled={loading || shopPage.isReading} />
