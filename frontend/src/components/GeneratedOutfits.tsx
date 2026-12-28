@@ -65,7 +65,7 @@ function useOutfitAction(setsMade: number) {
 /** The latest outfits, to save or rate, and what the user said about earlier ones. */
 const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
   const { generated, items, setsMade, onSavedChange, onItemUpdated, apiUrl, planLine, children } = props;
-  const { outfits } = generated;
+  const { outfits, warning } = generated;
   const ratings = useOutfitRatings({ generated, items, onSavedChange });
   const { pending, failure, run } = useOutfitAction(setsMade);
   /** The outfit that the user is saying more about. */
@@ -106,6 +106,7 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
       {outfits.length > 0 && (
         <div className="generated-outfits-section" ref={section} tabIndex={-1}>
           {planLine}
+          {warning && <p className="generated-outfits-warning">{warning}</p>}
           <GeneratedOutfitList
             outfits={outfits}
             items={items}

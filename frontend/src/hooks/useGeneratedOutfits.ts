@@ -16,6 +16,8 @@ export interface GeneratedOutfit {
 
 export interface GeneratedSet {
   outfits: GeneratedOutfit[];
+  /** Why the outfits may not be enough for the weather. Missing when they are. */
+  warning?: string;
   /** The request the outfits answer. Saved with an outfit and with feedback about it. */
   prompt?: string;
   /** What the prompt was written from. Missing in a set that was stored before there were plans. */

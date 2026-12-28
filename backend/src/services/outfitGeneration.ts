@@ -1,10 +1,11 @@
 import * as db from '../database';
 import type { WardrobeItem } from '../domain';
 import { ignoreComfort, OUTFIT_COMFORTS, staysComfortable } from '../domain/comfort';
+import { findColdGaps, hasLayersForCold } from '../domain/coldWeather';
 import { canBeWornTogether, findMissingParts, includesShoes } from '../domain/outfitChecks';
 import { describeTastePicks, wearsShoes } from '../domain/userProfile';
 import { RequestError } from '../shared/requestError';
-import { appGenerator, type OutfitBrief } from './outfitGenerators';
+import { appGenerator, type OutfitBrief, type OutfitSet } from './outfitGenerators';
 import { MAX_CLICKS_PER_DAY, recordClick, requireClicksLeft } from './outfitQuota';
 
 const RECENT_OUTFITS = 20;
@@ -29,7 +30,7 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
     throw new RequestError(400, 'Choose at most one pair of shoes, one bag, one hat, one scarf and one pair of gloves.');
   }
 
-  const outfits = await appGenerator.makeOutfits({ ...(await loadTaste(userId)), wardrobe, prompt, selectedItems });
+  const { outfits, fahrenheit } = await appGenerator.makeOutfits({ ...(await loadTaste(userId)), wardrobe, prompt, selectedItems });
   const shown = outfits.map(({ items, tips }) => ({ itemIds: items.map(item => item.id), stylingSuggestions: tips }));
   await db.insertShownOutfits(userId, shown, prompt);
   await recordClick(userId, clicksUsed);
@@ -39,9 +40,24 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
       justification: reason,
       stylingSuggestions: tips,
     })),
+    warning: warnAboutCold({ outfits, fahrenheit }, allItems),
     clicksUsed,
     maxClicks: MAX_CLICKS_PER_DAY,
   };
+}
+
+/** Says so when the clothes are not enough for the weather, because the outfits alone look as if they were. */
+function warnAboutCold({ outfits, fahrenheit }: OutfitSet, ownedItems: WardrobeItem[]): string | undefined {
+  if (fahrenheit === null) return undefined;
+  const gaps = findColdGaps(ownedItems, fahrenheit);
+  const areTooLight = outfits.some(({ items }) => !hasLayersForCold(items, fahrenheit));
+  if (gaps.length === 0 && !areTooLight) return undefined;
+  return [
+    'These may not keep you warm in this weather.',
+    areTooLight && 'They need more layers than we could find in your wardrobe.',
+    gaps.length > 0 && `Your wardrobe has no ${new Intl.ListFormat('en-US', { type: 'disjunction' }).format(gaps)}. If you own any, add them.`,
+    'Keep your time outside short.',
+  ].filter(Boolean).join(' ');
 }
 
 /** What the user has said and seen, which a generator learns from. */

@@ -59,6 +59,12 @@
   margin: 1rem 0 1.5rem;
 }
 
+.generated-outfits-warning {
+  max-width: 40rem;
+  margin: 0;
+  line-height: 1.5;
+}
+
 .generated-outfits-section {
   outline: none;
   /* Below the bar at the top on a phone */

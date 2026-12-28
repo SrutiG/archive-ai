@@ -46,7 +46,7 @@ const styleWith = async (details: Partial<OutfitBrief>, ...outfits: number[][]) 
   const styled = await OUTFIT_GENERATORS.stylist.makeOutfits({
     wardrobe: WARDROBE, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [], ...details,
   });
-  return styled.map(outfit => outfit.items.map(({ id }) => id));
+  return styled.outfits.map(outfit => outfit.items.map(({ id }) => id));
 };
 const lastPrompt = (): string => fakeCreateCompletion.mock.calls[0][0].messages[1].content;
 
@@ -115,6 +115,41 @@ describe('checks on the AI\'s outfits', () => {
 
   it('reports a failure when no outfit is usable', async () => {
     await expect(style([TEE])).rejects.toMatchObject({ code: 'bad_response' });
+  });
+});
+
+describe('layers in the cold', () => {
+  const layered = [
+    ...WARDROBE,
+    item('sweater', 'Tops', { warmth: 'warm' }),
+    item('fleece', 'Outerwear', { warmth: 'medium' }),
+  ];
+  const [SWEATER, FLEECE] = [WARDROBE.length + 1, WARDROBE.length + 2];
+  const twoLayers = [TEE, JEANS, BOOTS, COAT];
+  const threeLayers = [BLOUSE, SWEATER, SKIRT, BOOTS, COAT];
+  const fourLayers = [TEE, SWEATER, FLEECE, COAT, SKIRT, HEELS];
+
+  const countAt = async (fahrenheit: number | null, ...outfits: number[][]) => {
+    queueAIResponse({ fahrenheit, ...answer(...outfits) });
+    const { outfits: shown } = await OUTFIT_GENERATORS.stylist.makeOutfits({
+      wardrobe: layered, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [],
+    });
+    return shown.map(({ items }) => items.filter(({ category }) => ['Tops', 'Outerwear'].includes(category)).length);
+  };
+
+  it.each([
+    [-20, [4]],
+    [9, [4]],
+    [10, [3, 4]],
+    [32, [3, 4]],
+    [33, [2, 3, 4]],
+    [null, [2, 3, 4]],
+  ])('at %s°F keeps outfits with %j layers', async (fahrenheit, kept) => {
+    expect(await countAt(fahrenheit, twoLayers, threeLayers, fourLayers)).toEqual(kept);
+  });
+
+  it('shows the lighter outfits when no other can be made', async () => {
+    expect(await countAt(-20, twoLayers)).toEqual([2]);
   });
 });
 

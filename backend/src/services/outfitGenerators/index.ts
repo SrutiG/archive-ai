@@ -2,7 +2,7 @@ import type { OutfitStrategy } from '../../domain';
 import type { OutfitGenerator } from './outfitGenerator';
 import { StylistGenerator } from './stylist';
 
-export type { GeneratedOutfit, OutfitBrief } from './outfitGenerator';
+export type { GeneratedOutfit, OutfitBrief, OutfitSet } from './outfitGenerator';
 
 /** The generator for each strategy. The comparison page and the test bench can use any of them. */
 export const OUTFIT_GENERATORS: Record<OutfitStrategy, OutfitGenerator> = {

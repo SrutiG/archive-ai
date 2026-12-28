@@ -174,6 +174,32 @@ describe('AI failures reach the browser', () => {
     expect(ok.status).toBe(200);
     expect(ok.body.outfits).toHaveLength(1);
     expect(ok.body.outfits[0].justification).toBe('Classic');
+    expect(ok.body.warning).toBeUndefined();
+  });
+
+  it('outfits for bitter cold come with what the wardrobe lacks, and only then', async () => {
+    const wardrobe = [
+      { title: 'Wool Sweater', category: 'Tops', warmth: 'warm' },
+      { title: 'Wool Trousers', category: 'Bottoms', warmth: 'medium' },
+      { title: 'Lined Boots', category: 'Shoes', subCategory: 'Boots', warmth: 'warm' },
+      { title: 'Long Puffer', category: 'Outerwear', warmth: 'warm' },
+      { title: 'Wool Scarf', category: 'Accessories', subCategory: 'Scarf', warmth: 'warm' },
+      { title: 'Wool Beanie', category: 'Accessories', subCategory: 'Beanie', warmth: 'warm' },
+      { title: 'Thin Gloves', category: 'Accessories', subCategory: 'Gloves', warmth: 'medium' },
+    ];
+    for (const item of wardrobe) await as(request(app).post('/api/items')).send(item);
+    const warningAt = async (fahrenheit: number) => {
+      const { body: owned } = await as(request(app).get('/api/items'));
+      const numberOf = (title: string) => owned.findIndex((item: { title: string }) => item.title === title) + 1;
+      const items = ['Wool Sweater', 'Wool Trousers', 'Lined Boots', 'Long Puffer'].map(numberOf);
+      reply = () => chatAnswer({ fahrenheit, outfits: [{ items, reason: 'Warm', tips: [] }] });
+      return (await as(request(app).post('/api/outfits/generate')).send({})).body.warning;
+    };
+
+    const warning = await warningAt(-20);
+    expect(warning).toContain('Your wardrobe has no insulated gloves or thermal leggings for under your pants.');
+    expect(warning).toContain('They need more layers than we could find');
+    expect(await warningAt(40)).toBeUndefined();
   });
 
   it('still saves a single item, with a warning', async () => {
