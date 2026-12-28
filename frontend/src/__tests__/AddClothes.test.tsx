@@ -196,6 +196,17 @@ describe('adding clothes from photos, links and lists', () => {
     screen.getByLabelText('Choose photos');
   });
 
+  it('does not ask whether jeans are see-through', async () => {
+    openModal({
+      'POST /api/found-items/from-text': { body: { items: [sneakers] } },
+      'POST /api/items': { body: wardrobeItem('1', 'Blue Jeans', 'Bottoms', { subCategory: 'Jeans' }) },
+    });
+    await findIn('blue jeans');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add 1 piece' }));
+
+    await screen.findByText('1 piece added to your wardrobe');
+  });
+
   describe('finding a photo of a piece', () => {
     const boots = { title: 'Black Boots', description: 'Black boots.', brand: 'Ganni', category: 'Shoes', colors: ['black'], likelyFabrics: ['synthetic'] };
     const tall = { title: 'Tall boots', imageUrl: 'https://shop.test/tall.jpg' };

@@ -25,6 +25,15 @@
   padding: 0.25rem 1rem 1.25rem;
 }
 
+.PlanQuestion__choices > p {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+}
+
+.PlanQuestion__choices > p a {
+  color: inherit;
+}
+
 /* The line above already shows the question, but screen readers need it with the choices too */
 .PlanQuestion .ExplainedChoices legend,
 .PlanQuestion__label {
