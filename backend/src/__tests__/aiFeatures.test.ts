@@ -305,6 +305,69 @@ describe('item details', () => {
   });
 });
 
+describe('finding items before they are added', () => {
+  const NOTHING_READ = {
+    brand: null, colors: [], fabrics: [], likelyFabrics: [], silhouettes: [], pattern: null, fit: null, warmth: null, sheerness: null,
+    size: null, shoeSize: null, formalities: [], styleTags: [], seasons: [], occasions: [],
+  };
+  const boxed = (title: string, category: string, [left, top, right, bottom]: number[]) => ({ title, category, description: title, left, top, right, bottom });
+  /** The first request lists the items, and the others read one item each. */
+  const lists = (items: unknown[]) => {
+    reply = (_path, { response_format: { json_schema: { name } } }) =>
+      chatAnswer(name === 'attributeExtraction' ? { ...NOTHING_READ, warmth: 'warm' } : { items });
+  };
+  const sendPhoto = async () => {
+    const photo = await sharp({ create: { width: 1000, height: 500, channels: 3, background: '#111' } }).jpeg().toBuffer();
+    return as(request(app).post('/api/found-items/from-photo')).attach('photo', photo, { filename: 'rail.jpg', contentType: 'image/jpeg' });
+  };
+  const savedTitles = async () => (await as(request(app).get('/api/items'))).body.map((item: { title: string }) => item.title);
+
+  it('reads a list without saving anything', async () => {
+    lists([{ title: 'camel cape', category: 'Outerwear', description: 'Camel cape' }, { title: 'olive kilt', category: 'Bottoms', description: 'Olive kilt' }]);
+    const { status, body } = await as(request(app).post('/api/found-items/from-text')).send({ text: 'camel cape, olive kilt' });
+    expect(status).toBe(200);
+    expect(body.items).toEqual([
+      expect.objectContaining({ category: 'Outerwear', subCategory: 'Cape', colors: ['camel'], warmth: 'warm' }),
+      expect.objectContaining({ category: 'Bottoms', colors: ['olive'], warmth: 'warm' }),
+    ]);
+    expect(await savedTitles()).not.toContain(body.items[0].title);
+  });
+
+  it('finds each item in a photo and reads it from its own part', async () => {
+    lists([boxed('Black Tee', 'Tops', [20, 0, 480, 480]), boxed('Blue Jeans', 'Bottoms', [520, 40, 980, 460])]);
+    const { body } = await sendPhoto();
+    expect(body.items.map((item: { title: string; photoArea: object }) => [item.title, item.photoArea])).toEqual([
+      ['Black Tee', { left: 0, top: 0, width: 0.5, height: 1 }],
+      ['Blue Jeans', { left: 0.5, top: 0.04, width: 0.5, height: 0.92 }],
+    ]);
+    const { image_url: jeans } = requests.map(({ body: sent }) => sent.messages[1].content).find(content => content[0].text?.includes('Blue Jeans'))[1];
+    expect(await sharp(Buffer.from(jeans.url.split(',')[1], 'base64')).metadata()).toMatchObject({ width: 500, height: 460 });
+  });
+
+  it('keeps the whole photo of a single item', async () => {
+    lists([boxed('Black Tee', 'Tops', [200, 200, 400, 400])]);
+    const { body } = await sendPhoto();
+    expect(body.items).toHaveLength(1);
+    expect(body.items[0]).not.toHaveProperty('photoArea');
+  });
+
+  it('answers with no items when the photo shows no clothes', async () => {
+    lists([]);
+    expect((await sendPhoto()).body).toEqual({ items: [] });
+    expect((await as(request(app).post('/api/found-items/from-photo'))).status).toBe(400);
+  });
+
+  it('does not pay again for details when a found item is added', async () => {
+    const { status, body } = await as(request(app).post('/api/items')).send({
+      title: 'Found Boots', category: 'Shoes', imageUrl: 'https://shop.example/boots.jpg', colors: ['black'], fabrics: [], likelyFabrics: ['leather'],
+      silhouettes: [], pattern: '', fit: '', warmth: '', sheerness: '', brand: '', formalities: [], styleTags: [], seasons: [], occasions: [],
+    });
+    expect(status).toBe(201);
+    expect(body).toMatchObject({ imageUrl: 'https://shop.example/boots.jpg', likelyFabrics: ['leather'] });
+    expect(requests).toHaveLength(0);
+  });
+});
+
 describe('a guess at the material', () => {
   const callAs = (method: 'get' | 'post' | 'put', path: string) => as(request(app)[method](path));
   const listItems = async () => (await callAs('get', '/api/items')).body as Array<{ id: string; title: string; fabrics?: string[]; likelyFabrics?: string[] }>;

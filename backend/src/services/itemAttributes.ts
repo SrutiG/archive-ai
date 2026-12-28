@@ -55,3 +55,8 @@ export function readMeasurements(value: unknown): WardrobeItem['measurements'] {
   const measurements = typeof value === 'string' ? parseJson(value) : value;
   return (measurements || undefined) as WardrobeItem['measurements'];
 }
+
+/** AI answers and shops give plain strings. This is the one place where they are taken as our option types. */
+export function asItemAttributes(values: Record<string, string | string[] | undefined>): Partial<ItemAttributes> {
+  return withoutBlanks(values) as Partial<ItemAttributes>;
+}

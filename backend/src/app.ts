@@ -8,6 +8,7 @@ import { requestLogger } from './http/requestLogger';
 import accountRoutes from './routes/account';
 import catalogRoutes from './routes/catalog';
 import exploreRoutes from './routes/explore';
+import foundItemRoutes from './routes/foundItems';
 import itemRoutes from './routes/items';
 import listingMatchRoutes from './routes/listingMatches';
 import outfitComparisonRoutes from './routes/outfitComparisons';
@@ -21,6 +22,7 @@ export const SIGNED_IN_ROUTES: Array<[path: string, router: Router]> = [
   ['/api', accountRoutes],
   ['/api', catalogRoutes],
   ['/api/items', itemRoutes],
+  ['/api/found-items', foundItemRoutes],
   ['/api/products', productRoutes],
   ['/api/listing-matches', listingMatchRoutes],
   ['/api/outfits', outfitRoutes],

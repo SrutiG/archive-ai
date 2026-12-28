@@ -1,28 +1,21 @@
 import { v4 as uuidv4 } from 'uuid';
 import * as db from '../database';
 import type { ProductListing, WardrobeItem } from '../domain';
-import { findCategoryInText, findCategoryInTitle } from '../domain/categoryKeywords';
 import { formatQuickEntryTitle, normalizeTitleKey } from '../domain/titles';
 import { RequestError } from '../shared/requestError';
 import { resolveSubCategory } from '../wardrobeSubcategories';
 import { extractAttributes, type ExtractedAttributes } from './attributeExtraction';
-import { readItemAttributes, readMeasurements, withoutBlanks, type ItemAttributes } from './itemAttributes';
-import { extractItemMetadata } from './itemMetadata';
+import { describeDraft, describeProduct, type FoundItem, type ProductMetadata } from './foundItems';
+import { asItemAttributes, readItemAttributes, readMeasurements, withoutBlanks, type ItemAttributes } from './itemAttributes';
 import { generateWardrobeItemsFromText, type GeneratedWardrobeDraftItem } from './quickEntry';
 import { deletePicturesWithItem } from './outfitPictures';
 import { cleanPhoto, toAIPhoto, type CleanPhoto } from './photoCleaning';
 import { deletePhoto, externalImageUrl, storePhoto, withPhotoLinks } from './photos';
 
-const MAX_PRODUCT_TITLE_LENGTH = 150;
-const MAX_PRODUCT_DESCRIPTION_LENGTH = 2_000;
-const DEFAULT_PRODUCT_CATEGORY = 'Tops';
-
 type Photo = Express.Multer.File | undefined;
 
 /** What the browser gets back. `aiWarning` says when details come from keyword matching alone. */
 type CreatedItem = WardrobeItem & { aiWarning?: string };
-
-export type ProductMetadata = Omit<Awaited<ReturnType<typeof extractItemMetadata>>, 'aiWarning'>;
 
 export async function listItems(userId: string): Promise<WardrobeItem[]> {
   return withPhotoLinks(await db.getItemsByUser(userId));
@@ -54,7 +47,7 @@ export async function createItem(
     category,
     subCategory: resolveSubCategory(category, form.subCategory, title, description),
     description: description || undefined,
-    imageUrl: photo && cleanedPhoto && (await storePhoto(cleanedPhoto, photo.originalname)),
+    imageUrl: photo && cleanedPhoto ? await storePhoto(cleanedPhoto, photo.originalname) : externalImageUrl(form.imageUrl),
     measurements: readMeasurements(form.measurements) ?? measurements,
     createdAt: new Date().toISOString(),
     ...asItemAttributes(detected),
@@ -142,21 +135,8 @@ export async function createItemsFromText(userId: string, text: string) {
 }
 
 async function createItemFromDraft(userId: string, draft: GeneratedWardrobeDraftItem) {
-  const { title, category, description } = draft;
-  const { aiWarning, measurements, ...detected } = await extractAttributes(draft);
-
-  const item: WardrobeItem = {
-    id: uuidv4(),
-    title,
-    category,
-    subCategory: resolveSubCategory(category, undefined, title, description),
-    description,
-    measurements,
-    createdAt: new Date().toISOString(),
-    ...asItemAttributes(detected),
-  };
-  await db.insertItem(item, userId);
-  return { item, aiWarning };
+  const { aiWarning, ...found } = await describeDraft(draft);
+  return { item: await saveFoundItem(userId, found), aiWarning };
 }
 
 /** Adds a product search result. Works out its details with AI unless the browser already has them. */
@@ -165,55 +145,15 @@ export async function createItemFromProduct(
   product: ProductListing,
   knownMetadata?: ProductMetadata
 ): Promise<CreatedItem> {
-  const title = shorten(product.title, MAX_PRODUCT_TITLE_LENGTH);
-  if (!title) {
-    throw new RequestError(400, 'Product data is required');
-  }
-  const description = shorten(product.description, MAX_PRODUCT_DESCRIPTION_LENGTH);
-  const brand = shorten(product.brand, MAX_PRODUCT_TITLE_LENGTH);
-  const imageUrl = externalImageUrl(product.imageUrl);
-  const metadata: Awaited<ReturnType<typeof extractItemMetadata>> =
-    knownMetadata ?? (await extractItemMetadata(title, description, imageUrl));
-  const category =
-    metadata.category ||
-    product.category ||
-    findCategoryInTitle(title) ||
-    findCategoryInText(description) ||
-    DEFAULT_PRODUCT_CATEGORY;
-
-  const item: WardrobeItem = {
-    id: uuidv4(),
-    title,
-    category,
-    subCategory: resolveSubCategory(category, metadata.subCategory, title, description),
-    description: description || undefined,
-    imageUrl,
-    measurements: metadata.measurements,
-    createdAt: new Date().toISOString(),
-    ...asItemAttributes({
-      brand,
-      colors: metadata.colors,
-      fabrics: metadata.fabrics,
-      likelyFabrics: metadata.likelyFabrics,
-      pattern: metadata.pattern,
-      silhouettes: metadata.silhouettes,
-      silhouette: metadata.silhouettes?.[0],
-      fit: metadata.fit,
-      warmth: metadata.warmth,
-      sheerness: metadata.sheerness,
-      formalities: metadata.formalities,
-      styleTags: metadata.styleTags,
-      seasons: metadata.seasons,
-      occasions: metadata.occasions,
-    }),
-  };
-  await db.insertItem(item, userId);
-  return { ...item, aiWarning: metadata.aiWarning };
+  const { aiWarning, ...found } = await describeProduct(product, knownMetadata);
+  return { ...(await saveFoundItem(userId, found)), aiWarning };
 }
 
-/** Shops and browsers send these, so they may not even be text. */
-const shorten = (value: unknown, maxLength: number): string | undefined =>
-  typeof value === 'string' ? value.slice(0, maxLength) : undefined;
+async function saveFoundItem(userId: string, found: FoundItem): Promise<WardrobeItem> {
+  const item: WardrobeItem = { id: uuidv4(), createdAt: new Date().toISOString(), ...found };
+  await db.insertItem(item, userId);
+  return item;
+}
 
 function requireTitleAndCategory(title: unknown, category: unknown): void {
   if (!title) {
@@ -240,9 +180,4 @@ async function detectMissingAttributes(
   }
   const { title, category, description } = form;
   return extractAttributes({ title, category, description, photoUrl: photo && (await toAIPhoto(photo)) });
-}
-
-/** AI answers and shops give plain strings. This is the one place where they are taken as our option types. */
-function asItemAttributes(values: Record<string, string | string[] | undefined>): Partial<ItemAttributes> {
-  return withoutBlanks(values) as Partial<ItemAttributes>;
 }
