@@ -95,7 +95,7 @@ function chooseOutfits(suggested: GeneratedOutfit[], brief: OutfitBrief, fahrenh
   const accepted: GeneratedOutfit[] = [];
   const repeats: GeneratedOutfit[] = [];
   for (const outfit of suggested.filter(({ items }) => meetsBrief(items, brief))) {
-    const isNew = ![...seen, ...accepted.map(other => other.items)].some(other => isRepeat(outfit.items, other));
+    const isNew = ![...seen, ...accepted.map(other => other.items)].some(other => isRepeat(outfit.items, other, brief.selectedItems));
     (isNew ? accepted : repeats).push(outfit);
   }
 

@@ -104,6 +104,20 @@ describe('checks on the AI\'s outfits', () => {
     expect(styled).toEqual([['tee', 'jeans', 'boots']]);
   });
 
+  it('compares outfits without the pieces that the user picked for all of them', async () => {
+    const picked = { selectedItems: WARDROBE.filter(({ id }) => ['skirt', 'coat'].includes(id)) };
+    const outfits = [[TEE, SKIRT, COAT, BOOTS], [BLOUSE, SKIRT, COAT, BOOTS], [TEE, SKIRT, COAT, HEELS]];
+    expect(await styleWith(picked, ...outfits)).toEqual([
+      ['tee', 'skirt', 'coat', 'boots'],
+      ['blouse', 'skirt', 'coat', 'boots'],
+    ]);
+  });
+
+  it('shows one outfit when the user picked all of its clothes', async () => {
+    const picked = { selectedItems: WARDROBE.filter(({ id }) => ['tee', 'skirt'].includes(id)) };
+    expect(await styleWith(picked, [TEE, SKIRT, BOOTS], [TEE, SKIRT, HEELS])).toHaveLength(1);
+  });
+
   it('shows a repeat when there is nothing else', async () => {
     expect(await styleWith({ recentOutfits: [['tee', 'jeans', 'boots']] }, [TEE, JEANS, BOOTS])).toHaveLength(1);
   });

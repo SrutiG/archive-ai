@@ -146,8 +146,8 @@ describe('AI requests', () => {
   });
 });
 
-/** Comes with each set here, because the fake AI makes one outfit. */
-const TOO_FEW = "We couldn't find 5 outfits this time that suit your plan and differ enough from each other and your recent ones.";
+/** Comes with each set here, because the fake AI makes one outfit from a small wardrobe. */
+const TOO_FEW = "We couldn't find 5 outfits this time that suit your plan and differ enough from each other and your recent ones. Add more of your clothes to get more outfits.";
 
 describe('AI failures reach the browser', () => {
   it('quick entry returns the error instead of guessing', async () => {

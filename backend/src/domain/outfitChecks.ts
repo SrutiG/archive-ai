@@ -55,16 +55,19 @@ const ACCESSORY_CATEGORIES = ['Accessories', 'Bags', 'Jewelry'];
 /** From this share of clothes in common, one outfit looks like a repeat of the other. */
 const REPEAT_SHARE = 0.6;
 
-/** Whether two outfits are the same apart from a detail, such as the shoes or the jewelry. */
-export function isRepeat(outfit: WardrobeItem[], earlier: WardrobeItem[]): boolean {
-  const clothes = clothesIn(outfit);
-  const earlierClothes = clothesIn(earlier);
+/**
+ * Whether two outfits are the same apart from a detail, such as the shoes or the jewelry. Pieces that
+ * the user asked for in every outfit do not count, because the rest is all that can differ.
+ */
+export function isRepeat(outfit: WardrobeItem[], earlier: WardrobeItem[], required: WardrobeItem[] = []): boolean {
+  const [clothes, earlierClothes] = [outfit, earlier].map(items => clothesIn(items.filter(item => !required.includes(item))));
   const shared = [...clothes].filter(id => earlierClothes.has(id)).length;
   const all = new Set([...clothes, ...earlierClothes]).size;
-  return all > 0 && shared / all >= REPEAT_SHARE;
+  return all === 0 || shared / all >= REPEAT_SHARE;
 }
 
-const clothesIn = (items: WardrobeItem[]): Set<string> =>
+/** Tops, bottoms, dresses and outerwear, by id. */
+export const clothesIn = (items: WardrobeItem[]): Set<string> =>
   new Set(
     items
       .filter(item => item.category !== 'Shoes' && !ACCESSORY_CATEGORIES.includes(item.category))

@@ -129,6 +129,23 @@ describe('Outfit generation with AI', () => {
     expect(response.body.warning).toContain("We couldn't find 5 outfits this time");
   });
 
+  it('suggests adding clothes for a short set only when the wardrobe is small', async () => {
+    queueAIResponse({ outfits: [{ items: [1, 2, 3], reason: 'Works', tips: [] }] });
+    expect((await post('/api/outfits/generate', {})).body.warning).toContain('Add more of your clothes');
+
+    for (let number = 1; number <= 25; number++) {
+      const tee = { id: `${user.id}-tee-${number}`, title: `Tee ${number}`, category: 'Tops', createdAt: new Date().toISOString() };
+      await db.insertItem(tee, user.id);
+    }
+    const items = await db.getItemsByUser(user.id);
+    const numberOf = (title: string) => items.findIndex(item => item.title === title) + 1;
+    const outfit = ['Tee 1', 'Black Wool Trousers', 'Brown Leather Loafers'].map(numberOf);
+    queueAIResponse({ outfits: [{ items: outfit, reason: 'Works', tips: [] }] });
+    const { warning } = (await post('/api/outfits/generate', {})).body;
+    expect(warning).toContain("We couldn't find 5 outfits this time");
+    expect(warning).not.toContain('Add more of your clothes');
+  });
+
   it('uses pieces that stay comfortable for as long as asked, and the ones the user picked', async () => {
     const [blouse, trousers, loafers] = wardrobe.map((_, index) => `${user.id}-${index}`);
     for (const id of [trousers, loafers]) await db.updateItem(id, { comfort: 'all-day' });
