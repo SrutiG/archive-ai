@@ -42,6 +42,7 @@ const openWardrobe = async (replies: Parameters<typeof stubServer>[0] = {}) => {
   });
   render(<WardrobePage apiUrl="http://api.test" />, { wrapper: ServerData });
   await screen.findByText('Silk Blouse');
+  await userEvent.click(screen.getByRole('button', { name: /^Improve your wardrobe/ }));
   return fetchMock;
 };
 const card = () => screen.findByRole('region', { name: 'Suggestions' });

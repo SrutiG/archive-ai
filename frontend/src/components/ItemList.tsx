@@ -1,109 +1,96 @@
 import React, { useState } from 'react';
 import './ItemList.css';
-import { WardrobeItem } from '../App';
+import type { WardrobeItem } from '../App';
 import { Button, Heading } from '../design-system';
-import { filterItems } from '../utils/filterItems';
-import ItemCard from './ItemCard';
+import { filterItems, listCategories, NO_FILTER, type ItemFilter } from '../utils/filterItems';
+import CategoryRow from './CategoryRow';
+import CategoryTabs from './CategoryTabs';
 import ItemDialog from './ItemDialog';
-import WardrobeFilters from './WardrobeFilters';
+import ItemFilters from './ItemFilters';
+import ItemGrid from './ItemGrid';
 
 interface ItemListProps {
   items: WardrobeItem[];
+  filter: ItemFilter;
+  onFilterChange: (filter: ItemFilter) => void;
   onItemDeleted: (id: string) => void;
   onItemUpdated: (item: WardrobeItem) => void;
   apiUrl: string;
 }
 
-const ItemList: React.FC<ItemListProps> = ({ items, onItemDeleted, onItemUpdated, apiUrl }) => {
-  const [viewMode, setViewMode] = useState<'all' | 'category'>('all');
-  const [search, setSearch] = useState('');
-  const [chosenCategory, setChosenCategory] = useState<string | null>(null);
+/** A row for each category, or a grid of what the user searched for or chose. */
+const ItemList: React.FC<ItemListProps> = ({ items, filter, onFilterChange, onItemDeleted, onItemUpdated, apiUrl }) => {
   // The item as it was when opened, so that a refresh of the list cannot undo what the user is typing
   const [openItem, setOpenItem] = useState<WardrobeItem | null>(null);
+  const { search, category } = filter;
 
   if (items.length === 0) {
-    return (
-      <div className="ItemList">
-        <h2>Your Wardrobe</h2>
-        <div className="empty-state">
-          <p>No items yet. Add your first item to get started!</p>
-        </div>
-      </div>
-    );
+    return <p className="ItemList__empty">No items yet. Add your first item to get started!</p>;
   }
 
-  // The last item of the chosen category may have been deleted or moved to another category
-  const category = items.some(item => item.category === chosenCategory) ? chosenCategory : null;
-  const shownItems = filterItems(items, { search, category });
-  const shownCategories = [...new Set(shownItems.map(item => item.category))];
-  const count = shownItems.length === items.length ? `${items.length}` : `${shownItems.length} of ${items.length}`;
+  const found = filterItems(items, { ...NO_FILTER, search });
+  const inCategory = filterItems(found, { ...NO_FILTER, category });
+  const shownItems = filterItems(inCategory, filter);
+  const isOverview = !category && !search;
 
-  const showEverything = () => {
-    setSearch('');
-    setChosenCategory(null);
+  const categorySection = (name: string) => {
+    const categoryItems = shownItems.filter(item => item.category === name);
+    if (isOverview) {
+      return (
+        <CategoryRow
+          key={name}
+          category={name}
+          items={categoryItems}
+          onSeeAll={() => onFilterChange({ ...NO_FILTER, category: name })}
+          onOpenItem={setOpenItem}
+          apiUrl={apiUrl}
+        />
+      );
+    }
+    return (
+      <section key={name} aria-label={name}>
+        <Heading level={2}>{name}</Heading>
+        <ItemGrid items={categoryItems} onOpenItem={setOpenItem} apiUrl={apiUrl} />
+      </section>
+    );
   };
-
-  const renderGrid = (gridItems: WardrobeItem[]) => (
-    <div className="items-grid">
-      {gridItems.map(item => (
-        <ItemCard key={item.id} item={item} onOpen={() => setOpenItem(item)} apiUrl={apiUrl} />
-      ))}
-    </div>
-  );
 
   return (
     <div className="ItemList">
-      <div className="ItemList-header">
-        <Heading level={2}>Your Wardrobe ({count} items)</Heading>
-        <div className="view-toggle">
-          <button
-            className={viewMode === 'all' ? 'active' : ''}
-            onClick={() => setViewMode('all')}
-          >
-            All Items
-          </button>
-          <button
-            className={viewMode === 'category' ? 'active' : ''}
-            onClick={() => setViewMode('category')}
-          >
-            By Category
-          </button>
-        </div>
-      </div>
-
-      <WardrobeFilters
-        items={items}
-        search={search}
-        onSearchChange={setSearch}
-        category={category}
-        onCategoryChange={setChosenCategory}
+      <input
+        type="search"
+        className="ItemList__search"
+        aria-label="Search your wardrobe"
+        placeholder="Search by name, brand or color"
+        value={search}
+        onChange={event => onFilterChange({ ...NO_FILTER, category, search: event.target.value })}
       />
+      <CategoryTabs
+        items={found}
+        category={category}
+        onChoose={chosen => onFilterChange({ ...NO_FILTER, search, category: chosen })}
+      />
+      {!isOverview && (
+        <ItemFilters
+          items={inCategory}
+          filter={filter}
+          shownCount={shownItems.length}
+          onChange={details => onFilterChange({ ...filter, ...details })}
+        />
+      )}
 
       {shownItems.length === 0 && (
-        <div className="empty-state">
-          <p>Nothing in your wardrobe matches this search.</p>
-          <Button variant="secondary" onClick={showEverything}>
-            Show all items
+        <div className="ItemList__empty">
+          <p>Nothing in your wardrobe matches this.</p>
+          <Button variant="secondary" onClick={() => onFilterChange(NO_FILTER)}>
+            Show everything
           </Button>
         </div>
       )}
-
-      {viewMode === 'all' ? (
-        renderGrid(shownItems)
+      {category ? (
+        <ItemGrid items={shownItems} onOpenItem={setOpenItem} apiUrl={apiUrl} />
       ) : (
-        <div className="items-by-category">
-          {shownCategories.map(name => {
-            const categoryItems = shownItems.filter(item => item.category === name);
-            return (
-              <div key={name} className="category-section">
-                <Heading level={3} className="category-title">
-                  {name} ({categoryItems.length})
-                </Heading>
-                {renderGrid(categoryItems)}
-              </div>
-            );
-          })}
-        </div>
+        listCategories(shownItems).map(categorySection)
       )}
 
       {openItem && (

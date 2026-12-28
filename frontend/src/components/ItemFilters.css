@@ -1,0 +1,70 @@
+.ItemFilters {
+  margin-top: 1rem;
+}
+
+.ItemFilters__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.ItemFilters__chips button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 0.875rem;
+  background: #fff;
+  color: #000;
+  font-size: 0.8125rem;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.ItemFilters__chips button[aria-pressed='true'] {
+  background: #000;
+  color: #fff;
+}
+
+.ItemFilters button:focus-visible,
+.ItemFilters select:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: 2px;
+}
+
+.ItemFilters__selects {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ItemFilters__selects select {
+  min-width: 0;
+  min-height: 44px;
+  padding-block: 0;
+  /* Smaller text makes iPhones zoom in on the field */
+  font-size: 1rem;
+}
+
+.ItemFilters__summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0.5rem;
+  color: #595959;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 768px) {
+  .ItemFilters__chips {
+    flex-wrap: nowrap;
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ItemFilters__selects select {
+    flex: 1;
+  }
+}

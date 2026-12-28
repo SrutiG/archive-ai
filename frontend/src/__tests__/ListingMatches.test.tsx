@@ -21,10 +21,11 @@ const match = (itemId: string) => ({
   },
 });
 
-const openWardrobe = (replies: Parameters<typeof stubServer>[0]) => {
+const openWardrobe = async (replies: Parameters<typeof stubServer>[0]) => {
   replies['GET /api/items'] = { body: items };
   const fetchMock = stubServer(replies);
   render(<WardrobePage apiUrl="http://api.test" />, { wrapper: ServerData });
+  await userEvent.click(await screen.findByRole('button', { name: /^Improve your wardrobe/ }));
   return fetchMock;
 };
 const click = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
@@ -36,7 +37,7 @@ const sentAnswer = (fetchMock: ReturnType<typeof stubServer>, itemId: string) =>
 
 describe('Is this your item?', () => {
   it('asks only after the button is pressed, then shows what a yes filled in and the new photo', async () => {
-    const fetchMock = openWardrobe({
+    const fetchMock = await openWardrobe({
       'GET /api/listing-matches': { body: [match('2')] },
       'POST /api/listing-matches/2': {
         body: { item: { ...items[1], imageUrl: 'https://shop.example/2.jpg' }, filled: ['imageUrl', 'fabrics'] },
@@ -59,7 +60,7 @@ describe('Is this your item?', () => {
   });
 
   it('sends a no, then asks about the next item, and keeps the rest for later when closed', async () => {
-    const fetchMock = openWardrobe({
+    const fetchMock = await openWardrobe({
       'GET /api/listing-matches': { body: [match('1'), match('2')] },
       'POST /api/listing-matches/1': { body: { item: items[0], filled: [] } },
     });
@@ -78,7 +79,7 @@ describe('Is this your item?', () => {
       'GET /api/listing-matches': { body: [match('1')] },
       'POST /api/listing-matches/1': { status: 500, body: {} },
     };
-    openWardrobe(replies);
+    await openWardrobe(replies);
     await click('View your matches (1)');
     await click('Yes');
     expect((await screen.findByRole('alert')).textContent).toMatch(/couldn't save your answer/);
@@ -90,13 +91,13 @@ describe('Is this your item?', () => {
   });
 
   it('shows no button without matches, or when they cannot be loaded', async () => {
-    openWardrobe({ 'GET /api/listing-matches': { body: [] } });
-    await screen.findByText('Your Wardrobe (4 items)');
+    await openWardrobe({ 'GET /api/listing-matches': { body: [] } });
+    await screen.findByText('4 pieces');
     expect(screen.queryByRole('button', { name: /View your matches/ })).toBeNull();
     cleanup();
 
-    openWardrobe({});
-    await screen.findByText('Your Wardrobe (4 items)');
+    await openWardrobe({});
+    await screen.findByText('4 pieces');
     expect(screen.queryByRole('button', { name: /View your matches/ })).toBeNull();
   });
 });

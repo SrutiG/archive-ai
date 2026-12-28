@@ -9,7 +9,7 @@ import './AddClothes.css';
 import QuizDialog, { QuizProgress } from './QuizDialog';
 import ShopVersions from './ShopVersions';
 
-const lacksPhoto = ({ imageUrl }: WardrobeItem) => !imageUrl?.startsWith('http');
+export const lacksPhoto = ({ imageUrl }: WardrobeItem) => !imageUrl?.startsWith('http');
 
 interface PhotoFinderProps {
   items: WardrobeItem[];

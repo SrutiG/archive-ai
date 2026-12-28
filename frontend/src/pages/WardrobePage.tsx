@@ -3,15 +3,14 @@ import './WardrobePage.css';
 import ItemList from '../components/ItemList';
 import type { WardrobeItem } from '../App';
 import { Button, PageHeader } from '../design-system';
+import { useItemFilter } from '../hooks/useItemFilter';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
 import { useLikelyFabrics } from '../hooks/useLikelyFabrics';
 import AddItemModal from '../components/AddItemModal';
-import ListingMatches from '../components/ListingMatches';
+import ImproveWardrobe from '../components/ImproveWardrobe';
 import LoadError from '../components/LoadError';
-import PhotoFinder from '../components/PhotoFinder';
 import MissingFieldsQuiz from '../components/MissingFieldsQuiz';
-import PieceSuggestions from '../components/PieceSuggestions';
-import WardrobeProgress from '../components/WardrobeProgress';
+import { countPieces } from '../utils/suggestedPieces';
 
 interface WardrobePageProps {
   apiUrl: string;
@@ -19,6 +18,7 @@ interface WardrobePageProps {
 
 const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
   const { items, loading: itemsLoading, loadFailed, reload, addItems, replaceItem, removeItem } = useWardrobeItems();
+  const { filter, setFilter } = useItemFilter(items);
   useLikelyFabrics(items, replaceItem);
   const [loading, setLoading] = useState(false);
   const [showAddItemModal, setShowAddItemModal] = useState(false);
@@ -37,15 +37,13 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
     <div className="WardrobePage">
       <PageHeader
         title="Your Wardrobe"
-        description="Search your items, or choose one to edit or delete it."
-      />
-
-      <div className="WardrobePage__actions">
+        description={itemsLoading || loadFailed ? undefined : countPieces(items.length)}
+      >
         <Button variant="primary" size="medium" onClick={() => setShowAddItemModal(true)}>
           + Add Item
         </Button>
-      </div>
-      
+      </PageHeader>
+
       {aiWarning && (
         <div className="WardrobePage__ai-warning" role="status">
           <span>Item saved. {aiWarning}</span>
@@ -62,12 +60,18 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
         <LoadError message="We couldn't load your wardrobe. Your items are safe." onRetry={reload} />
       ) : (
         <>
-          <ListingMatches items={items} onItemUpdated={replaceItem} />
-          <WardrobeProgress items={items} onItemUpdated={replaceItem} apiUrl={apiUrl} />
-          <PhotoFinder items={items} onItemUpdated={replaceItem} />
-          <PieceSuggestions itemCount={items.length} onItemsAdded={addItems} onItemRemoved={removeItem} />
-          <ItemList 
-            items={items} 
+          <ImproveWardrobe
+            items={items}
+            isHidden={Boolean(filter.search || filter.category)}
+            onItemsAdded={addItems}
+            onItemUpdated={replaceItem}
+            onItemRemoved={removeItem}
+            apiUrl={apiUrl}
+          />
+          <ItemList
+            items={items}
+            filter={filter}
+            onFilterChange={setFilter}
             onItemDeleted={removeItem}
             onItemUpdated={replaceItem}
             apiUrl={apiUrl}

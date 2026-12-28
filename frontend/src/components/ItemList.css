@@ -1,124 +1,115 @@
 .ItemList {
-  background: #fff;
-  border: 1px solid #000;
-  padding: 3rem;
   margin-bottom: 3rem;
 }
 
-.ItemList-header {
+.ItemList__search {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 0.5rem;
+  /* Smaller text makes iPhones zoom in on the field */
+  font-size: 1rem;
+}
+
+.ItemList__search:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: 2px;
+}
+
+.ItemList section {
+  margin-top: 1.25rem;
+}
+
+.ItemList section .ds-heading--h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.ItemList__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-items: start;
+  gap: 1.75rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.ItemList__link,
+.ItemList__link:hover:not(:disabled) {
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #000;
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-decoration: underline;
+  text-transform: none;
+  text-underline-offset: 3px;
+}
+
+.ItemList__empty {
+  padding: 3rem 0;
+  color: #595959;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.ItemList__empty .ds-button {
+  margin-top: 1rem;
+}
+
+.CategoryRow__header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 3rem;
-  flex-wrap: wrap;
-  gap: 1rem;
+  min-height: 44px;
+  margin-bottom: 0.25rem;
 }
 
-.ItemList-header h2 {
-  color: #000;
-  margin: 0;
-  font-family: 'Playfair Display', serif;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-
-.view-toggle {
-  display: flex;
-  gap: 0;
-  background: #fff;
-  padding: 0;
-  border: 1px solid #000;
-}
-
-.view-toggle button {
-  padding: 0.75rem 1.5rem;
-  border: none;
-  background: #fff;
-  color: #000;
-  cursor: pointer;
-  font-weight: 500;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  transition: all 0.2s;
-  border-right: 1px solid #000;
-}
-
-.view-toggle button:last-child {
-  border-right: none;
-}
-
-.view-toggle button.active {
-  background: #000;
-  color: #fff;
-}
-
-.empty-state {
-  text-align: center;
-  padding: 4rem;
-  color: #666;
-  font-size: 0.875rem;
-  font-weight: 300;
-}
-
-.empty-state .ds-button {
-  margin-top: 1.5rem;
-}
-
-.items-grid {
+.CategoryRow__items {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 2rem;
+  grid-auto-flow: column;
+  grid-auto-columns: 168px;
+  justify-content: start;
+  align-items: start;
+  gap: 1rem;
+  padding-bottom: 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
 }
 
-.items-by-category {
-  display: flex;
-  flex-direction: column;
-  gap: 3rem;
+.CategoryRow__items > * {
+  scroll-snap-align: start;
 }
 
-.category-section {
-  border-bottom: 1px solid #000;
-  padding-bottom: 3rem;
+/* The row cuts off an outline that is drawn around a card */
+.CategoryRow__items > :focus-visible {
+  outline: 3px solid #000;
+  outline-offset: -3px;
 }
 
-.category-section:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.category-title {
-  font-size: 1.5rem;
+.CategoryRow__more {
+  aspect-ratio: 1;
+  background: #fff;
   color: #000;
-  margin-bottom: 2rem;
-  font-weight: 700;
-  font-family: 'Playfair Display', serif;
-  letter-spacing: 0.03em;
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 @media (max-width: 768px) {
-  .ItemList {
-    padding: 0;
-    border: none;
+  .ItemList__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.125rem 0.625rem;
   }
-  
-  .items-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-  
-  .ItemList-header {
-    flex-direction: column;
-    align-items: flex-start;
-    margin-bottom: 2rem;
-  }
-  
-  .category-section {
-    padding-bottom: 2rem;
-  }
-  
-  .category-title {
-    font-size: 1.25rem;
-    margin-bottom: 1.5rem;
+
+  .CategoryRow__items {
+    grid-auto-columns: 124px;
+    gap: 0.625rem;
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+    scroll-padding-inline: 1.5rem;
+    scrollbar-width: none;
   }
 }

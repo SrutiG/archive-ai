@@ -1,0 +1,46 @@
+.ImproveWardrobe {
+  margin-bottom: 1.25rem;
+  border: 1px solid #000;
+}
+
+.ImproveWardrobe__toggle,
+.ImproveWardrobe__toggle:hover:not(:disabled) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 1rem;
+  border: none;
+  background: #fff;
+  color: #595959;
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+}
+
+.ImproveWardrobe__toggle:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: 2px;
+}
+
+.ImproveWardrobe__toggle strong {
+  color: #000;
+  font-weight: 600;
+}
+
+.ImproveWardrobe__toggle > :last-child {
+  color: #000;
+  font-size: 1.25rem;
+}
+
+.ImproveWardrobe__prompts > * {
+  max-width: none;
+  margin: 0;
+  padding: 1rem;
+  border: none;
+  border-top: 1px solid #ddd;
+}

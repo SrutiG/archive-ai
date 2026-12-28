@@ -95,6 +95,7 @@ describe('WardrobePage', () => {
         'PUT /api/items/1': { body: {} },
       });
       renderPage();
+      await userEvent.click(await screen.findByRole('button', { name: /^Improve your wardrobe/ }));
       await userEvent.click(await screen.findByRole('button', { name: 'Answer 1 quick question' }));
       const savedAnswer = () => JSON.parse(String(fetchMock.mock.calls.find(([, options]) => options?.method === 'PUT')?.[1]?.body));
       return { savedAnswer };
@@ -179,6 +180,80 @@ describe('WardrobePage', () => {
     expect(label.closest('[data-item-id]')?.getAttribute('data-item-id')).toBe('2');
   });
 
+  describe('with many shoes', () => {
+    const boots = Array.from({ length: 9 }, (_, index) =>
+      wardrobeItem(`b${index}`, `Boots ${index}`, 'Shoes', { subCategory: 'Boots', brand: 'Guidi', colors: ['black'] })
+    );
+    const clogs = wardrobeItem('c', 'Clogs', 'Shoes', { brand: 'Trippen', colors: ['brown', 'black'] });
+    const heels = wardrobeItem('h', 'Heels', 'Shoes', { subCategory: 'Heels', brand: 'By Far', colors: ['red'] });
+    const blouse = wardrobeItem('t', 'Silk Blouse', 'Tops', { brand: 'Guidi' });
+
+    const openWardrobe = async () => {
+      stubServer({ 'GET /api/items': { body: [clogs, heels, ...boots, blouse] } });
+      renderPage();
+      await screen.findByText('12 pieces');
+    };
+    const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+    const labelsIn = (group: string) =>
+      within(screen.getByRole('group', { name: group })).getAllByRole('button').map(button => button.textContent);
+    const shownCount = () => screen.queryAllByRole('button', { name: /^Edit / }).length;
+
+    it('shows one short row for each category, and all of it on request', async () => {
+      await openWardrobe();
+      expect(labelsIn('Category')).toEqual(['All 12', 'Tops 1', 'Shoes 11']);
+      const row = within(screen.getByRole('region', { name: 'Shoes' }));
+      expect(row.getAllByRole('button', { name: /^Edit / })).toHaveLength(8);
+      row.getByRole('button', { name: '+3 more' });
+      expect(screen.queryByRole('button', { name: /See all .* Tops/ })).toBeNull();
+
+      await click('See all 11 in Shoes');
+      expect(shownCount()).toBe(11);
+      expect(document.activeElement?.textContent).toBe('Shoes 11');
+
+      await click('All 12');
+      expect(shownCount()).toBe(9);
+    });
+
+    it('narrows a category down by subcategory, brand and color', async () => {
+      await openWardrobe();
+      await click('Shoes 11');
+      expect(labelsIn('Subcategory')).toEqual(['All 11', 'Boots 9', 'Heels 1', 'Other 1']);
+
+      await click('Boots 9');
+      expect(shownCount()).toBe(9);
+      await click('Clear filters');
+
+      await userEvent.selectOptions(screen.getByLabelText('Color'), 'Black (10)');
+      expect(shownCount()).toBe(10);
+      await userEvent.selectOptions(screen.getByLabelText('Brand'), 'Trippen (1)');
+      expect(screen.getByRole('status').textContent).toBe('1 piece');
+      screen.getByRole('button', { name: 'Edit Clogs' });
+
+      await click('Tops 1');
+      expect(shownCount()).toBe(1);
+    });
+
+    it('groups what a search finds by category', async () => {
+      await openWardrobe();
+      await userEvent.type(screen.getByRole('searchbox'), 'guidi');
+      expect(labelsIn('Category')).toEqual(['All 10', 'Tops 1', 'Shoes 9']);
+      expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)).toEqual(['Tops', 'Shoes']);
+      expect(shownCount()).toBe(10);
+    });
+
+    it('folds the prompts into one line, and hides it while the user looks for something', async () => {
+      await openWardrobe();
+      const fold = screen.getByRole('button', { name: /^Improve your wardrobe · 2 quick things/ });
+      expect(screen.queryByRole('button', { name: /quick questions$/ })).toBeNull();
+      await userEvent.click(fold);
+      screen.getByRole('button', { name: /quick questions$/ });
+      screen.getByRole('button', { name: 'Find photos of 12 pieces' });
+
+      await click('Shoes 11');
+      expect(screen.queryByRole('button', { name: /^Improve/ })).toBeNull();
+    });
+  });
+
   describe('with a few items', () => {
     const blouse = wardrobeItem('1', 'Silk Blouse', 'Tops', { colors: ['ivory'], brand: 'Equipment' });
     const sandals = wardrobeItem('2', 'Brown Sandals', 'Shoes');
@@ -192,7 +267,7 @@ describe('WardrobePage', () => {
         ...replies,
       });
       renderPage();
-      await screen.findByText('Your Wardrobe (3 items)');
+      await screen.findByText('3 pieces');
       return fetchMock;
     };
     const shownTitles = () => screen.queryAllByRole('button', { name: /^Edit / }).map(card => card.getAttribute('aria-label'));
@@ -204,7 +279,7 @@ describe('WardrobePage', () => {
 
       await userEvent.type(search, 'BROWN');
       expect(shownTitles()).toEqual(['Edit Brown Sandals', 'Edit Chelsea Boots']);
-      screen.getByText('Your Wardrobe (2 of 3 items)');
+      expect(screen.getByRole('status').textContent).toBe('2 pieces');
 
       await userEvent.clear(search);
       await userEvent.type(search, 'blouse equipment');
@@ -214,13 +289,13 @@ describe('WardrobePage', () => {
     it('filters by category, and offers a way back when nothing matches', async () => {
       await openWardrobe();
 
-      await userEvent.click(screen.getByRole('button', { name: 'Shoes (2)' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Shoes 2' }));
       expect(shownTitles()).toEqual(['Edit Brown Sandals', 'Edit Chelsea Boots']);
 
       await userEvent.type(screen.getByRole('searchbox'), 'silk');
       expect(shownTitles()).toEqual([]);
 
-      await userEvent.click(screen.getByRole('button', { name: 'Show all items' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Show everything' }));
       expect(shownTitles()).toHaveLength(3);
     });
 
