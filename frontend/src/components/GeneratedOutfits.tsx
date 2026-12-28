@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
-import { SectionHeader } from '../design-system';
 import { useBringIntoView } from '../hooks/useBringIntoView';
 import type { GeneratedOutfit, useGeneratedOutfits } from '../hooks/useGeneratedOutfits';
 import { type FeedbackType, useOutfitFeedback } from '../hooks/useOutfitFeedback';
@@ -8,7 +7,7 @@ import { apiPost } from '../utils/api';
 import { findOutfitItems } from '../utils/findOutfitItems';
 import FeedbackHistory from './FeedbackHistory';
 import FeedbackModal from './FeedbackModal';
-import GeneratedOutfitCard from './GeneratedOutfitCard';
+import GeneratedOutfitList from './GeneratedOutfitList';
 
 interface GeneratedOutfitsProps {
   generated: ReturnType<typeof useGeneratedOutfits>;
@@ -83,22 +82,16 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, s
     <>
       {outfits.length > 0 && (
         <div className="generated-outfits-section" ref={section} tabIndex={-1}>
-          <SectionHeader title={`Generated Outfits (${outfits.length})`} description={prompt} />
-          <div className="outfits-list">
-            {outfits.map((outfit, index) => (
-              <GeneratedOutfitCard
-                key={index}
-                outfit={outfit}
-                number={index + 1}
-                items={items}
-                isSaving={savingIndex === index}
-                saveError={saveFailure?.outfit === outfit ? saveFailure.message : undefined}
-                onRate={type => setRating({ index, type })}
-                onSave={() => handleSave(index)}
-                apiUrl={apiUrl}
-              />
-            ))}
-          </div>
+          <GeneratedOutfitList
+            outfits={outfits}
+            prompt={prompt}
+            items={items}
+            savingIndex={savingIndex}
+            saveFailure={saveFailure}
+            onRate={(index, type) => setRating({ index, type })}
+            onSave={handleSave}
+            apiUrl={apiUrl}
+          />
         </div>
       )}
       {children}

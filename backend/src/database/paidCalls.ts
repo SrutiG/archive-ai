@@ -10,3 +10,8 @@ export async function countPaidCall(day: string, limit: number): Promise<boolean
   );
   return counted.length === 1;
 }
+
+export async function getPaidCalls(day: string): Promise<number> {
+  const [row] = await database.query<{ calls: number }>('SELECT calls FROM paid_calls WHERE day = $1', [day]);
+  return row?.calls ?? 0;
+}

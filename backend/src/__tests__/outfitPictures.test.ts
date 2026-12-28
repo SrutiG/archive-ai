@@ -22,7 +22,7 @@ let user: TestUser;
 let stored: Set<string>;
 let photo: Buffer;
 
-const call = (method: 'post' | 'put' | 'delete', url: string, caller = user) =>
+const call = (method: 'get' | 'post' | 'put' | 'delete', url: string, caller = user) =>
   request(app)[method](url).set('Authorization', `Bearer ${auth.token(caller.id)}`);
 const visualize = (body: object, caller = user) => call('post', '/api/outfits/picture', caller).send(body);
 const promptSent = (): string => fakeGenerateImage.mock.calls[0][0].prompt;
@@ -164,6 +164,25 @@ it('shows the picture with the saved outfit, and draws nothing for outfits witho
   expect(pictureOf([skirt, top])).toBe(`https://signed/${[...stored][0]}`);
   expect(pictureOf([skirt])).toBeUndefined();
   expect(fakeGenerateImage).toHaveBeenCalledTimes(1);
+});
+
+it("lists the user's own pictures and how many new ones are left today, and draws nothing", async () => {
+  process.env.OUTFIT_PICTURES_PER_DAY = '3';
+  const [top, skirt] = [await addTop(), await addSkirt()];
+  expect((await call('get', '/api/outfits/pictures')).body).toEqual({ pictures: [], remaining: 3 });
+  await visualize({ itemIds: [top, skirt] });
+  fakeGenerateImage.mockClear();
+  const other = await createTestUser('Stranger');
+
+  const { body } = await call('get', '/api/outfits/pictures');
+
+  expect(body).toEqual({
+    pictures: [{ itemIds: [top, skirt].sort(), imageUrl: `https://signed/${[...stored][0]}` }],
+    remaining: 2,
+  });
+  expect((await call('get', '/api/outfits/pictures', other)).body).toEqual({ pictures: [], remaining: 3 });
+  expect(fakeGenerateImage).not.toHaveBeenCalled();
+  await cleanupTestUser(other.id);
 });
 
 it('stops new pictures at the daily limit, and still opens saved ones', async () => {

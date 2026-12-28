@@ -1,0 +1,27 @@
+.GeneratedOutfitsHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #000;
+}
+
+.GeneratedOutfitsHeader__title {
+  flex: 1 1 320px;
+}
+
+.GeneratedOutfitsHeader__title p {
+  margin-top: 0.5rem;
+}
+
+.GeneratedOutfitsHeader__pictures p {
+  margin: 0.5rem 0 0;
+  color: #595959;
+  font-size: 0.8125rem;
+}
+
+.GeneratedOutfitsHeader__pictures button {
+  min-height: 2.75rem;
+}
