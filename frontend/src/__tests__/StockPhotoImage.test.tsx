@@ -1,11 +1,15 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import StockPhotoImage from '../components/StockPhotoImage';
+import { BLANK_IMAGE } from '../utils/placeholderImages';
 import { wardrobeItem } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const answerWithColor = () => {
   const fetchMock = vi.fn(async (url: string) => {
@@ -55,4 +59,33 @@ it('keeps the built-in picture when the stock photo does not load either', async
   fireEvent.error(screen.getByRole('img'));
 
   expect(shownUrls()).toEqual(['/static/placeholder-women-accessories-bag.png']);
+});
+
+it('stays blank until the picture in the right color is made', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const older = { url: 'https://photos.test/older-black.webp', isBeingMade: true };
+  const made = { url: 'https://photos.test/silver.webp', isBeingMade: false };
+  const answers = [older, older, made];
+  const fetchMock = vi.fn(async () => new Response(JSON.stringify(answers.shift())));
+  vi.stubGlobal('fetch', fetchMock);
+  show(wardrobeItem('1', 'Silver Hoops', 'Jewelry', { subCategory: 'Earrings', colors: ['silver'] }));
+
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  expect(shownUrls()).toEqual([BLANK_IMAGE]);
+  expect(screen.queryByText('Example photo')).toBeNull();
+
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(shownUrls()).toEqual([BLANK_IMAGE]);
+
+  await vi.advanceTimersByTimeAsync(2_000);
+  await waitFor(() => expect(shownUrls()).toEqual(['https://photos.test/silver.webp']));
+  screen.getByText('Example photo');
+});
+
+it('uses the built-in picture when there is no stock photo', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })));
+  show(wardrobeItem('1', 'Lime Pumps', 'Shoes', { colors: ['lime'] }));
+
+  await waitFor(() => expect(shownUrls()).toEqual(['/static/placeholder-women-shoes-pumps.png']));
 });

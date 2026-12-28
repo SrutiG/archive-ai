@@ -2,7 +2,7 @@ import { describeExamplePhoto } from '../domain/examplePhotos';
 import { slugify } from '../domain/slugs';
 import { RequestError } from '../shared/requestError';
 import { findFileUrl, findNewestFileUrl, isSupabaseConfigured } from '../supabaseStorage';
-import { makeExamplePhotoLater } from './examplePhotos';
+import { isExamplePhotoBeingMade, makeExamplePhotoLater } from './examplePhotos';
 
 /** The older photos are stored under a different name for this category. */
 const DRESSES_FOLDER = 'Dresses & One-Pieces';
@@ -21,33 +21,39 @@ const DEFAULT_SUBCATEGORIES: Record<string, string> = {
   Swimwear: 'swimwear',
 };
 
+interface StockPhoto {
+  /** Null when there is no picture of this type yet. */
+  url: string | null;
+  /** The picture in the right color comes in a few seconds, so this one is not worth showing. */
+  isBeingMade: boolean;
+}
+
 /**
  * A picture for an item without a photo, matching its type and color. If that picture has not been made
  * yet, this starts making it and answers with the older black one for the type.
  */
-export async function getStockPhotoUrl(category: string, subcategory?: string, color?: string): Promise<string> {
+export async function getStockPhoto(category: string, subcategory?: string, color?: string): Promise<StockPhoto> {
   if (!isSupabaseConfigured()) {
     throw new RequestError(503, 'Supabase not configured');
   }
   const example = describeExamplePhoto(category, subcategory, color);
+  // Asked before looking in storage, so that a picture finished in between is not missed
+  const wasBeingMade = example !== undefined && isExamplePhotoBeingMade(example);
   const exampleUrl = example && (await findFileUrl(example.path));
   if (exampleUrl) {
-    return exampleUrl;
+    return { url: exampleUrl, isBeingMade: false };
   }
-  if (example) {
-    makeExamplePhotoLater(example);
-  }
-  return getOlderPhotoUrl(category, subcategory);
-}
-
-async function getOlderPhotoUrl(category: string, subcategory?: string): Promise<string> {
-  const photoCategory = category === 'Dresses' ? DRESSES_FOLDER : category;
-  const photoSubcategory = subcategory || DEFAULT_SUBCATEGORIES[photoCategory] || 'other';
-  const folderPath = `${slugify(photoCategory)}-${slugify(photoSubcategory)}`;
-
+  const isBeingMade = wasBeingMade || (example !== undefined && makeExamplePhotoLater(example));
+  const folderPath = olderPhotoFolder(category, subcategory);
   const url = await findNewestFileUrl(folderPath);
-  if (!url) {
+  if (!url && !isBeingMade) {
     throw new RequestError(404, 'No stock photos found', { folderPath });
   }
-  return url;
+  return { url, isBeingMade };
+}
+
+function olderPhotoFolder(category: string, subcategory?: string): string {
+  const photoCategory = category === 'Dresses' ? DRESSES_FOLDER : category;
+  const photoSubcategory = subcategory || DEFAULT_SUBCATEGORIES[photoCategory] || 'other';
+  return `${slugify(photoCategory)}-${slugify(photoSubcategory)}`;
 }
