@@ -91,7 +91,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
             generated={generated}
             items={wardrobe.items}
             setsMade={setsMade}
-            onSaved={saved.reload}
+            onSavedChange={saved.reload}
             onItemUpdated={wardrobe.replaceItem}
             apiUrl={apiUrl}
           >

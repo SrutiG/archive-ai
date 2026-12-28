@@ -26,7 +26,8 @@ const baseReplies = (): Parameters<typeof stubServer>[0] => ({
   'GET /api/outfits/feedback': { body: [] },
   'GET /api/outfits/status': { body: { clicksUsed: 0, maxClicks: 10, remaining: 10 } },
   'POST /api/outfits/generate': { body: GENERATED },
-  'POST /api/outfits/save': { body: {} },
+  'POST /api/outfits/save': { body: { id: 'saved1' } },
+  'POST /api/outfits/feedback': { body: { id: 'f1' } },
 });
 
 const renderPage = () =>
@@ -85,7 +86,7 @@ describe('OutfitsPage', () => {
     await screen.findByText('Sharp and simple.');
   });
 
-  it('saves an outfit with the request it was made for, and keeps it in its place', async () => {
+  it('saves a liked outfit with the request it was made for, and keeps it in its place', async () => {
     const fetchMock = stubServer(baseReplies());
     const page = renderPage();
     await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner');
@@ -94,9 +95,9 @@ describe('OutfitsPage', () => {
     page.unmount();
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Like and save' }));
 
-    expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'Saved' })).disabled).toBe(true);
+    expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'Liked and saved' })).disabled).toBe(true);
     screen.getByRole('link', { name: 'See saved outfits' });
     screen.getByText('Sharp and simple.');
     const saveCall = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/outfits/save'));
@@ -505,7 +506,7 @@ describe('OutfitsPage', () => {
       await userEvent.type(screen.getByLabelText(/What was off/), reason);
       await userEvent.click(screen.getByRole('button', { name: 'Submit Dislike' }));
     };
-    const like = async () => userEvent.click(await screen.findByRole('button', { name: 'Like' }));
+    const like = async () => userEvent.click(await screen.findByRole('button', { name: 'Like and save' }));
 
     it('likes an outfit at the first press, and adds it to the history', async () => {
       const replies: Parameters<typeof stubServer>[0] = { ...baseReplies(), 'POST /api/outfits/feedback': { body: LIKED } };
@@ -515,7 +516,7 @@ describe('OutfitsPage', () => {
       replies['GET /api/outfits/feedback'] = { body: [LIKED] };
       await like();
 
-      await screen.findByText('Liked');
+      await screen.findByText('Liked and saved');
       await userEvent.click(await screen.findByRole('button', { name: /Feedback History \(1\)/ }));
       screen.getByText('Silk Blouse + Lost Hat');
       screen.getByText('"So good"');
@@ -550,14 +551,53 @@ describe('OutfitsPage', () => {
       expect(JSON.parse(String(call?.[1]?.body))).toEqual({ feedback: 'So good' });
     });
 
-    it('says so when a like cannot be saved', async () => {
-      stubServer({ ...baseReplies(), 'POST /api/outfits/feedback': { status: 500, body: { error: 'Not saved' } } });
+    it('says so when half of a like fails, and does not save the outfit twice after trying again', async () => {
+      const replies: Parameters<typeof stubServer>[0] = {
+        ...baseReplies(),
+        'POST /api/outfits/feedback': { status: 500, body: { error: 'Not saved' } },
+      };
+      const fetchMock = stubServer(replies);
       renderPage();
       await generate();
       await like();
 
       expect((await screen.findByRole('alert')).textContent).toBe('Not saved');
-      screen.getByRole('button', { name: 'Like' });
+      replies['POST /api/outfits/feedback'] = { body: { id: 'f1' } };
+      await like();
+
+      await screen.findByRole('button', { name: 'Liked and saved' });
+      expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/api/outfits/save'))).toHaveLength(1);
+    });
+
+    it('takes back a like, and the saved outfit with it', async () => {
+      const fetchMock = stubServer({
+        ...baseReplies(),
+        'DELETE /api/outfits/saved/saved1': { body: {} },
+        'DELETE /api/outfits/feedback/f1': { body: {} },
+      });
+      renderPage();
+      await generate();
+      await like();
+      expect(screen.queryByRole('button', { name: 'Dislike' })).toBeNull();
+      await userEvent.click(await screen.findByRole('button', { name: 'Undo the like of outfit 1' }));
+
+      await screen.findByRole('button', { name: 'Like and save' });
+      screen.getByRole('button', { name: 'Dislike' });
+      expect(screen.queryByRole('link', { name: 'See saved outfits' })).toBeNull();
+      const deleted = fetchMock.mock.calls.filter(([, options]) => options?.method === 'DELETE').map(([url]) => new URL(url).pathname);
+      expect(deleted).toEqual(['/api/outfits/saved/saved1', '/api/outfits/feedback/f1']);
+    });
+
+    it('saves an outfit that was liked before a like also saved it', async () => {
+      const outfits = [{ ...OUTFIT, likeId: 'f0' }];
+      const fetchMock = stubServer({ ...baseReplies(), 'POST /api/outfits/generate': { body: { ...GENERATED, outfits } } });
+      renderPage();
+      await generate();
+      await like();
+
+      await screen.findByRole('button', { name: 'Liked and saved' });
+      const posted = fetchMock.mock.calls.filter(([, options]) => options?.method === 'POST').map(([url]) => new URL(url).pathname);
+      expect(posted).toEqual(['/api/outfits/generate', '/api/outfits/save']);
     });
 
     it('folds a disliked outfit to a line that says so, and brings it back on Undo', async () => {
@@ -621,7 +661,7 @@ describe('OutfitsPage', () => {
       const fetchMock = stubServer({ ...baseReplies(), 'POST /api/outfits/generate': { body: { ...GENERATED, outfits } } });
       renderPage();
       await generate();
-      await userEvent.click(await screen.findByRole('button', { name: 'Save' }));
+      await like();
 
       expect((await screen.findByRole('alert')).textContent).toContain('Lost Hat');
       expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/api/outfits/save'))).toBe(false);
