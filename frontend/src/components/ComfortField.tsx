@@ -2,13 +2,12 @@ import React, { useState } from 'react';
 import './ComfortField.css';
 import { COMFORT_CHOICES, getWearableWhenChoices } from '../constants/comfort';
 import type { ChangeItem } from '../hooks/useItemForm';
+import { answerComfort } from '../utils/answerComfort';
 import type { ItemFormValues } from '../utils/itemForm';
 import ChoiceChips from './ChoiceChips';
 import DiscomfortFields from './DiscomfortFields';
 
 type ComfortValues = Pick<ItemFormValues, 'category' | 'subCategory' | 'comfort' | 'discomforts' | 'wearableWhen'>;
-
-const NO_REASONS = { discomforts: [], wearableWhen: '' };
 
 /** "Digs in, heavy. OK for something special." */
 function summarizeReasons({ discomforts, wearableWhen, ...kind }: ComfortValues): string {
@@ -32,9 +31,8 @@ const ComfortField: React.FC<ComfortFieldProps> = ({ values, onChange, disabled 
   const isUncomfortable = values.comfort === 'few-minutes';
 
   const pickComfort = (picked: string) => {
-    const becomesUncomfortable = picked === 'few-minutes';
-    onChange(becomesUncomfortable ? { comfort: picked } : { comfort: picked, ...NO_REASONS });
-    setIsOpen(becomesUncomfortable);
+    onChange(answerComfort(picked));
+    setIsOpen(picked === 'few-minutes');
   };
 
   return (
