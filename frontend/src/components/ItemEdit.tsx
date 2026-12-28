@@ -4,6 +4,7 @@ import type { WardrobeItem } from '../App';
 import { Button, Message, SectionHeader } from '../design-system';
 import { useItemForm } from '../hooks/useItemForm';
 import { useItemPhoto } from '../hooks/useItemPhoto';
+import { useShopPage } from '../hooks/useShopPage';
 import { toFormValues } from '../utils/itemForm';
 import { updateItem } from '../utils/saveItem';
 import ItemDescriptionFields from './ItemDescriptionFields';
@@ -24,8 +25,9 @@ const toFullUrl = (imageUrl: string, apiUrl: string) =>
   /^https?:\/\//.test(imageUrl) ? imageUrl : `${apiUrl}${imageUrl}`;
 
 const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUnsavedChange, apiUrl }) => {
-  const { values, change, hasChanges } = useItemForm(toFormValues(item));
+  const { values, change, fillIn, hasChanges } = useItemForm(toFormValues(item));
   const photo = useItemPhoto(item.imageUrl && toFullUrl(item.imageUrl, apiUrl));
+  const shopPage = useShopPage({ savedLink: item.productUrl ?? '', photo, onDetails: fillIn });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const hasUnsavedChanges = hasChanges || photo.hasChanges;
@@ -58,8 +60,8 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
       <form onSubmit={handleSubmit}>
         <ItemNameFields values={values} onChange={change} disabled={loading} />
         <WardrobeAttributeFields values={values} onChange={change} />
-        <ItemDescriptionFields values={values} onChange={change} disabled={loading} />
-        <ItemPhotoField photo={photo} disabled={loading} />
+        <ItemDescriptionFields values={values} onChange={change} shopPage={shopPage} disabled={loading} />
+        <ItemPhotoField photo={photo} disabled={loading || shopPage.isReading} />
 
         {error && <Message tone="error">{error}</Message>}
 
@@ -71,7 +73,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
             type="submit"
             variant="primary"
             size="medium"
-            disabled={loading || !values.title.trim() || !values.category}
+            disabled={loading || shopPage.isReading || !values.title.trim() || !values.category}
           >
             {loading ? 'Updating...' : 'Update Item'}
           </Button>

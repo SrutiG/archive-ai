@@ -1,17 +1,18 @@
 import React from 'react';
 import type { ChangeItem } from '../hooks/useItemForm';
+import type { ShopPage } from '../hooks/useShopPage';
 import type { ItemFormValues } from '../utils/itemForm';
 import ItemMeasurements from './ItemMeasurements';
+import ShopLinkField from './ShopLinkField';
 
 interface ItemDescriptionFieldsProps {
   values: ItemFormValues;
   onChange: ChangeItem;
+  shopPage?: ShopPage;
   disabled: boolean;
 }
 
-const isWebPage = (link: string) => /^https?:\/\//i.test(link);
-
-const ItemDescriptionFields: React.FC<ItemDescriptionFieldsProps> = ({ values, onChange, disabled }) => (
+const ItemDescriptionFields: React.FC<ItemDescriptionFieldsProps> = ({ values, onChange, shopPage, disabled }) => (
   <>
     <div className="form-group">
       <label htmlFor="description">Description</label>
@@ -24,20 +25,12 @@ const ItemDescriptionFields: React.FC<ItemDescriptionFieldsProps> = ({ values, o
         disabled={disabled}
       />
     </div>
-    <div className="form-group">
-      <label htmlFor="productUrl">Link to the shop</label>
-      <input
-        id="productUrl"
-        type="url"
-        value={values.productUrl}
-        onChange={event => onChange({ productUrl: event.target.value })}
-        placeholder="https://"
-        disabled={disabled}
-      />
-      {isWebPage(values.productUrl) && (
-        <a href={values.productUrl} target="_blank" rel="noreferrer">See it in the shop</a>
-      )}
-    </div>
+    <ShopLinkField
+      link={values.productUrl}
+      onChange={productUrl => onChange({ productUrl })}
+      shopPage={shopPage}
+      disabled={disabled}
+    />
     {values.category && (
       <ItemMeasurements
         category={values.category}

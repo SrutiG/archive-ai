@@ -12,9 +12,9 @@ interface ItemPhotoFieldProps {
 const ADD_LABELS = { take: 'Take Photo', choose: 'Choose File', removeNew: 'Remove' };
 const REPLACE_LABELS = { take: 'Take New Photo', choose: 'Choose New File', removeNew: 'Remove New Photo' };
 
-const describePhoto = ({ hasSavedPhoto, file }: ItemPhoto) => {
+const describePhoto = ({ hasSavedPhoto, isNew }: ItemPhoto) => {
   if (!hasSavedPhoto) return 'Photo (Optional)';
-  return file ? 'Photo (New photo selected)' : 'Photo (Current photo - optional to change)';
+  return isNew ? 'Photo (New photo selected)' : 'Photo (Current photo - optional to change)';
 };
 
 const ItemPhotoField: React.FC<ItemPhotoFieldProps> = ({ photo, disabled }) => {
@@ -63,7 +63,7 @@ const ItemPhotoField: React.FC<ItemPhotoFieldProps> = ({ photo, disabled }) => {
             <div className="preview-container">
               <img src={photo.preview} alt="Preview" className="preview-image" />
               <Button type="button" variant="secondary" size="small" onClick={photo.remove}>
-                {photo.file ? labels.removeNew : 'Remove Photo'}
+                {photo.isNew ? labels.removeNew : 'Remove Photo'}
               </Button>
             </div>
           )}

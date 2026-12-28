@@ -1,7 +1,7 @@
 import type { WardrobeItem } from '../App';
 import { apiPost, apiUpload } from './api';
 import { readAnswer, toFoundItem, type FoundItem } from './findItems';
-import type { ItemFormValues } from './itemForm';
+import { isBlank, isOnlyTitle, type ItemFormValues } from './itemForm';
 import { readJson } from './readJson';
 
 /** A shop's listing that could be the user's piece. */
@@ -29,12 +29,6 @@ export async function readVersion(version: ShopVersion): Promise<FoundItem> {
   const [answer] = await readAnswer(apiPost('/api/found-items/from-version', { version }));
   return { ...toFoundItem(answer), imageUrl: version.imageUrl };
 }
-
-const isBlank = (value: ItemFormValues[keyof ItemFormValues]) => Object.keys(value).length === 0;
-
-/** A list repeats the name as the description when the user said nothing more. */
-const isOnlyTitle = ({ title, description }: ItemFormValues) =>
-  description.replace(/\.$/, '').toLowerCase() === title.toLowerCase();
 
 /** Fills in the photo and what else the listing tells. What the user or the first look already said stays. */
 export function fillInFromListing(item: FoundItem, listed: FoundItem): FoundItem {

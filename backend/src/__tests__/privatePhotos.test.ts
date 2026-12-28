@@ -126,6 +126,23 @@ describe('a photo from a shop', () => {
     expect((await db.getItemById(body.id))?.imageUrl).toBe(`private-photo:${fileName}`);
   });
 
+  it('replaces the photo of a saved item', async () => {
+    const { body: item } = await addTee();
+    const [first] = stored;
+    jest.mocked(safeFetch).mockResolvedValueOnce(new Response(new Uint8Array(photo)) as never);
+    const { body } = await call('put', `/api/items/${item.id}`).send({ imageUrl: link });
+    const [fileName] = stored;
+    expect(fileName).not.toBe(first);
+    expect(stored.size).toBe(1);
+    expect(body.imageUrl).toBe(SIGNED + fileName);
+  });
+
+  it('does not replace the photo of a saved item with one from our own storage', async () => {
+    const { body: item } = await addTee();
+    const { body } = await call('put', `/api/items/${item.id}`).send({ imageUrl: 'https://storage.test/sign/other.jpeg' });
+    expect(body.imageUrl).toBe(item.imageUrl);
+  });
+
   it('stays a link when it cannot be copied', async () => {
     jest.mocked(safeFetch).mockResolvedValueOnce(new Response('Not here', { status: 404 }) as never);
     expect((await addBoots()).body.imageUrl).toBe(link);

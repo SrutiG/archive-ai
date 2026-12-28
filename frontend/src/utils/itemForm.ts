@@ -70,3 +70,25 @@ export function toFormValues(item: Omit<WardrobeItem, 'id' | 'createdAt' | 'imag
     careNotes: item.careNotes ?? '',
   };
 }
+
+export const isBlank = (value: ItemFormValues[keyof ItemFormValues]) =>
+  typeof value === 'string' ? !value.trim() : Object.keys(value).length === 0;
+
+/** A list repeats the name as the description when the user said nothing more. */
+export const isOnlyTitle = ({ title, description }: ItemFormValues) =>
+  description.replace(/\.$/, '').toLowerCase() === title.toLowerCase();
+
+/** Adds what a shop's page says about an item. What the form already has stays. */
+export function fillBlanks(values: ItemFormValues, listed: ItemFormValues): ItemFormValues {
+  const known = Object.fromEntries(Object.entries(values).filter(([, value]) => !isBlank(value)));
+  const filled: ItemFormValues = { ...listed, ...known };
+  if (isOnlyTitle(values) && listed.description) {
+    filled.description = listed.description;
+  }
+  if (filled.category !== listed.category) {
+    // Kinds and measurements belong to a category
+    filled.subCategory = values.subCategory;
+    filled.measurements = values.measurements;
+  }
+  return filled;
+}

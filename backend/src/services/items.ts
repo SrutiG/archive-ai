@@ -76,7 +76,7 @@ export async function updateItem(
     category,
     description: form.description === undefined ? existing.description : form.description || undefined,
     measurements: readMeasurements(form.measurements) ?? existing.measurements,
-    imageUrl: photo ? await storePhoto(await cleanPhoto(photo.buffer), photo.originalname) : keptPhoto,
+    imageUrl: (await storeNewPhoto(photo, form.imageUrl)) ?? keptPhoto,
     productUrl: form.productUrl === undefined ? existing.productUrl : parseWebUrl(form.productUrl),
     ...readItemAttributes(form),
   };
@@ -97,6 +97,10 @@ export async function updateItem(
   const [updated] = await withPhotoLinks([await getOwnItem(userId, itemId)]);
   return updated;
 }
+
+/** The user's own photo wins over a shop's. */
+const storeNewPhoto = async (photo: Photo, shopPhotoUrl: unknown): Promise<string | undefined> =>
+  photo ? storePhoto(await cleanPhoto(photo.buffer), photo.originalname) : keepShopPhoto(shopPhotoUrl);
 
 export async function deleteItem(userId: string, itemId: string): Promise<void> {
   const item = await getOwnItem(userId, itemId);
