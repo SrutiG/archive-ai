@@ -35,6 +35,7 @@ const FOOTWEAR_ATTRIBUTES: WardrobeAttributeId[] = [
   'colors',
   'fabrics',
   'pattern',
+  'silhouettes',
   'warmth',
   'styleTags',
   'formalities',

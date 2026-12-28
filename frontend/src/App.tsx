@@ -205,6 +205,14 @@ export type WardrobeSilhouetteOption =
   | 'collared'
   | 'collarless'
   | 'lapel'
+  | 'flat-heel'
+  | 'low-heel'
+  | 'mid-heel'
+  | 'high-heel'
+  | 'platform'
+  | 'mid-calf'
+  | 'knee-high'
+  | 'over-the-knee'
   | 'other';
 
 export type WardrobeFitOption =

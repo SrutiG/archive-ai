@@ -34,7 +34,7 @@ const getFields = ({ category, subCategory, silhouettes }: ItemFormValues): Attr
   { name: 'pattern', label: 'Pattern', options: PATTERN_OPTIONS, isList: false },
   {
     name: 'silhouettes',
-    label: 'Silhouettes',
+    label: category === 'Shoes' ? 'Heel and height' : 'Silhouettes',
     options: getSilhouetteOptions(category, subCategory, silhouettes),
     isList: true,
   },

@@ -83,6 +83,8 @@ function describeItem(item: WardrobeItem): string {
     ['pattern', item.pattern === 'solid' ? undefined : item.pattern],
     ['shape', item.silhouettes],
     ['fit', item.fit],
+    // Other sizes say what fits the person, and only a bag's says what fits in it
+    ['size', item.category === 'Bags' ? item.measurements?.size : undefined],
     ['formality', item.formalities],
     ['style', item.styleTags],
     ['season', item.seasons],

@@ -213,6 +213,12 @@ describe('editing an item', () => {
       expect(screen.queryByText('Size (e.g., S, M, L, XL)')).toBeNull();
     });
 
+    it('offers the heel and height of boots', async () => {
+      await openDetails('Chelsea Boots', 'Shoes', 'Boots');
+      await chooseAttribute('Heel and height', 'Flat Heel');
+      await chooseAttribute('Heel and height', 'Knee High');
+    });
+
     it('does not ask for the inseam of a skirt', async () => {
       await openDetails('Pleated Skirt', 'Bottoms', 'Skirt');
       screen.getByText('Waist (inches)');

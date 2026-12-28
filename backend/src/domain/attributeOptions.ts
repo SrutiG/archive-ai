@@ -49,7 +49,8 @@ export const SILHOUETTES = [
   'spaghetti-strap', 'thick-strap', 'racerback', 'one-shoulder', 'strapless',
   'peplum', 'asymmetrical-hem', 'v-neck', 'boat-neck', 'mock-neck', 'turtleneck',
   'crew-neck', 'scoop-neck', 'scoop', 'square-neck', 'sweetheart', 'off-the-shoulder',
-  'halter-neck', 'cowl-neck', 'hooded', 'collared', 'collarless', 'lapel', 'other',
+  'halter-neck', 'cowl-neck', 'hooded', 'collared', 'collarless', 'lapel',
+  'flat-heel', 'low-heel', 'mid-heel', 'high-heel', 'platform', 'mid-calf', 'knee-high', 'over-the-knee', 'other',
 ] as const;
 
 export const FITS = [

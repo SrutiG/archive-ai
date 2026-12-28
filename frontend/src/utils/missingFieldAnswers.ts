@@ -21,6 +21,18 @@ const WEATHER_OPTIONS: AutocompleteOption[] = [
   { value: 'medium', label: 'Mild days' },
   { value: 'warm', label: 'Cold days' },
 ];
+const HEEL_OPTIONS: AutocompleteOption[] = [
+  { value: 'flat-heel', label: 'Flat' },
+  { value: 'low-heel', label: 'Low, under 2 inches' },
+  { value: 'mid-heel', label: 'Medium, 2 to 3 inches' },
+  { value: 'high-heel', label: 'High, over 3 inches' },
+];
+const BOOT_OPTIONS: AutocompleteOption[] = [
+  { value: 'ankle-length', label: 'Ankle' },
+  { value: 'mid-calf', label: 'Mid-calf' },
+  { value: 'knee-high', label: 'Knee' },
+  { value: 'over-the-knee', label: 'Over the knee' },
+];
 const HOT_DAY_OPTIONS: AutocompleteOption[] = [
   { value: 'lightweight', label: 'Yes' },
   { value: 'medium', label: 'No' },
@@ -34,6 +46,10 @@ export function askAbout(field: ChoiceField, item: WardrobeItem): string {
         : `When would you wear your ${item.title}?`;
     case 'dressiness':
       return `How dressy would you call your ${item.title}?`;
+    case 'heelHeight':
+      return `How high is the heel of your ${item.title}?`;
+    case 'bootHeight':
+      return `How far up do your ${item.title} come?`;
     default:
       return `What's the ${field} of ${item.title}?`;
   }
@@ -55,6 +71,10 @@ export function getAnswerOptions(field: ChoiceField, item: WardrobeItem): Autoco
       return pick(SILHOUETTE_OPTIONS, getLengths(item));
     case 'rise':
       return pick(SILHOUETTE_OPTIONS, RISES);
+    case 'heelHeight':
+      return HEEL_OPTIONS;
+    case 'bootHeight':
+      return BOOT_OPTIONS;
     case 'warmth':
       return isOnlyForHotDaysOrNot(item) ? HOT_DAY_OPTIONS : WEATHER_OPTIONS;
     case 'dressiness':
