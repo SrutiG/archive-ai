@@ -1,6 +1,7 @@
 import { database } from './connection';
 import { prepareSchema } from './schema';
 
+export * from './cityForecasts';
 export * from './explore';
 export * from './feedback';
 export * from './items';

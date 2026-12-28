@@ -174,6 +174,12 @@ const TABLES: Record<string, Columns> = {
     user_id: `TEXT PRIMARY KEY ${OWNER}`,
     last_update: 'TEXT',
   },
+  city_forecasts: {
+    asked_city: 'TEXT PRIMARY KEY',
+    city: 'TEXT NOT NULL',
+    feels_like: 'DOUBLE PRECISION NOT NULL',
+    loaded_at: 'TEXT NOT NULL',
+  },
   paid_calls: {
     day: 'TEXT PRIMARY KEY',
     calls: 'INTEGER NOT NULL',

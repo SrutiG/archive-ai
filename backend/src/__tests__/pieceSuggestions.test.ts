@@ -184,4 +184,25 @@ describe('the weather at home', () => {
     fetchMock.mockImplementation(async () => Response.json({}, { status: 503 }));
     expect(await weather()).toBeNull();
   });
+
+  it('stays for two days when the service refuses, and is loaded again after three hours', async () => {
+    jest.spyOn(console, 'warn').mockImplementation();
+    stubWeather(43);
+    await live('Keepville');
+    await weather();
+    const makeOlder = (hours: number) =>
+      db.saveCityForecast('keepville', { city: 'Keepville', feelsLike: 43, loadedAt: new Date(Date.now() - hours * 60 * 60 * 1000) });
+
+    stubWeather(50);
+    await makeOlder(2);
+    expect(await weather()).toMatchObject({ feelsLike: 43 });
+    await makeOlder(4);
+    expect(await weather()).toMatchObject({ feelsLike: 50 });
+
+    fetchMock.mockImplementation(async () => Response.json({}, { status: 429 }));
+    await makeOlder(47);
+    expect(await weather()).toEqual({ city: 'Keepville', feelsLike: 43 });
+    await makeOlder(49);
+    expect(await weather()).toBeNull();
+  });
 });

@@ -1,12 +1,11 @@
 import React from 'react';
 import type { WardrobeItem } from '../App';
-import { BOLDNESS_CHOICES, describeWeather, FORMALITY_CHOICES, MAX_ANSWER_LENGTH, meaningOf, type OutfitPlan } from '../utils/outfitPlan';
-import { precipitationAt } from '../utils/temperature';
+import { BOLDNESS_CHOICES, FORMALITY_CHOICES, MAX_ANSWER_LENGTH, meaningOf, type OutfitPlan } from '../utils/outfitPlan';
 import ExplainedChoices from './ExplainedChoices';
 import ItemAutocomplete from './ItemAutocomplete';
 import OutfitComfortField from './OutfitComfortField';
 import PlanQuestion from './PlanQuestion';
-import TemperatureSelect from './TemperatureSelect';
+import WeatherQuestion from './WeatherQuestion';
 
 const ANY_FORMALITY = 'Whatever suits the plan';
 const ANY_BOLDNESS = 'A mix, from easy to daring';
@@ -24,19 +23,7 @@ interface PlanQuestionsProps {
 const PlanQuestions: React.FC<PlanQuestionsProps> = ({ plan, changePlan, selectedItems, setSelectedItems, items, apiUrl }) => (
   <div className="PlanQuestions">
     <OutfitComfortField comfort={plan.comfort} onChange={comfort => changePlan({ comfort })} items={items} />
-    <PlanQuestion question="What's the weather?" answer={describeWeather(plan) ?? 'Any temperature'}>
-      <TemperatureSelect plan={plan} onChange={changes => changePlan({ ...changes, homeCity: undefined })} />
-      {plan.degrees !== undefined && (
-        <label className="OutfitRequestForm__checkbox">
-          <input
-            type="checkbox"
-            checked={plan.mayRainOrSnow}
-            onChange={event => changePlan({ mayRainOrSnow: event.target.checked })}
-          />
-          It might {precipitationAt(plan.degrees, plan.temperatureUnit)}
-        </label>
-      )}
-    </PlanQuestion>
+    <WeatherQuestion plan={plan} changePlan={changePlan} />
     <PlanQuestion question="How formal?" answer={plan.formality ?? ANY_FORMALITY}>
       <ExplainedChoices
         name="formality"
