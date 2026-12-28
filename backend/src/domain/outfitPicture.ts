@@ -118,7 +118,7 @@ export function outfitPicturePrompt(outfit: OutfitToDraw, withPhotos: WardrobeIt
     'Studio product picture of one outfit on a full-length shop mannequin, plain matte light gray, with a smooth ' +
     'head that has no face or hair. Seen from the front, standing straight, whole from head to shoes. ' +
     'Plain light warm gray background and soft even light. No person, text or logo. ' +
-    `${describeMannequin(body)}${describeStyling(outfit)}Layer the pieces the way they would really be worn, and leave none out. ${layering}\n\n` +
+    `${describeMannequin(body)}${describeStyling(outfit)}${showsPantsUnderSkirt(pieces) ? PANTS_UNDER_SKIRT : ''}Layer the pieces the way they would really be worn, and leave none out. ${layering}\n\n` +
     'The outfit is exactly the pieces below. Some notes name other clothes that a piece goes with, or occasions ' +
     `to wear it. Do not draw those. ${photoRules}\n\n${inFixedOrder(pieces).map(describe).join('\n')}`
   );
@@ -156,13 +156,30 @@ function describeStyling(outfit: OutfitToDraw): string {
 const stylistWords = ({ justification, stylingSuggestions }: OutfitToDraw): string =>
   [justification, ...stylingSuggestions].filter(Boolean).join(' ');
 
-const BACK_TO_FRONT = /\bback[- ]to[- ]front\b|\bbackwards?\b|\breversed (shirt|button)/i;
+const BACK_TO_FRONT = /\bback[- ]to[- ]front\b|\bbackwards?\b|\breversed (shirt|button|cardigan)/i;
 
-/** On the shirt itself, because the AI otherwise copies the buttons from its photo. */
-function backToFrontNote({ subCategory }: WardrobeItem, outfit: OutfitToDraw): string | undefined {
-  return subCategory === 'Button-Ups' && BACK_TO_FRONT.test(stylistWords(outfit))
-    ? 'It is worn back to front, so its buttons and collar opening are on the back of the mannequin and cannot be seen. ' +
-        'The chest shows the plain back panel of the shirt, closed up to the neck. A photo shows the side that is now ' +
+const buttonsDownTheFront = ({ subCategory, title }: WardrobeItem): boolean =>
+  subCategory === 'Button-Ups' || /\bcardigan\b/i.test(title);
+
+/** On the piece itself, because the AI otherwise copies the buttons from its photo. */
+function backToFrontNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined {
+  return buttonsDownTheFront(item) && BACK_TO_FRONT.test(stylistWords(outfit))
+    ? 'It is worn back to front, so its buttons and neck opening are on the back of the mannequin and cannot be seen. ' +
+        'The chest shows its plain back panel, closed up to the neck. A photo shows the side that is now ' +
         'behind: take only the color, fabric and fit from it.'
     : undefined;
+}
+
+/** The AI sometimes leaves the pants out. */
+const PANTS_UNDER_SKIRT =
+  'Two bottoms are worn together: the pants first, and the skirt over them. Both have to be seen, with ' +
+  'the legs of the pants showing below the hem of the skirt. ';
+
+const LENGTHS_THAT_HIDE_PANTS = ['maxi', 'floor-length', 'full-length'];
+const PANTS = ['Pants', 'Jeans', 'Joggers', 'Leggings'];
+
+function showsPantsUnderSkirt(pieces: WardrobeItem[]): boolean {
+  const skirt = pieces.find(({ subCategory }) => subCategory === 'Skirt');
+  const hidesPants = (skirt?.silhouettes ?? []).some(silhouette => LENGTHS_THAT_HIDE_PANTS.includes(silhouette));
+  return skirt !== undefined && !hidesPants && pieces.some(({ subCategory }) => PANTS.includes(subCategory ?? ''));
 }
