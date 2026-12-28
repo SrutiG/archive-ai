@@ -344,6 +344,29 @@ describe('WardrobePage', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
 
+    it.each([
+      ['the close button', () => userEvent.click(screen.getByRole('button', { name: 'Close' }))],
+      ['a press outside', () => userEvent.click(screen.getByRole('dialog'))],
+    ])('closes an item with %s, and asks first when there are changes', async (_, close) => {
+      const confirm = vi.fn(() => false);
+      vi.stubGlobal('confirm', confirm);
+      await openWardrobe();
+      await openItem('Silk Blouse');
+      await userEvent.type(screen.getByLabelText('Item Title *'), ' II');
+      await close();
+      screen.getByRole('dialog');
+
+      confirm.mockReturnValue(true);
+      await close();
+      expect(confirm).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole('dialog')).toBeNull();
+
+      await openItem('Silk Blouse');
+      await close();
+      expect(confirm).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
     it('deletes an item from inside it, and says so when that fails', async () => {
       vi.stubGlobal('confirm', () => true);
       await openWardrobe({ 'DELETE /api/items/1': { status: 500, body: {} } });

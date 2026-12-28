@@ -1,0 +1,34 @@
+.ItemPhotoField {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.ItemPhotoField__preview {
+  flex-shrink: 0;
+  width: 140px;
+  height: 140px;
+  object-fit: cover;
+  border: 1px solid #000;
+}
+
+.ItemPhotoField__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ItemPhotoField__remove,
+.ItemPhotoField__remove:hover:not(:disabled) {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: none;
+  background: none;
+  color: #000;
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

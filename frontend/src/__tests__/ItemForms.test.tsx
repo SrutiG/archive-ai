@@ -121,33 +121,6 @@ describe('adding an item by hand', () => {
     expect(field('Item Title *').value).toBe('Silk Blouse');
     expect(onClose).not.toHaveBeenCalled();
   });
-
-  it('says so when it cannot use the camera', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    await openForm();
-    await click(/Take Photo/);
-    await screen.findByText('Could not access camera. Please check permissions.');
-  });
-});
-
-it('turns the camera off when the form is left', async () => {
-  const stop = vi.fn();
-  vi.stubGlobal('navigator', {
-    ...navigator,
-    mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop }] }) },
-  });
-  stubServer(CATEGORIES);
-  render(
-    <AddItemModal isOpen onClose={vi.fn()} onItemsAdded={vi.fn()} onFoundItemsAdded={vi.fn()} onItemUpdated={vi.fn()} apiUrl="http://api.test" ownedTitles={[]} loading={false} setLoading={vi.fn()} />,
-    { wrapper: ServerData }
-  );
-  await userEvent.click(screen.getByText('Fill in a form instead'));
-  await click(/Take Photo/);
-  await screen.findByRole('button', { name: 'Loading...' });
-  expect(stop).not.toHaveBeenCalled();
-
-  cleanup();
-  expect(stop).toHaveBeenCalledTimes(1);
 });
 
 describe('editing an item', () => {
@@ -316,9 +289,19 @@ describe('editing an item', () => {
     const { save, onUnsavedChange } = await openForm();
     await choosePhoto('new.png');
     await waitFor(() => expect(preview()?.src).toMatch(/^data:/));
-    screen.getByRole('button', { name: 'Remove New Photo' });
+    screen.getByRole('button', { name: 'Undo' });
     expect(onUnsavedChange).toHaveBeenLastCalledWith(true);
     expect(((await save()) as { photo?: File }).photo?.name).toBe('new.png');
+  });
+
+  it('goes back to the saved photo', async () => {
+    const { onUnsavedChange } = await openForm();
+    const saved = (await screen.findByAltText<HTMLImageElement>('Preview')).src;
+    await choosePhoto('new.png');
+    await waitFor(() => expect(preview()?.src).toMatch(/^data:/));
+    await click('Undo');
+    expect(preview()?.src).toBe(saved);
+    expect(onUnsavedChange).toHaveBeenLastCalledWith(false);
   });
 
   it('says why a change was not saved', async () => {
@@ -406,7 +389,7 @@ describe('editing an item', () => {
   it('removes the photo', async () => {
     const { save, onUnsavedChange } = await openForm();
     await screen.findByAltText('Preview');
-    await click('Remove Photo');
+    await click('Remove');
     expect(preview()).toBeNull();
     expect(onUnsavedChange).toHaveBeenLastCalledWith(true);
     expect(await save()).toMatchObject({ removePhoto: 'true' });

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import './ItemInput.css';
 import type { WardrobeItem } from '../App';
-import { Button, Message, SectionHeader } from '../design-system';
+import { Button, Message } from '../design-system';
 import { useItemForm } from '../hooks/useItemForm';
 import { useItemPhoto } from '../hooks/useItemPhoto';
 import { useShopPage } from '../hooks/useShopPage';
@@ -53,17 +53,15 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
 
   return (
     <div className="ItemInput">
-      <SectionHeader title="Edit Item" />
       <form onSubmit={handleSubmit}>
+        <ItemPhotoField photo={photo} disabled={loading || shopPage.isReading} />
         <ItemNameFields values={values} onChange={change} disabled={loading} />
         {isWorn(values) && <ComfortField values={values} onChange={change} disabled={loading} />}
         <WardrobeAttributeFields values={values} onChange={change} />
         <ItemDescriptionFields values={values} onChange={change} shopPage={shopPage} disabled={loading} />
-        <ItemPhotoField photo={photo} disabled={loading || shopPage.isReading} />
-
-        {error && <Message tone="error">{error}</Message>}
 
         <div className="form-actions">
+          {error && <Message tone="error" inline className="ItemDialog__save-error">{error}</Message>}
           <Button type="button" variant="secondary" size="medium" onClick={onCancel} disabled={loading}>
             Cancel
           </Button>
