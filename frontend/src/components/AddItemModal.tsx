@@ -123,10 +123,9 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
                 onDone={closeModal}
                 onUnsavedChange={setHasUnsavedInput}
                 apiUrl={apiUrl}
-              >
-                <button type="button" className="AddClothes__link" onClick={() => leaveFor('search')}>{TITLES.search}</button>
-                <button type="button" className="AddClothes__link" onClick={() => leaveFor('manual')}>{TITLES.manual}</button>
-              </AddClothes>
+                onSearchShops={() => leaveFor('search')}
+                onFillInForm={() => leaveFor('manual')}
+              />
             </div>
           </div>
         )}

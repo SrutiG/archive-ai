@@ -51,7 +51,7 @@ describe('adding an item by hand', () => {
       <AddItemModal isOpen onClose={onClose} onItemsAdded={onItemsAdded} onFoundItemsAdded={vi.fn()} onItemUpdated={vi.fn()} apiUrl="http://api.test" ownedTitles={[]} loading={false} setLoading={vi.fn()} />,
       { wrapper: ServerData }
     );
-    await userEvent.click(screen.getByText('Fill in a form'));
+    await userEvent.click(screen.getByText('Fill in a form instead'));
     await screen.findByRole('option', { name: 'Tops' });
     return { fetchMock, onItemsAdded, onClose };
   };
@@ -141,7 +141,7 @@ it('turns the camera off when the form is left', async () => {
     <AddItemModal isOpen onClose={vi.fn()} onItemsAdded={vi.fn()} onFoundItemsAdded={vi.fn()} onItemUpdated={vi.fn()} apiUrl="http://api.test" ownedTitles={[]} loading={false} setLoading={vi.fn()} />,
     { wrapper: ServerData }
   );
-  await userEvent.click(screen.getByText('Fill in a form'));
+  await userEvent.click(screen.getByText('Fill in a form instead'));
   await click(/Take Photo/);
   await screen.findByRole('button', { name: 'Loading...' });
   expect(stop).not.toHaveBeenCalled();
