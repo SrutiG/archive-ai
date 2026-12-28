@@ -5,12 +5,13 @@ import { findOutfitItems } from './findOutfitItems';
 
 /** Returns the id of the saved outfit. */
 export async function saveOutfit(outfit: GeneratedOutfit, items: WardrobeItem[], prompt?: string): Promise<string> {
-  const { justification, stylingSuggestions } = outfit;
+  const { justification, stylingSuggestions, worn } = outfit;
   const response = await apiPost('/api/outfits/save', {
     ...findOutfitItems(outfit.items, items),
     prompt,
     justification,
     stylingSuggestions,
+    worn,
   });
   const saved: { id: string; error?: string } = await response.json();
   if (!response.ok) {

@@ -10,7 +10,7 @@ import { stubServer, wardrobeItem } from './fakeServer';
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
 vi.mock('../contexts/UserContext', () => ({ useUser: () => ({ currentUser: { id: 'user-1' } }) }));
 
-const OUTFIT = { items: ['Silk Blouse', 'Wool Trousers'], justification: 'Sharp and simple.', stylingSuggestions: ['Tuck in the blouse.'] };
+const OUTFIT = { items: ['Silk Blouse', 'Wool Trousers'], justification: 'Sharp and simple.', stylingSuggestions: ['Tuck in the blouse.'], worn: [{ itemId: '1', how: 'back to front' }] };
 const GENERATED = { outfits: [OUTFIT], clicksUsed: 1, maxClicks: 10 };
 
 const baseReplies = (): Parameters<typeof stubServer>[0] => ({
@@ -122,6 +122,7 @@ describe('OutfitsPage', () => {
       prompt: 'Dinner',
       justification: 'Sharp and simple.',
       stylingSuggestions: ['Tuck in the blouse.'],
+      worn: [{ itemId: '1', how: 'back to front' }],
     });
   });
 

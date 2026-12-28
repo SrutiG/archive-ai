@@ -104,6 +104,7 @@ const TABLES: Record<string, Columns> = {
     notes: 'TEXT',
     justification: 'TEXT',
     styling_suggestions: 'TEXT',
+    worn: 'TEXT',
     style_metrics: 'JSONB',
     saved: 'BOOLEAN NOT NULL DEFAULT FALSE',
     created_at: 'TEXT NOT NULL',
@@ -134,6 +135,7 @@ const TABLES: Record<string, Columns> = {
     prompt: 'TEXT',
     justification: 'TEXT',
     styling_suggestions: 'TEXT',
+    worn: 'TEXT',
     created_at: 'TEXT NOT NULL',
   },
   outfit_comparisons: {
