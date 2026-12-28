@@ -206,6 +206,52 @@ describe('OutfitsPage', () => {
       screen.getByText('No coat');
     });
 
+    describe('without hair or makeup', () => {
+      const pieces = ['Tops-0', 'Bottoms-0', 'Shoes-0'];
+      const savedOutfit = (id: string, details = {}) => ({ id, itemIds: pieces, itemTitles: pieces, prompt: id, createdAt: '2026-01-01T00:00:00Z', ...details });
+      const tickWith = async (outfits: object[], check: unknown = { body: {} }) => {
+        const fetchMock = stubServer({
+          ...baseReplies(),
+          'GET /api/items': { body: rated(3, 'few-hours') },
+          'GET /api/outfits/saved': { body: outfits },
+          'POST /api/outfits/saved/hair-and-makeup': check as { body: unknown },
+        });
+        renderPage();
+        await userEvent.click(await screen.findByLabelText('No time for hair or makeup'));
+        return () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/hair-and-makeup')).length;
+      };
+
+      it('checks the saved outfits, and shows the ones that work', async () => {
+        const countChecks = await tickWith(
+          [savedOutfit('Joggers'), savedOutfit('Slip dress'), savedOutfit('Overalls', { worksWithoutHairOrMakeup: true })],
+          { body: { Joggers: true, 'Slip dress': false } }
+        );
+        await userEvent.click(await screen.findByRole('button', { name: /Ready to wear · 2 saved outfits/ }));
+        screen.getByText('Joggers');
+        screen.getByText('Overalls');
+        expect(screen.queryByText('Slip dress')).toBeNull();
+        expect(countChecks()).toBe(1);
+      });
+
+      it('does not check outfits again', async () => {
+        const countChecks = await tickWith([savedOutfit('Overalls', { worksWithoutHairOrMakeup: true })]);
+        await screen.findByRole('button', { name: /Ready to wear · 1 saved outfit/ });
+        expect(countChecks()).toBe(0);
+      });
+
+      it('says that it is checking, and keeps the form usable', async () => {
+        await tickWith([savedOutfit('Joggers')], new Promise(() => {}));
+        await screen.findByText('Checking which saved outfits work without hair or makeup...');
+        await userEvent.type(screen.getByLabelText("What's it for?"), 'Dinner');
+        expect(screen.getByLabelText<HTMLTextAreaElement>("What's it for?").value).toBe('Dinner');
+      });
+
+      it('says when the check failed', async () => {
+        await tickWith([savedOutfit('Joggers')], { status: 503, body: { error: 'busy' } });
+        await screen.findByText("We couldn't check your saved outfits. You can still make new ones.");
+      });
+    });
+
     it('lets the user write the next plan while outfits are being made', async () => {
       stubServer({ ...baseReplies(), 'POST /api/outfits/generate': new Promise(() => {}) });
       renderPage();

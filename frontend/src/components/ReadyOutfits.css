@@ -27,3 +27,9 @@
   gap: 1.5rem 1rem;
   padding: 0.25rem 1rem 1rem;
 }
+
+.ReadyOutfits__status {
+  margin: 0;
+  color: #666;
+  font-size: 0.875rem;
+}

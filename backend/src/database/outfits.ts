@@ -12,6 +12,7 @@ interface OutfitRow {
   justification: string | null;
   styling_suggestions: string | null;
   style_metrics: unknown;
+  works_without_hair_or_makeup: boolean | null;
   saved: boolean;
   created_at: string;
 }
@@ -64,6 +65,10 @@ export async function updateSavedOutfitSavedFlag(id: string, saved: boolean): Pr
   await updateRow('saved_outfits', id, { saved });
 }
 
+export async function updateWorksWithoutHairOrMakeup(id: string, works: boolean): Promise<void> {
+  await updateRow('saved_outfits', id, { works_without_hair_or_makeup: works });
+}
+
 function toOutfit(row: OutfitRow): SavedOutfit {
   return {
     id: row.id,
@@ -74,6 +79,7 @@ function toOutfit(row: OutfitRow): SavedOutfit {
     justification: row.justification || undefined,
     stylingSuggestions: row.styling_suggestions ? readList(row.styling_suggestions) : undefined,
     styleMetrics: readJson<StyleMetrics>(row.style_metrics),
+    worksWithoutHairOrMakeup: row.works_without_hair_or_makeup ?? undefined,
     createdAt: row.created_at,
     saved: row.saved,
   };

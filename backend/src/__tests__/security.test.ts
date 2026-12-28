@@ -174,7 +174,7 @@ describe('rate limits', () => {
       const generate = (user: TestUser) => as(user, 'post', '/api/outfits/generate').send({});
       expect((await generate(alice)).status).toBe(400);
       expect((await generate(alice)).status).toBe(400);
-      for (const url of ['/api/outfits/generate', '/api/explore/generate', '/api/items/likely-fabrics']) {
+      for (const url of ['/api/outfits/generate', '/api/explore/generate', '/api/items/likely-fabrics', '/api/outfits/saved/hair-and-makeup']) {
         expect((await as(alice, 'post', url).send({})).status).toBe(429);
       }
       expect((await generate(bob)).status).toBe(400);

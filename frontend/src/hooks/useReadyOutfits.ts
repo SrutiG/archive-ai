@@ -4,6 +4,7 @@ import { findOutfitPieces, type OutfitPiece } from '../utils/outfitPieces';
 import type { OutfitPlan } from '../utils/outfitPlan';
 import { suitsTemperature } from '../utils/outfitWeather';
 import { formatDegrees, toFahrenheit } from '../utils/temperature';
+import { useHairAndMakeupCheck } from './useHairAndMakeupCheck';
 import { useHomeWeather, type HomeWeather } from './useHomeWeather';
 import type { SavedOutfit } from './useSavedOutfits';
 
@@ -20,21 +21,27 @@ function findTemperature({ degrees, temperatureUnit }: OutfitPlan, weather?: Hom
   return weather && { fahrenheit: weather.feelsLike, label: `${formatDegrees(weather.feelsLike, temperatureUnit)} in ${weather.city}` };
 }
 
-/** Saved outfits that stay comfortable for as long as the plan asks and suit the weather. None when it does not ask. */
+/**
+ * Saved outfits that stay comfortable for as long as the plan asks, work without hair or makeup if there is
+ * no time for it, and suit the weather. None when the plan asks for neither.
+ */
 export function useReadyOutfits(plan: OutfitPlan, outfits: SavedOutfit[], items: WardrobeItem[]) {
   const { weather, loading } = useHomeWeather();
   const temperature = findTemperature(plan, weather);
-  const { comfort } = plan;
+  const { comfort, noHairOrMakeup } = plan;
+  const neededComfort = comfort === 'all-day' || comfort === 'few-hours' ? comfort : undefined;
+  const isAsked = noHairOrMakeup || neededComfort !== undefined;
+  const check = useHairAndMakeupCheck(outfits, noHairOrMakeup);
 
-  const isReady = ({ pieces }: ReadyOutfit): boolean => {
+  const isReady = ({ outfit, pieces }: ReadyOutfit): boolean => {
     const owned = pieces.flatMap(({ item }) => item ?? []);
     return (
       owned.length === pieces.length &&
-      (comfort === 'all-day' || comfort === 'few-hours') &&
-      outfitLasts(owned, comfort) &&
+      (!noHairOrMakeup || outfit.worksWithoutHairOrMakeup === true) &&
+      (!neededComfort || outfitLasts(owned, neededComfort)) &&
       (!temperature || suitsTemperature(owned, temperature.fahrenheit))
     );
   };
-  const ready = loading ? [] : outfits.map(outfit => ({ outfit, pieces: findOutfitPieces(outfit, items) })).filter(isReady);
-  return { ready, temperatureLabel: temperature?.label };
+  const ready = loading || !isAsked ? [] : outfits.map(outfit => ({ outfit, pieces: findOutfitPieces(outfit, items) })).filter(isReady);
+  return { ...check, ready, temperatureLabel: temperature?.label };
 }
