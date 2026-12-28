@@ -3,6 +3,7 @@ import sharp from 'sharp';
 import { app } from '../app';
 import * as db from '../database';
 import { safeFetch } from '../security/urlGuard';
+import { copyShopPhotos } from '../services/shopPhotoCopies';
 import * as storage from '../supabaseStorage';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
 
@@ -129,5 +130,40 @@ describe('a photo from a shop', () => {
     jest.mocked(safeFetch).mockResolvedValueOnce(new Response('Not here', { status: 404 }) as never);
     expect((await addBoots()).body.imageUrl).toBe(link);
     expect(stored.size).toBe(0);
+  });
+  describe('on an item from before photos were copied', () => {
+    beforeEach(async () => {
+      const item = { id: `${user.id}-boots`, title: 'Boots', category: 'Shoes', imageUrl: link, createdAt: '2026-01-01' };
+      await db.insertItem(item, user.id);
+    });
+    const savedPhoto = async () => (await db.getItemById(`${user.id}-boots`))?.imageUrl;
+    // Other test files keep items in the same database, and their photos must not open
+    const answerWith = (reply: () => Promise<Response>) =>
+      jest.mocked(safeFetch).mockImplementation(async url => (String(url) === link ? reply() : new Response('', { status: 404 })) as never);
+
+    it('is copied later, once', async () => {
+      answerWith(async () => new Response(new Uint8Array(photo)));
+      await copyShopPhotos();
+      const [fileName] = stored;
+      expect(await savedPhoto()).toBe(`private-photo:${fileName}`);
+      await copyShopPhotos();
+      expect(stored.size).toBe(1);
+    });
+
+    it('stays a link when the shop refuses', async () => {
+      answerWith(async () => new Response('', { status: 403 }));
+      await copyShopPhotos();
+      expect(await savedPhoto()).toBe(link);
+    });
+
+    it('does not replace a photo that the owner changed in the meantime', async () => {
+      answerWith(async () => {
+        await db.updateItem(`${user.id}-boots`, { imageUrl: 'private-photo:mine.jpeg' });
+        return new Response(new Uint8Array(photo));
+      });
+      await copyShopPhotos();
+      expect(await savedPhoto()).toBe('private-photo:mine.jpeg');
+      expect(stored.size).toBe(0);
+    });
   });
 });
