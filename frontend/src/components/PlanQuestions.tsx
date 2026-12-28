@@ -40,7 +40,7 @@ const PlanQuestions: React.FC<PlanQuestionsProps> = ({ plan, changePlan, selecte
       </div>
     </PlanQuestion>
     <PlanQuestion question="What's the weather?" answer={describeWeather(plan) ?? 'Any temperature'}>
-      <TemperatureSelect plan={plan} onChange={changePlan} />
+      <TemperatureSelect plan={plan} onChange={changes => changePlan({ ...changes, homeCity: undefined })} />
       {plan.degrees !== undefined && (
         <label className="OutfitRequestForm__checkbox">
           <input

@@ -466,6 +466,57 @@ describe('OutfitsPage', () => {
     expect(requestedPrompt(fetchMock)).toBe('Temperature: 30°F. It might snow');
   });
 
+  describe('with a city in the profile', () => {
+    const inOslo = { 'GET /api/weather': { body: { weather: { city: 'Oslo', feelsLike: 31 } } } };
+
+    it('starts from the weather at home, and tells the stylist where it comes from', async () => {
+      const fetchMock = stubServer({ ...baseReplies(), ...inOslo });
+      renderPage();
+      await screen.findByRole('button', { name: "What's the weather? 30°F, freezing, in Oslo" });
+      await generate();
+
+      await screen.findByText('30°F at home');
+      expect(requestedPrompt(fetchMock)).toBe('Temperature: 30°F at home');
+    });
+
+    it('starts in the unit of the profile', async () => {
+      stubServer({ ...baseReplies(), ...inOslo, 'GET /api/user/profile': { body: { heightUnit: 'cm' } } });
+      renderPage();
+      await screen.findByRole('button', { name: "What's the weather? 0°C, freezing, in Oslo" });
+    });
+
+    it.each([
+      ['50°F, cool', "What's the weather? 50°F, cool", 'Temperature: 50°F'],
+      ['Any temperature', "What's the weather? Any temperature", undefined],
+    ])('lets the user pick %s instead', async (choice, line, prompt) => {
+      const fetchMock = stubServer({ ...baseReplies(), ...inOslo });
+      renderPage();
+      await ask(/in Oslo/);
+      await userEvent.selectOptions(screen.getByLabelText('Temperature'), choice);
+      screen.getByRole('button', { name: line });
+      await generate();
+
+      await screen.findByText('Sharp and simple.');
+      expect(requestedPrompt(fetchMock)).toBe(prompt);
+    });
+
+    it('uses the weather of now when an earlier plan is opened again', async () => {
+      stubServer({ ...baseReplies(), ...inOslo });
+      const page = renderPage();
+      await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner');
+      await screen.findByRole('button', { name: /in Oslo/ });
+      await generate();
+      await screen.findByText('Sharp and simple.');
+      page.unmount();
+
+      stubServer({ ...baseReplies(), 'GET /api/weather': { body: { weather: { city: 'Oslo', feelsLike: 50 } } } });
+      renderPage();
+      await changePlan();
+      await screen.findByRole('button', { name: "What's the weather? 50°F, cool, in Oslo" });
+      expect(screen.getByLabelText<HTMLTextAreaElement>("What's it for?").value).toBe('Dinner');
+    });
+  });
+
   it.each([
     ['-20°F, bitterly cold', '-28°C, bitterly cold'],
     ['125°F, extremely hot', '52°C, extremely hot'],

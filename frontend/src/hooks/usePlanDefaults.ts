@@ -1,12 +1,20 @@
 import type { OutfitPlan } from '../utils/outfitPlan';
 import { unitSystemOf } from '../utils/profileUnits';
+import { convertDegrees } from '../utils/temperature';
+import { useHomeWeather } from './useHomeWeather';
 import { useSavedProfile } from './useSavedProfile';
 
-/** What an outfit plan starts with, from the user's profile. °F and no boldness until that has loaded. */
-export function usePlanDefaults(): Pick<OutfitPlan, 'boldness' | 'temperatureUnit'> {
+type PlanDefaults = Pick<OutfitPlan, 'boldness' | 'temperatureUnit' | 'degrees' | 'homeCity'>;
+
+/** What an outfit plan starts with: the usual boldness, and the weather at home. °F and no answers until that has loaded. */
+export function usePlanDefaults(): PlanDefaults {
   const { profile } = useSavedProfile();
+  const { weather } = useHomeWeather();
+  const temperatureUnit = unitSystemOf(profile) === 'metric' ? '°C' : '°F';
   return {
     boldness: profile.usualBoldness,
-    temperatureUnit: unitSystemOf(profile) === 'metric' ? '°C' : '°F',
+    temperatureUnit,
+    degrees: weather && convertDegrees(weather.feelsLike, '°F', temperatureUnit),
+    homeCity: weather?.city,
   };
 }
