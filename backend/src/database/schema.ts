@@ -131,6 +131,7 @@ const TABLES: Record<string, Columns> = {
     user_id: `TEXT NOT NULL ${OWNER}`,
     item_ids: 'TEXT NOT NULL',
     prompt: 'TEXT',
+    styling_suggestions: 'TEXT',
     created_at: 'TEXT NOT NULL',
   },
   outfit_comparisons: {

@@ -287,6 +287,25 @@ describe('the body of the person', () => {
     expect(await promptFor(itemIds)).toContain('5 feet 10 inches tall, about 150 lb.');
   });
 
+  it('sends an outline of the body after the photos once the measurements for it are known', async () => {
+    stored.add('skirt.jpg');
+    const itemIds = [await addMidi({ imageUrl: 'private-photo:skirt.jpg' })];
+    await saveProfile({ height: 62, chest: 35, waist: 28 });
+    await visualize({ itemIds });
+    await saveProfile({ hips: 96.5, waist: 71, chest: 89, measurementsUnit: 'cm' });
+    await visualize({ itemIds, redraw: true });
+
+    const [[withoutHips], [withHips]] = fakeEditImage.mock.calls;
+    expect(withoutHips.images).toHaveLength(1);
+    expect(withoutHips.prompt).not.toContain('outline');
+    expect(withHips.images).toEqual([
+      { image_url: expect.stringMatching(/^data:image\/jpeg;base64,/) },
+      { image_url: expect.stringMatching(/^data:image\/png;base64,/) },
+    ]);
+    expect(withHips.prompt).toContain('chest 35 inches around, waist 28 inches around, hips 38 inches around.');
+    expect(withHips.prompt).toContain('The last input image is not clothing. It is the outline of this mannequin');
+  });
+
   it('ends the same skirt lower on a short person than on a tall one', async () => {
     const itemIds = [await addMidi()];
     await saveProfile({ height: 62 });
@@ -301,6 +320,7 @@ describe('the body of the person', () => {
     ['goes by the words when the inches contradict them', { silhouettes: ['maxi'], measurements: { length: 24 } }, 'at the top of the shoes'],
     ['uses the inseam of pants', { subCategory: 'Pants', silhouettes: ['full-length'], measurements: { inseam: 26 } }, 'at the ankles'],
     ['says nothing about a cropped jacket', { category: 'Outerwear', subCategory: 'Jacket', silhouettes: ['cropped'], measurements: { length: 20 } }, undefined],
+    ['says nothing about long earrings', { category: 'Accessories', subCategory: undefined, silhouettes: ['long'], measurements: {} }, undefined],
     ['says nothing when the length is unknown', { measurements: {} }, undefined],
   ])('%s', async (_name, details, place) => {
     await saveProfile({ height: 62 });
@@ -312,6 +332,15 @@ describe('the body of the person', () => {
     } else {
       expect(prompt).not.toContain('On this person');
     }
+  });
+
+  it('ends the same pants higher on someone with longer legs', async () => {
+    const itemIds = [await addMidi({ subCategory: 'Pants', silhouettes: ['full-length'], measurements: { inseam: 26 } })];
+    await saveProfile({ height: 62, inseam: 28 });
+    expect(await promptFor(itemIds)).toContain('ends at the ankles');
+
+    await saveProfile({ inseam: 31 });
+    expect(await promptFor(itemIds)).toContain('ends at the lower calf');
   });
 
   it('says where a piece ends when its photo is sent too', async () => {
@@ -334,5 +363,36 @@ describe('the body of the person', () => {
     await saveProfile({ bodyShape: 'Shoulders wider than hips' });
     expect((await visualize({ itemIds })).body.isOutdated).toBe(true);
     expect(fakeGenerateImage).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the stylist's suggestions", () => {
+  const show = (itemIds: string[], ...stylingSuggestions: string[]) =>
+    db.insertShownOutfits(user.id, [{ itemIds, stylingSuggestions }]);
+
+  it('are followed in the picture, for exactly those pieces in any order', async () => {
+    const [top, skirt] = [await addTop(), await addSkirt()];
+    await show([top, skirt], 'Tuck in the blouse.');
+
+    await visualize({ itemIds: [skirt, top] });
+    await visualize({ itemIds: [top] });
+
+    const [[together], [alone]] = fakeGenerateImage.mock.calls;
+    expect(together.prompt).toContain('The stylist said how to wear this outfit: "Tuck in the blouse."');
+    expect(alone.prompt).not.toContain('The stylist said');
+  });
+
+  it('offer a new picture when they change', async () => {
+    const itemIds = [await addTop(), await addSkirt()];
+    await visualize({ itemIds });
+    await call('post', '/api/outfits/save').send({ itemIds, stylingSuggestions: ['Roll up the sleeves.'] });
+
+    expect((await visualize({ itemIds })).body.isOutdated).toBe(true);
+  });
+
+  it('never tuck in a cropped top', async () => {
+    await visualize({ itemIds: [await addItem('Baby tee', 'Tops', { colors: ['green'], silhouettes: ['cropped'] })] });
+
+    expect(promptSent()).toContain('It is cropped, so it hangs loose at its own short length and is never tucked in.');
   });
 });

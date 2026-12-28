@@ -24,6 +24,10 @@ const MoreMeasurements: React.FC<MoreMeasurementsProps> = ({ profile, onChange, 
         More measurements <small>Waist, chest, hips, inseam and shoe size</small>
       </span>
     </summary>
+    <small>
+      With your height, chest, waist and hips, Visualize draws the mannequin with your proportions. For that, everything
+      here except shoe size is sent to OpenAI.
+    </small>
     <div className="profile-grid">
       {BODY_MEASUREMENTS.map(({ field, label }) => (
         <MeasurementInput

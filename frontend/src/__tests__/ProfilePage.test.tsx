@@ -215,6 +215,7 @@ describe('ProfilePage', () => {
     const more = field('Waist').closest('details');
     expect(more?.open).toBe(false);
     await userEvent.click(screen.getByText('More measurements'));
+    expect(more?.contains(screen.getByText(/everything here except shoe size is sent to OpenAI/))).toBe(true);
     expect(more?.open).toBe(true);
     expect(more?.contains(field('Shoe Size'))).toBe(true);
     expect(field('Weight').closest('details')).toBeNull();
