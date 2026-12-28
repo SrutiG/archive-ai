@@ -4,7 +4,7 @@ import { NECKLINES, OUTERWEAR_NECKLINES, RISES } from '../constants/silhouetteGr
 import { COMFORT_CHOICES } from '../constants/comfort';
 import { BAG_SIZE_OPTIONS, COLOR_OPTIONS, LAYERING_OPTIONS, SILHOUETTE_OPTIONS } from '../constants/wardrobeAttributes';
 import type { MissingField } from './checkMissingFields';
-import { getLengths, isOnlyForHotDaysOrNot } from './questionFit';
+import { getLengths } from './questionFit';
 
 /** A material is confirmed rather than chosen from a list. See MaterialQuestion. */
 export type ChoiceField = Exclude<MissingField, 'material'>;
@@ -16,12 +16,6 @@ const DRESSINESS_OPTIONS: Array<{ value: WardrobeFormalityOption; label: string 
   { value: 'formal', label: 'Formal' },
 ];
 
-/** People know when they wear a piece, not how warm it is. */
-const WEATHER_OPTIONS: AutocompleteOption[] = [
-  { value: 'lightweight', label: 'Hot days' },
-  { value: 'medium', label: 'Mild days' },
-  { value: 'warm', label: 'Cold days' },
-];
 const HEEL_OPTIONS: AutocompleteOption[] = [
   { value: 'flat-heel', label: 'Flat' },
   { value: 'low-heel', label: 'Low, under 2 inches' },
@@ -44,6 +38,7 @@ const LEG_OPTIONS: AutocompleteOption[] = [
   { value: 'wide-leg', label: 'Wide' },
   { value: 'barrel-leg', label: 'Balloon or barrel' },
 ];
+/** For shoes other than boots. The rest can be for several kinds of day. See DetailQuestion. */
 const HOT_DAY_OPTIONS: AutocompleteOption[] = [
   { value: 'lightweight', label: 'Yes' },
   { value: 'medium', label: 'No' },
@@ -52,11 +47,9 @@ const HOT_DAY_OPTIONS: AutocompleteOption[] = [
 export function askAbout(field: ChoiceField, item: WardrobeItem): string {
   switch (field) {
     case 'warmth':
-      return isOnlyForHotDaysOrNot(item)
-        ? `Would you wear your ${item.title} on a hot day?`
-        : `When would you wear your ${item.title}?`;
+      return `Would you wear your ${item.title} on a hot day?`;
     case 'layering':
-      return `How would you layer your ${item.title}?`;
+      return `How would you wear your ${item.title} with other tops?`;
     case 'dressiness':
       return `How dressy would you call your ${item.title}?`;
     case 'legShape':
@@ -84,6 +77,7 @@ const SAME_FOR_ALL = {
   heelHeight: HEEL_OPTIONS,
   bootHeight: BOOT_OPTIONS,
   layering: LAYERING_OPTIONS,
+  warmth: HOT_DAY_OPTIONS,
   dressiness: DRESSINESS_OPTIONS,
   comfort: COMFORT_CHOICES,
 };
@@ -95,8 +89,6 @@ export function getAnswerOptions(field: ChoiceField, item: WardrobeItem): Autoco
       return pick(SILHOUETTE_OPTIONS, item.category === 'Outerwear' ? OUTERWEAR_NECKLINES : NECKLINES);
     case 'length':
       return pick(SILHOUETTE_OPTIONS, getLengths(item));
-    case 'warmth':
-      return isOnlyForHotDaysOrNot(item) ? HOT_DAY_OPTIONS : WEATHER_OPTIONS;
     default:
       return SAME_FOR_ALL[field];
   }

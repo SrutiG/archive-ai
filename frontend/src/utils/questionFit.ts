@@ -31,9 +31,9 @@ const goesWithLayers = ({ category, subCategory = '', title }: WardrobeItem): bo
 
 export const isSeeThrough = ({ sheerness }: WardrobeItem): boolean => sheerness === 'sheer' || sheerness === 'semi-sheer';
 
-/** Whether to ask how it is layered. A tee is not asked about, because everyone knows. */
+/** Whether to ask how it goes with other tops. A tee is not asked about, because everyone knows. */
 export const canBeLayered = (item: WardrobeItem): boolean =>
-  CLOTHES.includes(item.category) && (goesWithLayers(item) || isSeeThrough(item));
+  item.category !== 'Bottoms' && CLOTHES.includes(item.category) && (goesWithLayers(item) || isSeeThrough(item));
 
 /** Whether pieces of this kind can be casual or formal. Nobody has a formal swimsuit. */
 export const canBeDressy = ({ category }: ItemKind): boolean =>

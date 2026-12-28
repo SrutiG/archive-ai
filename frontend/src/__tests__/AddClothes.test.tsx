@@ -164,7 +164,7 @@ describe('adding clothes from photos, links and lists', () => {
     await screen.findByText('Which ones are see-through?');
     await click('White Blouse');
     await click('Save 1 as see-through');
-    await screen.findByText('Which would you wear over another piece?');
+    await screen.findByText('Which would you wear over another top?');
     await click('White Blouse');
     await click('Just this one');
     await click('None of these');

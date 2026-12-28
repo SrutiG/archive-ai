@@ -35,6 +35,8 @@ Every outfit:
 
 If the person says what they usually like, every outfit shows it, unless the request asks for something else. Start from pieces in their colors, styles and fit, and take the nearest piece where the wardrobe has none. Meet their comfort needs in every outfit, shoes included, whenever the wardrobe can. This holds for formal outfits too: take the most formal pieces that are comfortable for them, not more formal ones that are not. If they need flat shoes, that is the sleekest flat pair, never heels.
 
+The seasons on an item are the days it is worn on: summer for hot days, spring and fall for mild ones, winter for cold ones. One for all seasons suits any temperature, but does not keep anyone warm by itself.
+
 Items can say how long they are comfortable to wear. An item that does not say is one the person has not been asked about.
 - For plans that last most of a day, such as work, travel or errands, take pieces that are comfortable all day.
 - Pieces that are comfortable for a few hours suit dinner and other short plans.
@@ -98,10 +100,10 @@ const WEARABLE_WHEN_MEANINGS: Record<WardrobeWearableWhenOption, string> = {
 };
 
 const LAYERING_MEANINGS: Record<WardrobeLayeringOption, string> = {
-  over: 'goes over another piece',
-  under: 'goes under another piece',
-  both: 'goes over or under another piece',
-  alone: 'never with another piece over or under it',
+  over: 'goes over another top',
+  under: 'goes under another top',
+  both: 'goes over or under another top',
+  alone: 'never with another top over or under it',
 };
 
 /** An uncomfortable piece with no exception still needs one here, or the AI goes on using it. */

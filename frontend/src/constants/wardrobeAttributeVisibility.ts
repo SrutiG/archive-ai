@@ -33,6 +33,9 @@ const APPAREL_WITH_SILHOUETTE: WardrobeAttributeId[] = [
   'careNotes',
 ];
 
+/** Layering is about tops with other tops. */
+const BOTTOMS_ATTRIBUTES = APPAREL_WITH_SILHOUETTE.filter(attribute => attribute !== 'layering');
+
 const FOOTWEAR_ATTRIBUTES: WardrobeAttributeId[] = [
   'colors',
   'fabrics',
@@ -70,10 +73,11 @@ const SWIMWEAR_ATTRIBUTES = SLEEPWEAR_ATTRIBUTES.filter(
   attribute => attribute !== 'warmth' && attribute !== 'sheerness'
 );
 
-/** The rest are clothes, which have every detail. */
+/** The rest are tops, dresses and outerwear, which have every detail. */
 const ATTRIBUTES_BY_CATEGORY: Record<string, WardrobeAttributeId[]> = {
   'Underwear & Sleepwear': SLEEPWEAR_ATTRIBUTES,
   Swimwear: SWIMWEAR_ATTRIBUTES,
+  Bottoms: BOTTOMS_ATTRIBUTES,
   Shoes: FOOTWEAR_ATTRIBUTES,
   Bags: ACCESSORY_ATTRIBUTES,
   Jewelry: JEWELRY_ATTRIBUTES,

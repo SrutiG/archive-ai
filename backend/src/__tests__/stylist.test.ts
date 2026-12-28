@@ -230,10 +230,10 @@ it('tells the AI how the user layers an item, and nothing about the ones without
   ];
   await styleWith({ wardrobe }, [1, 5, 6]);
   expect(lastPrompt()).toContain(
-    '1. Item cardigan | Tops | layering: goes over another piece\n' +
-      '2. Item turtleneck | Tops | layering: goes under another piece\n' +
-      '3. Item shirt | Tops | layering: goes over or under another piece\n' +
-      '4. Item corset | Tops | layering: never with another piece over or under it\n' +
+    '1. Item cardigan | Tops | layering: goes over another top\n' +
+      '2. Item turtleneck | Tops | layering: goes under another top\n' +
+      '3. Item shirt | Tops | layering: goes over or under another top\n' +
+      '4. Item corset | Tops | layering: never with another top over or under it\n' +
       '5. Item jeans | Bottoms\n'
   );
 });

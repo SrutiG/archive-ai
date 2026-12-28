@@ -33,10 +33,10 @@ const SortQuestion: React.FC<SortQuestionProps> = ({ field, items, onItemUpdated
 
   const { first, second, both, rest, hint, secondHint } = SORT_QUESTIONS[field];
   const leftForSecond = both ? asked : asked.filter(({ id }) => !firstIds.includes(id));
-  const valueFor = ({ id }: WardrobeItem) => {
+  const changeFor = ({ id }: WardrobeItem) => {
     if (both && firstIds.includes(id) && secondIds.includes(id)) return both;
-    if (firstIds.includes(id)) return first.value;
-    return secondIds.includes(id) ? second.value : rest;
+    if (firstIds.includes(id)) return first.change;
+    return secondIds.includes(id) ? second.change : rest;
   };
 
   // The second question may show the same pieces, so nobody would see that it changed after scrolling down
@@ -51,7 +51,7 @@ const SortQuestion: React.FC<SortQuestionProps> = ({ field, items, onItemUpdated
     setSaveFailed(false);
     try {
       await inTurns(asked, async item => {
-        const change = { [field]: valueFor(item) };
+        const change = changeFor(item);
         await changeItem(item.id, change);
         onItemUpdated({ ...item, ...change });
       });

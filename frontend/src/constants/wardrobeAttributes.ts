@@ -168,10 +168,10 @@ export const WARMTH_OPTIONS = buildOptions(['lightweight', 'medium', 'warm']);
 export const SHEERNESS_OPTIONS = buildOptions(['opaque', 'semi-sheer', 'sheer']);
 
 export const LAYERING_OPTIONS = [
-  { value: 'over', label: 'Over another piece' },
-  { value: 'under', label: 'Under another piece' },
-  { value: 'both', label: 'Over or under' },
-  { value: 'alone', label: 'Just on its own' },
+  { value: 'over', label: 'Over another top' },
+  { value: 'under', label: 'Under another top' },
+  { value: 'both', label: 'Over or under another top' },
+  { value: 'alone', label: 'On its own (coats still go over it)' },
 ];
 
 export const FORMALITY_OPTIONS = buildOptions([
