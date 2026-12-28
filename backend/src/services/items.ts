@@ -1,13 +1,11 @@
 import { v4 as uuidv4 } from 'uuid';
 import * as db from '../database';
 import type { ProductListing, WardrobeItem } from '../domain';
-import { formatQuickEntryTitle, normalizeTitleKey } from '../domain/titles';
 import { RequestError } from '../shared/requestError';
 import { resolveSubCategory } from '../wardrobeSubcategories';
 import { extractAttributes, type ExtractedAttributes } from './attributeExtraction';
-import { describeDraft, describeProduct, type FoundItem, type ProductMetadata } from './foundItems';
+import { describeProduct, type FoundItem, type ProductMetadata } from './foundItems';
 import { asItemAttributes, readItemAttributes, readMeasurements, withoutBlanks, type ItemAttributes } from './itemAttributes';
-import { generateWardrobeItemsFromText, type GeneratedWardrobeDraftItem } from './quickEntry';
 import { deletePicturesWithItem } from './outfitPictures';
 import { cleanPhoto, toAIPhoto, type CleanPhoto } from './photoCleaning';
 import { keepShopPhoto } from './photoLoading';
@@ -102,42 +100,6 @@ export async function deleteItem(userId: string, itemId: string): Promise<void> 
   await deletePhoto(item.imageUrl);
   await deletePicturesWithItem(userId, itemId);
   await db.deleteItem(itemId);
-}
-
-/** Turns a free-text list of clothes into items, skipping any that the user already has. */
-export async function createItemsFromText(userId: string, text: string) {
-  const drafts = await generateWardrobeItemsFromText(text);
-  if (drafts.length === 0) {
-    throw new RequestError(422, 'We could not identify any wardrobe items. Try listing each item separately.');
-  }
-
-  const existingItems: WardrobeItem[] = await db.getItemsByUser(userId);
-  const knownTitles = new Set(existingItems.map(item => normalizeTitleKey(item.title)));
-  const createdItems: WardrobeItem[] = [];
-  const skippedTitles: string[] = [];
-  let aiWarning: string | undefined;
-
-  for (const draft of drafts) {
-    const title = formatQuickEntryTitle(draft.title);
-    if (!title || knownTitles.has(normalizeTitleKey(title))) {
-      skippedTitles.push(title || draft.title);
-      continue;
-    }
-    const created = await createItemFromDraft(userId, { ...draft, title });
-    aiWarning ??= created.aiWarning;
-    createdItems.push(created.item);
-    knownTitles.add(normalizeTitleKey(title));
-  }
-
-  if (createdItems.length === 0) {
-    throw new RequestError(422, 'All of those items already exist in your wardrobe.', { skippedTitles });
-  }
-  return { createdItems, skippedTitles: skippedTitles.length > 0 ? skippedTitles : undefined, aiWarning };
-}
-
-async function createItemFromDraft(userId: string, draft: GeneratedWardrobeDraftItem) {
-  const { aiWarning, ...found } = await describeDraft(draft);
-  return { item: await saveFoundItem(userId, found), aiWarning };
 }
 
 /** Adds a product search result. Works out its details with AI unless the browser already has them. */

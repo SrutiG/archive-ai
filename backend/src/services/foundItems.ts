@@ -58,7 +58,7 @@ export async function findItemsOnPhoto(original: Buffer): Promise<Array<Describe
   );
 }
 
-export async function describeDraft(draft: GeneratedWardrobeDraftItem, photoUrl?: string): Promise<DescribedItem> {
+async function describeDraft(draft: GeneratedWardrobeDraftItem, photoUrl?: string): Promise<DescribedItem> {
   const { title, category, description } = draft;
   const { aiWarning, measurements, ...detected } = await extractAttributes({ ...draft, photoUrl });
   return {

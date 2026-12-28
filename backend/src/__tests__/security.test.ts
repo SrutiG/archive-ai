@@ -171,13 +171,13 @@ describe('rate limits', () => {
   it('limits AI endpoints for each user, across endpoints', async () => {
     process.env.AI_RATE_LIMIT_PER_HOUR = '2';
     try {
-      const batch = () => as(alice, 'post', '/api/items/batch').send({ text: '' });
-      expect((await batch()).status).toBe(400);
-      expect((await batch()).status).toBe(400);
-      for (const url of ['/api/items/batch', '/api/outfits/generate', '/api/explore/generate', '/api/products/ingest-url']) {
+      const generate = (user: TestUser) => as(user, 'post', '/api/outfits/generate').send({});
+      expect((await generate(alice)).status).toBe(400);
+      expect((await generate(alice)).status).toBe(400);
+      for (const url of ['/api/outfits/generate', '/api/explore/generate', '/api/items/likely-fabrics']) {
         expect((await as(alice, 'post', url).send({})).status).toBe(429);
       }
-      expect((await as(bob, 'post', '/api/items/batch').send({ text: '' })).status).toBe(400);
+      expect((await generate(bob)).status).toBe(400);
       expect((await as(alice, 'get', '/api/items')).status).toBe(200);
     } finally {
       delete process.env.AI_RATE_LIMIT_PER_HOUR;
@@ -235,7 +235,7 @@ describe('add from URL', () => {
   it.each(['http://127.0.0.1/', 'http://localhost/', 'http://169.254.169.254/latest/meta-data/', 'http://[::1]/', 'http://10.0.0.1/'])(
     'refuses %s',
     async url => {
-      const response = await as(bob, 'post', '/api/products/ingest-url').send({ url });
+      const response = await as(bob, 'post', '/api/found-items/from-link').send({ url });
       expect(response.status).toBe(400);
       expect(response.body.errorType).toBe('blocked_url');
     }

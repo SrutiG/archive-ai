@@ -38,7 +38,7 @@ const post = (endpoint: string, body: object) =>
   request(app).post(endpoint).set('Authorization', `Bearer ${auth.token(user.id)}`).send(body);
 
 describe('Quick entry with AI', () => {
-  it('creates the items the AI returns', async () => {
+  it('finds the items the AI returns', async () => {
     queueAIResponse({
       items: [
         { title: 'cream cable knit sweater', category: 'Tops', description: 'Chunky cream knit' },
@@ -46,10 +46,10 @@ describe('Quick entry with AI', () => {
       ],
     });
 
-    const response = await post('/api/items/batch', { text: 'my cream sweater and that trench' });
+    const response = await post('/api/found-items/from-text', { text: 'my cream sweater and that trench' });
 
-    expect(response.status).toBe(201);
-    expect(response.body.createdItems).toEqual([
+    expect(response.status).toBe(200);
+    expect(response.body.items).toEqual([
       expect.objectContaining({ title: 'Cream Cable Knit Sweater', category: 'Tops' }),
       expect.objectContaining({ title: 'Black Trench Coat', category: 'Outerwear' }),
     ]);
@@ -65,10 +65,10 @@ describe('Quick entry with AI', () => {
       ],
     });
 
-    const { body } = await post('/api/items/batch', { text: 'red wool coat, and my red wool coat' });
+    const { body } = await post('/api/found-items/from-text', { text: 'red wool coat, and my red wool coat' });
 
-    expect(body.createdItems.map((item: { title: string }) => item.title)).toEqual(['Red Wool Coat']);
-    expect(body.createdItems[0].description).toBe('Red Wool Coat');
+    expect(body.items.map((item: { title: string }) => item.title)).toEqual(['Red Wool Coat']);
+    expect(body.items[0].description).toBe('Red Wool Coat');
   });
 
   it.each([
@@ -77,10 +77,21 @@ describe('Quick entry with AI', () => {
   ])('reports an error when the AI %s', async (_case, arrange, status) => {
     arrange();
 
-    const response = await post('/api/items/batch', { text: 'red wool scarf, blue denim jacket' });
+    const response = await post('/api/found-items/from-text', { text: 'red wool scarf, blue denim jacket' });
 
     expect(response.status).toBe(status);
     expect(response.body.error).toContain('AI service');
+  });
+
+  it('finds nothing in text that only introduces a list', async () => {
+    queueAIResponse({ items: [] });
+    const response = await post('/api/found-items/from-text', { text: 'I have two items' });
+    expect(response.body).toEqual({ items: [] });
+  });
+
+  it.each([['empty', '   '], ['too long', 'a'.repeat(2_001)]])('refuses text that is %s', async (_case, text) => {
+    expect((await post('/api/found-items/from-text', { text })).status).toBe(400);
+    expect(fakeCreateCompletion).not.toHaveBeenCalled();
   });
 });
 

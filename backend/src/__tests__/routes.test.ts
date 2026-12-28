@@ -199,27 +199,6 @@ describe('adding and editing an item', () => {
   });
 });
 
-describe('quick entry', () => {
-  it('skips items that are already in the wardrobe', async () => {
-    process.env.OPENAI_API_KEY = 'test';
-    await addItem('Black Tee', 'Tops');
-    const items = [
-      { title: 'black tee', category: 'Tops', description: '' },
-      { title: 'white tee', category: 'Tops', description: '' },
-    ];
-    queueAIResponse({ items });
-    const first = await call('post', '/api/items/batch').send({ text: 'black tee and white tee' });
-    expect(first.status).toBe(201);
-    expect(first.body.createdItems.map((item: any) => item.title)).toEqual(['White Tee']);
-    expect(first.body.skippedTitles).toEqual(['Black Tee']);
-
-    queueAIResponse({ items });
-    const second = await call('post', '/api/items/batch').send({ text: 'black tee and white tee' });
-    expect(second.status).toBe(422);
-    expect(second.body.skippedTitles).toEqual(['Black Tee', 'White Tee']);
-  });
-});
-
 describe('outfits', () => {
   it('names the categories that are missing', async () => {
     await addItem('Black Tee', 'Tops');
