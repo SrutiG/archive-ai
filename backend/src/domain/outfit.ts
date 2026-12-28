@@ -11,8 +11,6 @@ export interface SavedOutfit {
   justification?: string;
   stylingSuggestions?: string[];
   styleMetrics?: StyleMetrics | null;
-  /** Whether it looks finished with loose hair and a bare face. Missing until it was checked. */
-  worksWithoutHairOrMakeup?: boolean;
   saved: boolean;
 }
 

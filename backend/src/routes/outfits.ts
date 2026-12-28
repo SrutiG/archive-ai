@@ -4,7 +4,6 @@ import { handle } from '../http/handle';
 import { limitText } from '../http/textLimits';
 import { aiLimiter, pictureLimiter } from '../security/rateLimits';
 import { deleteFeedback, explainFeedback, listFeedback, saveFeedback } from '../services/feedback';
-import { checkHairAndMakeup } from '../services/hairAndMakeupCheck';
 import { generateOutfitsForUser } from '../services/outfitGeneration';
 import { getOutfitPicture, listOutfitPictures } from '../services/outfitPictures';
 import { getClicksUsed, MAX_CLICKS_PER_DAY } from '../services/outfitQuota';
@@ -35,10 +34,6 @@ router.get('/saved', handle('Failed to fetch saved outfits', async (req, res) =>
 
 router.post('/save', limitText, handle('Failed to save outfit', async (req, res) => {
   res.status(201).json(await saveOutfit(getUserFromRequest(req), req.body));
-}));
-
-router.post('/saved/hair-and-makeup', aiLimiter, handle('Failed to check your saved outfits', async (req, res) => {
-  res.json(await checkHairAndMakeup(getUserFromRequest(req)));
 }));
 
 router.delete('/saved/:id', handle('Failed to delete outfit', async (req, res) => {

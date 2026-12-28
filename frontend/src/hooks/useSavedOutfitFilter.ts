@@ -4,7 +4,6 @@ import { countValues, matchesSearch, searchableText } from '../utils/filterItems
 import { DRESSINESS_ORDER, findDressiness } from '../utils/outfitDressiness';
 import { meetsNeeds, type OutfitNeeds } from '../utils/outfitNeeds';
 import { findOutfitPieces, ownedItems, type OutfitWithPieces } from '../utils/outfitPieces';
-import { useHairAndMakeupCheck } from './useHairAndMakeupCheck';
 import { useHomeWeather } from './useHomeWeather';
 import type { SavedOutfit } from './useSavedOutfits';
 
@@ -16,7 +15,6 @@ export interface SavedOutfitFilter {
   bottoms: string;
   forWeather: boolean;
   forHours: boolean;
-  noHairOrMakeup: boolean;
 }
 
 export interface SortedOutfit extends OutfitWithPieces {
@@ -29,7 +27,6 @@ const NO_FILTER: SavedOutfitFilter = {
   bottoms: '',
   forWeather: false,
   forHours: false,
-  noHairOrMakeup: false,
 };
 
 function bottomsOf({ pieces }: OutfitWithPieces): string[] {
@@ -49,7 +46,6 @@ function matchesText({ outfit, pieces }: OutfitWithPieces, search: string): bool
 export function useSavedOutfitFilter(outfits: SavedOutfit[], items: WardrobeItem[]) {
   const [chosen, setFilter] = useState(NO_FILTER);
   const { weather } = useHomeWeather();
-  const { isChecking, checkFailed } = useHairAndMakeupCheck(outfits, chosen.noHairOrMakeup);
 
   const all: SortedOutfit[] = outfits.map(outfit => {
     const pieces = findOutfitPieces(outfit, items);
@@ -58,14 +54,13 @@ export function useSavedOutfitFilter(outfits: SavedOutfit[], items: WardrobeItem
   // The last outfit of the chosen group may have been deleted
   const hasDressiness = all.some(({ dressiness }) => dressiness === chosen.dressiness);
   const filter = hasDressiness ? chosen : { ...chosen, dressiness: '' };
-  const { search, dressiness, bottoms, forWeather, forHours, noHairOrMakeup } = filter;
+  const { search, dressiness, bottoms, forWeather, forHours } = filter;
 
   const needs: OutfitNeeds = {
     comfort: forHours ? 'few-hours' : undefined,
-    noHairOrMakeup,
     fahrenheit: forWeather ? weather?.feelsLike : undefined,
   };
-  const isAsked = forWeather || forHours || noHairOrMakeup;
+  const isAsked = forWeather || forHours;
   const fitting = all.filter(outfit => matchesText(outfit, search) && (!isAsked || meetsNeeds(outfit, needs)));
   const found = fitting.filter(outfit => !bottoms || bottomsOf(outfit).includes(bottoms));
   const isShown = (outfit: SortedOutfit) => !dressiness || outfit.dressiness === dressiness;
@@ -84,7 +79,5 @@ export function useSavedOutfitFilter(outfits: SavedOutfit[], items: WardrobeItem
     weather,
     /** Nothing passes this filter until the user has said how long their clothes are comfortable. */
     knowsComfort: all.some(outfit => meetsNeeds(outfit, { comfort: 'few-hours' })),
-    isChecking,
-    checkFailed,
   };
 }

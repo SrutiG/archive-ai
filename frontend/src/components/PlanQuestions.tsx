@@ -2,16 +2,12 @@ import React from 'react';
 import type { WardrobeItem } from '../App';
 import { BOLDNESS_CHOICES, describeWeather, FORMALITY_CHOICES, MAX_ANSWER_LENGTH, meaningOf, type OutfitPlan } from '../utils/outfitPlan';
 import { precipitationAt } from '../utils/temperature';
-import ChoiceChips from './ChoiceChips';
 import ExplainedChoices from './ExplainedChoices';
 import ItemAutocomplete from './ItemAutocomplete';
 import OutfitComfortField from './OutfitComfortField';
 import PlanQuestion from './PlanQuestion';
 import TemperatureSelect from './TemperatureSelect';
 
-const HAIR_QUESTION = 'Time for hair or makeup?';
-const WITH_HAIR_OR_MAKEUP = 'Yes, if the outfit needs it';
-const WITHOUT_HAIR_OR_MAKEUP = 'No, it should work without';
 const ANY_FORMALITY = 'Whatever suits the plan';
 const ANY_BOLDNESS = 'A mix, from easy to daring';
 
@@ -28,17 +24,6 @@ interface PlanQuestionsProps {
 const PlanQuestions: React.FC<PlanQuestionsProps> = ({ plan, changePlan, selectedItems, setSelectedItems, items, apiUrl }) => (
   <div className="PlanQuestions">
     <OutfitComfortField comfort={plan.comfort} onChange={comfort => changePlan({ comfort })} items={items} />
-    <PlanQuestion question={HAIR_QUESTION} answer={plan.noHairOrMakeup ? WITHOUT_HAIR_OR_MAKEUP : WITH_HAIR_OR_MAKEUP}>
-      <div className="ExplainedChoices">
-        <ChoiceChips
-          name="hairOrMakeup"
-          label={HAIR_QUESTION}
-          choices={[{ value: WITH_HAIR_OR_MAKEUP }, { value: WITHOUT_HAIR_OR_MAKEUP }]}
-          value={plan.noHairOrMakeup ? WITHOUT_HAIR_OR_MAKEUP : WITH_HAIR_OR_MAKEUP}
-          onChange={answer => changePlan({ noHairOrMakeup: answer === WITHOUT_HAIR_OR_MAKEUP })}
-        />
-      </div>
-    </PlanQuestion>
     <PlanQuestion question="What's the weather?" answer={describeWeather(plan) ?? 'Any temperature'}>
       <TemperatureSelect plan={plan} onChange={changes => changePlan({ ...changes, homeCity: undefined })} />
       {plan.degrees !== undefined && (

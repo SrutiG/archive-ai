@@ -11,13 +11,13 @@ interface SavedOutfitFiltersProps {
 /** Narrows the saved outfits down to what can be worn today. */
 const SavedOutfitFilters: React.FC<SavedOutfitFiltersProps> = ({ saved }) => {
   const { temperatureUnit } = usePlanDefaults();
-  const { filter, changeFilter, clearFilter, bottomsCounts, weather, knowsComfort } = saved;
-  const { search, bottoms, forWeather, forHours, noHairOrMakeup } = filter;
+  const { filter, changeFilter, clearFilter, shown, bottomsCounts, weather, knowsComfort } = saved;
+  const { search, bottoms, forWeather, forHours } = filter;
   // The chosen kind stays, also when no outfit has it any more
   const isBottomsMissing = bottoms && !bottomsCounts.some(({ value }) => value === bottoms);
   const bottomsChoices = isBottomsMissing ? [...bottomsCounts, { value: bottoms, count: 0 }] : bottomsCounts;
 
-  const chip = (label: string, name: 'forWeather' | 'forHours' | 'noHairOrMakeup') => (
+  const chip = (label: string, name: 'forWeather' | 'forHours') => (
     <button type="button" aria-pressed={filter[name]} onClick={() => changeFilter({ [name]: !filter[name] })}>
       {label}
     </button>
@@ -28,7 +28,6 @@ const SavedOutfitFilters: React.FC<SavedOutfitFiltersProps> = ({ saved }) => {
       <div className="ItemFilters__chips" role="group" aria-label="Good for">
         {weather && chip(`For ${formatDegrees(weather.feelsLike, temperatureUnit)} in ${weather.city}`, 'forWeather')}
         {knowsComfort && chip('Comfortable for hours', 'forHours')}
-        {chip('No hair or makeup', 'noHairOrMakeup')}
         <div className="ItemFilters__selects">
           <select aria-label="Bottoms" value={bottoms} onChange={event => changeFilter({ bottoms: event.target.value })}>
             <option value="">Any bottoms</option>
@@ -40,26 +39,17 @@ const SavedOutfitFilters: React.FC<SavedOutfitFiltersProps> = ({ saved }) => {
           </select>
         </div>
       </div>
-      {(search || bottoms || forWeather || forHours || noHairOrMakeup) && (
+      {(search || bottoms || forWeather || forHours) && (
         <div className="ItemFilters__summary">
-          <span role="status">{describeCount(saved)}</span>
+          <span role="status">{shown.length} {shown.length === 1 ? 'outfit' : 'outfits'}</span>
           <button type="button" className="ItemList__link" onClick={clearFilter}>
             Clear filters
           </button>
         </div>
       )}
-      {hasNoMatch(saved) && <p className="SavedOutfits__empty">No saved outfit matches this search.</p>}
+      {shown.length === 0 && <p className="SavedOutfits__empty">No saved outfit matches this search.</p>}
     </div>
   );
 };
-
-const hasNoMatch = ({ shown, isChecking, checkFailed }: SavedOutfitFiltersProps['saved']): boolean =>
-  shown.length === 0 && !isChecking && !checkFailed;
-
-function describeCount({ shown, isChecking, checkFailed }: SavedOutfitFiltersProps['saved']): string {
-  if (isChecking) return 'Checking which saved outfits work without hair or makeup...';
-  if (checkFailed) return "We couldn't check which outfits work without hair or makeup.";
-  return `${shown.length} ${shown.length === 1 ? 'outfit' : 'outfits'}`;
-}
 
 export default SavedOutfitFilters;
