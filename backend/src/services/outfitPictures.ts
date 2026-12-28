@@ -1,6 +1,6 @@
 import { OUTFIT_PICTURE } from '../aiConfig';
 import * as db from '../database';
-import type { OutfitPicture, WardrobeItem } from '../domain';
+import { bodyInPicture, type BodyInPicture, type OutfitPicture, type WardrobeItem } from '../domain';
 import { canBeDrawn, describeSources, inFixedOrder, outfitPicturePrompt } from '../domain/outfitPicture';
 import { log } from '../shared/log';
 import { RequestError } from '../shared/requestError';
@@ -10,13 +10,14 @@ import { loadPhoto } from './photoLoading';
 import { toAIPhoto } from './photoCleaning';
 import { deletePhoto, hasWorkingPhoto, storePhoto, withPhotoLinks } from './photos';
 import { generatePicture } from './pictureGeneration';
+import { getUserProfile } from './userProfile';
 
 /** More than anyone wears at once, and few enough that the prompt stays short. */
 const MAX_PIECES = 15;
 
 interface PictureRequest {
   itemIds?: unknown;
-  /** Pays for a new picture even if there is one, because the items changed since. */
+  /** Pays for a new picture even if there is one, because the items or the person changed since. */
   redraw?: unknown;
 }
 
@@ -31,8 +32,9 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw }: Pict
     throw new RequestError(400, `An outfit can have up to ${MAX_PIECES} pieces.`);
   }
 
+  const body = bodyInPicture(await getUserProfile(userId));
   const saved = await db.getOutfitPicture(userId, idsOf(pieces));
-  const picture = saved && redraw !== true ? saved : await drawOnce(userId, pieces);
+  const picture = saved && redraw !== true ? saved : await drawOnce(userId, pieces, body);
 
   const [{ imageUrl }] = await withPhotoLinks([picture as { imageUrl?: string }]);
   if (!imageUrl) {
@@ -41,7 +43,7 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw }: Pict
   const { piecesDrawn } = picture;
   return {
     imageUrl,
-    isOutdated: piecesDrawn !== describeSources(pieces, photoUrlsOf(pieces.filter(hasWorkingPhoto))),
+    isOutdated: piecesDrawn !== describeSources(pieces, photoUrlsOf(pieces.filter(hasWorkingPhoto)), body),
     drawnFromPhotos: pieces.filter(piece => piece.imageUrl && piecesDrawn.includes(piece.imageUrl)).map(piece => piece.title),
   };
 }
@@ -56,18 +58,18 @@ export async function createPictureFinder(userId: string): Promise<(itemIds: str
 /** The same pieces in any order are the same outfit. */
 const outfitKey = (itemIds: string[]): string => [...new Set(itemIds)].sort().join(' ');
 
-function drawOnce(userId: string, pieces: WardrobeItem[]): Promise<OutfitPicture> {
+function drawOnce(userId: string, pieces: WardrobeItem[], body: BodyInPicture): Promise<OutfitPicture> {
   const key = `${userId} ${outfitKey(idsOf(pieces))}`;
   const inProgress = beingDrawn.get(key);
   if (inProgress) {
     return inProgress;
   }
-  const drawing = draw(userId, pieces).finally(() => beingDrawn.delete(key));
+  const drawing = draw(userId, pieces, body).finally(() => beingDrawn.delete(key));
   beingDrawn.set(key, drawing);
   return drawing;
 }
 
-async function draw(userId: string, pieces: WardrobeItem[]): Promise<OutfitPicture> {
+async function draw(userId: string, pieces: WardrobeItem[], body: BodyInPicture): Promise<OutfitPicture> {
   const photos = await loadPhotos(pieces);
   requireEnoughDetails(pieces.filter(piece => !photos.has(piece)));
   if (!(await countOutfitPicture(userId))) {
@@ -75,11 +77,11 @@ async function draw(userId: string, pieces: WardrobeItem[]): Promise<OutfitPictu
   }
 
   const withPhotos = [...photos.keys()];
-  const prompt = outfitPicturePrompt(pieces, withPhotos);
+  const prompt = outfitPicturePrompt(pieces, withPhotos, body);
   const bytes = await generatePicture(prompt, OUTFIT_PICTURE, [...photos.values()]);
   const picture: OutfitPicture = {
     imageUrl: await storePhoto({ bytes, contentType: 'image/webp' }, 'outfit.webp'),
-    piecesDrawn: describeSources(pieces, photoUrlsOf(withPhotos)),
+    piecesDrawn: describeSources(pieces, photoUrlsOf(withPhotos), body),
   };
   const replaced = await db.getOutfitPicture(userId, idsOf(pieces));
   await db.saveOutfitPicture(userId, idsOf(pieces), picture);
