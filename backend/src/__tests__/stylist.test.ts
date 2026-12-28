@@ -22,7 +22,7 @@ const WARDROBE = [
   item('skirt', 'Bottoms'),
   item('boots', 'Shoes'),
   item('heels', 'Shoes'),
-  item('tote', 'Bags'),
+  item('tote', 'Bags', { measurements: { size: 'Large' } }),
   item('clutch', 'Bags'),
   item('dress', 'Dresses'),
   item('coat', 'Outerwear'),
@@ -187,6 +187,7 @@ describe('what the AI is told', () => {
       [TEE, JEANS, BOOTS]
     );
     const prompt = lastPrompt();
+    expect(prompt).toContain('7. Item tote | Bags | size: Large');
     expect(prompt).toContain('2. Item blouse | Tops | warmth: lightweight | see-through: sheer | notes: Do not pair with collared jackets');
     expect(prompt).toContain('# Outfits they saved\n1, 4\n');
     expect(prompt).toContain('newest first\nDisliked 1, 3 for "Club": Too plain\n\n');

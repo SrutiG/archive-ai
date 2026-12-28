@@ -101,6 +101,12 @@ const SILHOUETTE_KEYWORDS: Keywords<(typeof SILHOUETTES)[number]> = {
   '3/4-sleeve': ['3/4 sleeves', 'three quarter sleeve', 'three quarter sleeves'],
   bodycon: ['body con'],
   column: ['sheath'],
+  'flat-heel': ['flat heels', 'flat heeled'],
+  'low-heel': ['low heels', 'low heeled', 'kitten heel', 'kitten heels'],
+  'mid-heel': ['mid heels', 'mid heeled'],
+  'high-heel': ['high heels', 'high heeled', 'stiletto', 'stilettos'],
+  platform: ['platforms'],
+  'over-the-knee': ['over knee', 'thigh high'],
 };
 
 export const findColors = optionFinder(COLORS, COLOR_KEYWORDS);

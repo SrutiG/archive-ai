@@ -25,6 +25,7 @@ describe('details named in a text', () => {
 
   it('matches whole words however they are joined', () => {
     expect(findSilhouettes('V neck top, long-sleeved')).toEqual(['v-neck', 'long-sleeve']);
+    expect(findSilhouettes('Knee-high stiletto boots')).toEqual(['knee-high', 'high-heel']);
     expect(findSilhouettes('Short jacket')).toEqual([]);
     expect(findPatterns('Polka_dot skirt')).toEqual(['polka-dot']);
     expect(findPatterns('Pay at checkout')).toEqual([]);

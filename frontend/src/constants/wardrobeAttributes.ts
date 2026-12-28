@@ -1,4 +1,4 @@
-import { LEG_SHAPES, SLEEVES, STRAPS } from './silhouetteGroups';
+import { HEEL_HEIGHTS, LEG_SHAPES, SLEEVES, STRAPS } from './silhouetteGroups';
 
 const formatOptionLabel = (value: string): string => {
   return value
@@ -144,6 +144,12 @@ export const SILHOUETTE_OPTIONS = buildOptions([
   'collared',
   'collarless',
   'lapel',
+  ...HEEL_HEIGHTS,
+  'platform',
+  // Boots also come in ankle-length, which is listed above
+  'mid-calf',
+  'knee-high',
+  'over-the-knee',
   'other',
 ]);
 

@@ -1,5 +1,7 @@
 import { getLengths, hasRise } from '../utils/questionFit';
-import { LEG_SHAPES, NECKLINES, OUTERWEAR_NECKLINES, RISES, SKIRT_LENGTHS, SLEEVES, STRAPS } from './silhouetteGroups';
+import {
+  BOOT_HEIGHTS, HEEL_HEIGHTS, LEG_SHAPES, NECKLINES, OUTERWEAR_NECKLINES, RISES, SKIRT_LENGTHS, SLEEVES, STRAPS,
+} from './silhouetteGroups';
 import { SILHOUETTE_OPTIONS } from './wardrobeAttributes';
 
 /** Lengths and rises are added to these, so that the form offers every answer that the quick questions do. */
@@ -49,6 +51,8 @@ const SILHOUETTES_BY_CATEGORY: Record<string, string[]> = {
   'Jumpsuits & Rompers': [...LEG_SHAPES, 'column', 'bodycon', 'fit-and-flare', 'cropped', ...SLEEVES, ...STRAPS],
   Overalls: ['column', 'cropped', ...LEG_SHAPES],
   Outerwear: ['cocoon', 'trapeze', 'bodycon', 'column', 'cropped', 'sleeveless', ...SLEEVES, ...OUTERWEAR_NECKLINES],
+  Shoes: [...HEEL_HEIGHTS, 'platform'],
+  Boots: [...HEEL_HEIGHTS, 'platform', ...BOOT_HEIGHTS],
   'Underwear & Sleepwear': ['bodycon', 'fit-and-flare', 'column', ...STRAPS, ...SLEEVES],
   Swimwear: ['bodycon', ...STRAPS, ...SLEEVES],
   Activewear: [...LEG_SHAPES, 'bodycon', 'fit-and-flare', 'cropped', 'column', ...STRAPS, ...SLEEVES],

@@ -13,7 +13,7 @@ afterEach(cleanup);
 
 const KNOWN = { warmth: 'medium', formalities: ['casual'] };
 const ring = wardrobeItem('ring', 'Silver Ring', 'Jewelry');
-const boots = wardrobeItem('boots', 'Ankle Boots', 'Shoes', { ...KNOWN, subCategory: 'Boots', colors: ['black'], warmth: undefined });
+const boots = wardrobeItem('boots', 'Ankle Boots', 'Shoes', { ...KNOWN, subCategory: 'Boots', colors: ['black'], silhouettes: ['flat-heel', 'ankle-length'], warmth: undefined });
 const coat = wardrobeItem('coat', 'Wool Coat', 'Outerwear', { ...KNOWN, fabrics: ['wool'] });
 
 const Wardrobe = ({ initialItems }: { initialItems: WardrobeItem[] }) => {

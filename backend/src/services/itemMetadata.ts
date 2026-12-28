@@ -80,7 +80,7 @@ ${imageUrl ? 'The photo is attached. Use it for details such as neckline, sleeve
 - fabrics: What the title or description says it is made of. For jewelry, "silver" or "gold" alone is a color, not a fabric
 - likelyFabrics: Only when fabrics is empty. ${LIKELY_FABRICS_RULE}
 - pattern: "solid" if it has no pattern
-- silhouettes: Neckline, sleeve length, length, rise, leg and shape, whichever apply to this kind of item
+- silhouettes: Neckline, sleeve length, length, rise, leg and shape, whichever apply to this kind of item. For shoes, the heel (flat under 1 inch, low under 2, mid up to 3, high over 3) and platform. For boots, also ankle-length, mid-calf, knee-high or over-the-knee
 - fit: How closely it is cut to the body
 - warmth: How warm it is to wear. Null for jewelry, bags and belts
 - sheerness: Whether skin shows through the fabric. Null for shoes, jewelry, bags and belts

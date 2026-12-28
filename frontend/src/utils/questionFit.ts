@@ -15,7 +15,7 @@ export function canBeWarm({ category, subCategory = '' }: ItemKind): boolean {
 
 /** Boots may be lined, but nobody asks how warm a sandal is. Those are for hot days or they are not. */
 export const isOnlyForHotDaysOrNot = ({ category, subCategory }: ItemKind): boolean =>
-  category === 'Shoes' && subCategory !== 'Boots';
+  category === 'Shoes' && !isBoot({ category, subCategory });
 
 /** Whether pieces of this kind can be casual or formal. Nobody has a formal swimsuit or formal leggings for the gym. */
 export const canBeDressy = ({ category }: ItemKind): boolean =>
@@ -24,6 +24,12 @@ export const canBeDressy = ({ category }: ItemKind): boolean =>
 /** Overalls hang from the shoulders, so nobody thinks about where the waist sits. */
 export const hasRise = ({ category, subCategory }: ItemKind): boolean =>
   category === 'Bottoms' && subCategory !== 'Overalls';
+
+/** Leaves out sneakers and flats, whose names already say it. */
+export const canHaveHeel = ({ category, subCategory = '' }: ItemKind): boolean =>
+  category === 'Shoes' && ['Boots', 'Heels', 'Sandals', 'Other'].includes(subCategory);
+
+export const isBoot = ({ category, subCategory }: ItemKind): boolean => category === 'Shoes' && subCategory === 'Boots';
 
 /** The lengths that a piece of this kind comes in. None when its name already says it, as for shorts. */
 export function getLengths({ category, subCategory = '' }: ItemKind): string[] {

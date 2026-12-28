@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WardrobeItem } from '../App';
 import { checkMissingFields } from '../utils/checkMissingFields';
-import { askAbout, getAnswerOptions } from '../utils/missingFieldAnswers';
+import { askAbout, getAnswerOptions, toItemChange } from '../utils/missingFieldAnswers';
 
 const item = (overrides: Partial<WardrobeItem>): WardrobeItem => ({
   id: 'item-1',
@@ -50,6 +50,19 @@ describe('checkMissingFields', () => {
     expect(askAbout('warmth', item(sandals))).toBe('Would you wear your Cork Sandals on a hot day?');
     expect(labels(sandals)).toEqual(['Yes', 'No']);
     expect(labels({ category: 'Shoes', subCategory: 'Boots' })).toEqual(['Hot days', 'Mild days', 'Cold days']);
+  });
+
+  it('asks how high boots and heels are, and not sneakers', () => {
+    const known: Partial<WardrobeItem> = { category: 'Shoes', colors: ['black'], warmth: 'medium', formalities: ['casual'] };
+    expect(missingFor({ ...known, subCategory: 'Boots' })).toEqual(['heelHeight', 'bootHeight']);
+    expect(missingFor({ ...known, subCategory: 'Heels' })).toEqual(['heelHeight']);
+    expect(missingFor({ ...known, subCategory: 'Sneakers' })).toEqual([]);
+    expect(missingFor({ ...known, subCategory: 'Boots', silhouettes: ['low-heel', 'knee-high'] })).toEqual([]);
+  });
+
+  it('adds an answer about the heel to what is known about the shoe', () => {
+    const boots = item({ category: 'Shoes', subCategory: 'Boots', silhouettes: ['ankle-length'] });
+    expect(toItemChange(boots, 'heelHeight', 'flat-heel')).toEqual({ silhouettes: ['ankle-length', 'flat-heel'] });
   });
 
   it('offers only lengths that suit the piece', () => {

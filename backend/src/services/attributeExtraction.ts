@@ -60,7 +60,8 @@ Facts: brand, colors, fabrics, silhouettes, pattern, fit, size, shoeSize.
 - brand is the maker's usual full name, such as "Maison Margiela" for "Margiela". It is null when no maker is named.
 - size is a clothing size, such as "M". For a bag it is Mini, Small, Medium or Large. shoeSize is for shoes only.
 - Use the most specific option: "olive" is olive, not green, and "cream" is cream, not white.
-- silhouettes covers each part that applies: sleeves or straps, neckline, length, rise and leg shape. "sleeveless" goes with the kind of strap when that is known.
+- silhouettes covers each part that applies: sleeves or straps, neckline, length, rise and leg shape. For shoes it is the heel, and platform if the sole is one. For boots it is also how high they come up: ankle-length, mid-calf, knee-high or over-the-knee. "sleeveless" goes with the kind of strap when that is known.
+- flat-heel is under 1 inch, low-heel under 2, mid-heel up to 3, and high-heel over 3. A 6 inch platform is both high-heel and platform.
 - "Mock neck" is mock-neck, not turtleneck.
 - Use an empty array or null for anything that is neither stated nor shown.
 
