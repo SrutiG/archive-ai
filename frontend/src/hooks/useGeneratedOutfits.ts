@@ -10,6 +10,8 @@ export interface GeneratedOutfit {
   /** The feedback that says the user dislikes it. */
   dislikeId?: string;
   saved?: boolean;
+  /** Missing when it was saved before there was a way to undo it. */
+  savedId?: string;
 }
 
 export interface GeneratedSet {

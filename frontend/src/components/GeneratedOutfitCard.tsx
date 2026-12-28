@@ -17,9 +17,10 @@ interface GeneratedOutfitCardProps {
   pendingAction?: PendingAction['name'];
   error?: string;
   isLikeExplained: boolean;
+  /** Also saves the outfit. */
   onLike: () => void;
   onExplain: (type: FeedbackType) => void;
-  onSave: () => void;
+  onUndo: () => void;
   apiUrl: string;
   /** The space for the outfit's picture. Missing when a piece has left the wardrobe, because then it cannot be drawn. */
   picture?: React.ReactNode;
@@ -34,11 +35,13 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
   isLikeExplained,
   onLike,
   onExplain,
-  onSave,
+  onUndo,
   apiUrl,
   picture,
 }) => {
   const isLiked = outfit.likeId !== undefined;
+  // An outfit that was liked before a like also saved it still needs to be saved
+  const isKept = isLiked && Boolean(outfit.saved);
   const isBusy = pendingAction !== undefined;
   const pieces = findOutfitPieces({ itemIds: [], itemTitles: outfit.items }, items);
   const comfort = describeOutfitComfort(pieces.flatMap(({ item }) => item ?? []));
@@ -61,21 +64,23 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
         {comfort && <p className="GeneratedOutfitCard__comfort">{comfort}</p>}
         <StylistAdvice outfit={outfit} />
         <div className="GeneratedOutfitCard__actions">
-          <Button variant={isLiked ? 'primary' : 'secondary'} onClick={onLike} disabled={isBusy || isLiked}>
-            {isLiked ? 'Liked' : 'Like'}
+          <Button variant={isKept ? 'primary' : 'secondary'} onClick={onLike} disabled={isBusy || isKept}>
+            {describeLike(pendingAction === 'like', isKept)}
           </Button>
-          <Button variant="secondary" onClick={() => onExplain('dislike')} disabled={isBusy}>
-            Dislike
-          </Button>
-          <Button variant={outfit.saved ? 'primary' : 'secondary'} onClick={onSave} disabled={isBusy || outfit.saved}>
-            {describeSave(pendingAction === 'save', outfit.saved)}
-          </Button>
+          {!isKept && (
+            <Button variant="secondary" onClick={() => onExplain('dislike')} disabled={isBusy}>
+              Dislike
+            </Button>
+          )}
         </div>
         <div className="GeneratedOutfitCard__next" role="status">
           {isLiked && !isLikeExplained && (
             <button type="button" onClick={() => onExplain('like')}>Say what works</button>
           )}
           {outfit.saved && <Link to="?tab=saved">See saved outfits</Link>}
+          {isKept && outfit.savedId && (
+            <button type="button" onClick={onUndo} disabled={isBusy} aria-label={`Undo the like of outfit ${number}`}>Undo</button>
+          )}
         </div>
         {error && <Message tone="error" inline>{error}</Message>}
       </div>
@@ -83,9 +88,9 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
   );
 };
 
-function describeSave(isSaving: boolean, isSaved = false): string {
+function describeLike(isSaving: boolean, isKept: boolean): string {
   if (isSaving) return 'Saving...';
-  return isSaved ? 'Saved' : 'Save';
+  return isKept ? 'Liked and saved' : 'Like and save';
 }
 
 const StylistAdvice: React.FC<{ outfit: GeneratedOutfit }> = ({ outfit: { justification, stylingSuggestions } }) => (

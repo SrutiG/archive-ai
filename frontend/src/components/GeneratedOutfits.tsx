@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
 import { useBringIntoView } from '../hooks/useBringIntoView';
-import type { GeneratedOutfit, useGeneratedOutfits } from '../hooks/useGeneratedOutfits';
-import { type FeedbackType, useOutfitFeedback } from '../hooks/useOutfitFeedback';
-import { apiPost } from '../utils/api';
+import type { useGeneratedOutfits } from '../hooks/useGeneratedOutfits';
+import type { FeedbackType } from '../hooks/useOutfitFeedback';
+import { useOutfitRatings } from '../hooks/useOutfitRatings';
 import { answerComfort } from '../utils/answerComfort';
-import { findOutfitItems } from '../utils/findOutfitItems';
 import { findOutfitPieces } from '../utils/outfitPieces';
 import { isWorn } from '../utils/questionFit';
 import { changeItem } from '../utils/saveItem';
@@ -19,25 +18,12 @@ interface GeneratedOutfitsProps {
   items: WardrobeItem[];
   /** Goes up with each new set, which is then brought into view, because the form fills the screen. */
   setsMade: number;
-  onSaved: () => void;
+  /** Called when an outfit was saved, or no longer is. */
+  onSavedChange: () => void;
   onItemUpdated: (item: WardrobeItem) => void;
   apiUrl: string;
   /** Shown under the outfits. */
   children?: React.ReactNode;
-}
-
-async function saveOutfit(outfit: GeneratedOutfit, items: WardrobeItem[], prompt?: string): Promise<void> {
-  const { justification, stylingSuggestions } = outfit;
-  const response = await apiPost('/api/outfits/save', {
-    ...findOutfitItems(outfit.items, items),
-    prompt,
-    justification,
-    stylingSuggestions,
-  });
-  if (!response.ok) {
-    const { error } = await response.json();
-    throw new Error(error || 'Failed to save outfit');
-  }
 }
 
 /** Saves what the user said about the uncomfortable piece, if they picked one, and passes on the changed item. */
@@ -52,16 +38,10 @@ async function saveComfort(items: WardrobeItem[], answer: UncomfortableAnswer, o
 const findWornPieces = (itemTitles: string[], items: WardrobeItem[]): WardrobeItem[] =>
   findOutfitPieces({ itemIds: [], itemTitles }, items).flatMap(({ item }) => item ?? []).filter(isWorn);
 
-const withoutFeedback = (outfit: GeneratedOutfit, id: string): GeneratedOutfit => ({
-  ...outfit,
-  likeId: outfit.likeId === id ? undefined : outfit.likeId,
-  dislikeId: outfit.dislikeId === id ? undefined : outfit.dislikeId,
-});
-
 /** Runs what a button on an outfit does, and keeps why it failed for that outfit to show. */
-function useOutfitAction(outfits: GeneratedOutfit[]) {
+function useOutfitAction(setsMade: number) {
   const [pending, setPending] = useState<PendingAction | null>(null);
-  const [failure, setFailure] = useState<ActionFailure | null>(null);
+  const [failure, setFailure] = useState<(ActionFailure & { setsMade: number }) | null>(null);
 
   const run = async (action: PendingAction, work: () => Promise<void>) => {
     setPending(action);
@@ -70,49 +50,33 @@ function useOutfitAction(outfits: GeneratedOutfit[]) {
       await work();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Something went wrong. Please try again.';
-      setFailure({ outfit: outfits[action.index], message });
+      setFailure({ index: action.index, message, setsMade });
     } finally {
       setPending(null);
     }
   };
 
-  return { pending, failure, run };
+  // A failure says nothing about the outfits of a later set
+  return { pending, failure: failure?.setsMade === setsMade ? failure : null, run };
 }
 
 /** The latest outfits, to save or rate, and what the user said about earlier ones. */
 const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
-  const { generated, items, setsMade, onSaved, onItemUpdated, apiUrl, children } = props;
-  const { outfits, prompt, updateOutfits } = generated;
-  const feedback = useOutfitFeedback();
-  const { pending, failure, run } = useOutfitAction(outfits);
+  const { generated, items, setsMade, onSavedChange, onItemUpdated, apiUrl, children } = props;
+  const { outfits, prompt } = generated;
+  const ratings = useOutfitRatings({ generated, items, onSavedChange });
+  const { pending, failure, run } = useOutfitAction(setsMade);
   /** The outfit that the user is saying more about. */
   const [explaining, setExplaining] = useState<{ index: number; type: FeedbackType } | null>(null);
   const [newDislikeId, setNewDislikeId] = useState<string>();
   const section = useBringIntoView(setsMade);
 
-  const mark = (index: number, change: Partial<GeneratedOutfit>) =>
-    updateOutfits(current => current.map((outfit, i) => (i === index ? { ...outfit, ...change } : outfit)));
+  const handleLike = (index: number) => run({ index, name: 'like' }, () => ratings.like(index));
 
-  const handleSave = (index: number) =>
-    run({ index, name: 'save' }, async () => {
-      await saveOutfit(outfits[index], items, prompt);
-      mark(index, { saved: true });
-      onSaved();
-    });
-
-  const rate = (index: number, type: FeedbackType, reason?: string) =>
-    feedback.send({ ...findOutfitItems(outfits[index].items, items), type, feedback: reason, prompt });
-
-  const handleLike = (index: number) =>
-    run({ index, name: 'like' }, async () => mark(index, { likeId: await rate(index, 'like') }));
-
-  const removeFeedback = async (id: string) => {
-    await feedback.remove(id);
-    updateOutfits(current => current.map(outfit => withoutFeedback(outfit, id)));
-  };
+  const handleUndoLike = (index: number) => run({ index, name: 'undo' }, () => ratings.undoLike(index));
 
   const handleUndoDislike = (index: number, dislikeId: string) =>
-    run({ index, name: 'undo' }, () => removeFeedback(dislikeId));
+    run({ index, name: 'undo' }, () => ratings.removeFeedback(dislikeId));
 
   const handleExplain = async (text: string, uncomfortable?: UncomfortableAnswer) => {
     if (!explaining) return;
@@ -121,18 +85,16 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
     const reason = text.trim() || undefined;
     if (uncomfortable) await saveComfort(items, uncomfortable, onItemUpdated);
     if (explaining.type === 'dislike') {
-      const dislikeId = await rate(index, 'dislike', reason);
-      mark(index, { dislikeId });
-      setNewDislikeId(dislikeId);
+      setNewDislikeId(await ratings.dislike(index, reason));
     } else if (likeId && reason) {
-      await feedback.explain(likeId, reason);
+      await ratings.explain(likeId, reason);
     }
     setExplaining(null);
   };
 
   const handleDeleteFeedback = async (id: string) => {
     if (!window.confirm('Are you sure you want to delete this feedback?')) return;
-    await removeFeedback(id);
+    await ratings.removeFeedback(id);
   };
 
   const explainedTitles = explaining ? outfits[explaining.index]?.items ?? [] : [];
@@ -147,10 +109,10 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
             items={items}
             pending={pending}
             failure={failure}
-            explainedFeedback={feedback.history.filter(entry => entry.feedback).map(({ id }) => id)}
+            explainedFeedback={ratings.history.filter(entry => entry.feedback).map(({ id }) => id)}
             onLike={handleLike}
             onExplain={(index, type) => setExplaining({ index, type })}
-            onSave={handleSave}
+            onUndoLike={handleUndoLike}
             onUndoDislike={handleUndoDislike}
             newDislikeId={newDislikeId}
             apiUrl={apiUrl}
@@ -169,7 +131,7 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
         apiUrl={apiUrl}
       />
 
-      <FeedbackHistory history={feedback.history} items={items} onDelete={handleDeleteFeedback} />
+      <FeedbackHistory history={ratings.history} items={items} onDelete={handleDeleteFeedback} />
     </>
   );
 };

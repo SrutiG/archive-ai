@@ -11,11 +11,11 @@ import OutfitPictureSpace from './OutfitPictureSpace';
 
 export interface PendingAction {
   index: number;
-  name: 'save' | 'like' | 'undo';
+  name: 'like' | 'undo';
 }
 
 export interface ActionFailure {
-  outfit: GeneratedOutfit;
+  index: number;
   message: string;
 }
 
@@ -30,7 +30,7 @@ interface GeneratedOutfitListProps {
   onLike: (index: number) => void;
   /** Opens the question about what works or what was off. */
   onExplain: (index: number, type: FeedbackType) => void;
-  onSave: (index: number) => void;
+  onUndoLike: (index: number) => void;
   onUndoDislike: (index: number, dislikeId: string) => void;
   /** The dislike that was saved just now. */
   newDislikeId?: string;
@@ -54,7 +54,7 @@ const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
   explainedFeedback,
   onLike,
   onExplain,
-  onSave,
+  onUndoLike,
   onUndoDislike,
   newDislikeId,
   apiUrl,
@@ -79,17 +79,17 @@ const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
     );
   };
 
-  const errorOf = (outfit: GeneratedOutfit) => (failure?.outfit === outfit ? failure.message : undefined);
+  const errorOf = (index: number) => (failure?.index === index ? failure.message : undefined);
   const hasReason = (feedbackId?: string) => feedbackId !== undefined && explainedFeedback.includes(feedbackId);
 
-  const renderDisliked = (outfit: GeneratedOutfit, index: number, dislikeId: string) => (
+  const renderDisliked = (index: number, dislikeId: string) => (
     <DislikedOutfit
       key={index}
       number={index + 1}
       hasReason={hasReason(dislikeId)}
       isNew={dislikeId === newDislikeId}
       isUndoing={pending?.index === index}
-      error={errorOf(outfit)}
+      error={errorOf(index)}
       onUndo={() => onUndoDislike(index, dislikeId)}
     />
   );
@@ -101,11 +101,11 @@ const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
       number={index + 1}
       items={items}
       pendingAction={pending?.index === index ? pending.name : undefined}
-      error={errorOf(outfit)}
+      error={errorOf(index)}
       isLikeExplained={hasReason(outfit.likeId)}
       onLike={() => onLike(index)}
       onExplain={type => onExplain(index, type)}
-      onSave={() => onSave(index)}
+      onUndo={() => onUndoLike(index)}
       apiUrl={apiUrl}
       picture={renderPicture(outfit)}
     />
@@ -122,7 +122,7 @@ const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
       />
       <div className="outfits-list">
         {outfits.map((outfit, index) =>
-          outfit.dislikeId ? renderDisliked(outfit, index, outfit.dislikeId) : renderCard(outfit, index)
+          outfit.dislikeId ? renderDisliked(index, outfit.dislikeId) : renderCard(outfit, index)
         )}
       </div>
     </>
