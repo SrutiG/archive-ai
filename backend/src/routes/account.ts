@@ -1,5 +1,5 @@
 import express from 'express';
-import { getUserFromRequest } from '../auth/requireAuth';
+import { getUserFromRequest, normalizeName } from '../auth/requireAuth';
 import * as db from '../database';
 import { handle } from '../http/handle';
 import { RequestError } from '../shared/requestError';
@@ -12,6 +12,15 @@ router.get('/me', handle('Failed to load your account', async (req, res) => {
     throw new RequestError(404, 'User not found');
   }
   res.json({ id: user.id, name: user.name, createdAt: user.created_at });
+}));
+
+router.put('/me', handle('Failed to change your name', async (req, res) => {
+  const name = normalizeName(req.body?.name);
+  if (!name) {
+    throw new RequestError(400, 'Please enter a name');
+  }
+  await db.renameUser(getUserFromRequest(req), name);
+  res.json({ name });
 }));
 
 router.post('/reload', handle('Failed to reload data', async (req, res) => {

@@ -41,6 +41,10 @@ export async function createUser(id: string, name: string, createdAt: string) {
   return { id, name, createdAt };
 }
 
+export async function renameUser(userId: string, name: string): Promise<void> {
+  await database.query('UPDATE users SET name = $1 WHERE id = $2', [name, userId]);
+}
+
 /** Creates the app user for a login. If a parallel request already did, returns that one. */
 export async function createUserForAuth(
   id: string,
