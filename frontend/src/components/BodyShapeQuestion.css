@@ -1,0 +1,30 @@
+.BodyShapeQuestion .ChoiceChips__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  max-width: 56rem;
+}
+
+.BodyShapeQuestion .ChoiceChips__options label {
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 0.75rem;
+  text-align: center;
+}
+
+.BodyShapeQuestion svg {
+  height: 8rem;
+  margin-bottom: 0.5rem;
+}
+
+.BodyShapeQuestion .ChoiceChips__options small {
+  margin: 0;
+  color: inherit;
+}
+
+.BodyShapeQuestion .ChoiceChips__options .BodyShapeQuestion__ownWords {
+  justify-content: center;
+}
+
+.BodyShapeQuestion .ChoiceChips__options button {
+  justify-self: start;
+}
