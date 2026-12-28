@@ -43,7 +43,7 @@ const ItemPhotoField: React.FC<ItemPhotoFieldProps> = ({ photo, disabled }) => {
       {camera.isCameraOpen ? (
         <CameraView camera={camera} onCapture={takePhoto} />
       ) : (
-        <>
+        <div className="ItemPhotoField__choices">
           <div className="photo-options">
             <Button type="button" variant="secondary" size="medium" onClick={camera.openCamera} disabled={disabled}>
               {labels.take}
@@ -67,7 +67,7 @@ const ItemPhotoField: React.FC<ItemPhotoFieldProps> = ({ photo, disabled }) => {
               </Button>
             </div>
           )}
-        </>
+        </div>
       )}
       {camera.error && <Message tone="error" className="ItemInput__camera-error">{camera.error}</Message>}
     </div>
