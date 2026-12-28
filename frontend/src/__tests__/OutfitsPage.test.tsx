@@ -14,7 +14,13 @@ const OUTFIT = { items: ['Silk Blouse', 'Wool Trousers'], justification: 'Sharp 
 const GENERATED = { outfits: [OUTFIT], clicksUsed: 1, maxClicks: 10 };
 
 const baseReplies = (): Parameters<typeof stubServer>[0] => ({
-  'GET /api/items': { body: [wardrobeItem('1', 'Silk Blouse', 'Tops'), wardrobeItem('2', 'Wool Trousers', 'Bottoms')] },
+  'GET /api/items': {
+    body: [
+      wardrobeItem('1', 'Silk Blouse', 'Tops'),
+      wardrobeItem('2', 'Wool Trousers', 'Bottoms'),
+      wardrobeItem('3', 'Suede Loafers', 'Shoes'),
+    ],
+  },
   'GET /api/user/profile': { body: {} },
   'GET /api/outfits/saved': { body: [] },
   'GET /api/outfits/feedback': { body: [] },
@@ -102,6 +108,19 @@ describe('OutfitsPage', () => {
     });
   });
 
+  it.each([
+    ['a pair of shoes', ['Tops', 'Bottoms']],
+    ['a pair of shoes', ['Dresses']],
+    ['a top and a bottom', ['Shoes', 'Bags']],
+    ['a top and a bottom and a pair of shoes', []],
+  ])('asks for %s when the wardrobe has only %j', async (missing, categories) => {
+    const items = categories.map((category, index) => wardrobeItem(`${index}`, category, category));
+    stubServer({ ...baseReplies(), 'GET /api/items': { body: items } });
+    renderPage();
+    expect(await screen.findByRole('heading', { name: `Add ${missing} first` })).toBeTruthy();
+    expect(screen.queryByLabelText("What's it for?")).toBeNull();
+  });
+
   describe('comfort', () => {
     const rated = (count: number, comfort: string) =>
       ['Tops', 'Bottoms', 'Shoes'].flatMap(category =>
@@ -146,6 +165,7 @@ describe('OutfitsPage', () => {
       showWith([
         wardrobeItem('1', 'Silk Blouse', 'Tops', { comfort: blouse }),
         wardrobeItem('2', 'Wool Trousers', 'Bottoms', { comfort: trousers }),
+        wardrobeItem('3', 'Suede Loafers', 'Shoes'),
       ]);
       await generate();
       await screen.findByText('Sharp and simple.');

@@ -63,6 +63,8 @@ const BY_ACCESSORY: Record<string, MaterialGroup[]> = {
   Hat: SOFT_ACCESSORIES,
   Scarf: SOFT_ACCESSORIES,
   Gloves: SOFT_ACCESSORIES,
+  Tie: SOFT_ACCESSORIES,
+  Watch: OTHER_ACCESSORIES,
   'Hair Accessory': OTHER_ACCESSORIES,
   Other: OTHER_ACCESSORIES,
 };
