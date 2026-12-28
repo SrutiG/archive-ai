@@ -4,24 +4,30 @@ import { useFoundItems } from '../hooks/useFoundItems';
 import type { Source } from '../utils/findItems';
 import './AddClothes.css';
 import ClothesSources from './ClothesSources';
+import ClothesAdded from './ClothesAdded';
 import FoundItemDetails from './FoundItemDetails';
 import FoundItemList from './FoundItemList';
+import SeeThroughQuestion, { mayBeSeeThrough } from './SeeThroughQuestion';
 
 interface AddClothesProps {
   /** The titles in the user's wardrobe, to point out what they may be adding twice. */
   ownedTitles: string[];
   onItemsAdded: (items: WardrobeItem[]) => void;
+  onItemUpdated: (item: WardrobeItem) => void;
   onDone: () => void;
   onUnsavedChange: (hasUnsaved: boolean) => void;
+  apiUrl: string;
   /** Other ways to add an item, shown under the first screen. */
   children: React.ReactNode;
 }
 
-/** Finds clothes in photos, links and lists, and lets the user check them before they are added. */
-const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onDone, onUnsavedChange, children }) => {
+/** Finds clothes in photos, links and lists, lets the user check and add them, and asks one question about them all. */
+const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onItemUpdated, onDone, onUnsavedChange, apiUrl, children }) => {
   const found = useFoundItems();
   const [isListOpen, setIsListOpen] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [addedItems, setAddedItems] = useState<WardrobeItem[]>([]);
+  const [isAsking, setIsAsking] = useState(false);
   const openItem = found.items.find(({ key }) => key === openKey);
   const hasFound = found.items.length > 0 || found.readingCount > 0;
 
@@ -38,8 +44,24 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onDo
     const added = await found.addAll();
     if (added.length === 0) return;
     onItemsAdded(added);
-    if (added.length === found.items.length) onDone();
+    setAddedItems(current => [...current, ...added]);
+    setIsAsking(true);
   };
+
+  const startAgain = () => {
+    setAddedItems([]);
+    setIsListOpen(false);
+  };
+
+  // Pieces that failed to add stay in the list, and come before the question
+  if (addedItems.length > 0 && !hasFound) {
+    const itemsToAsk = addedItems.filter(mayBeSeeThrough);
+    return isAsking && itemsToAsk.length > 0 ? (
+      <SeeThroughQuestion items={itemsToAsk} onItemUpdated={onItemUpdated} onAnswered={() => setIsAsking(false)} apiUrl={apiUrl} />
+    ) : (
+      <ClothesAdded items={addedItems} onAddMore={startAgain} onDone={onDone} apiUrl={apiUrl} />
+    );
+  }
 
   if (openItem) {
     return (

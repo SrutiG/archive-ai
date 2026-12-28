@@ -1,23 +1,16 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
-import { apiPut } from '../utils/api';
 import { checkMissingFields } from '../utils/checkMissingFields';
 import { getAnswerOptions, toItemChange, type ChoiceField } from '../utils/missingFieldAnswers';
 import MaterialQuestion from './MaterialQuestion';
 import { Message } from '../design-system';
 import StockPhotoImage from './StockPhotoImage';
 import { reportFailure } from '../utils/errorReports';
+import { changeItem } from '../utils/saveItem';
 import './MissingFieldsButton.css';
 
 const listQuestions = (items: WardrobeItem[]) =>
   checkMissingFields(items).flatMap(({ item, missingFields }) => missingFields.map(field => ({ itemId: item.id, field })));
-
-async function saveChange(itemId: string, change: Partial<WardrobeItem>): Promise<void> {
-  const response = await apiPut(`/api/items/${itemId}`, change);
-  if (!response.ok) {
-    throw new Error(`Saving the answer failed with status ${response.status}`);
-  }
-}
 
 interface ChoiceQuestionProps {
   item: WardrobeItem;
@@ -82,7 +75,7 @@ const MissingFieldsQuiz: React.FC<MissingFieldsQuizProps> = ({ intro, items, onI
     setSaving(true);
     setSaveFailed(false);
     try {
-      await saveChange(item.id, change);
+      await changeItem(item.id, change);
       onItemUpdated({ ...item, ...change });
       showNextQuestion();
     } catch (error) {

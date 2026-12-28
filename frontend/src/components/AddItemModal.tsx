@@ -13,10 +13,14 @@ interface AddItemModalProps {
   isOpen: boolean;
   onClose: () => void;
   onItemsAdded: (items: WardrobeItem[], aiWarning?: string) => void;
+  /** Pieces found in photos, links and lists, whose details the user has already checked. */
+  onFoundItemsAdded: (items: WardrobeItem[]) => void;
+  onItemUpdated: (item: WardrobeItem) => void;
   /** The titles in the user's wardrobe, to point out what they may be adding twice. */
   ownedTitles: string[];
   loading: boolean;
   setLoading: (loading: boolean) => void;
+  apiUrl: string;
 }
 
 type AddMode = 'find' | 'search' | 'manual';
@@ -25,9 +29,12 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
   isOpen,
   onClose,
   onItemsAdded,
+  onFoundItemsAdded,
+  onItemUpdated,
   ownedTitles,
   loading,
   setLoading,
+  apiUrl,
 }) => {
   const [mode, setMode] = useState<AddMode>('find');
   const [hasUnsavedInput, setHasUnsavedInput] = useState(false);
@@ -108,9 +115,11 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
             <div className="add-item-modal-body">
               <AddClothes
                 ownedTitles={ownedTitles}
-                onItemsAdded={onItemsAdded}
+                onItemsAdded={onFoundItemsAdded}
+                onItemUpdated={onItemUpdated}
                 onDone={closeModal}
                 onUnsavedChange={setHasUnsavedInput}
+                apiUrl={apiUrl}
               >
                 <button type="button" className="AddClothes__link" onClick={() => leaveFor('search')}>Search shops</button>
                 <button type="button" className="AddClothes__link" onClick={() => leaveFor('manual')}>Fill in a form</button>

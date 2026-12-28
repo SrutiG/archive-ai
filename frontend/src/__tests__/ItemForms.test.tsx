@@ -58,7 +58,7 @@ describe('adding an item by hand', () => {
     const onItemsAdded = vi.fn();
     const onClose = vi.fn();
     render(
-      <AddItemModal isOpen onClose={onClose} onItemsAdded={onItemsAdded} ownedTitles={[]} loading={false} setLoading={vi.fn()} />,
+      <AddItemModal isOpen onClose={onClose} onItemsAdded={onItemsAdded} onFoundItemsAdded={vi.fn()} onItemUpdated={vi.fn()} apiUrl="http://api.test" ownedTitles={[]} loading={false} setLoading={vi.fn()} />,
       { wrapper: ServerData }
     );
     await userEvent.click(screen.getByText('Fill in a form'));
@@ -148,7 +148,7 @@ it('turns the camera off when the form is left', async () => {
   });
   stubServer(CATEGORIES);
   render(
-    <AddItemModal isOpen onClose={vi.fn()} onItemsAdded={vi.fn()} ownedTitles={[]} loading={false} setLoading={vi.fn()} />,
+    <AddItemModal isOpen onClose={vi.fn()} onItemsAdded={vi.fn()} onFoundItemsAdded={vi.fn()} onItemUpdated={vi.fn()} apiUrl="http://api.test" ownedTitles={[]} loading={false} setLoading={vi.fn()} />,
     { wrapper: ServerData }
   );
   await userEvent.click(screen.getByText('Fill in a form'));

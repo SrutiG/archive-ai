@@ -1,5 +1,5 @@
 import type { WardrobeItem } from '../App';
-import { apiUpload } from './api';
+import { apiPut, apiUpload } from './api';
 import type { FoundItem } from './findItems';
 import type { ItemFormValues, Measurements } from './itemForm';
 
@@ -39,6 +39,11 @@ export function addFoundItem({ values, photo, imageUrl }: FoundItem) {
     form.append('imageUrl', imageUrl);
   }
   return send<WardrobeItem>(apiUpload('/api/items', form), 'Please try again.');
+}
+
+/** Saves a few details, and leaves the rest of the item as it is. */
+export function changeItem(id: string, change: Partial<WardrobeItem>) {
+  return send<WardrobeItem>(apiPut(`/api/items/${id}`, change), 'Failed to update item');
 }
 
 interface PhotoChange {
