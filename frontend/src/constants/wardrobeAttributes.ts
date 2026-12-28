@@ -1,3 +1,5 @@
+import { LEG_SHAPES, SLEEVES, STRAPS } from './silhouetteGroups';
+
 const formatOptionLabel = (value: string): string => {
   return value
     .replace(/-/g, ' ')
@@ -129,8 +131,7 @@ export const SILHOUETTE_OPTIONS = buildOptions([
   'cocoon',
   'trapeze',
   'bodycon',
-  'wide-leg',
-  'straight-leg',
+  ...LEG_SHAPES,
   'high-rise',
   'mid-rise',
   'low-rise',
@@ -150,9 +151,8 @@ export const SILHOUETTE_OPTIONS = buildOptions([
   'maxi',
   'tea-length',
   'floor-length',
-  'long-sleeve',
-  'short-sleeve',
-  'sleeveless',
+  ...SLEEVES,
+  ...STRAPS,
   'peplum',
   'asymmetrical-hem',
   'v-neck',

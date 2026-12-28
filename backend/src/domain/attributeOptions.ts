@@ -28,10 +28,13 @@ export const PATTERNS = [
 
 export const SILHOUETTES = [
   'a-line', 'column', 'fit-and-flare', 'cocoon', 'trapeze', 'bodycon', 'wide-leg', 'straight-leg',
+  'flared-leg', 'bootcut', 'tapered-leg', 'skinny-leg', 'barrel-leg',
   'high-rise', 'mid-rise', 'low-rise', 'cropped', 'hip-length', 'mid-thigh', 'waist-length',
   'knee-length', 'long', 'ankle-length', 'full-length', 'capri', '7/8-length', '3/4-length',
   'mini', 'midi', 'maxi', 'tea-length', 'floor-length', 'long-sleeve', 'short-sleeve',
-  'sleeveless', 'peplum', 'asymmetrical-hem', 'v-neck', 'boat-neck', 'mock-neck', 'turtleneck',
+  'cap-sleeve', '3/4-sleeve', 'sleeveless',
+  'spaghetti-strap', 'thick-strap', 'racerback', 'one-shoulder', 'strapless',
+  'peplum', 'asymmetrical-hem', 'v-neck', 'boat-neck', 'mock-neck', 'turtleneck',
   'crew-neck', 'scoop-neck', 'scoop', 'square-neck', 'sweetheart', 'off-the-shoulder',
   'halter-neck', 'cowl-neck', 'hooded', 'collared', 'collarless', 'lapel', 'other',
 ] as const;

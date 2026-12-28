@@ -58,6 +58,7 @@ Facts: brand, colors, fabrics, silhouettes, pattern, fit, warmth, sheerness, siz
 - brand is the maker's usual full name, such as "Maison Margiela" for "Margiela". It is null when no maker is named.
 - size is a clothing size, such as "M". For a bag it is Mini, Small, Medium or Large. shoeSize is for shoes only.
 - Use the most specific option: "olive" is olive, not green, and "cream" is cream, not white.
+- silhouettes covers each part that applies: sleeves or straps, neckline, length, rise and leg shape. "sleeveless" goes with the kind of strap when that is known.
 - warmth is how warm it is to wear, such as a "heavy winter coat". A "light gray" item is not lightweight.
 - "Mock neck" is mock-neck, not turtleneck.
 - Use an empty array or null for anything that is neither stated nor shown.
