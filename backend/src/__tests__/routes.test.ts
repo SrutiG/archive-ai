@@ -211,6 +211,16 @@ describe('adding and editing an item', () => {
   });
 });
 
+describe('account', () => {
+  it('changes the name, but not to an empty one', async () => {
+    await call('put', '/api/me').send({ name: '  Alex ' }).expect(200);
+    const refused = await call('put', '/api/me').send({ name: ' ' });
+    expect(refused.status).toBe(400);
+    expect(refused.body.error).toBe('Please enter a name');
+    expect((await call('get', '/api/me')).body.name).toBe('Alex');
+  });
+});
+
 describe('outfits', () => {
   it('names the categories that are missing', async () => {
     await addItem('Black Tee', 'Tops');

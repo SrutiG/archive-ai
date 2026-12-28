@@ -1,6 +1,7 @@
 import React from 'react';
 import './ProfilePage.css';
 import LoadError from '../components/LoadError';
+import NameField from '../components/NameField';
 import ProfileTabs from '../components/ProfileTabs';
 import { PageHeader } from '../design-system';
 import { saveProfile, useProfile } from '../hooks/useProfile';
@@ -10,7 +11,9 @@ const ProfilePage: React.FC<{ apiUrl: string }> = ({ apiUrl }) => {
 
   return (
     <div className="ProfilePage">
-      <PageHeader title="Your Profile" description="Everything here is optional, and saves as you go." />
+      <PageHeader title="Your Profile" description="Everything here is optional, and saves as you go.">
+        <NameField />
+      </PageHeader>
       {profile ? (
         <ProfileTabs saved={profile} onSave={saveProfile} apiUrl={apiUrl} />
       ) : (

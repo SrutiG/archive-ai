@@ -6,6 +6,8 @@ import ProfilePage from '../pages/ProfilePage';
 import { stubServer } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
+const refreshUser = vi.hoisted(() => vi.fn());
+vi.mock('../contexts/UserContext', () => ({ useUser: () => ({ currentUser: { id: 'user-1', name: 'Sam' }, refreshUser }) }));
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -152,6 +154,24 @@ describe('ProfilePage', () => {
     await toggle('Easy to fasten');
     await userEvent.clear(field('Anything else'));
     await expectSaved(fetchMock, { comfortNeeds: ['Soft fabrics'] });
+  });
+
+  it('changes the name, and keeps what was typed when that fails', async () => {
+    const fetchMock = await openProfile('Style', { 'PUT /api/me': { status: 500, body: {} } });
+    await userEvent.click(screen.getByRole('button', { name: 'Change your name' }));
+    expect(field('Your name').value).toBe('Sam');
+    await userEvent.clear(field('Your name'));
+    await userEvent.type(field('Your name'), 'Alex');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText("We couldn't save your name. Please try again.");
+    expect(field('Your name').value).toBe('Alex');
+    expect(refreshUser).not.toHaveBeenCalled();
+    expect(JSON.parse(String(fetchMock.mock.calls.slice(-1)[0][1]?.body))).toEqual({ name: 'Alex' });
+
+    stubServer({ 'PUT /api/me': { body: { name: 'Alex' } } });
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByRole('button', { name: 'Change your name' });
+    expect(refreshUser).toHaveBeenCalledOnce();
   });
 
   it('takes up to four styles', async () => {
