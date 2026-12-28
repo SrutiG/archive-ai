@@ -104,6 +104,66 @@ describe('OutfitsPage', () => {
     });
   });
 
+  describe('comfort', () => {
+    const rated = (count: number, comfort: string) =>
+      ['Tops', 'Bottoms', 'Shoes'].flatMap(category =>
+        Array.from({ length: count }, (_, index) => wardrobeItem(`${category}-${index}`, `${category} ${index}`, category, { comfort }))
+      );
+    const showWith = (items: ReturnType<typeof rated>) => {
+      const fetchMock = stubServer({ ...baseReplies(), 'GET /api/items': { body: items } });
+      renderPage();
+      return fetchMock;
+    };
+
+    it('asks how long an outfit should stay comfortable, for any plan', async () => {
+      const fetchMock = showWith(rated(3, 'all-day'));
+      await userEvent.click(await screen.findByLabelText('All day'));
+      await userEvent.type(screen.getByLabelText("What's it for?"), 'A wedding');
+      await generate();
+      await screen.findByText('Sharp and simple.');
+      expect(lastRequest(fetchMock)).toMatchObject({ prompt: 'A wedding. Stays comfortable: all day', comfort: 'all-day' });
+    });
+
+    it('does not ask with fewer than three rated tops, bottoms and shoes', async () => {
+      const fetchMock = showWith(rated(3, 'all-day').slice(1));
+      await userEvent.click(await screen.findByLabelText('No time for hair or makeup'));
+      expect(screen.queryByRole('group', { name: 'How long should it stay comfortable?' })).toBeNull();
+      await generate();
+      await screen.findByText('Sharp and simple.');
+      expect(lastRequest(fetchMock)).toEqual({ prompt: 'No time for hair or makeup', selectedItemIds: [] });
+    });
+
+    it('does not offer all day when too few pieces last that long', async () => {
+      showWith(rated(3, 'few-hours'));
+      await screen.findByLabelText('A few hours');
+      expect(screen.queryByLabelText('All day')).toBeNull();
+    });
+
+    it.each([
+      ['all-day', 'all-day', 'Comfortable all day'],
+      ['few-hours', 'all-day', 'Comfortable for a few hours, because of the Silk Blouse'],
+      ['few-minutes', 'few-hours', 'Comfortable for a few minutes, because of the Silk Blouse'],
+      ['all-day', undefined, null],
+    ])('says how long an outfit lasts: %s and %s', async (blouse, trousers, expected) => {
+      showWith([
+        wardrobeItem('1', 'Silk Blouse', 'Tops', { comfort: blouse }),
+        wardrobeItem('2', 'Wool Trousers', 'Bottoms', { comfort: trousers }),
+      ]);
+      await generate();
+      await screen.findByText('Sharp and simple.');
+      expect(screen.queryByText(/^Comfortable /)?.textContent ?? null).toBe(expected);
+    });
+
+    it('lets the user write the next plan while outfits are being made', async () => {
+      stubServer({ ...baseReplies(), 'POST /api/outfits/generate': new Promise(() => {}) });
+      renderPage();
+      await generate();
+      await screen.findByRole('button', { name: 'Making outfits...' });
+      await userEvent.type(screen.getByLabelText("What's it for?"), 'Dinner');
+      expect(screen.getByLabelText<HTMLTextAreaElement>("What's it for?").value).toBe('Dinner');
+    });
+  });
+
   it('forgets generated outfits on sign-out', async () => {
     stubServer(baseReplies());
     const page = renderPage();

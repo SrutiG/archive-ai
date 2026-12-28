@@ -6,10 +6,9 @@ import ChoiceChips from './ChoiceChips';
 interface TemperatureSelectProps {
   plan: OutfitPlan;
   onChange: (changes: Partial<OutfitPlan>) => void;
-  disabled: boolean;
 }
 
-const TemperatureSelect: React.FC<TemperatureSelectProps> = ({ plan, onChange, disabled }) => {
+const TemperatureSelect: React.FC<TemperatureSelectProps> = ({ plan, onChange }) => {
   const { degrees, temperatureUnit: unit } = plan;
 
   const changeUnit = (next: TemperatureUnit) =>
@@ -29,7 +28,6 @@ const TemperatureSelect: React.FC<TemperatureSelectProps> = ({ plan, onChange, d
             // With the unit, in case the profile loads after this and has the other one
             onChange({ temperatureUnit: unit, degrees: target.value === '' ? undefined : Number(target.value) })
           }
-          disabled={disabled}
         >
           <option value="">Any temperature</option>
           {temperatureChoices(unit).map(choice => (
@@ -46,7 +44,6 @@ const TemperatureSelect: React.FC<TemperatureSelectProps> = ({ plan, onChange, d
         value={unit}
         onChange={choice => changeUnit(choice === '°C' ? '°C' : '°F')}
         isJoined
-        disabled={disabled}
       />
     </div>
   );

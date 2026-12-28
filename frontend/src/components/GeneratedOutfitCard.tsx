@@ -4,6 +4,7 @@ import type { WardrobeItem } from '../App';
 import { Button, Heading, Message } from '../design-system';
 import type { GeneratedOutfit } from '../hooks/useGeneratedOutfits';
 import type { FeedbackType } from '../hooks/useOutfitFeedback';
+import { describeOutfitComfort } from '../utils/outfitComfort';
 import { findOutfitPieces } from '../utils/outfitPieces';
 import StockPhotoImage from './StockPhotoImage';
 
@@ -32,6 +33,8 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
   picture,
 }) => {
   const isLiked = Boolean(outfit.liked);
+  const pieces = findOutfitPieces({ itemIds: [], itemTitles: outfit.items }, items);
+  const comfort = describeOutfitComfort(pieces.flatMap(({ item }) => item ?? []));
 
   return (
     <article className="GeneratedOutfitCard">
@@ -39,7 +42,7 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
       <div className="GeneratedOutfitCard__details">
         <Heading level={3}>Outfit {number}</Heading>
         <ul className="GeneratedOutfitCard__pieces">
-          {findOutfitPieces({ itemIds: [], itemTitles: outfit.items }, items).map(({ title, item }) => (
+          {pieces.map(({ title, item }) => (
             <li key={title}>
               <div className="GeneratedOutfitCard__photo">
                 {item && <StockPhotoImage item={item} apiUrl={apiUrl} alt="" exampleLabel="Example" />}
@@ -48,6 +51,7 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
             </li>
           ))}
         </ul>
+        {comfort && <p className="GeneratedOutfitCard__comfort">{comfort}</p>}
         <StylistAdvice outfit={outfit} />
         <div className="GeneratedOutfitCard__actions">
           <Button variant={isLiked ? 'primary' : 'secondary'} onClick={() => onRate('like')} disabled={isSaving || isLiked}>
