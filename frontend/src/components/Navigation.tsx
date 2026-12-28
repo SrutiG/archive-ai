@@ -1,12 +1,25 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useUser } from '../contexts/UserContext';
 import './Navigation.css';
+
+function useEscapeToClose(isOpen: boolean, close: () => void) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, close]);
+}
 
 const Navigation: React.FC = () => {
   const location = useLocation();
   const { currentUser, signOut } = useUser();
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+
+  useEscapeToClose(showMobileMenu, () => setShowMobileMenu(false));
 
   const handleMobileMenuToggle = () => {
     setShowMobileMenu(!showMobileMenu);
@@ -25,7 +38,8 @@ const Navigation: React.FC = () => {
         <button 
           className="mobile-menu-toggle"
           onClick={handleMobileMenuToggle}
-          aria-label="Toggle menu"
+          aria-label="Menu"
+          aria-expanded={showMobileMenu}
         >
           <span></span>
           <span></span>
