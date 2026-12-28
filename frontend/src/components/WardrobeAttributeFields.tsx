@@ -78,7 +78,7 @@ interface WardrobeAttributeFieldsProps {
 
 const WardrobeAttributeFields: React.FC<WardrobeAttributeFieldsProps> = ({ values, onChange }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const visible = getVisibleAttributes(values.category, values.subCategory);
+  const visible = getVisibleAttributes(values);
   const fields = getFields(values).filter(field => visible.includes(field.name));
 
   return (

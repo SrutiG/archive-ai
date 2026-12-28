@@ -1,11 +1,11 @@
 import type { WardrobeItem } from '../App';
 import { BOTTOM_LENGTHS, PANTS_LENGTHS, SKIRT_LENGTHS, TOP_LENGTHS } from '../constants/silhouetteGroups';
 
-type ItemKind = Pick<WardrobeItem, 'category' | 'subCategory'>;
+export type ItemKind = Pick<WardrobeItem, 'category' | 'subCategory'>;
 
 const CLOTHES = ['Tops', 'Bottoms', 'Dresses', 'Dresses & One-Pieces', 'Outerwear', 'Activewear'];
 /** Leaves out "Other", which holds watches and hair clips, and jewelry that was saved as an accessory. */
-const WARM_OR_NOT_ACCESSORIES = ['Beanie', 'Earmuffs', 'Hat', 'Scarf', 'Gloves', 'Tights', 'Socks'];
+const WARM_OR_NOT_ACCESSORIES = ['Beanie', 'Earmuffs', 'Headband', 'Hat', 'Scarf', 'Gloves', 'Tights', 'Socks'];
 
 /** Whether pieces of this kind can be warmer or cooler, so that it is worth asking. */
 export function canBeWarm({ category, subCategory = '' }: ItemKind): boolean {
@@ -20,6 +20,10 @@ export const isOnlyForHotDaysOrNot = ({ category, subCategory }: ItemKind): bool
 /** Whether pieces of this kind can be casual or formal. Nobody has a formal swimsuit or formal leggings for the gym. */
 export const canBeDressy = ({ category }: ItemKind): boolean =>
   category === 'Shoes' || (CLOTHES.includes(category) && category !== 'Activewear');
+
+/** Overalls hang from the shoulders, so nobody thinks about where the waist sits. */
+export const hasRise = ({ category, subCategory }: ItemKind): boolean =>
+  category === 'Bottoms' && subCategory !== 'Overalls';
 
 /** The lengths that a piece of this kind comes in. None when its name already says it, as for shorts. */
 export function getLengths({ category, subCategory = '' }: ItemKind): string[] {

@@ -1,3 +1,5 @@
+import { canBeWarm, type ItemKind } from '../utils/questionFit';
+
 export type WardrobeAttributeId =
   | 'colors'
   | 'fabrics'
@@ -42,66 +44,47 @@ const FOOTWEAR_ATTRIBUTES: WardrobeAttributeId[] = [
   'careNotes',
 ];
 
+/** Bags too. How warm or see-through a piece is depends on the kind of accessory. */
 const ACCESSORY_ATTRIBUTES: WardrobeAttributeId[] = [
   'colors',
   'fabrics',
   'pattern',
-  'warmth',
-  'sheerness',
   'styleTags',
+  'formalities',
   'seasons',
   'occasions',
   'brand',
   'careNotes',
 ];
+const ACCESSORIES_WITH_SHEERNESS = ['Tights', 'Socks', 'Scarf', 'Gloves'];
 
-const BAG_ATTRIBUTES = ACCESSORY_ATTRIBUTES.filter(
+const JEWELRY_ATTRIBUTES = ACCESSORY_ATTRIBUTES.filter(
+  attribute => attribute !== 'pattern' && attribute !== 'seasons'
+);
+
+const SLEEPWEAR_ATTRIBUTES = APPAREL_WITH_SILHOUETTE.filter(attribute => attribute !== 'formalities');
+const SWIMWEAR_ATTRIBUTES = SLEEPWEAR_ATTRIBUTES.filter(
   attribute => attribute !== 'warmth' && attribute !== 'sheerness'
 );
 
-const JEWELRY_ATTRIBUTES: WardrobeAttributeId[] = [
-  'colors',
-  'fabrics',
-  'styleTags',
-  'occasions',
-  'brand',
-  'careNotes',
-];
-
-const CATEGORY_ATTRIBUTE_VISIBILITY: Record<string, WardrobeAttributeId[]> = {
-  Tops: APPAREL_WITH_SILHOUETTE,
-  Bottoms: APPAREL_WITH_SILHOUETTE,
-  Dresses: APPAREL_WITH_SILHOUETTE,
-  Outerwear: APPAREL_WITH_SILHOUETTE,
-  'Dresses & One-Pieces': APPAREL_WITH_SILHOUETTE,
-  'Underwear & Sleepwear': APPAREL_WITH_SILHOUETTE,
-  Swimwear: APPAREL_WITH_SILHOUETTE,
-  Activewear: APPAREL_WITH_SILHOUETTE,
+/** The rest are clothes, which have every detail. */
+const ATTRIBUTES_BY_CATEGORY: Record<string, WardrobeAttributeId[]> = {
+  'Underwear & Sleepwear': SLEEPWEAR_ATTRIBUTES,
+  Swimwear: SWIMWEAR_ATTRIBUTES,
   Shoes: FOOTWEAR_ATTRIBUTES,
-  Accessories: ACCESSORY_ATTRIBUTES,
-  Bags: BAG_ATTRIBUTES,
+  Bags: ACCESSORY_ATTRIBUTES,
   Jewelry: JEWELRY_ATTRIBUTES,
-  default: APPAREL_WITH_SILHOUETTE,
 };
 
-export function getVisibleAttributes(
-  category?: string,
-  subCategory?: string
-): WardrobeAttributeId[] {
-  if (category) {
-    const trimmed = category.trim();
-    if (trimmed && CATEGORY_ATTRIBUTE_VISIBILITY[trimmed]) {
-      return [...CATEGORY_ATTRIBUTE_VISIBILITY[trimmed]];
-    }
-  }
-
-  if (subCategory) {
-    const trimmed = subCategory.trim();
-    if (trimmed && CATEGORY_ATTRIBUTE_VISIBILITY[trimmed]) {
-      return [...CATEGORY_ATTRIBUTE_VISIBILITY[trimmed]];
-    }
-  }
-
-  return [...CATEGORY_ATTRIBUTE_VISIBILITY.default];
+function getAccessoryAttributes(accessory: ItemKind): WardrobeAttributeId[] {
+  const attributes = [...ACCESSORY_ATTRIBUTES];
+  if (canBeWarm(accessory)) attributes.push('warmth');
+  if (ACCESSORIES_WITH_SHEERNESS.includes(accessory.subCategory ?? '')) attributes.push('sheerness');
+  return attributes;
 }
 
+/** The details that make sense for this kind of item. Nobody has see-through sunglasses. */
+export function getVisibleAttributes(item: ItemKind): WardrobeAttributeId[] {
+  if (item.category === 'Accessories') return getAccessoryAttributes(item);
+  return ATTRIBUTES_BY_CATEGORY[item.category] ?? APPAREL_WITH_SILHOUETTE;
+}

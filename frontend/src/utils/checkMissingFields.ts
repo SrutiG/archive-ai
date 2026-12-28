@@ -2,7 +2,7 @@ import type { WardrobeItem } from '../App';
 import { hasSuitableGuess } from '../constants/materials';
 import { NECKLINES, RISES } from '../constants/silhouetteGroups';
 import { getVisibleAttributes } from '../constants/wardrobeAttributeVisibility';
-import { canBeDressy, canBeWarm, getLengths } from './questionFit';
+import { canBeDressy, canBeWarm, getLengths, hasRise } from './questionFit';
 
 export type MissingField = 'color' | 'material' | 'size' | 'neckline' | 'length' | 'rise' | 'warmth' | 'dressiness';
 
@@ -20,11 +20,9 @@ const lacksAll = (item: WardrobeItem, choices: string[]) => {
 };
 
 const isTop = ({ category }: WardrobeItem) => category === 'Tops' || category === 'Outerwear';
-/** Overalls hang from the shoulders, so nobody thinks about where the waist sits. */
-const hasRise = ({ category, subCategory }: WardrobeItem) => category === 'Bottoms' && subCategory !== 'Overalls';
 /** Some bodysuits are saved as another kind of top, so the name counts too. */
 const isBodysuit = ({ title }: WardrobeItem) => /bodysuit/i.test(title);
-const hasMaterial = ({ category }: WardrobeItem) => getVisibleAttributes(category).includes('fabrics');
+const hasMaterial = (item: WardrobeItem) => getVisibleAttributes(item).includes('fabrics');
 
 /** When to ask for each field, in the order to ask. */
 const IS_MISSING: Array<[MissingField, (item: WardrobeItem) => boolean]> = [
