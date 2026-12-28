@@ -8,13 +8,27 @@ import GeneratedOutfitCard from './GeneratedOutfitCard';
 import GeneratedOutfitsHeader from './GeneratedOutfitsHeader';
 import OutfitPictureSpace from './OutfitPictureSpace';
 
+export interface PendingAction {
+  index: number;
+  name: 'save' | 'like';
+}
+
+export interface ActionFailure {
+  outfit: GeneratedOutfit;
+  message: string;
+}
+
 interface GeneratedOutfitListProps {
   outfits: GeneratedOutfit[];
   prompt?: string;
   items: WardrobeItem[];
-  savingIndex: number | null;
-  saveFailure: { outfit: GeneratedOutfit; message: string } | null;
-  onRate: (index: number, type: FeedbackType) => void;
+  pending: PendingAction | null;
+  failure: ActionFailure | null;
+  /** The ids of the likes that already have a reason. */
+  explainedLikes: string[];
+  onLike: (index: number) => void;
+  /** Opens the question about what works or what was off. */
+  onExplain: (index: number, type: FeedbackType) => void;
   onSave: (index: number) => void;
   apiUrl: string;
 }
@@ -31,9 +45,11 @@ const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
   outfits,
   prompt,
   items,
-  savingIndex,
-  saveFailure,
-  onRate,
+  pending,
+  failure,
+  explainedLikes,
+  onLike,
+  onExplain,
   onSave,
   apiUrl,
 }) => {
@@ -72,9 +88,11 @@ const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
             outfit={outfit}
             number={index + 1}
             items={items}
-            isSaving={savingIndex === index}
-            saveError={saveFailure?.outfit === outfit ? saveFailure.message : undefined}
-            onRate={type => onRate(index, type)}
+            pendingAction={pending?.index === index ? pending.name : undefined}
+            error={failure?.outfit === outfit ? failure.message : undefined}
+            isLikeExplained={outfit.likeId !== undefined && explainedLikes.includes(outfit.likeId)}
+            onLike={() => onLike(index)}
+            onExplain={type => onExplain(index, type)}
             onSave={() => onSave(index)}
             apiUrl={apiUrl}
             picture={renderPicture(outfit)}

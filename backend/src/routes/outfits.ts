@@ -3,7 +3,7 @@ import { getUserFromRequest } from '../auth/requireAuth';
 import { handle } from '../http/handle';
 import { limitText } from '../http/textLimits';
 import { aiLimiter, pictureLimiter } from '../security/rateLimits';
-import { deleteFeedback, listFeedback, saveFeedback } from '../services/feedback';
+import { deleteFeedback, explainFeedback, listFeedback, saveFeedback } from '../services/feedback';
 import { generateOutfitsForUser } from '../services/outfitGeneration';
 import { getOutfitPicture, listOutfitPictures } from '../services/outfitPictures';
 import { getClicksUsed, MAX_CLICKS_PER_DAY } from '../services/outfitQuota';
@@ -47,6 +47,11 @@ router.get('/feedback', handle('Failed to fetch feedback', async (req, res) => {
 
 router.post('/feedback', limitText, handle('Failed to save feedback', async (req, res) => {
   res.status(201).json(await saveFeedback(getUserFromRequest(req), req.body));
+}));
+
+router.put('/feedback/:id', limitText, handle('Failed to save feedback', async (req, res) => {
+  await explainFeedback(getUserFromRequest(req), req.params.id, req.body.feedback);
+  res.json({ message: 'Feedback saved' });
 }));
 
 router.delete('/feedback/:id', handle('Failed to delete feedback', async (req, res) => {

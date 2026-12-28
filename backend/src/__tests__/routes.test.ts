@@ -267,6 +267,18 @@ describe('outfits', () => {
     expect(saved).toMatchObject({ prompt: 'Dinner', ...advice });
   });
 
+  it('adds a reason to a like that is already saved', async () => {
+    const tee = await addItem('Black Tee', 'Tops');
+    const liked = (await call('post', '/api/outfits/feedback').send({ itemIds: [tee.id], type: 'like' })).body;
+
+    expect((await call('put', `/api/outfits/feedback/${liked.id}`).send({ feedback: ' Easy to wear ' })).status).toBe(200);
+    expect((await call('get', '/api/outfits/feedback')).body).toEqual([
+      expect.objectContaining({ id: liked.id, type: 'like', feedback: 'Easy to wear' }),
+    ]);
+    expect((await call('put', `/api/outfits/feedback/${liked.id}`).send({ feedback: ' ' })).status).toBe(400);
+    expect((await call('put', '/api/outfits/feedback/unknown').send({ feedback: 'Easy' })).status).toBe(404);
+  });
+
   it('refuses unknown items and unknown feedback types', async () => {
     const tee = await addItem('Black Tee', 'Tops');
     const byId = await call('post', '/api/outfits/save').send({ itemIds: [tee.id, 'missing'] });

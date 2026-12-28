@@ -5,7 +5,8 @@ export interface GeneratedOutfit {
   items: string[];
   justification: string;
   stylingSuggestions: string[];
-  liked?: boolean;
+  /** The feedback that says the user likes it. */
+  likeId?: string;
   saved?: boolean;
 }
 

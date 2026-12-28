@@ -386,19 +386,20 @@ describe('OutfitsPage', () => {
 
   describe('feedback', () => {
     const LIKED = { id: 'f1', itemIds: ['1', '9'], itemTitles: ['Old name', '- Lost Hat'], type: 'like', feedback: 'So good', prompt: 'Dinner', createdAt: '2026-01-02T12:00:00Z' };
-    const rate = async (type: 'Like' | 'Dislike', reason: string) => {
-      await userEvent.click(await screen.findByRole('button', { name: type }));
-      await userEvent.type(screen.getByLabelText(type === 'Like' ? /What works/ : /What was off/), reason);
-      await userEvent.click(screen.getByRole('button', { name: `Submit ${type}` }));
+    const dislike = async (reason: string) => {
+      await userEvent.click(await screen.findByRole('button', { name: 'Dislike' }));
+      await userEvent.type(screen.getByLabelText(/What was off/), reason);
+      await userEvent.click(screen.getByRole('button', { name: 'Submit Dislike' }));
     };
+    const like = async () => userEvent.click(await screen.findByRole('button', { name: 'Like' }));
 
-    it('marks a liked outfit and adds it to the history', async () => {
-      const replies: Parameters<typeof stubServer>[0] = { ...baseReplies(), 'POST /api/outfits/feedback': { body: {} } };
+    it('likes an outfit at the first press, and adds it to the history', async () => {
+      const replies: Parameters<typeof stubServer>[0] = { ...baseReplies(), 'POST /api/outfits/feedback': { body: LIKED } };
       const fetchMock = stubServer(replies);
       renderPage();
       await generate();
       replies['GET /api/outfits/feedback'] = { body: [LIKED] };
-      await rate('Like', 'So good');
+      await like();
 
       await screen.findByText('Liked');
       await userEvent.click(await screen.findByRole('button', { name: /Feedback History \(1\)/ }));
@@ -410,15 +411,46 @@ describe('OutfitsPage', () => {
         itemIds: ['1', '2'],
         itemTitles: ['Silk Blouse', 'Wool Trousers'],
         type: 'like',
-        feedback: 'So good',
       });
+    });
+
+    it('asks what works after a like, and stops asking once the user has said', async () => {
+      const { feedback: _reason, ...unexplained } = LIKED;
+      const replies: Parameters<typeof stubServer>[0] = {
+        ...baseReplies(),
+        'POST /api/outfits/feedback': { body: unexplained },
+        'PUT /api/outfits/feedback/f1': { body: {} },
+      };
+      const fetchMock = stubServer(replies);
+      renderPage();
+      await generate();
+      replies['GET /api/outfits/feedback'] = { body: [unexplained] };
+      await like();
+      await userEvent.click(await screen.findByRole('button', { name: 'Say what works' }));
+      await userEvent.type(screen.getByLabelText('What works?'), 'So good');
+      replies['GET /api/outfits/feedback'] = { body: [LIKED] };
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Say what works' })).toBeNull());
+      const call = fetchMock.mock.calls.find(([, options]) => options?.method === 'PUT');
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ feedback: 'So good' });
+    });
+
+    it('says so when a like cannot be saved', async () => {
+      stubServer({ ...baseReplies(), 'POST /api/outfits/feedback': { status: 500, body: { error: 'Not saved' } } });
+      renderPage();
+      await generate();
+      await like();
+
+      expect((await screen.findByRole('alert')).textContent).toBe('Not saved');
+      screen.getByRole('button', { name: 'Like' });
     });
 
     it('takes a disliked outfit off the list', async () => {
       stubServer({ ...baseReplies(), 'POST /api/outfits/feedback': { body: {} } });
       renderPage();
       await generate();
-      await rate('Dislike', 'Too plain');
+      await dislike('Too plain');
 
       await waitFor(() => expect(screen.queryByText('Sharp and simple.')).toBeNull());
       expect(screen.queryByRole('button', { name: 'Submit Dislike' })).toBeNull();
@@ -429,7 +461,7 @@ describe('OutfitsPage', () => {
       stubServer({ ...baseReplies(), 'POST /api/outfits/feedback': { status: 500, body: { error: 'Not saved' } } });
       renderPage();
       await generate();
-      await rate('Dislike', 'Too plain');
+      await dislike('Too plain');
 
       expect((await screen.findByRole('alert')).textContent).toBe('Not saved');
       expect(screen.getByLabelText<HTMLTextAreaElement>(/What was off/).value).toBe('Too plain');

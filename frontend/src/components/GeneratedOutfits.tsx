@@ -7,7 +7,7 @@ import { apiPost } from '../utils/api';
 import { findOutfitItems } from '../utils/findOutfitItems';
 import FeedbackHistory from './FeedbackHistory';
 import FeedbackModal from './FeedbackModal';
-import GeneratedOutfitList from './GeneratedOutfitList';
+import GeneratedOutfitList, { type ActionFailure, type PendingAction } from './GeneratedOutfitList';
 
 interface GeneratedOutfitsProps {
   generated: ReturnType<typeof useGeneratedOutfits>;
@@ -38,9 +38,10 @@ async function saveOutfit(outfit: GeneratedOutfit, items: WardrobeItem[], prompt
 const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, setsMade, onSaved, apiUrl, children }) => {
   const { outfits, prompt, updateOutfits } = generated;
   const feedback = useOutfitFeedback();
-  const [savingIndex, setSavingIndex] = useState<number | null>(null);
-  const [saveFailure, setSaveFailure] = useState<{ outfit: GeneratedOutfit; message: string } | null>(null);
-  const [rating, setRating] = useState<{ index: number; type: FeedbackType } | null>(null);
+  const [pending, setPending] = useState<PendingAction | null>(null);
+  const [failure, setFailure] = useState<ActionFailure | null>(null);
+  /** The outfit that the user is saying more about. */
+  const [explaining, setExplaining] = useState<{ index: number; type: FeedbackType } | null>(null);
   const section = useBringIntoView(setsMade);
 
   const takeOffList = (index: number) => updateOutfits(current => current.filter((_, i) => i !== index));
@@ -48,37 +49,50 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, s
   const mark = (index: number, change: Partial<GeneratedOutfit>) =>
     updateOutfits(current => current.map((outfit, i) => (i === index ? { ...outfit, ...change } : outfit)));
 
-  const handleSave = async (index: number) => {
-    setSavingIndex(index);
-    setSaveFailure(null);
+  const run = async (action: PendingAction, work: () => Promise<void>) => {
+    setPending(action);
+    setFailure(null);
     try {
-      await saveOutfit(outfits[index], items, prompt);
-      mark(index, { saved: true });
-      onSaved();
+      await work();
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to save outfit';
-      setSaveFailure({ outfit: outfits[index], message });
+      const message = error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+      setFailure({ outfit: outfits[action.index], message });
     } finally {
-      setSavingIndex(null);
+      setPending(null);
     }
   };
 
-  const handleRate = async (reason: string) => {
-    if (!rating) return;
-    const { index, type } = rating;
-    const rated = findOutfitItems(outfits[index].items, items);
-    await feedback.send({ ...rated, type, feedback: reason.trim() || undefined, prompt });
-    setRating(null);
-    if (type === 'dislike') {
+  const handleSave = (index: number) =>
+    run({ index, name: 'save' }, async () => {
+      await saveOutfit(outfits[index], items, prompt);
+      mark(index, { saved: true });
+      onSaved();
+    });
+
+  const rate = (index: number, type: FeedbackType, reason?: string) =>
+    feedback.send({ ...findOutfitItems(outfits[index].items, items), type, feedback: reason, prompt });
+
+  const handleLike = (index: number) =>
+    run({ index, name: 'like' }, async () => mark(index, { likeId: await rate(index, 'like') }));
+
+  const handleExplain = async (text: string) => {
+    if (!explaining) return;
+    const { index } = explaining;
+    const { likeId } = outfits[index];
+    const reason = text.trim() || undefined;
+    if (explaining.type === 'dislike') {
+      await rate(index, 'dislike', reason);
       takeOffList(index);
-      return;
+    } else if (likeId && reason) {
+      await feedback.explain(likeId, reason);
     }
-    mark(index, { liked: true });
+    setExplaining(null);
   };
 
   const handleDeleteFeedback = async (id: string) => {
     if (!window.confirm('Are you sure you want to delete this feedback?')) return;
     await feedback.remove(id);
+    mark(outfits.findIndex(({ likeId }) => likeId === id), { likeId: undefined });
   };
 
   return (
@@ -89,9 +103,11 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, s
             outfits={outfits}
             prompt={prompt}
             items={items}
-            savingIndex={savingIndex}
-            saveFailure={saveFailure}
-            onRate={(index, type) => setRating({ index, type })}
+            pending={pending}
+            failure={failure}
+            explainedLikes={feedback.history.filter(entry => entry.feedback).map(({ id }) => id)}
+            onLike={handleLike}
+            onExplain={(index, type) => setExplaining({ index, type })}
             onSave={handleSave}
             apiUrl={apiUrl}
           />
@@ -100,11 +116,11 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, s
       {children}
 
       <FeedbackModal
-        isOpen={rating !== null}
-        onClose={() => setRating(null)}
-        onSubmit={handleRate}
-        type={rating?.type ?? 'like'}
-        outfitItems={rating ? outfits[rating.index]?.items ?? [] : []}
+        isOpen={explaining !== null}
+        onClose={() => setExplaining(null)}
+        onSubmit={handleExplain}
+        type={explaining?.type ?? 'like'}
+        outfitItems={explaining ? outfits[explaining.index]?.items ?? [] : []}
       />
 
       <FeedbackHistory history={feedback.history} items={items} onDelete={handleDeleteFeedback} />
