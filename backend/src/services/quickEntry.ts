@@ -19,6 +19,7 @@ const INSTRUCTIONS = `You are a wardrobe assistant. The user will share a free-f
 - "title": human-friendly title in Title Case, ideally 3-8 words. Start with the brand if the user names one.
 - "category": the category that fits best.
 - "description": one or two short sentences (max 250 characters) that keep every detail the user gave about the item: brand, color, material, size, shape, fit, style and where they wear it. Add nothing that they did not say.
+A suit is separate items: its jacket, its trousers or skirt, and its vest if they name one.
 If no items are found, return an empty list.`;
 
 /** Finds the separate items in a free-text list of clothes. Throws AIServiceError if the AI fails. */

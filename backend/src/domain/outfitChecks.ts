@@ -30,9 +30,9 @@ export function findMissingParts(items: WardrobeItem[]): OutfitPart[] {
 }
 
 /** Accessories that take each other's place, so an outfit has one from each group at most. */
-const INTERCHANGEABLE_ACCESSORIES = [['Hat', 'Beanie', 'Headband', 'Earmuffs'], ['Scarf'], ['Gloves']];
+const INTERCHANGEABLE_ACCESSORIES = [['Hat', 'Beanie', 'Headband', 'Earmuffs'], ['Scarf'], ['Gloves'], ['Tie']];
 
-/** Whether a person can wear all of these at once: one pair of shoes, one bag, one hat, one scarf and one pair of gloves at most. */
+/** Whether a person can wear all of these at once: one pair of shoes, one bag, one hat, one scarf, one pair of gloves and one tie at most. */
 export function canBeWornTogether(items: WardrobeItem[]): boolean {
   const accessories = items.filter(item => item.category === 'Accessories');
   const groups = [

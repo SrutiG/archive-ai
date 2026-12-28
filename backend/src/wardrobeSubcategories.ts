@@ -38,12 +38,16 @@ export type WardrobeSubCategory =
   | 'Socks'
   | 'Sunglasses'
   | 'Hair Accessory'
+  | 'Tie'
+  | 'Watch'
+  | 'Cufflinks'
   | 'Dresses'
   | 'Jumpsuits & Rompers'
   | 'Overalls'
   | 'Underwear & Sleepwear'
   | 'Swimwear'
   | 'Blazer'
+  | 'Vest'
   | 'Coat'
   | 'Jacket'
   | 'Trench'
@@ -98,6 +102,9 @@ const CATEGORY_SUBCATEGORY_DEFINITIONS: Record<string, SubcategoryDefinition[]> 
   ],
   Jewelry: [
     { name: 'Necklace', keywords: ['necklace', 'pendant', 'choker'] },
+    // Before the bracelet, because of its "cuff"
+    { name: 'Cufflinks', keywords: ['cufflink', 'cuff link'] },
+    { name: 'Watch', keywords: ['watch'] },
     { name: 'Bracelet', keywords: ['bracelet', 'bangle', 'cuff'] },
     // Before the ring, because "earring" has "ring" in it
     { name: 'Earrings', keywords: ['earring', 'earrings', 'stud', 'hoop'] },
@@ -115,7 +122,10 @@ const CATEGORY_SUBCATEGORY_DEFINITIONS: Record<string, SubcategoryDefinition[]> 
     { name: 'Tights', keywords: ['tight', 'hosiery'] },
     { name: 'Socks', keywords: ['sock', 'socks'] },
     { name: 'Sunglasses', keywords: ['sunglass', 'sunglasses', 'shades', 'sunnies'] },
-    { name: 'Hair Accessory', keywords: ['hair accessory', 'hair clip', 'barrette', 'scrunchie'] },
+    { name: 'Hair Accessory', keywords: ['hair accessory', 'hair clip', 'barrette', 'scrunchie', 'hair tie'] },
+    { name: 'Watch', keywords: ['watch'] },
+    // Last, because other pieces can be tie-dyed or tie at the waist
+    { name: 'Tie', keywords: ['tie', 'necktie', 'bowtie'] },
     DEFAULT_OTHER,
   ],
   Dresses: [
@@ -136,8 +146,19 @@ const CATEGORY_SUBCATEGORY_DEFINITIONS: Record<string, SubcategoryDefinition[]> 
     { name: 'Swimwear', keywords: ['swim', 'bikini', 'swimsuit', 'one-piece', 'one piece', 'tankini', 'rashguard', 'rash guard', 'boardshort', 'board short', 'trunks'] },
     DEFAULT_OTHER,
   ],
+  // An outfit needs to know which of these are bottoms. "Short" is missing, because sleeves are short too.
+  Activewear: [
+    { name: 'Leggings', keywords: ['legging', 'running tight'] },
+    { name: 'Joggers', keywords: ['jogger', 'sweatpant'] },
+    { name: 'Shorts', keywords: ['shorts'] },
+    { name: 'Skirt', keywords: ['skirt', 'skort'] },
+    { name: 'Pants', keywords: ['pant'] },
+    DEFAULT_OTHER,
+  ],
   Outerwear: [
-    { name: 'Blazer', keywords: ['blazer', 'sport coat', 'sportcoat'] },
+    { name: 'Blazer', keywords: ['blazer', 'sport coat', 'sportcoat', 'suit jacket', 'suit coat'] },
+    // Before the coat, because "waistcoat" has "coat" in it
+    { name: 'Vest', keywords: ['vest', 'waistcoat', 'gilet'] },
     { name: 'Coat', keywords: ['coat', 'overcoat', 'topcoat', 'peacoat', 'duffle coat', 'puffer', 'puffer coat', 'down coat'] },
     { name: 'Jacket', keywords: ['jacket', 'bomber', 'denim jacket', 'leather jacket', 'windbreaker', 'wind breaker', 'parka', 'anorak', 'field jacket', 'moto jacket'] },
     { name: 'Trench', keywords: ['trench', 'trench coat'] },

@@ -4,7 +4,7 @@ import { BOTTOM_LENGTHS, PANTS_LENGTHS, SKIRT_LENGTHS, TOP_LENGTHS } from '../co
 export type ItemKind = Pick<WardrobeItem, 'category' | 'subCategory'>;
 
 const CLOTHES = ['Tops', 'Bottoms', 'Dresses', 'Dresses & One-Pieces', 'Outerwear', 'Activewear'];
-/** Leaves out "Other", which holds watches and hair clips, and jewelry that was saved as an accessory. */
+/** Leaves out "Other", which holds jewelry that was saved as an accessory. */
 const WARM_OR_NOT_ACCESSORIES = ['Beanie', 'Earmuffs', 'Headband', 'Hat', 'Scarf', 'Gloves', 'Tights', 'Socks'];
 
 /** Whether pieces of this kind can be warmer or cooler, so that it is worth asking. */
