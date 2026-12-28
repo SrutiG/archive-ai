@@ -79,6 +79,20 @@ it('shows a baseball cap as a cap, not as a felt hat', async () => {
   expect(fakeGenerateImage.mock.calls[0][0].prompt).toContain('one black baseball cap');
 });
 
+it('looks in storage once for a picture that is there', async () => {
+  fakeGenerateImage.mockResolvedValue(PICTURE);
+  const path = 'Bottoms?subcategory=Jeans&color=blue';
+
+  await getPhoto(path);
+  await waitFor(() => stored.size > 0);
+  const url = await getPhoto(path);
+  findFileUrl.mockClear();
+
+  expect(url).toContain('https://storage.test/examples/');
+  expect(await getPhoto(path)).toBe(url);
+  expect(findFileUrl).not.toHaveBeenCalled();
+});
+
 it('says while a picture is being made, and when it is no longer worth waiting for', async () => {
   let failToMake = (_error: Error) => {};
   fakeGenerateImage.mockReturnValue(new Promise((_resolve, reject) => (failToMake = reject)));

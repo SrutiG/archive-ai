@@ -1,4 +1,4 @@
-import { describeExamplePhoto } from '../domain/examplePhotos';
+import { describeExamplePhoto, type ExamplePhoto } from '../domain/examplePhotos';
 import { slugify } from '../domain/slugs';
 import { RequestError } from '../shared/requestError';
 import { findFileUrl, findNewestFileUrl, isSupabaseConfigured } from '../supabaseStorage';
@@ -21,6 +21,12 @@ const DEFAULT_SUBCATEGORIES: Record<string, string> = {
   Swimwear: 'swimwear',
 };
 
+/**
+ * Where the pictures found so far are, by path. A picture keeps its address once it is made, and there are
+ * only so many types and colors. Missing ones are not remembered, because they may be made at any time.
+ */
+const knownExampleUrls = new Map<string, string>();
+
 interface StockPhoto {
   /** Null when there is no picture of this type yet. */
   url: string | null;
@@ -39,7 +45,7 @@ export async function getStockPhoto(category: string, subcategory?: string, colo
   const example = describeExamplePhoto(category, subcategory, color);
   // Asked before looking in storage, so that a picture finished in between is not missed
   const wasBeingMade = example !== undefined && isExamplePhotoBeingMade(example);
-  const exampleUrl = example && (await findFileUrl(example.path));
+  const exampleUrl = example && (await findExampleUrl(example));
   if (exampleUrl) {
     return { url: exampleUrl, isBeingMade: false };
   }
@@ -50,6 +56,18 @@ export async function getStockPhoto(category: string, subcategory?: string, colo
     throw new RequestError(404, 'No stock photos found', { folderPath });
   }
   return { url, isBeingMade };
+}
+
+async function findExampleUrl({ path }: ExamplePhoto): Promise<string | null> {
+  const known = knownExampleUrls.get(path);
+  if (known) {
+    return known;
+  }
+  const url = await findFileUrl(path);
+  if (url) {
+    knownExampleUrls.set(path, url);
+  }
+  return url;
 }
 
 function olderPhotoFolder(category: string, subcategory?: string): string {
