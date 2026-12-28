@@ -40,3 +40,12 @@ test('saves an edit made before the category list has loaded', async ({ page }) 
   });
   await renameItem(page, 'Grey Wool Coat', 'Charcoal Wool Coat');
 });
+
+test('shows each new piece at the start of its row', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 1600 });
+  await signIn(page, uniqueName('Shoe collector'));
+  for (const title of ['Loafers', 'Clogs', 'Sandals', 'Ankle Boots', 'Ballet Flats']) {
+    await addItem(page, title, 'Shoes');
+    await expect(itemCard(page, title)).toBeInViewport({ ratio: 0.9 });
+  }
+});
