@@ -6,7 +6,7 @@ import { canBeWornTogether, findMissingParts, includesShoes } from '../domain/ou
 import { describeTastePicks, wearsShoes } from '../domain/userProfile';
 import { RequestError } from '../shared/requestError';
 import { appGenerator, OUTFITS_SHOWN, type OutfitBrief, type OutfitSet } from './outfitGenerators';
-import { MAX_CLICKS_PER_DAY, recordClick, requireClicksLeft } from './outfitQuota';
+import { recordClick, requireClicksLeft } from './outfitQuota';
 
 const RECENT_OUTFITS = 20;
 /** A wardrobe without winter clothes lacks everything, and a long list reads as a reproach. */
@@ -21,7 +21,7 @@ interface OutfitRequest {
 }
 
 export async function generateOutfitsForUser(userId: string, request: OutfitRequest) {
-  const clicksUsed = await requireClicksLeft(userId);
+  const { clicksUsed, maxClicks } = await requireClicksLeft(userId);
   const [allItems, profile] = await Promise.all([db.getItemsByUser(userId), db.getProfile(userId)]);
   const { prompt } = request;
   const needsShoes = wearsShoes(profile ?? {});
@@ -44,7 +44,7 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
     })),
     warning: [explainFewOutfits(outfits.length), warnAboutCold({ outfits, fahrenheit }, allItems)].filter(Boolean).join(' ') || undefined,
     clicksUsed,
-    maxClicks: MAX_CLICKS_PER_DAY,
+    maxClicks,
   };
 }
 

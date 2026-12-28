@@ -22,6 +22,7 @@ const TABLES: Record<string, Columns> = {
     last_click_reset_date: 'TEXT',
     suggestions_dismissed_at: 'TEXT',
     pictures_per_day: 'INTEGER',
+    outfit_generations_per_day: 'INTEGER',
   },
   user_profiles: {
     user_id: `TEXT PRIMARY KEY ${OWNER}`,
