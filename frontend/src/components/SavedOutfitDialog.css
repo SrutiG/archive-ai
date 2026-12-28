@@ -1,0 +1,98 @@
+.SavedOutfitDialog {
+  width: min(960px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 2rem 2rem 0;
+  border: 1px solid #000;
+  background: #fff;
+  color: #000;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.SavedOutfitDialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.SavedOutfitDialog header p {
+  margin-top: 0.5rem;
+  color: #595959;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.SavedOutfitDialog__content {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+}
+
+.SavedOutfitDialog__picture {
+  width: 40%;
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+}
+
+.SavedOutfitDialog ul {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 40%), 1fr));
+  gap: 1.25rem 1rem;
+  list-style: none;
+}
+
+.SavedOutfitDialog li {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.SavedOutfitDialog__photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin-bottom: 0.5rem;
+  background: #f5f5f5;
+  color: #595959;
+  text-align: center;
+  overflow: hidden;
+}
+
+.SavedOutfitDialog__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Stays in view, so that a long outfit can be closed without scrolling */
+.SavedOutfitDialog footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 1rem 0;
+  background: #fff;
+}
+
+.SavedOutfitDialog footer > :first-child {
+  margin-right: auto;
+}
+
+@media (max-width: 640px) {
+  .SavedOutfitDialog {
+    padding: 1.25rem 1.25rem 0;
+  }
+
+  .SavedOutfitDialog__content {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .SavedOutfitDialog__picture {
+    width: 100%;
+  }
+}

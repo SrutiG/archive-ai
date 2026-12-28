@@ -5,6 +5,7 @@ import { RequestError } from '../shared/requestError';
 import { computeMetricsFromWardrobeItems } from '../styleMetrics';
 import type { StyleMetrics } from '../styleMetricsTypes';
 import { createReferenceRefresher, requireOutfitItems, type ItemReferences } from './outfitItems';
+import { createPictureFinder } from './outfitPictures';
 
 interface OutfitToSave extends ItemReferences {
   prompt?: string;
@@ -12,10 +13,16 @@ interface OutfitToSave extends ItemReferences {
   styleMetrics?: StyleMetrics;
 }
 
-export async function listSavedOutfits(userId: string): Promise<SavedOutfit[]> {
+interface ListedOutfit extends SavedOutfit {
+  /** Only if the user has visualized this outfit. */
+  pictureUrl?: string;
+}
+
+export async function listSavedOutfits(userId: string): Promise<ListedOutfit[]> {
   const outfits: SavedOutfit[] = await db.getSavedOutfits(userId);
   const refresh = createReferenceRefresher(await db.getItemsByUser(userId));
-  return outfits.map(outfit => ({ ...outfit, ...refresh(outfit) }));
+  const findPicture = await createPictureFinder(userId);
+  return outfits.map(outfit => ({ ...outfit, ...refresh(outfit), pictureUrl: findPicture(outfit.itemIds) }));
 }
 
 export async function saveOutfit(userId: string, request: OutfitToSave): Promise<SavedOutfit> {

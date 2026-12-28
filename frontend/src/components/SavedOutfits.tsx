@@ -6,6 +6,7 @@ import { matchesSearch, searchableText } from '../utils/filterItems';
 import { findOutfitPieces } from '../utils/outfitPieces';
 import LoadError from './LoadError';
 import SavedOutfitCard from './SavedOutfitCard';
+import SavedOutfitDialog from './SavedOutfitDialog';
 
 interface SavedOutfitsProps {
   outfits: SavedOutfit[];
@@ -19,6 +20,7 @@ interface SavedOutfitsProps {
 
 const SavedOutfits: React.FC<SavedOutfitsProps> = ({ outfits, loading, loadFailed, reload, remove, items, apiUrl }) => {
   const [search, setSearch] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
 
   if (loading && outfits.length === 0) {
     return (
@@ -35,12 +37,12 @@ const SavedOutfits: React.FC<SavedOutfitsProps> = ({ outfits, loading, loadFaile
     return <p className="SavedOutfits__empty">No saved outfits yet. Create some, then save the ones you like.</p>;
   }
 
-  const shown = outfits
-    .map(outfit => ({ outfit, pieces: findOutfitPieces(outfit, items) }))
-    .filter(({ outfit, pieces }) => {
-      const pieceText = pieces.map(({ item, title }) => (item ? searchableText(item) : title));
-      return matchesSearch([outfit.prompt, ...pieceText].join(' '), search);
-    });
+  const withPieces = outfits.map(outfit => ({ outfit, pieces: findOutfitPieces(outfit, items) }));
+  const shown = withPieces.filter(({ outfit, pieces }) => {
+    const pieceText = pieces.map(({ item, title }) => (item ? searchableText(item) : title));
+    return matchesSearch([outfit.prompt, ...pieceText].join(' '), search);
+  });
+  const opened = withPieces.find(({ outfit }) => outfit.id === openId);
 
   return (
     <section className="SavedOutfits" aria-label="Saved outfits">
@@ -55,9 +57,12 @@ const SavedOutfits: React.FC<SavedOutfitsProps> = ({ outfits, loading, loadFaile
       {shown.length === 0 && <p className="SavedOutfits__empty">No saved outfit matches this search.</p>}
       <div className="SavedOutfits__grid">
         {shown.map(({ outfit, pieces }) => (
-          <SavedOutfitCard key={outfit.id} outfit={outfit} pieces={pieces} onDelete={remove} apiUrl={apiUrl} />
+          <SavedOutfitCard key={outfit.id} outfit={outfit} pieces={pieces} onOpen={() => setOpenId(outfit.id)} apiUrl={apiUrl} />
         ))}
       </div>
+      {opened && (
+        <SavedOutfitDialog {...opened} onDelete={remove} onClose={() => setOpenId(null)} apiUrl={apiUrl} />
+      )}
     </section>
   );
 };

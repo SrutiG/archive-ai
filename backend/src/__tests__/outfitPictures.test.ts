@@ -151,6 +151,21 @@ it('deletes the pictures an item appears in with the item, and no others', async
   expect(fakeGenerateImage).toHaveBeenCalledTimes(2);
 });
 
+it('shows the picture with the saved outfit, and draws nothing for outfits without one', async () => {
+  const [top, skirt] = [await addTop(), await addSkirt()];
+  await visualize({ itemIds: [top, skirt] });
+  await call('post', '/api/outfits/save').send({ itemIds: [skirt, top] });
+  await call('post', '/api/outfits/save').send({ itemIds: [skirt] });
+
+  const { body: outfits } = await request(app).get('/api/outfits/saved').set('Authorization', `Bearer ${auth.token(user.id)}`);
+
+  const pictureOf = (itemIds: string[]) =>
+    outfits.find((outfit: { itemIds: string[] }) => outfit.itemIds.length === itemIds.length).pictureUrl;
+  expect(pictureOf([skirt, top])).toBe(`https://signed/${[...stored][0]}`);
+  expect(pictureOf([skirt])).toBeUndefined();
+  expect(fakeGenerateImage).toHaveBeenCalledTimes(1);
+});
+
 it('stops new pictures at the daily limit, and still opens saved ones', async () => {
   process.env.OUTFIT_PICTURES_PER_DAY = '1';
   const [top, skirt] = [await addTop(), await addSkirt()];

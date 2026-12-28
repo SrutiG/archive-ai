@@ -46,8 +46,18 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw }: Pict
   };
 }
 
+/** Finds the saved picture of an outfit, as a link that the browser can open. Never draws one. */
+export async function createPictureFinder(userId: string): Promise<(itemIds: string[]) => string | undefined> {
+  const pictures = await withPhotoLinks<{ itemIds: string[]; imageUrl?: string }>(await db.getOutfitPictures(userId));
+  const links = new Map(pictures.map(({ itemIds, imageUrl }) => [outfitKey(itemIds), imageUrl]));
+  return itemIds => links.get(outfitKey(itemIds));
+}
+
+/** The same pieces in any order are the same outfit. */
+const outfitKey = (itemIds: string[]): string => [...new Set(itemIds)].sort().join(' ');
+
 function drawOnce(userId: string, pieces: WardrobeItem[]): Promise<OutfitPicture> {
-  const key = [userId, ...idsOf(pieces).sort()].join(' ');
+  const key = `${userId} ${outfitKey(idsOf(pieces))}`;
   const inProgress = beingDrawn.get(key);
   if (inProgress) {
     return inProgress;
