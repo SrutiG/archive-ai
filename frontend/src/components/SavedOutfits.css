@@ -103,11 +103,17 @@
   grid-column: auto;
 }
 
-.SavedOutfitCard__deleted {
+.SavedOutfitCard__deleted,
+.SavedOutfitCard__more {
   display: grid;
   place-items: center;
   color: #595959;
   font-size: 0.625rem;
+}
+
+.SavedOutfitCard__more {
+  color: #000;
+  font-size: 0.875rem;
 }
 
 .SavedOutfitCard__prompt {
