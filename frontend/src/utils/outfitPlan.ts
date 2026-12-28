@@ -4,7 +4,6 @@ import { precipitationAt, temperatureChoices, type TemperatureUnit } from './tem
 export interface OutfitPlan {
   /** How long it should stay comfortable, as a value of OUTFIT_COMFORT_CHOICES. */
   comfort?: string;
-  noHairOrMakeup: boolean;
   occasion: string;
   formality?: string;
   boldness?: string;
@@ -22,7 +21,6 @@ export interface OutfitPlan {
 export const MAX_ANSWER_LENGTH = 850;
 
 export const EMPTY_PLAN: OutfitPlan = {
-  noHairOrMakeup: false,
   occasion: '',
   temperatureUnit: '°F',
   mayRainOrSnow: false,
@@ -50,8 +48,7 @@ export const OUTFIT_COMFORT_CHOICES = [
   { value: 'any', label: "Doesn't matter", meaning: 'Anything goes', request: "Comfort doesn't matter" },
 ];
 
-/** The stylist's instructions on the server use the same words as these two. */
-const NO_HAIR_OR_MAKEUP = 'No time for hair or makeup';
+/** The stylist's instructions on the server use the same words. */
 const AT_HOME = ' at home';
 
 export const BOLDNESS_CHOICES: PlanChoice[] = [
@@ -87,7 +84,6 @@ export function describePlan(plan: OutfitPlan): string | undefined {
   const answers = [
     withoutFinalStop(plan.occasion),
     OUTFIT_COMFORT_CHOICES.find(({ value }) => value === plan.comfort)?.request,
-    plan.noHairOrMakeup && NO_HAIR_OR_MAKEUP,
     formality && `Formality: ${withMeaning(formality, FORMALITY_CHOICES)}`,
     boldness && `Boldness: ${withMeaning(boldness, BOLDNESS_CHOICES)}`,
     degrees !== undefined && `Temperature: ${degrees}${temperatureUnit}${homeCity ? AT_HOME : ''}`,

@@ -43,6 +43,12 @@ export function canBeWornTogether(items: WardrobeItem[]): boolean {
 export const isWearable = (items: WardrobeItem[], needsShoes = true): boolean =>
   findMissingParts(items, needsShoes).length === 0 && canBeWornTogether(items);
 
+/** Whether a piece that the person only wears on its own is worn with another top. Outerwear can go over anything. */
+export function layersPieceWornAlone(items: WardrobeItem[]): boolean {
+  const tops = items.filter(item => partsOf(item).includes('top'));
+  return tops.length > 1 && tops.some(item => item.layering === 'alone');
+}
+
 const ACCESSORY_CATEGORIES = ['Accessories', 'Bags', 'Jewelry'];
 
 /** From this share of clothes in common, one outfit looks like a repeat of the other. */

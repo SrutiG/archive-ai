@@ -219,6 +219,41 @@ it('tells the AI how comfortable each item is, and nothing about the ones the us
   );
 });
 
+it('tells the AI how the user layers an item, and nothing about the ones without an answer', async () => {
+  const wardrobe = [
+    item('cardigan', 'Tops', { layering: 'over' }),
+    item('turtleneck', 'Tops', { layering: 'under' }),
+    item('shirt', 'Tops', { layering: 'both' }),
+    item('corset', 'Tops', { layering: 'alone' }),
+    item('jeans', 'Bottoms'),
+    item('boots', 'Shoes'),
+  ];
+  await styleWith({ wardrobe }, [1, 5, 6]);
+  expect(lastPrompt()).toContain(
+    '1. Item cardigan | Tops | layering: goes over another piece\n' +
+      '2. Item turtleneck | Tops | layering: goes under another piece\n' +
+      '3. Item shirt | Tops | layering: goes over or under another piece\n' +
+      '4. Item corset | Tops | layering: never with another piece over or under it\n' +
+      '5. Item jeans | Bottoms\n'
+  );
+});
+
+describe('a piece that the user only wears on its own', () => {
+  const wardrobe = [
+    item('corset', 'Tops', { layering: 'alone' }), item('tee', 'Tops'), item('jeans', 'Bottoms'), item('boots', 'Shoes'), item('coat', 'Outerwear'),
+  ];
+
+  it('is never shown with another top, and can go under a coat', async () => {
+    const styled = await styleWith({ wardrobe }, [1, 2, 3, 4], [1, 3, 4, 5]);
+    expect(styled).toEqual([['corset', 'jeans', 'boots', 'coat']]);
+  });
+
+  it('is shown with another top when the user picked both', async () => {
+    const selectedItems = [wardrobe[0], wardrobe[1]];
+    expect(await styleWith({ wardrobe, selectedItems }, [1, 2, 3, 4])).toHaveLength(1);
+  });
+});
+
 describe('the picks in the profile', () => {
   it('reach the AI, apart from the ones that say nothing', async () => {
     const user = await createTestUser();

@@ -1,5 +1,7 @@
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import type { OutfitComparison, OutfitFeedback, StyleRule, WardrobeComfortOption, WardrobeItem, WardrobeWearableWhenOption } from '../../domain';
+import type {
+  OutfitComparison, OutfitFeedback, StyleRule, WardrobeComfortOption, WardrobeItem, WardrobeLayeringOption, WardrobeWearableWhenOption,
+} from '../../domain';
 import type { OutfitBrief } from './outfitGenerator';
 
 const MAX_SAVED_EXAMPLES = 15;
@@ -15,20 +17,20 @@ If the request gives a boldness, every outfit in the set keeps to it. Layers bel
 - Safe: pieces that anyone would wear together, in colors that clearly go together. Familiar layers, such as a cardigan over a tee, a shirt under a sweater or a blazer over a fine knit. No statement pieces or clashing patterns. The point of interest is one small detail, such as a belt or simple jewelry.
 - Balanced: a safe outfit with one unexpected piece or pairing.
 - Bold: an unusual pairing or a statement piece leads, and the rest supports it.
-- Surprise: each outfit starts from one idea that the person would not think of and that shows at first glance, and the idea is a different one each time. For example, a short-sleeved tee over a long-sleeved top, a skirt over slim pants, a sporty piece with a draped one, long under short, or a pattern in an otherwise plain outfit. A plain top with plain pants and a coat is a failure, and so is a familiar outfit with one accessory added. Casual clothes, comfort and easy days limit which pieces you can use, not how you combine them. The outfit still has to work, and "reason" names the idea.
+- Surprise: each outfit starts from one idea that the person would not think of and that shows at first glance, and the idea is a different one each time. For example, a short-sleeved tee over a long-sleeved top, a skirt over slim pants, a sporty piece with a draped one, long under short, or a pattern in an otherwise plain outfit. A plain top with plain pants and a coat is a failure, and so is a familiar outfit with one accessory added. Casual clothes and comfort limit which pieces you can use, not how you combine them. The outfit still has to work, and "reason" names the idea.
 
 Every outfit:
 - Has a top, a bottom and one pair of shoes, or no shoes if the wardrobe has none. A dress or jumpsuit counts as top and bottom. Overalls need a top under them.
 - Suits the temperature, before it looks good. Above 70°F, leave out heavy knits and coats. At 50°F and below, every outfit has outerwear over its tops, however many tops it has. That is a coat or jacket marked warm, or layers that are as warm: a lighter jacket, hoodie or rain jacket over a sweater, cardigan or sweatshirt, with a slim top under that. A thin top or tee under a light jacket is not warm enough. Not everyone owns a heavy coat or wants one every time, so use both ways when the wardrobe allows.
 - Below 55°F, has long sleeves and covered legs under the outer layer. A tank, corset or short-sleeved top is only for a cold day with a sweater, blazer or jacket over it and the coat on top. If there is no such layer to add, choose a long-sleeved top instead. Check the top of every outfit for this before you answer.
 - Suits what the person will be doing. For errands, travel or a day on foot, take easy pieces and flat shoes that are good to walk in, and keep the dressy ones for another day.
-- Can be layered in any weather and at any boldness. Below 60°F, it is layered: a slim top, then a second top or a light jacket over it, then outerwear if it is cold enough. At most one or two outfits of the set may have a single top under a coat. From 60°F to 75°F, layer about half of the set with something light that comes off easily, such as an open shirt or a thin cardigan. Above that, only add a thin, airy piece worn open. Cardigans, zip-ups, vests and shirts worn open go over another top, even though they are listed as tops, and a slim long-sleeved top goes under a tee, a sweatshirt or a sweater.
+- Can be layered in any weather and at any boldness. Below 60°F, it is layered: a slim top, then a second top or a light jacket over it, then outerwear if it is cold enough. At most one or two outfits of the set may have a single top under a coat. From 60°F to 75°F, layer about half of the set with something light that comes off easily, such as an open shirt or a thin cardigan. Above that, only add a thin, airy piece worn open. Cardigans, zip-ups, vests and shirts worn open go over another top, even though they are listed as tops, and a slim long-sleeved top goes under a tee, a sweatshirt or a sweater. If an item says how the person layers it, that decides instead. It is only about tops with tops: outerwear can always go on top.
 - Uses each layer for a reason, and leaves something of it visible, such as a hem, a collar or a different sleeve length. Two collars, two hoods, two loose layers or two plain tops of the same shape fight each other. Wear two bottoms together only for a skirt over slim pants.
 - Covers up sheer pieces with a layer over or under them.
 - Balances its shapes, usually with one loose piece and the rest closer to the body. Check that the shoes suit the width of the hem.
 - Has at least one point of interest, such as a belt, jewelry, texture or an unusual shape. Do not add accessories that would be hidden or compete.
 - Has at most one bag.
-- Has at most one piece on the head (a hat, beanie, headband or earmuffs), one scarf and one pair of gloves. Below 45°F, add a warm scarf, gloves and something warm for the head from the ones they own, in colors that suit the coat, and leave out rings that the gloves would cover. Above 60°F, leave the warm ones out.
+- Has at most one piece on the head (a hat, beanie, headband or earmuffs), one scarf and one pair of gloves. At 45°F and below, add a warm scarf, gloves and something warm for the head from the ones they own, in colors that suit the coat, and leave out rings that the gloves would cover. Above 60°F, leave the warm ones out.
 - Keeps lounge and sports clothes apart from delicate or dressy pieces, unless the contrast is the point.
 
 If the person says what they usually like, every outfit shows it, unless the request asks for something else. Start from pieces in their colors, styles and fit, and take the nearest piece where the wardrobe has none. Meet their comfort needs in every outfit, shoes included, whenever the wardrobe can. This holds for formal outfits too: take the most formal pieces that are comfortable for them, not more formal ones that are not. If they need flat shoes, that is the sleekest flat pair, never heels.
@@ -38,8 +40,6 @@ Items can say how long they are comfortable to wear. An item that does not say i
 - Pieces that are comfortable for a few hours suit dinner and other short plans.
 - Leave out pieces that are comfortable for only a few minutes, except in the one case they give. "Over a layer" means that a soft top or tights go under it, in the same outfit.
 - If the request says how long the outfit should stay comfortable, that decides, whatever the plan is, and the pieces that do not last that long are already left out. Dress the rest for the occasion as you would any others, not as loungewear.
-
-If the request says there is no time for hair or makeup, the clothes do the work. Use at most two accessories, bag included, and let one strong piece or layer lead, such as a long coat, big boots, a hat or an unusual shape, so that loose hair and a bare face look deliberate. Leave out looks that seem unfinished without styling, such as a delicate dress with bare shoulders.
 
 The person's own notes on an item, and their feedback on earlier outfits, come before your taste. Work out the reason behind each note and apply it to similar items. A note about one occasion applies to occasions like it, not to all of them.
 
@@ -97,6 +97,13 @@ const WEARABLE_WHEN_MEANINGS: Record<WardrobeWearableWhenOption, string> = {
   'asked-for': 'if the request names it',
 };
 
+const LAYERING_MEANINGS: Record<WardrobeLayeringOption, string> = {
+  over: 'goes over another piece',
+  under: 'goes under another piece',
+  both: 'goes over or under another piece',
+  alone: 'never with another piece over or under it',
+};
+
 /** An uncomfortable piece with no exception still needs one here, or the AI goes on using it. */
 function describeWhenWearable({ category, comfort, wearableWhen }: WardrobeItem): string | undefined {
   const when = wearableWhen ?? (comfort === 'few-minutes' ? 'asked-for' : undefined);
@@ -119,6 +126,7 @@ function describeItem(item: WardrobeItem): string {
     ['season', item.seasons],
     ['warmth', item.warmth],
     ['see-through', item.sheerness === 'opaque' ? undefined : item.sheerness],
+    ['layering', item.layering && LAYERING_MEANINGS[item.layering]],
     ['occasion', item.occasions],
     ['comfortable', item.comfort && COMFORT_MEANINGS[item.comfort]],
     ['bothers them', item.discomforts],
