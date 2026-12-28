@@ -8,6 +8,7 @@ const MAX_TEXT_LENGTH = 200;
 const MAX_ITEMS_PER_SIDE = 20;
 
 interface StyleRuleFormProps {
+  /** What the form starts with. */
   saved?: StyleRuleDraft;
   items: WardrobeItem[];
   apiUrl: string;

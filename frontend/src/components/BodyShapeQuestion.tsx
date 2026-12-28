@@ -17,11 +17,10 @@ const CHOICES = [...BODY_SHAPES, SOMETHING_ELSE].map(value => ({ value }));
 interface BodyShapeQuestionProps {
   value?: string;
   onChange: (value: string | undefined) => void;
-  disabled: boolean;
 }
 
 /** One pick, or the user's own words. */
-const BodyShapeQuestion: React.FC<BodyShapeQuestionProps> = ({ value, onChange, disabled }) => {
+const BodyShapeQuestion: React.FC<BodyShapeQuestionProps> = ({ value, onChange }) => {
   const typed = value && !BODY_SHAPES.includes(value) ? value : '';
   const [isTyping, setIsTyping] = useState(typed !== '');
 
@@ -41,7 +40,6 @@ const BodyShapeQuestion: React.FC<BodyShapeQuestionProps> = ({ value, onChange, 
         value={isTyping ? SOMETHING_ELSE : value}
         onChange={pick}
         onClear={() => pick(undefined)}
-        disabled={disabled}
       />
       {isTyping && (
         <input
@@ -52,8 +50,7 @@ const BodyShapeQuestion: React.FC<BodyShapeQuestionProps> = ({ value, onChange, 
           value={typed}
           onChange={event => onChange(event.target.value || undefined)}
           maxLength={200}
-          disabled={disabled}
-        />
+          />
       )}
     </div>
   );

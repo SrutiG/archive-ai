@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import './CategoryTabs.css';
+import './TabBar.css';
 import type { WardrobeItem } from '../App';
 import { listCategories } from '../utils/filterItems';
 
@@ -42,7 +43,7 @@ const CategoryTabs: React.FC<CategoryTabsProps> = ({ items, category, onChoose }
   return (
     <>
       <div ref={start} className="CategoryTabs__start" />
-      <div ref={tabs} className="CategoryTabs" role="group" aria-label="Category">
+      <div ref={tabs} className="TabBar" role="group" aria-label="Category">
         {tab('All', '', items.length)}
         {names.map(name => tab(name, name, items.filter(item => item.category === name).length))}
       </div>

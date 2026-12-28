@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ServerData from '../components/ServerData';
@@ -8,6 +8,9 @@ import { stubServer } from './fakeServer';
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
 
 afterEach(cleanup);
+beforeEach(() => {
+  vi.stubGlobal('scrollTo', vi.fn());
+});
 
 const SAVED = {
   height: 66,
@@ -21,7 +24,10 @@ const SAVED = {
 
 const NO_RULES = { 'GET /api/style-rules': { body: [] }, 'GET /api/items': { body: [] } };
 
-const openProfile = async (replies: Parameters<typeof stubServer>[0] = {}) => {
+type Tab = 'Style' | 'Comfort' | 'Body' | 'Attributes' | 'Rules';
+const openTab = (name: Tab) => userEvent.click(screen.getByRole('tab', { name }));
+
+const openProfile = async (tab: Tab, replies: Parameters<typeof stubServer>[0] = {}) => {
   const fetchMock = stubServer({
     ...NO_RULES,
     'GET /api/user/profile': { body: SAVED },
@@ -29,27 +35,52 @@ const openProfile = async (replies: Parameters<typeof stubServer>[0] = {}) => {
     ...replies,
   });
   render(<ProfilePage apiUrl="http://api.test" />, { wrapper: ServerData });
-  await screen.findByRole('button', { name: 'Save Profile' });
+  await screen.findByRole('tab', { name: tab });
+  await openTab(tab);
   return fetchMock;
 };
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 const heightInFeet = () => `${field('Height, feet').value} ft ${field('Height, inches').value} in`;
-const save = () => userEvent.click(screen.getByRole('button', { name: 'Save Profile' }));
-const saveStyle = () => userEvent.click(screen.getByRole('button', { name: 'Save style' }));
-const sentProfile = (fetchMock: ReturnType<typeof stubServer>) =>
-  JSON.parse(String(fetchMock.mock.calls.find(([, options]) => options?.method === 'POST')?.[1]?.body));
+const sentChanges = (fetchMock: ReturnType<typeof stubServer>): Record<string, unknown>[] =>
+  fetchMock.mock.calls.filter(([, options]) => options?.method === 'POST').map(([, options]) => JSON.parse(String(options?.body)));
+/** What the server holds after every save so far. */
+const savedChanges = (fetchMock: ReturnType<typeof stubServer>) => Object.assign({}, ...sentChanges(fetchMock));
+const expectSaved = (fetchMock: ReturnType<typeof stubServer>, changes: object) =>
+  vi.waitFor(() => expect(savedChanges(fetchMock)).toEqual(changes), { timeout: 3000 });
+const expectSavedAmongOthers = (fetchMock: ReturnType<typeof stubServer>, changes: object) =>
+  vi.waitFor(() => expect(savedChanges(fetchMock)).toMatchObject(changes), { timeout: 3000 });
 
 const pick = (choice: string) => userEvent.click(screen.getByRole('radio', { name: choice }));
 const toggle = (choice: string) => userEvent.click(screen.getByRole('checkbox', { name: choice }));
 const isPicked = (choice: string) => screen.getByRole<HTMLInputElement>('radio', { name: choice }).checked;
 
 describe('ProfilePage', () => {
-  it('shows what was saved, and saves changes', async () => {
-    const fetchMock = await openProfile();
+  it('shows one tab at a time, and moves between them with the arrow keys', async () => {
+    await openProfile('Style');
+    screen.getByRole('group', { name: 'Styles you like' });
+    expect(screen.queryByRole('group', { name: 'Skin tone' })).toBeNull();
+
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Rules');
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(document.activeElement?.textContent).toBe('Attributes');
+    screen.getByRole('group', { name: 'Skin tone' });
+    expect(screen.queryByRole('group', { name: 'Styles you like' })).toBeNull();
+  });
+
+  it('keeps a half-written rule while another tab is open', async () => {
+    await openProfile('Rules');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a rule' }));
+    await userEvent.type(field('Rule'), 'No shorts');
+    await openTab('Style');
+    await openTab('Rules');
+    expect(field('Rule').value).toBe('No shorts');
+  });
+
+  it('shows and saves measurements, all of them together', async () => {
+    const fetchMock = await openProfile('Body');
     expect(heightInFeet()).toBe('5 ft 6 in');
     expect(field('Waist').value).toBe('28.5');
-    expect(isPicked('Black')).toBe(true);
-    screen.getByText('COS');
 
     await userEvent.clear(field('Height, inches'));
     await userEvent.type(field('Height, inches'), '2');
@@ -60,78 +91,68 @@ describe('ProfilePage', () => {
     await userEvent.type(field('Hips'), '38');
     await userEvent.type(field('Weight'), '140');
     await userEvent.type(field('Shoe Size'), '42 EU');
-    await userEvent.type(field('City'), 'Portland, Maine');
-    await pick('Tan');
-    await pick('Cool');
-    await pick('Wavy 2C');
-    await save();
 
-    await screen.findByText('Profile updated successfully!');
-    expect(sentProfile(fetchMock)).toEqual({
-      heightUnit: 'inches', measurementsUnit: 'inches', hairColor: 'Black', weightUnit: 'lbs', height: 62, waist: 29.5, hips: 38, weight: 140, shoeSize: '42 EU',
-      skinColor: 'Tan', skinUndertone: 'Cool', hairTexture: 'Wavy 2C', chest: null, inseam: null, bodyShape: null, city: 'Portland, Maine',
+    await expectSaved(fetchMock, {
+      heightUnit: 'inches', measurementsUnit: 'inches', weightUnit: 'lbs', height: 62, waist: 29.5, hips: 38, weight: 140,
+      chest: null, inseam: null, shoeSize: '42 EU',
     });
   });
 
   it('saves a body shape from the list, or in the user\'s own words', async () => {
-    const fetchMock = await openProfile({ 'GET /api/user/profile': { body: { ...SAVED, bodyShape: 'long legs' } } });
+    const fetchMock = await openProfile('Body', { 'GET /api/user/profile': { body: { ...SAVED, bodyShape: 'long legs' } } });
     const ownWords = 'Which is closest to your shape? Something else';
     expect(field(ownWords).value).toBe('long legs');
 
     await pick('Hips wider than shoulders');
     expect(screen.queryByLabelText(ownWords)).toBeNull();
-    await save();
-    await screen.findByText('Profile updated successfully!');
-    expect(sentProfile(fetchMock).bodyShape).toBe('Hips wider than shoulders');
+    await expectSaved(fetchMock, { bodyShape: 'Hips wider than shoulders' });
 
-    fetchMock.mockClear();
     await pick('Something else');
     await userEvent.type(field(ownWords), 'short waist');
-    await save();
-    await vi.waitFor(() => expect(sentProfile(fetchMock).bodyShape).toBe('short waist'));
+    await expectSaved(fetchMock, { bodyShape: 'short waist' });
   });
 
-  it('saves the style on its own', async () => {
-    const fetchMock = await openProfile({
+  it('saves only what changed, once for changes made together', async () => {
+    const fetchMock = await openProfile('Attributes');
+    expect(isPicked('Black')).toBe(true);
+    await pick('Tan');
+    await pick('Cool');
+    await userEvent.click(screen.getByRole('button', { name: 'Clear hair color' }));
+    await screen.findByText('Saved');
+    expect(sentChanges(fetchMock)).toEqual([{ skinColor: 'Tan', skinUndertone: 'Cool', hairColor: null }]);
+  });
+
+  it('saves style and comfort', async () => {
+    const fetchMock = await openProfile('Style', {
       'GET /api/user/profile': { body: { ...SAVED, favoriteColors: ['Pink', 'rust'], comfortNeeds: ['Flat shoes'] } },
     });
+    screen.getByText('COS');
     expect(field('What colors do you like to wear? Other').value).toBe('rust');
-
     await pick('Safe');
     await toggle('Classic');
     await toggle('Neutrals');
+    await userEvent.type(field('In your own words'), ' and warm');
+    await openTab('Comfort');
     await toggle('Flat shoes');
     await pick('Cold');
-    await userEvent.type(field('In your own words'), ' and warm');
-    await saveStyle();
 
-    await screen.findByText('Your style is saved.');
-    expect(sentProfile(fetchMock)).toEqual({
-      usualBoldness: 'Safe', favoriteStyles: ['Classic'], preferredFit: null, favoriteColors: ['Pink', 'Neutrals', 'rust'],
-      comfortNeeds: [], bodyTemperature: 'Cold', brands: ['COS'], stylePreferences: 'Minimal and warm',
+    await expectSaved(fetchMock, {
+      usualBoldness: 'Safe', favoriteStyles: ['Classic'], favoriteColors: ['Pink', 'Neutrals', 'rust'],
+      stylePreferences: 'Minimal and warm', comfortNeeds: [], bodyTemperature: 'Cold',
     });
-    await pick('Bold');
-    expect(screen.queryByText('Your style is saved.')).toBeNull();
   });
 
   it('takes a comfort need in words, and forgets it when Other is unpicked', async () => {
-    const fetchMock = await openProfile();
-    const [, comfortOther] = screen.getAllByRole('checkbox', { name: 'Other' });
-    await userEvent.click(comfortOther);
+    const fetchMock = await openProfile('Comfort');
+    await toggle('Other');
     await userEvent.type(field('What makes clothes comfortable for you? Other'), 'no wool');
-    await saveStyle();
-    await screen.findByText('Your style is saved.');
-    expect(sentProfile(fetchMock)).toMatchObject({ comfortNeeds: ['no wool'] });
-
-    fetchMock.mockClear();
-    await userEvent.click(comfortOther);
-    await saveStyle();
-    await screen.findByText('Your style is saved.');
-    expect(sentProfile(fetchMock)).toMatchObject({ comfortNeeds: [] });
+    await expectSaved(fetchMock, { comfortNeeds: ['no wool'] });
+    await toggle('Other');
+    await expectSaved(fetchMock, { comfortNeeds: [] });
   });
 
   it('takes up to four styles', async () => {
-    await openProfile();
+    await openProfile('Style');
     for (const style of ['Minimalist', 'Classic', 'Modern', 'Edgy']) await toggle(style);
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Boho' }).disabled).toBe(true);
     await toggle('Edgy');
@@ -139,7 +160,7 @@ describe('ProfilePage', () => {
   });
 
   it('takes only numbers, and only whole ones for weight', async () => {
-    await openProfile();
+    await openProfile('Body');
     await userEvent.type(field('Chest'), '3a6b');
     expect(field('Chest').value).toBe('36');
     await userEvent.type(field('Weight'), '14.0');
@@ -151,24 +172,23 @@ describe('ProfilePage', () => {
     { feet: '5', inches: '14', shown: '6 ft 2 in', height: 74 },
     { feet: '', inches: '66', shown: '5 ft 6 in', height: 66 },
   ])('reads "$feet" feet and "$inches" inches as $height inches', async ({ feet, inches, shown, height }) => {
-    const fetchMock = await openProfile({ 'GET /api/user/profile': { body: {} } });
+    const fetchMock = await openProfile('Body', { 'GET /api/user/profile': { body: {} } });
     if (feet) await userEvent.type(field('Height, feet'), feet);
     if (inches) await userEvent.type(field('Height, inches'), inches);
     await userEvent.tab();
     expect(heightInFeet()).toBe(shown);
-    await save();
-    expect(sentProfile(fetchMock)).toMatchObject({ height });
+    await expectSavedAmongOthers(fetchMock, { height });
   });
 
-  it('does not save inches without feet', async () => {
-    const fetchMock = await openProfile();
+  it('keeps the saved height when only inches are left', async () => {
+    const fetchMock = await openProfile('Body');
     await userEvent.clear(field('Height, feet'));
-    await save();
-    expect(fetchMock).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'POST' }));
+    await userEvent.type(field('Weight'), '140');
+    await expectSavedAmongOthers(fetchMock, { weight: 140, height: 66 });
   });
 
   it('keeps the less common measurements closed until asked for', async () => {
-    await openProfile();
+    await openProfile('Body');
     const more = field('Waist').closest('details');
     expect(more?.open).toBe(false);
     await userEvent.click(screen.getByText('More measurements'));
@@ -178,20 +198,18 @@ describe('ProfilePage', () => {
   });
 
   it('converts every measurement to metric', async () => {
-    const fetchMock = await openProfile({ 'GET /api/user/profile': { body: { ...SAVED, weight: 131, weightUnit: 'lbs' } } });
+    const fetchMock = await openProfile('Body', { 'GET /api/user/profile': { body: { ...SAVED, weight: 131, weightUnit: 'lbs' } } });
     await pick('Centimeters and kilograms');
     expect(field('Height').value).toBe('168');
     expect(field('Weight').value).toBe('59');
     expect(field('Waist').value).toBe('72.4');
-
-    await save();
-    expect(sentProfile(fetchMock)).toMatchObject({
+    await expectSavedAmongOthers(fetchMock, {
       height: 168, heightUnit: 'cm', weight: 59, weightUnit: 'kg', waist: 72.4, measurementsUnit: 'cm',
     });
   });
 
   it('gets the same numbers back after looking at the other units', async () => {
-    await openProfile({ 'GET /api/user/profile': { body: { ...SAVED, weight: 131, weightUnit: 'lbs' } } });
+    await openProfile('Body', { 'GET /api/user/profile': { body: { ...SAVED, weight: 131, weightUnit: 'lbs' } } });
     await pick('Centimeters and kilograms');
     await pick('Feet, inches and pounds');
     expect(heightInFeet()).toBe('5 ft 6 in');
@@ -199,49 +217,94 @@ describe('ProfilePage', () => {
     expect(field('Waist').value).toBe('28.5');
   });
 
-  it('opens in metric for someone who saved in metric', async () => {
-    await openProfile({ 'GET /api/user/profile': { body: { height: 170, heightUnit: 'cm', waist: 30, measurementsUnit: 'inches' } } });
+  it('opens in metric for someone who saved in metric, and never saves a number without its unit', async () => {
+    const fetchMock = await openProfile('Body', {
+      'GET /api/user/profile': { body: { height: 170, heightUnit: 'cm', waist: 30, measurementsUnit: 'inches' } },
+    });
     expect(isPicked('Centimeters and kilograms')).toBe(true);
     expect(field('Height').value).toBe('170');
     expect(field('Waist').value).toBe('76.2');
+    await userEvent.type(field('Hips'), '90');
+    await expectSavedAmongOthers(fetchMock, { hips: 90, waist: 76.2, measurementsUnit: 'cm' });
   });
 
   it('leaves typed details from before unpicked', async () => {
-    const fetchMock = await openProfile({ 'GET /api/user/profile': { body: { ...SAVED, hairTexture: 'Curly - 2C' } } });
+    const fetchMock = await openProfile('Attributes', { 'GET /api/user/profile': { body: { ...SAVED, hairTexture: 'Curly - 2C' } } });
     expect(screen.queryByText('Curly - 2C')).toBeNull();
     await pick('Wavy 2C');
-    await save();
-    expect(sentProfile(fetchMock)).toMatchObject({ hairTexture: 'Wavy 2C', hairColor: 'Black' });
+    await expectSaved(fetchMock, { hairTexture: 'Wavy 2C' });
   });
 
-  it('says why a profile was not saved', async () => {
-    await openProfile({ 'POST /api/user/profile': { status: 400, body: { error: 'That text is too long.' } } });
-    await save();
-    expect((await screen.findByRole('alert')).textContent).toBe('That text is too long.');
-    expect(screen.queryByText('Profile updated successfully!')).toBeNull();
+  it('saves the city once it is typed, and says next to it when it is refused', async () => {
+    const fetchMock = await openProfile('Comfort', {
+      'POST /api/user/profile': { status: 400, body: { error: "We couldn't find that city." } },
+    });
+    await userEvent.type(field('City'), 'Portlnd');
+    await userEvent.tab();
+    expect((await screen.findByRole('alert')).textContent).toBe("We couldn't find that city.");
+    expect(sentChanges(fetchMock)).toEqual([{ city: 'Portlnd' }]);
+
+    const workingFetch = stubServer({ 'POST /api/user/profile': { body: SAVED } });
+    await userEvent.clear(field('City'));
+    await userEvent.type(field('City'), 'Portland{Enter}');
+    await screen.findByText('Saved');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(sentChanges(workingFetch)).toEqual([{ city: 'Portland' }]);
   });
 
-  it('clears what the user empties', async () => {
-    const fetchMock = await openProfile();
-    await userEvent.clear(field('Waist'));
-    await userEvent.clear(field('Height, feet'));
-    await userEvent.clear(field('Height, inches'));
-    await userEvent.click(screen.getByRole('button', { name: 'Clear hair color' }));
-    await save();
+  it('says so when a change was not saved, and sends it again with the next one', async () => {
+    const failing = { 'POST /api/user/profile': { status: 500, body: { error: 'Failed to update user profile' } } };
+    await openProfile('Attributes', failing);
+    await pick('Tan');
+    await screen.findByText("We couldn't save your last change.");
+    expect(screen.queryByText('Saved')).toBeNull();
 
-    await screen.findByText('Profile updated successfully!');
-    expect(sentProfile(fetchMock)).toMatchObject({ waist: null, hairColor: null, height: null });
+    const fetchMock = stubServer({ 'POST /api/user/profile': { body: SAVED } });
+    await pick('Cool');
+    await screen.findByText('Saved');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(sentChanges(fetchMock)).toEqual([{ skinColor: 'Tan', skinUndertone: 'Cool' }]);
   });
 
-  it('says so when the profile fails to load, instead of showing an empty form', async () => {
+  it('tries again when asked', async () => {
+    await openProfile('Attributes', { 'POST /api/user/profile': { status: 500, body: {} } });
+    await pick('Tan');
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    const fetchMock = stubServer({ 'POST /api/user/profile': { body: SAVED } });
+    await userEvent.click(retry);
+    await screen.findByText('Saved');
+    expect(sentChanges(fetchMock)).toEqual([{ skinColor: 'Tan' }]);
+  });
+
+  it('waits for one save to end before the next, so that neither is lost', async () => {
+    let finishFirst = (_response: Response) => {};
+    const firstReply = new Promise<Response>(resolve => { finishFirst = resolve; });
+    const fetchMock = await openProfile('Attributes', { 'POST /api/user/profile': firstReply });
+    await pick('Tan');
+    await vi.waitFor(() => expect(sentChanges(fetchMock)).toHaveLength(1));
+    await pick('Cool');
+    await new Promise(resolve => setTimeout(resolve, 700));
+    expect(sentChanges(fetchMock)).toHaveLength(1);
+    finishFirst(new Response('{}'));
+    await vi.waitFor(() => expect(sentChanges(fetchMock)).toEqual([{ skinColor: 'Tan' }, { skinUndertone: 'Cool' }]));
+  });
+
+  it('saves a change made just before leaving the page', async () => {
+    const fetchMock = await openProfile('Attributes');
+    await pick('Tan');
+    cleanup();
+    await vi.waitFor(() => expect(sentChanges(fetchMock)).toEqual([{ skinColor: 'Tan' }]), { timeout: 300 });
+  });
+
+  it('says so when the profile fails to load, instead of showing empty answers', async () => {
     const replies: Parameters<typeof stubServer>[0] = { ...NO_RULES, 'GET /api/user/profile': { status: 500, body: {} } };
     stubServer(replies);
     render(<ProfilePage apiUrl="http://api.test" />, { wrapper: ServerData });
     await screen.findByText(/couldn't load your profile/);
-    expect(screen.queryByRole('button', { name: 'Save Profile' })).toBeNull();
+    expect(screen.queryByRole('tab')).toBeNull();
 
     replies['GET /api/user/profile'] = { body: SAVED };
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await screen.findByRole('button', { name: 'Save Profile' });
+    await screen.findByRole('tab', { name: 'Style' });
   });
 });

@@ -1,0 +1,61 @@
+/* The look of a row of tabs that stays in view while the page scrolls */
+.TabBar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  gap: 1.375rem;
+  background: #fff;
+  border-bottom: 1px solid #000;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.TabBar button {
+  flex: none;
+  min-height: 48px;
+  padding: 0;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: #000;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.TabBar button[aria-pressed='true'],
+.TabBar button[aria-selected='true'] {
+  border-bottom-color: #000;
+  font-weight: 600;
+}
+
+.TabBar button:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: -3px;
+}
+
+.TabBar span {
+  color: #595959;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+@media (max-width: 768px) {
+  .TabBar {
+    /* Below the navigation bar, which is fixed on a phone */
+    top: 60px;
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+  }
+}
+
+/* So that all five profile tabs fit on a small phone */
+@media (max-width: 380px) {
+  .TabBar {
+    gap: 1rem;
+  }
+}

@@ -1,0 +1,24 @@
+.SaveStatus {
+  position: fixed;
+  right: 2rem;
+  bottom: 2rem;
+  z-index: 20;
+}
+
+.SaveStatus--saved {
+  padding: 0.75rem 1.25rem;
+  background: #000;
+  color: #fff;
+  font-size: 0.875rem;
+}
+
+.SaveStatus button {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .SaveStatus {
+    right: 1.5rem;
+    bottom: 1.5rem;
+  }
+}

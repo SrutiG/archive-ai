@@ -6,8 +6,8 @@ interface FeetAndInchesInputProps {
   label: string;
   /** In inches. */
   value?: number;
+  /** Not called for inches without feet, so that a height being retyped is not lost. */
   onChange: (inches: number | undefined) => void;
-  disabled: boolean;
 }
 
 function toText(value: number | undefined): { feet: string; inches: string } {
@@ -22,14 +22,16 @@ function toInches({ feet, inches }: { feet: string; inches: string }): number | 
   return isHeight ? Number(feet) * INCHES_PER_FOOT + Number(inches) : undefined;
 }
 
-const FeetAndInchesInput: React.FC<FeetAndInchesInputProps> = ({ label, value, onChange, disabled }) => {
+const FeetAndInchesInput: React.FC<FeetAndInchesInputProps> = ({ label, value, onChange }) => {
   const [text, setText] = useState(() => toText(value));
 
   const change = (part: 'feet' | 'inches', typed: string) => {
     if (!/^\d*$/.test(typed)) return;
     const next = { ...text, [part]: typed };
     setText(next);
-    onChange(toInches(next));
+    const height = toInches(next);
+    const isEmpty = next.feet === '' && next.inches === '';
+    if (height !== undefined || isEmpty) onChange(height);
   };
 
   // 5 ft 14 in becomes 6 ft 2 in
@@ -38,7 +40,7 @@ const FeetAndInchesInput: React.FC<FeetAndInchesInputProps> = ({ label, value, o
   };
 
   return (
-    <fieldset className="form-group" disabled={disabled}>
+    <fieldset className="form-group">
       <legend>{label}</legend>
       <div className="input-with-unit">
         <input
@@ -48,7 +50,6 @@ const FeetAndInchesInput: React.FC<FeetAndInchesInputProps> = ({ label, value, o
           value={text.feet}
           onChange={event => change('feet', event.target.value)}
           maxLength={1}
-          required={text.inches !== ''}
         />
         <span aria-hidden="true">ft</span>
         <input
