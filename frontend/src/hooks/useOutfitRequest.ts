@@ -16,9 +16,12 @@ export function useOutfitRequest(onGenerated: (generated: GeneratedSet) => void)
 
   const changePlan = (changes: Partial<OutfitPlan>) => setAnswers(current => ({ ...current, ...changes }));
 
-  /** Fills in an earlier plan, unless the user already answered something. */
-  const startFrom = (earlier: OutfitPlan) =>
-    setAnswers(current => (Object.keys(current).length > 0 ? current : earlier));
+  /** Fills in an earlier plan, unless the user already answered something. The weather at home may have changed since. */
+  const startFrom = (earlier: OutfitPlan) => {
+    const { degrees, homeCity, temperatureUnit, ...otherAnswers } = earlier;
+    const answered = homeCity ? otherAnswers : { ...otherAnswers, degrees, homeCity, temperatureUnit };
+    setAnswers(current => (Object.keys(current).length > 0 ? current : answered));
+  };
 
   const makeOutfits = async (requested: OutfitPlan, selectedItemIds: string[]): Promise<boolean> => {
     setIsGenerating(true);

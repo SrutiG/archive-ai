@@ -10,6 +10,8 @@ export interface OutfitPlan {
   boldness?: string;
   degrees?: number;
   temperatureUnit: TemperatureUnit;
+  /** Where the temperature comes from when it is the weather at home. Missing once the user picks one. */
+  homeCity?: string;
   /** Only counts with a temperature, which decides between rain and snow. */
   mayRainOrSnow: boolean;
   /** What to avoid or include. */
@@ -48,8 +50,9 @@ export const OUTFIT_COMFORT_CHOICES = [
   { value: 'any', label: "Doesn't matter", meaning: 'Anything goes', request: "Comfort doesn't matter" },
 ];
 
-/** The stylist's instructions on the server use the same words. */
+/** The stylist's instructions on the server use the same words as these two. */
 const NO_HAIR_OR_MAKEUP = 'No time for hair or makeup';
+const AT_HOME = ' at home';
 
 export const BOLDNESS_CHOICES: PlanChoice[] = [
   { value: 'Safe', meaning: 'Easy, familiar combinations' },
@@ -65,10 +68,13 @@ const withMeaning = (answer: string, choices: PlanChoice[]): string =>
   `${answer} (${meaningOf(answer, choices)})`.toLowerCase();
 
 /** The weather as the user sees it. Undefined for any temperature. */
-export function describeWeather({ degrees, temperatureUnit, mayRainOrSnow }: OutfitPlan): string | undefined {
+export function describeWeather({ degrees, temperatureUnit, homeCity, mayRainOrSnow }: OutfitPlan): string | undefined {
   if (degrees === undefined) return undefined;
-  const label = temperatureChoices(temperatureUnit).find(choice => choice.degrees === degrees)?.label;
-  return mayRainOrSnow ? `${label}, might ${precipitationAt(degrees, temperatureUnit)}` : label;
+  return [
+    temperatureChoices(temperatureUnit).find(choice => choice.degrees === degrees)?.label,
+    mayRainOrSnow && `might ${precipitationAt(degrees, temperatureUnit)}`,
+    homeCity && `in ${homeCity}`,
+  ].filter(Boolean).join(', ');
 }
 
 /**
@@ -76,7 +82,7 @@ export function describeWeather({ degrees, temperatureUnit, mayRainOrSnow }: Out
  * Undefined if nothing was answered.
  */
 export function describePlan(plan: OutfitPlan): string | undefined {
-  const { formality, boldness, degrees, temperatureUnit, mayRainOrSnow } = plan;
+  const { formality, boldness, degrees, temperatureUnit, homeCity, mayRainOrSnow } = plan;
   const wishes = withoutFinalStop(plan.wishes);
   const answers = [
     withoutFinalStop(plan.occasion),
@@ -84,7 +90,7 @@ export function describePlan(plan: OutfitPlan): string | undefined {
     plan.noHairOrMakeup && NO_HAIR_OR_MAKEUP,
     formality && `Formality: ${withMeaning(formality, FORMALITY_CHOICES)}`,
     boldness && `Boldness: ${withMeaning(boldness, BOLDNESS_CHOICES)}`,
-    degrees !== undefined && `Temperature: ${degrees}${temperatureUnit}`,
+    degrees !== undefined && `Temperature: ${degrees}${temperatureUnit}${homeCity ? AT_HOME : ''}`,
     mayRainOrSnow && degrees !== undefined && `It might ${precipitationAt(degrees, temperatureUnit)}`,
     wishes && `Avoid or include: ${wishes}`,
   ];
