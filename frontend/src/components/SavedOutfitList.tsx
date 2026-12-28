@@ -15,13 +15,13 @@ interface SavedOutfitListProps {
   apiUrl: string;
 }
 
-/** A row for each level of dressiness, or a grid of the one that the user chose. */
+/** A row for each level of dressiness, or a grid of the one that the user chose. A few outfits are only a grid. */
 const SavedOutfitList: React.FC<SavedOutfitListProps> = ({ outfits, remove, items, apiUrl }) => {
   const saved = useSavedOutfitFilter(outfits, items);
   const [openId, setOpenId] = useState<string | null>(null);
-  const { filter, changeFilter, shown, dressinessCounts } = saved;
+  const { hasFilters, filter, changeFilter, shown, dressinessCounts } = saved;
   const opened = shown.find(({ outfit }) => outfit.id === openId);
-  const hasGroups = dressinessCounts.length > 1;
+  const hasGroups = hasFilters && dressinessCounts.length > 1;
 
   const card = ({ outfit, pieces }: SortedOutfit) => (
     <SavedOutfitCard key={outfit.id} outfit={outfit} pieces={pieces} onOpen={() => setOpenId(outfit.id)} apiUrl={apiUrl} />
@@ -29,14 +29,16 @@ const SavedOutfitList: React.FC<SavedOutfitListProps> = ({ outfits, remove, item
 
   return (
     <section className="SavedOutfits" aria-label="Saved outfits">
-      <input
-        type="search"
-        className="SavedOutfits__search"
-        aria-label="Search saved outfits"
-        placeholder="Search items, colors, occasions"
-        value={filter.search}
-        onChange={event => changeFilter({ search: event.target.value })}
-      />
+      {hasFilters && (
+        <input
+          type="search"
+          className="SavedOutfits__search"
+          aria-label="Search saved outfits"
+          placeholder="Search items, colors, occasions"
+          value={filter.search}
+          onChange={event => changeFilter({ search: event.target.value })}
+        />
+      )}
       {hasGroups && (
         <CategoryTabs
           label="How dressy"
@@ -45,7 +47,7 @@ const SavedOutfitList: React.FC<SavedOutfitListProps> = ({ outfits, remove, item
           onChoose={dressiness => changeFilter({ dressiness })}
         />
       )}
-      <SavedOutfitFilters saved={saved} />
+      {hasFilters && <SavedOutfitFilters saved={saved} />}
       {hasGroups && !filter.dressiness ? (
         dressinessCounts
           .filter(({ count }) => count > 0)

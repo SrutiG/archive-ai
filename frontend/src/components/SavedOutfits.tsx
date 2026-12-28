@@ -1,6 +1,9 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
+import './ItemList.css';
 import './SavedOutfits.css';
 import type { WardrobeItem } from '../App';
+import { Heading } from '../design-system';
 import type { SavedOutfit } from '../hooks/useSavedOutfits';
 import LoadError from './LoadError';
 import SavedOutfitList from './SavedOutfitList';
@@ -30,7 +33,13 @@ const SavedOutfits: React.FC<SavedOutfitsProps> = ({ loading, loadFailed, reload
     return <LoadError message="We couldn't load your saved outfits. They are safe." onRetry={reload} />;
   }
   if (outfits.length === 0) {
-    return <p className="SavedOutfits__empty">No saved outfits yet. Create some, then save the ones you like.</p>;
+    return (
+      <div className="ItemList__empty">
+        <Heading level={2}>No saved outfits yet</Heading>
+        <p>When you like an outfit, it is kept here with its pieces and styling tips.</p>
+        <Link className="ds-button ds-button--primary ds-button--medium" to="?">Create outfits</Link>
+      </div>
+    );
   }
   return <SavedOutfitList {...list} />;
 };

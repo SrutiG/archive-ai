@@ -1037,8 +1037,21 @@ describe('OutfitsPage', () => {
       expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/api/outfits/picture'))).toBe(false);
     });
 
+    it('offers to create outfits when none are saved', async () => {
+      stubServer({ ...withSaved(), 'GET /api/outfits/saved': { body: [] } });
+      renderPage();
+      await openSaved();
+
+      await screen.findByRole('heading', { name: 'No saved outfits yet' });
+      await userEvent.click(screen.getByRole('link', { name: 'Create outfits' }));
+      await screen.findByLabelText("What's it for?");
+    });
+
     it('finds outfits by the details of an item or by what was asked for', async () => {
-      stubServer(withSaved());
+      const replies = withSaved();
+      const others = ['c', 'd', 'e', 'f', 'g'].map(id => ({ id, itemTitles: ['Lost Hat'], createdAt: '2026-01-03' }));
+      replies['GET /api/outfits/saved'].body.push(...others);
+      stubServer(replies);
       renderPage();
       await openSaved();
       const search = await screen.findByRole('searchbox');
@@ -1108,7 +1121,7 @@ describe('OutfitsPage', () => {
         savedOutfit('Errands', ['Tee', 'Joggers', 'Sneakers', 'Gown bag']),
         savedOutfit('Walk in the cold', ['Tee', 'Joggers', 'Sneakers', 'Coat']),
         savedOutfit('Mixed', ['Tee', 'Slit skirt', 'Sneakers', 'Coat', 'Lace top']),
-        savedOutfit('Club', ['Lace top', 'Slit skirt', 'Heels']),
+        ...['Club', 'Party', 'Concert', 'Opera'].map(id => savedOutfit(id, ['Lace top', 'Slit skirt', 'Heels'])),
       ];
 
       it('gives each level a row, and opens one of them', async () => {
@@ -1119,10 +1132,10 @@ describe('OutfitsPage', () => {
 
         await press('See all 2 in Casual');
         expect(outfitCards()).toHaveLength(2);
-        await press('Dressed up 1');
-        expect(outfitCards()).toHaveLength(1);
-        await press('All 4');
+        await press('Dressed up 4');
         expect(outfitCards()).toHaveLength(4);
+        await press('All 7');
+        expect(outfitCards()).toHaveLength(7);
       });
 
       it('goes by the formality that was asked for before the clothes', async () => {
@@ -1153,9 +1166,27 @@ describe('OutfitsPage', () => {
       });
 
       it('shows one level without rows', async () => {
-        await openWith(OUTFITS.slice(0, 2));
+        await openWith(OUTFITS.map(({ id }) => savedOutfit(id, ['Tee', 'Joggers', 'Sneakers'])));
         expect(screen.queryByRole('region', { name: 'Casual' })).toBeNull();
-        expect(outfitCards()).toHaveLength(2);
+        screen.getByRole('searchbox');
+        expect(outfitCards()).toHaveLength(7);
+      });
+
+      it('shows a few outfits without rows, search or filters', async () => {
+        await openWith(OUTFITS.slice(0, 6));
+        expect(outfitCards()).toHaveLength(6);
+        expect(screen.queryByRole('region', { name: 'Casual' })).toBeNull();
+        expect(screen.queryByRole('searchbox')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Comfortable for hours' })).toBeNull();
+      });
+
+      it('drops the filters when a delete leaves only a few outfits', async () => {
+        vi.stubGlobal('confirm', () => true);
+        await openWith(OUTFITS, { 'DELETE /api/outfits/saved/Club': { body: {} } });
+        await press('Dressed up 4');
+        await userEvent.click(within(outfitCards()[0]).getByRole('button'));
+        await press('Delete');
+        await waitFor(() => expect(outfitCards()).toHaveLength(6));
       });
     });
   });

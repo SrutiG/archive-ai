@@ -134,4 +134,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.5rem 0.75rem;
   }
+
+  /* One outfit in half the width looks lost */
+  .SavedOutfits__grid > :only-child {
+    grid-column: 1 / -1;
+  }
 }

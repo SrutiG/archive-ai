@@ -21,6 +21,9 @@ export interface SortedOutfit extends OutfitWithPieces {
   dressiness: string;
 }
 
+/** This many are quicker to look at than to search or filter. They fit on one computer screen. */
+const MAX_WITHOUT_FILTERS = 6;
+
 const NO_FILTER: SavedOutfitFilter = {
   search: '',
   dressiness: '',
@@ -53,7 +56,9 @@ export function useSavedOutfitFilter(outfits: SavedOutfit[], items: WardrobeItem
   });
   // The last outfit of the chosen group may have been deleted
   const hasDressiness = all.some(({ dressiness }) => dressiness === chosen.dressiness);
-  const filter = hasDressiness ? chosen : { ...chosen, dressiness: '' };
+  const hasFilters = outfits.length > MAX_WITHOUT_FILTERS;
+  const usable = hasFilters ? chosen : NO_FILTER;
+  const filter = hasDressiness ? usable : { ...usable, dressiness: '' };
   const { search, dressiness, bottoms, forWeather, forHours } = filter;
 
   const needs: OutfitNeeds = {
@@ -66,6 +71,7 @@ export function useSavedOutfitFilter(outfits: SavedOutfit[], items: WardrobeItem
   const isShown = (outfit: SortedOutfit) => !dressiness || outfit.dressiness === dressiness;
 
   return {
+    hasFilters,
     filter,
     changeFilter: (changes: Partial<SavedOutfitFilter>) => setFilter({ ...filter, ...changes }),
     clearFilter: () => setFilter({ ...NO_FILTER, dressiness }),
