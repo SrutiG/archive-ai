@@ -87,8 +87,8 @@ describe('WardrobePage', () => {
   });
 
   describe('with a guess at the material', () => {
-    const scarf = wardrobeItem('1', 'Black Scarf', 'Accessories', { subCategory: 'Scarf', colors: ['black'] });
-    const openQuestion = async (item = scarf, guess = ['cotton']) => {
+    const dress = wardrobeItem('1', 'Black Dress', 'Dresses', { subCategory: 'Dresses', colors: ['black'] });
+    const openQuestion = async (item = dress, guess = ['cotton']) => {
       const fetchMock = stubServer({
         'GET /api/items': { body: [item] },
         'POST /api/items/likely-fabrics': { body: { 1: guess } },
@@ -108,6 +108,17 @@ describe('WardrobePage', () => {
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       expect(savedAnswer()).toEqual({ fabrics: ['cotton', 'linen'] });
+    });
+
+    it('offers materials to tap for a scarf', async () => {
+      const scarf = wardrobeItem('1', 'Black Scarf', 'Accessories', { subCategory: 'Scarf', colors: ['black'] });
+      const { savedAnswer } = await openQuestion(scarf, ['wool']);
+      await userEvent.click(screen.getByRole('button', { name: 'Change it' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Fleece' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(savedAnswer()).toEqual({ fabrics: ['wool', 'fleece'] });
     });
 
     it('asks about jewelry in words that fit jewelry', async () => {

@@ -16,7 +16,7 @@ export const COLORS = [
 export const CLOTHS = [
   'cotton', 'canvas', 'linen', 'silk', 'wool', 'cashmere', 'denim', 'leather', 'suede', 'knit', 'synthetic',
   'chiffon', 'satin', 'velvet', 'lace', 'modal', 'rayon', 'tencel', 'nylon', 'polyester', 'cupro',
-  'acetate', 'acrylic', 'faux-leather', 'patent-leather', 'shearling', 'other',
+  'acetate', 'acrylic', 'faux-leather', 'patent-leather', 'shearling', 'fleece', 'faux-fur', 'other',
 ] as const;
 
 /**

@@ -36,7 +36,7 @@ describe('checks without a grader', () => {
       [],
       ['repeats another outfit in this answer'],
       ['no shoes', 'repeats an outfit they disliked'],
-      ['more than one pair of shoes or bag'],
+      ['two of what is worn once, such as shoes, bags or hats'],
     ]);
   });
 });

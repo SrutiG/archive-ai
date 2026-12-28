@@ -100,6 +100,8 @@ export type WardrobeFabricOption =
   | 'faux-leather'
   | 'patent-leather'
   | 'shearling'
+  | 'fleece'
+  | 'faux-fur'
   | 'metal'
   | 'silver'
   | 'gold'

@@ -9,7 +9,7 @@ export function findProblems(outfits: WardrobeItem[][], disliked: WardrobeItem[]
     if (missing.length > 0) {
       problems.push(`no ${missing.join(' or ')}`);
     } else if (!isWearable(outfit)) {
-      problems.push('more than one pair of shoes or bag');
+      problems.push('two of what is worn once, such as shoes, bags or hats');
     }
     if (outfits.slice(0, index).some(earlier => isRepeat(outfit, earlier))) {
       problems.push('repeats another outfit in this answer');

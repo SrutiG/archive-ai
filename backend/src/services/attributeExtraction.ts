@@ -67,7 +67,7 @@ Facts: brand, colors, fabrics, silhouettes, pattern, fit, size, shoeSize.
 Guess: likelyFabrics. ${LIKELY_FABRICS_RULE} Look at the photo too. Use an empty array when fabrics is not empty.
 
 Judgments: warmth, sheerness, formalities, styleTags, seasons, occasions.
-- warmth is how warm this kind of item usually is to wear, in its material: a wool sweater is warm, trousers and jeans are medium, a linen shirt is lightweight. A "light gray" item is not lightweight. It is null for jewelry, bags, belts and sunglasses.
+- warmth is how warm this kind of item usually is to wear, in its material: a wool sweater is warm, trousers and jeans are medium, a linen shirt is lightweight. Beanies, earmuffs, and wool or lined scarves and gloves are warm. A silk scarf is lightweight. A "light gray" item is not lightweight. It is null for jewelry, bags, belts and sunglasses.
 - sheerness is whether skin shows through. Knits, denim, wool and dark clothes are opaque. It is null for shoes, jewelry, bags and accessories, and for clothes that could be either, such as linen, lace, silk or white shirts.
 - For the others, choose every option that clearly suits this kind of item in its material and style.
 - Use an empty array when there is too little to judge.`;

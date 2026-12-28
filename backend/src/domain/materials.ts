@@ -22,6 +22,12 @@ const BELTS: WardrobeFabricOption[] = [
   'leather', 'suede', 'patent-leather', 'faux-leather', 'canvas', 'nylon', 'cotton', 'silk', 'cord', 'metal', 'beads',
 ];
 const SUNGLASSES: WardrobeFabricOption[] = ['acetate', 'plastic', 'metal', 'titanium', 'stainless-steel', 'nylon', 'wood'];
+/** What goes on the head, neck and hands. */
+const SOFT_ACCESSORIES: WardrobeFabricOption[] = [
+  'wool', 'cashmere', 'knit', 'acrylic', 'cotton', 'fleece', 'leather', 'suede', 'shearling', 'faux-fur', 'silk', 'satin',
+  'velvet', 'linen', 'modal', 'rayon', 'chiffon', 'lace', 'polyester', 'nylon', 'synthetic', 'faux-leather', 'denim', 'canvas',
+  'straw', 'plastic', 'metal',
+];
 /** Watches, hair clips and jewelry that was saved as an accessory. */
 const OTHER_ACCESSORIES: WardrobeFabricOption[] = [
   ...JEWELRY, 'suede', 'faux-leather', 'canvas', 'cotton', 'satin', 'wool', 'nylon', 'acetate', 'knit',
@@ -31,6 +37,12 @@ const BY_CATEGORY: Record<string, WardrobeFabricOption[]> = { Jewelry: JEWELRY, 
 const BY_ACCESSORY: Record<string, WardrobeFabricOption[]> = {
   Belt: BELTS,
   Sunglasses: SUNGLASSES,
+  Beanie: SOFT_ACCESSORIES,
+  Headband: SOFT_ACCESSORIES,
+  Earmuffs: SOFT_ACCESSORIES,
+  Hat: SOFT_ACCESSORIES,
+  Scarf: SOFT_ACCESSORIES,
+  Gloves: SOFT_ACCESSORIES,
   'Hair Accessory': OTHER_ACCESSORIES,
   Other: OTHER_ACCESSORIES,
 };
