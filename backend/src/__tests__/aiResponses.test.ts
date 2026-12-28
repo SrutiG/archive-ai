@@ -126,7 +126,7 @@ describe('Outfit generation with AI', () => {
 
     expect(response.status).toBe(200);
     expect(JSON.stringify(response.body)).toContain('Fake AI justification');
-    expect(fakeCreateCompletion).toHaveBeenCalledTimes(1);
+    expect(response.body.warning).toContain("We couldn't find 5 outfits this time");
   });
 
   it('uses pieces that stay comfortable for as long as asked, and the ones the user picked', async () => {

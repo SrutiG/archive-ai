@@ -121,7 +121,7 @@ const GenerateButton: React.FC<GenerateButtonProps> = ({ tries, isGenerating, on
         {isGenerating ? 'Making outfits...' : 'Make 5 outfits'}
       </Button>
       <p className="OutfitRequestForm__tries" role="status">
-        {isGenerating ? 'This takes about 10 seconds.' : tries && describeTries(tries.remaining)}
+        {isGenerating ? 'This takes 10 to 25 seconds.' : tries && describeTries(tries.remaining)}
       </p>
     </>
   );
