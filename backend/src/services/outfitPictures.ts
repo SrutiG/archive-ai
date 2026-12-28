@@ -1,7 +1,9 @@
+import sharp from 'sharp';
 import { OUTFIT_PICTURE } from '../aiConfig';
 import * as db from '../database';
 import { bodyInPicture, type BodyInPicture, type OutfitPicture, type WardrobeItem } from '../domain';
-import { canBeDrawn, describeSources, inFixedOrder, outfitPicturePrompt } from '../domain/outfitPicture';
+import { bodyOutline } from '../domain/bodyOutline';
+import { canBeDrawn, describeSources, inFixedOrder, outfitPicturePrompt, type OutfitToDraw } from '../domain/outfitPicture';
 import { log } from '../shared/log';
 import { RequestError } from '../shared/requestError';
 import { requireOutfitItems } from './outfitItems';
@@ -17,7 +19,7 @@ const MAX_PIECES = 15;
 
 interface PictureRequest {
   itemIds?: unknown;
-  /** Pays for a new picture even if there is one, because the items or the person changed since. */
+  /** Pays for a new picture even if there is one, because the items, the person or the styling suggestions changed since. */
   redraw?: unknown;
 }
 
@@ -32,9 +34,13 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw }: Pict
     throw new RequestError(400, `An outfit can have up to ${MAX_PIECES} pieces.`);
   }
 
-  const body = bodyInPicture(await getUserProfile(userId));
+  const outfit: OutfitToDraw = {
+    pieces,
+    body: bodyInPicture(await getUserProfile(userId)),
+    stylingSuggestions: await db.getStylingSuggestions(userId, idsOf(pieces)),
+  };
   const saved = await db.getOutfitPicture(userId, idsOf(pieces));
-  const picture = saved && redraw !== true ? saved : await drawOnce(userId, pieces, body);
+  const picture = saved && redraw !== true ? saved : await drawOnce(userId, outfit);
 
   const [{ imageUrl }] = await withPhotoLinks([picture as { imageUrl?: string }]);
   if (!imageUrl) {
@@ -43,7 +49,7 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw }: Pict
   const { piecesDrawn } = picture;
   return {
     imageUrl,
-    isOutdated: piecesDrawn !== describeSources(pieces, photoUrlsOf(pieces.filter(hasWorkingPhoto)), body),
+    isOutdated: piecesDrawn !== describeSources(outfit, photoUrlsOf(pieces.filter(hasWorkingPhoto))),
     drawnFromPhotos: pieces.filter(piece => piece.imageUrl && piecesDrawn.includes(piece.imageUrl)).map(piece => piece.title),
   };
 }
@@ -67,18 +73,19 @@ export async function createPictureFinder(userId: string): Promise<(itemIds: str
 /** The same pieces in any order are the same outfit. */
 const outfitKey = (itemIds: string[]): string => [...new Set(itemIds)].sort().join(' ');
 
-function drawOnce(userId: string, pieces: WardrobeItem[], body: BodyInPicture): Promise<OutfitPicture> {
-  const key = `${userId} ${outfitKey(idsOf(pieces))}`;
+function drawOnce(userId: string, outfit: OutfitToDraw): Promise<OutfitPicture> {
+  const key = `${userId} ${outfitKey(idsOf(outfit.pieces))}`;
   const inProgress = beingDrawn.get(key);
   if (inProgress) {
     return inProgress;
   }
-  const drawing = draw(userId, pieces, body).finally(() => beingDrawn.delete(key));
+  const drawing = draw(userId, outfit).finally(() => beingDrawn.delete(key));
   beingDrawn.set(key, drawing);
   return drawing;
 }
 
-async function draw(userId: string, pieces: WardrobeItem[], body: BodyInPicture): Promise<OutfitPicture> {
+async function draw(userId: string, outfit: OutfitToDraw): Promise<OutfitPicture> {
+  const { pieces } = outfit;
   const photos = await loadPhotos(pieces);
   requireEnoughDetails(pieces.filter(piece => !photos.has(piece)));
   if (!(await countOutfitPicture(userId))) {
@@ -86,11 +93,11 @@ async function draw(userId: string, pieces: WardrobeItem[], body: BodyInPicture)
   }
 
   const withPhotos = [...photos.keys()];
-  const prompt = outfitPicturePrompt(pieces, withPhotos, body);
-  const bytes = await generatePicture(prompt, OUTFIT_PICTURE, [...photos.values()]);
+  const prompt = outfitPicturePrompt(outfit, withPhotos);
+  const bytes = await generatePicture(prompt, OUTFIT_PICTURE, [...photos.values(), ...(await drawOutline(outfit.body))]);
   const picture: OutfitPicture = {
     imageUrl: await storePhoto({ bytes, contentType: 'image/webp' }, 'outfit.webp'),
-    piecesDrawn: describeSources(pieces, photoUrlsOf(withPhotos), body),
+    piecesDrawn: describeSources(outfit, photoUrlsOf(withPhotos)),
   };
   const replaced = await db.getOutfitPicture(userId, idsOf(pieces));
   await db.saveOutfitPicture(userId, idsOf(pieces), picture);
@@ -109,6 +116,16 @@ async function loadPhotos(pieces: WardrobeItem[]): Promise<Map<WardrobeItem, str
     }
   }
   return photos;
+}
+
+/** An image to send along, or none when too little is known about the body. */
+async function drawOutline(body: BodyInPicture): Promise<string[]> {
+  const outline = bodyOutline(body);
+  if (!outline) {
+    return [];
+  }
+  const image = await sharp(Buffer.from(outline)).png().toBuffer();
+  return [`data:image/png;base64,${image.toString('base64')}`];
 }
 
 const photoUrlsOf = (items: WardrobeItem[]): string[] => items.flatMap(item => item.imageUrl ?? []);

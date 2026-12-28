@@ -1,5 +1,6 @@
 import { describeBody, type BodyInPicture } from './bodyInPicture';
-import { hemPosition } from './hemPosition';
+import { bodyOutline } from './bodyOutline';
+import { hemPosition, isTooShortToTuck } from './hemPosition';
 import type { WardrobeItem } from './wardrobeItem';
 
 export interface OutfitPicture {
@@ -7,6 +8,14 @@ export interface OutfitPicture {
   imageUrl: string;
   /** From `describeSources`. When it differs from what it says now, the picture is out of date. */
   piecesDrawn: string;
+}
+
+/** What a picture has to show. */
+export interface OutfitToDraw {
+  pieces: WardrobeItem[];
+  body: BodyInPicture;
+  /** What the stylist said about wearing it, which the user reads next to the picture. */
+  stylingSuggestions: string[];
 }
 
 /** Descriptions can be thousands of characters, and what an item looks like comes first. */
@@ -28,15 +37,16 @@ export function canBeDrawn(item: WardrobeItem): boolean {
 export const inFixedOrder = (items: WardrobeItem[]): WardrobeItem[] => [...items].sort((a, b) => (a.id < b.id ? -1 : 1));
 
 /**
- * Everything a picture is drawn from: the details of the pieces, which photos, and the person's body. It stays the
- * same until one of them changes. A piece's photo counts when its address is in `photoUrls`.
+ * Everything a picture is drawn from: the details of the pieces, which photos, the person's body and the styling
+ * suggestions. It stays the same until one of them changes. A piece's photo counts when its address is in `photoUrls`.
  */
-export function describeSources(items: WardrobeItem[], photoUrls: string[], body: BodyInPicture): string {
+export function describeSources({ pieces, body, stylingSuggestions }: OutfitToDraw, photoUrls: string[]): string {
   const person = describeBody(body);
   return [
-    ...inFixedOrder(items).map(piece => [describePiece(piece), lengthNote(piece, body)].filter(Boolean).join(' ')),
+    ...inFixedOrder(pieces).map(piece => [describePiece(piece), lengthNote(piece, body)].filter(Boolean).join(' ')),
     photoUrls.length > 0 && `Photos: ${[...photoUrls].sort().join(' ')}`,
     person && `Body: ${person}`,
+    stylingSuggestions.length > 0 && `Styling: ${stylingSuggestions.join(' ')}`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -50,15 +60,18 @@ function describePiece(item: WardrobeItem): string {
   return [`- ${item.title} (${typeOf(item)}): ${details}.`, description].filter(Boolean).join(' ');
 }
 
-function lengthNote(item: WardrobeItem, { heightInInches }: BodyInPicture): string | undefined {
-  const hem = heightInInches && hemPosition(item, heightInInches);
+function lengthNote(item: WardrobeItem, body: BodyInPicture): string | undefined {
+  if (isTooShortToTuck(item)) {
+    return 'It is cropped, so it hangs loose at its own short length and is never tucked in.';
+  }
+  const hem = hemPosition(item, body);
   return hem ? `On this person it ends ${hem}.` : undefined;
 }
 
-/** `withPhotos` are the pieces whose photos are sent along, in the order they are sent. */
-export function outfitPicturePrompt(items: WardrobeItem[], withPhotos: WardrobeItem[], body: BodyInPicture): string {
+/** `withPhotos` are the pieces whose photos are sent along, in the order they are sent. The outline of the body goes after them. */
+export function outfitPicturePrompt({ pieces, body, stylingSuggestions }: OutfitToDraw, withPhotos: WardrobeItem[]): string {
   // Told to leave outerwear open, the AI adds a coat to outfits that have none
-  const layering = items.some(item => item.category === 'Outerwear')
+  const layering = pieces.some(item => item.category === 'Outerwear')
     ? 'Leave the outerwear open, so that the pieces under it can be seen.'
     : 'This outfit has no coat or jacket.';
 
@@ -71,25 +84,45 @@ export function outfitPicturePrompt(items: WardrobeItem[], withPhotos: WardrobeI
   };
   const photoRules =
     withPhotos.length > 0
-      ? 'Input images are photos of the real items. Copy each of those items exactly as its photo shows it: shape, ' +
+      ? 'The input images that a piece names are photos of the real items. Copy each of those items exactly as its photo shows it: shape, ' +
         'length, color, material, closures, sole and hardware. Do not add laces, buckles or other parts that the ' +
         'photo does not show, even if the name suggests them. Take only that item from a photo, never a person, ' +
         'the background or other clothes. '
       : '';
 
-  const person = describeBody(body);
-  const bodyRules = person
-    ? `The mannequin has the body of the person who will wear this: ${person}. Give the whole mannequin these ` +
-      'proportions, not the usual slim shop shape, and let the clothes fit the way they would on this body. Where a ' +
-      'note says where a piece ends on this person, end it exactly there, even if its photo or name suggests otherwise. '
-    : '';
-
   return (
     'Studio product picture of one outfit on a full-length shop mannequin, plain matte light gray, with a smooth ' +
     'head that has no face or hair. Seen from the front, standing straight, whole from head to shoes. ' +
     'Plain light warm gray background and soft even light. No person, text or logo. ' +
-    `${bodyRules}Layer the pieces the way they would really be worn. ${layering}\n\n` +
+    `${describeMannequin(body)}${describeStyling(stylingSuggestions)}Layer the pieces the way they would really be worn. ${layering}\n\n` +
     'The outfit is exactly the pieces below. Some notes name other clothes that a piece goes with, or occasions ' +
-    `to wear it. Do not draw those. ${photoRules}\n\n${inFixedOrder(items).map(describe).join('\n')}`
+    `to wear it. Do not draw those. ${photoRules}\n\n${inFixedOrder(pieces).map(describe).join('\n')}`
   );
+}
+
+function describeMannequin(body: BodyInPicture): string {
+  const person = describeBody(body);
+  if (!person) {
+    return '';
+  }
+  // Always the last one, so that the photos keep the numbers that the pieces refer to
+  const outlineRules = bodyOutline(body)
+    ? 'The last input image is not clothing. It is the outline of this mannequin, to scale. Keep its head size, its ' +
+      'shoulder, waist, hip and leg widths, and the heights of its waist, crotch and knees exactly. Dress that figure, ' +
+      'and turn it into the three-dimensional mannequin described here. High shoes go under its feet, and never make ' +
+      'its legs longer or thinner. '
+    : '';
+  return (
+    `The mannequin has the body of the person who will wear this: ${person}. Give the whole mannequin these ` +
+    `proportions, not the usual slim shop shape, and let the clothes fit the way they would on this body. ${outlineRules}` +
+    'Where a note says where a piece ends on this person, end it exactly there, even if its photo or name suggests otherwise. '
+  );
+}
+
+/** The suggestions are shown next to the picture, so a shirt that they tuck in has to be tucked in there too. */
+function describeStyling(stylingSuggestions: string[]): string {
+  return stylingSuggestions.length > 0
+    ? `The stylist said how to wear this outfit: "${stylingSuggestions.join(' ')}" Show it worn that way, such as what ` +
+        'is tucked in, open, rolled or on top. This never adds a piece, and never changes how a piece itself looks. '
+    : '';
 }

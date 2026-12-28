@@ -238,6 +238,21 @@ it('tells the AI how the user layers an item, and nothing about the ones without
   );
 });
 
+it('tells the AI which tops are too short to tuck in', async () => {
+  const wardrobe = [
+    item('baby tee', 'Tops', { silhouettes: ['cropped'] }),
+    item('shirt', 'Tops', { silhouettes: ['hip-length'] }),
+    item('jeans', 'Bottoms', { silhouettes: ['cropped'] }),
+    item('boots', 'Shoes'),
+  ];
+  await styleWith({ wardrobe }, [1, 3, 4]);
+  expect(lastPrompt()).toContain(
+    '1. Item baby tee | Tops | shape: cropped | length: too short to tuck in\n' +
+      '2. Item shirt | Tops | shape: hip-length\n' +
+      '3. Item jeans | Bottoms | shape: cropped\n'
+  );
+});
+
 describe('a piece that the user only wears on its own', () => {
   const wardrobe = [
     item('corset', 'Tops', { layering: 'alone' }), item('tee', 'Tops'), item('jeans', 'Bottoms'), item('boots', 'Shoes'), item('coat', 'Outerwear'),

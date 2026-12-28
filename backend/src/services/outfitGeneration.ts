@@ -30,7 +30,8 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
   }
 
   const outfits = await appGenerator.makeOutfits({ ...(await loadTaste(userId)), wardrobe, prompt, selectedItems });
-  await db.insertShownOutfits(userId, outfits.map(({ items }) => items.map(item => item.id)), prompt);
+  const shown = outfits.map(({ items, tips }) => ({ itemIds: items.map(item => item.id), stylingSuggestions: tips }));
+  await db.insertShownOutfits(userId, shown, prompt);
   await recordClick(userId, clicksUsed);
   return {
     outfits: outfits.map(({ items, reason, tips }) => ({

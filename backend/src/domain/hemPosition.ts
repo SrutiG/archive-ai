@@ -1,9 +1,12 @@
+import type { BodyInPicture } from './bodyInPicture';
 import type { WardrobeItem } from './wardrobeItem';
 
 /** Heights on the body, as shares of the person's whole height. Rough averages for adults. */
 const SHOULDER = 0.85;
 const WAIST = 0.61;
 const CROTCH = 0.47;
+/** An inseam stops at the ankle, not at the floor. */
+const ANKLE = 0.02;
 
 /** Shops cut clothes for about this height, so a "midi" ends at mid-calf on someone this tall. */
 const HEIGHT_CLOTHES_ARE_CUT_FOR = 68;
@@ -29,6 +32,9 @@ const HEM_OF_CROPPED_PANTS = 0.11;
 /** These end near the waist or hips on everyone, so height hardly changes them. */
 const SHORT_LENGTHS = ['cropped', 'waist-length', 'hip-length'];
 
+/** Earrings can be "long" too. */
+const CATEGORIES_WITH_A_HEM = ['Tops', 'Bottoms', 'Dresses', 'Outerwear'];
+
 /** A saved length that is further off than this contradicts the item's own words, and is more likely wrong. */
 const MAX_INCHES_FROM_WORDS = 6;
 
@@ -49,14 +55,16 @@ const isLegwear = ({ category, subCategory }: WardrobeItem): boolean => category
 
 /**
  * Where a piece ends on a person of this height, such as "just below the knees", because the same skirt covers
- * more of a short person. Undefined when the item does not say how long it is.
+ * more of a short person. Undefined when the item does not say how long it is, or the person how tall.
  */
-export function hemPosition(item: WardrobeItem, heightInInches: number): string | undefined {
+export function hemPosition(item: WardrobeItem, { heightInInches, inseamInInches }: BodyInPicture): string | undefined {
   const inches = inchesLong(item);
-  if (inches === undefined) {
+  if (inches === undefined || !heightInInches) {
     return undefined;
   }
-  const hem = startOf(item) - inches / heightInInches;
+  const hasOwnInseam = inseamInInches && isLegwear(item);
+  const start = hasOwnInseam ? inseamInInches / heightInInches + ANKLE : startOf(item);
+  const hem = start - inches / heightInInches;
   return PLACES.find(([lowest]) => hem >= lowest)?.[1] ?? 'at the top of the shoes';
 }
 
@@ -68,6 +76,9 @@ function startOf(item: WardrobeItem): number {
 }
 
 function inchesLong(item: WardrobeItem): number | undefined {
+  if (!CATEGORIES_WITH_A_HEM.includes(item.category)) {
+    return undefined;
+  }
   const hem = hemInWords(item);
   if (hem === undefined && (item.silhouettes ?? []).some(silhouette => SHORT_LENGTHS.includes(silhouette))) {
     return undefined;
@@ -88,3 +99,7 @@ function hemInWords(item: WardrobeItem): number | undefined {
   const known = HEMS.find(([length]) => silhouettes.includes(length));
   return known?.[1] ?? (silhouettes.includes('long') ? HEM_OF_LONG_COAT : undefined);
 }
+
+/** A cropped top ends at or above the waistband, so there is nothing to tuck in. */
+export const isTooShortToTuck = ({ category, silhouettes }: WardrobeItem): boolean =>
+  category === 'Tops' && (silhouettes ?? []).includes('cropped');
