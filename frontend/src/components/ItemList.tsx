@@ -9,6 +9,7 @@ import ItemCard from './ItemCard';
 import ItemDialog from './ItemDialog';
 import ItemFilters from './ItemFilters';
 import ItemGrid from './ItemGrid';
+import PhotoExample from './PhotoExample';
 
 interface ItemListProps {
   items: WardrobeItem[];
@@ -105,9 +106,14 @@ const ItemList: React.FC<ItemListProps> = props => {
 
 const EmptyWardrobe: React.FC<Pick<ItemListProps, 'onAddClothes'>> = ({ onAddClothes }) => (
   <div className="ItemList__empty">
-    <Heading level={2}>No items yet</Heading>
-    <p>Start with a top, a bottom and a pair of shoes, and we can make your first outfits. Use photos, links or a typed list.</p>
+    <PhotoExample />
+    <Heading level={2}>Start with one photo</Heading>
+    <p>
+      Lay out a few pieces, take one photo, and we&apos;ll find each one. A top, a bottom and a pair of shoes are enough for
+      your first outfits.
+    </p>
     <Button onClick={onAddClothes}>Add your first pieces</Button>
+    <p>You can also use shop links or type a list.</p>
   </div>
 );
 

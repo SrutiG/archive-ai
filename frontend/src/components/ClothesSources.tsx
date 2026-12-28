@@ -4,6 +4,8 @@ import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
 import { Button } from '../design-system';
 import './TabBar.css';
 import { readSources, type Source } from '../utils/findItems';
+import { needsPhotoExample } from '../utils/photoExample';
+import PhotoExample from './PhotoExample';
 
 const MAX_TEXT_LENGTH = 2_000;
 
@@ -25,6 +27,7 @@ const ClothesSources: React.FC<ClothesSourcesProps> = ({ onFind, onTyping, onSea
   const [openTab, setOpenTab] = useState<(typeof TABS)[number]>('Photos');
   const [links, setLinks] = useState('');
   const [list, setList] = useState('');
+  const [showsExample] = useState(needsPhotoExample);
   // What was typed under another tab is read too, so that nothing gets lost
   const sources = [...readSources(links), ...readSources(list)];
 
@@ -55,8 +58,20 @@ const ClothesSources: React.FC<ClothesSourcesProps> = ({ onFind, onTyping, onSea
       </div>
       <div className="AddClothes__tabs">
         <div hidden={openTab !== 'Photos'}>
-          <PhotoButtons onChoose={photos => onFind([...photos.map(photo => ({ kind: 'photo' as const, photo })), ...sources])} />
-          <p>One photo can hold several pieces, like a rail or clothes laid on a bed.</p>
+          {showsExample && (
+            <>
+              <div className="AddClothes__lead">
+                <h3>One photo, many pieces</h3>
+                <p>Lay clothes on a bed or snap a rail. We&apos;ll find each one.</p>
+              </div>
+              <PhotoExample />
+            </>
+          )}
+          <PhotoButtons
+            isCompact={showsExample}
+            onChoose={photos => onFind([...photos.map(photo => ({ kind: 'photo' as const, photo })), ...sources])}
+          />
+          {!showsExample && <p>One photo can hold several pieces, like a rail or clothes laid on a bed.</p>}
         </div>
         <div hidden={openTab !== 'Shop links'}>
           <SourceText
@@ -89,7 +104,13 @@ const ClothesSources: React.FC<ClothesSourcesProps> = ({ onFind, onTyping, onSea
   );
 };
 
-const PhotoButtons: React.FC<{ onChoose: (photos: File[]) => void }> = ({ onChoose }) => {
+interface PhotoButtonsProps {
+  /** Leaves room for the example above the buttons. */
+  isCompact: boolean;
+  onChoose: (photos: File[]) => void;
+}
+
+const PhotoButtons: React.FC<PhotoButtonsProps> = ({ isCompact, onChoose }) => {
   const choose = (event: React.ChangeEvent<HTMLInputElement>) => {
     const photos = [...(event.target.files ?? [])];
     if (photos.length > 0) {
@@ -98,7 +119,7 @@ const PhotoButtons: React.FC<{ onChoose: (photos: File[]) => void }> = ({ onChoo
   };
 
   return (
-    <div className="AddClothes__photos">
+    <div className={isCompact ? 'AddClothes__photos AddClothes__photos--compact' : 'AddClothes__photos'}>
       <label className="AddClothes__take">
         <input type="file" accept="image/*" capture="environment" onChange={choose} />
         <PhotoCameraOutlinedIcon />

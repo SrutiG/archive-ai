@@ -27,7 +27,7 @@ test('signing out hides the wardrobe from the next person', async ({ page }) => 
   await page.getByRole('button', { name: 'Sign out' }).click();
 
   await signIn(page, uniqueName('Second person'));
-  await expect(page.getByText('No items yet')).toBeVisible();
+  await expect(page.getByText('Start with one photo')).toBeVisible();
 });
 
 test('saves an edit made before the category list has loaded', async ({ page }) => {

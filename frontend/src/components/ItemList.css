@@ -54,6 +54,11 @@
   text-align: center;
 }
 
+.ItemList__empty .PhotoExample {
+  max-width: 47.5rem;
+  margin: 0 auto 1.75rem;
+}
+
 .ItemList__empty .ds-heading {
   color: #000;
 }
