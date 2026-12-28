@@ -14,12 +14,11 @@ let auth: TestAuth;
 let user: TestUser;
 let stored: Set<string>;
 
-const getPhoto = async (path: string) => {
-  const response = await request(app)
+const requestPhoto = (path: string) =>
+  request(app)
     .get(`/api/stock-photo/${path}`)
     .set('Authorization', `Bearer ${auth.token(user.id)}`);
-  return response.body.url;
-};
+const getPhoto = async (path: string) => (await requestPhoto(path)).body.url;
 const waitFor = async (isDone: () => boolean) => {
   for (let tries = 0; !isDone(); tries++) {
     if (tries === 200) throw new Error('The picture was not made in time');
@@ -69,6 +68,32 @@ it('uses the older photo until the one for that type and color is made', async (
   );
   expect(fakeGenerateImage).toHaveBeenCalledTimes(1);
   expect(fakeGenerateImage.mock.calls[0][0].prompt).toContain('one pink fine-knit crew-neck sweater');
+});
+
+it('says while a picture is being made, and when it is no longer worth waiting for', async () => {
+  let failToMake = (_error: Error) => {};
+  fakeGenerateImage.mockReturnValue(new Promise((_resolve, reject) => (failToMake = reject)));
+  const older = 'https://storage.test/old/dresses-and-one-pieces-overalls.png';
+  const path = 'Dresses?subcategory=Overalls&color=teal';
+
+  expect((await requestPhoto(path)).body).toEqual({ url: older, isBeingMade: true });
+  expect((await requestPhoto(path)).body).toEqual({ url: older, isBeingMade: true });
+
+  await waitFor(() => fakeGenerateImage.mock.calls.length > 0);
+  failToMake(new Error('No picture today'));
+  await new Promise(resolve => setTimeout(resolve, 10));
+
+  expect((await requestPhoto(path)).body).toEqual({ url: older, isBeingMade: false });
+});
+
+it('waits for a new picture when the type has no older one', async () => {
+  fakeGenerateImage.mockResolvedValue(PICTURE);
+  findNewestFileUrl.mockResolvedValue(null);
+
+  expect((await requestPhoto('Accessories?subcategory=Socks&color=mint')).body).toEqual({ url: null, isBeingMade: true });
+  await waitFor(() => stored.size > 0);
+
+  expect((await requestPhoto('Castles')).status).toBe(404);
 });
 
 it('makes a picture once when several items need it at the same time', async () => {

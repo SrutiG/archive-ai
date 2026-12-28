@@ -1,7 +1,7 @@
 import express from 'express';
 import { CATEGORIES } from '../domain/categories';
 import { handle } from '../http/handle';
-import { getStockPhotoUrl } from '../services/stockPhotos';
+import { getStockPhoto } from '../services/stockPhotos';
 import { listAllSubCategories } from '../wardrobeSubcategories';
 
 const router = express.Router();
@@ -18,12 +18,12 @@ router.get('/subcategories', (req, res) => {
 
 router.get('/stock-photo/:category', handle('Failed to fetch stock photo', async (req, res) => {
   const { subcategory, color } = req.query;
-  const url = await getStockPhotoUrl(
+  const stockPhoto = await getStockPhoto(
     req.params.category,
     typeof subcategory === 'string' ? subcategory : undefined,
     typeof color === 'string' ? color : undefined
   );
-  res.json({ url });
+  res.json(stockPhoto);
 }));
 
 export default router;
