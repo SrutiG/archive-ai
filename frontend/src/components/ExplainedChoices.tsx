@@ -13,7 +13,7 @@ const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text
 
 /** A pick from names that say too little alone, such as Balanced. Each has its meaning beside it, on its own line. */
 const ExplainedChoices: React.FC<ExplainedChoicesProps> = ({ choices, openChoice, value, ...props }) => {
-  const explained = choices.map(choice => ({ value: choice.value, label: `${choice.value}: ${lowerFirst(choice.meaning)}` }));
+  const explained = choices.map(({ value: name, label = name, meaning }) => ({ value: name, label: `${label}: ${lowerFirst(meaning)}` }));
   return (
     <div className="ExplainedChoices">
       <ChoiceChips

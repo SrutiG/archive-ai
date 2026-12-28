@@ -29,6 +29,8 @@ export const EMPTY_PLAN: OutfitPlan = {
 
 export interface PlanChoice {
   value: string;
+  /** What to show when it is not the value itself. */
+  label?: string;
   meaning: string;
 }
 
@@ -47,7 +49,7 @@ export const OUTFIT_COMFORT_CHOICES = [
 ];
 
 /** The stylist's instructions on the server use the same words. */
-export const NO_HAIR_OR_MAKEUP = 'No time for hair or makeup';
+const NO_HAIR_OR_MAKEUP = 'No time for hair or makeup';
 
 export const BOLDNESS_CHOICES: PlanChoice[] = [
   { value: 'Safe', meaning: 'Easy, familiar combinations' },

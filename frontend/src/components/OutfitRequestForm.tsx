@@ -4,8 +4,7 @@ import type { WardrobeItem } from '../App';
 import { Button, Message } from '../design-system';
 import type { useOutfitRequest } from '../hooks/useOutfitRequest';
 import { describeTries, type OutfitTries } from '../hooks/useOutfitTries';
-import { MAX_ANSWER_LENGTH, NO_HAIR_OR_MAKEUP, type OutfitPlan } from '../utils/outfitPlan';
-import OutfitComfortField from './OutfitComfortField';
+import { MAX_ANSWER_LENGTH, type OutfitPlan } from '../utils/outfitPlan';
 import PhraseButtons from './PhraseButtons';
 import PlanQuestions from './PlanQuestions';
 
@@ -29,7 +28,7 @@ interface OutfitRequestFormProps {
   tries?: OutfitTries;
   onGenerate: () => void;
   apiUrl: string;
-  /** Shown below the questions about comfort. */
+  /** Shown between the questions and the button. */
   children?: React.ReactNode;
 }
 
@@ -57,16 +56,6 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
         occasion={plan.occasion}
         onChange={occasion => changePlan({ occasion })}
       />
-      <OutfitComfortField comfort={plan.comfort} onChange={comfort => changePlan({ comfort })} items={items} />
-      <label className="OutfitRequestForm__checkbox">
-        <input
-          type="checkbox"
-          checked={plan.noHairOrMakeup}
-          onChange={event => changePlan({ noHairOrMakeup: event.target.checked })}
-        />
-        {NO_HAIR_OR_MAKEUP}
-      </label>
-      {children}
       <PlanQuestions
         plan={plan}
         changePlan={changePlan}
@@ -75,6 +64,7 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
         items={items}
         apiUrl={apiUrl}
       />
+      {children}
       <div className="OutfitRequestForm__make">
         {error && <Message tone="error">{error}</Message>}
         <GenerateButton tries={tries} isGenerating={isGenerating} onGenerate={onGenerate} />

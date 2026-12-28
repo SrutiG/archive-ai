@@ -10,7 +10,7 @@
 .PlanQuestion .FoldToggle > :first-child {
   display: grid;
   flex: 1;
-  grid-template-columns: 14rem 1fr;
+  grid-template-columns: 17rem 1fr;
   gap: 0.125rem 1rem;
   min-width: 0;
 }

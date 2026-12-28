@@ -152,7 +152,8 @@ describe('OutfitsPage', () => {
 
     it('asks how long an outfit should stay comfortable, for any plan', async () => {
       const fetchMock = showWith(rated(3, 'all-day'));
-      await userEvent.click(await screen.findByLabelText('All day'));
+      await ask(/stay comfortable/);
+      await userEvent.click(screen.getByLabelText(/^All day:/));
       await userEvent.type(screen.getByLabelText("What's it for?"), 'A wedding');
       await generate();
       await screen.findByText('Sharp and simple.');
@@ -161,8 +162,9 @@ describe('OutfitsPage', () => {
 
     it('does not ask with fewer than three rated tops, bottoms and shoes', async () => {
       const fetchMock = showWith(rated(3, 'all-day').slice(1));
-      await userEvent.click(await screen.findByLabelText('No time for hair or makeup'));
-      expect(screen.queryByRole('group', { name: 'How long should it stay comfortable?' })).toBeNull();
+      await ask(/hair or makeup/);
+      await userEvent.click(screen.getByLabelText('No, it should work without'));
+      expect(screen.queryByRole('button', { name: /stay comfortable/ })).toBeNull();
       await generate();
       await screen.findByText('Sharp and simple.');
       expect(lastRequest(fetchMock)).toEqual({ prompt: 'No time for hair or makeup', selectedItemIds: [] });
@@ -170,8 +172,9 @@ describe('OutfitsPage', () => {
 
     it('does not offer all day when too few pieces last that long', async () => {
       showWith(rated(3, 'few-hours'));
-      await screen.findByLabelText('A few hours');
-      expect(screen.queryByLabelText('All day')).toBeNull();
+      await ask(/stay comfortable\? As long as the plan needs/);
+      screen.getByLabelText(/^A few hours:/);
+      expect(screen.queryByLabelText(/^All day:/)).toBeNull();
     });
 
     it.each([
@@ -211,12 +214,13 @@ describe('OutfitsPage', () => {
         },
       });
       renderPage();
-      await userEvent.click(await screen.findByLabelText('All day'));
+      await ask(/stay comfortable/);
+      await userEvent.click(screen.getByLabelText(/^All day:/));
       await userEvent.click(await screen.findByRole('button', { name: /Ready to wear · 1 saved outfit for 40°F in Oslo/ }));
       screen.getByText('Warm and lasting');
       expect(screen.queryByText('No coat')).toBeNull();
 
-      await userEvent.click(screen.getByLabelText('A few hours'));
+      await userEvent.click(screen.getByLabelText(/^A few hours:/));
       screen.getByText('With heels');
       // A temperature in the plan counts for more than today's weather
       await ask(/the weather/);
@@ -236,7 +240,8 @@ describe('OutfitsPage', () => {
           'POST /api/outfits/saved/hair-and-makeup': check as { body: unknown },
         });
         renderPage();
-        await userEvent.click(await screen.findByLabelText('No time for hair or makeup'));
+        await ask(/hair or makeup/);
+        await userEvent.click(screen.getByLabelText('No, it should work without'));
         return () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/hair-and-makeup')).length;
       };
 
@@ -367,6 +372,7 @@ describe('OutfitsPage', () => {
     stubServer({ ...baseReplies(), 'GET /api/user/profile': { body: { usualBoldness: 'Balanced' } } });
     renderPage();
     await screen.findByRole('button', { name: 'How bold? Familiar, with one unexpected piece' });
+    screen.getByRole('button', { name: 'Time for hair or makeup? Yes, if the outfit needs it' });
     screen.getByRole('button', { name: "What's the weather? Any temperature" });
     screen.getByRole('button', { name: 'How formal? Whatever suits the plan' });
     screen.getByRole('button', { name: 'Want to wear a certain piece? No, any of your clothes' });
