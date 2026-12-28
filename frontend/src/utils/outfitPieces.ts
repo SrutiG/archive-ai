@@ -8,6 +8,13 @@ export interface OutfitPiece {
   item?: WardrobeItem;
 }
 
+export interface OutfitWithPieces {
+  outfit: SavedOutfit;
+  pieces: OutfitPiece[];
+}
+
+export const ownedItems = (pieces: OutfitPiece[]): WardrobeItem[] => pieces.flatMap(({ item }) => item ?? []);
+
 /** The order people get dressed in, roughly. Anything else comes after these. */
 const CATEGORY_ORDER = ['Outerwear', 'Tops', 'Dresses', 'Bottoms', 'Shoes', 'Bags', 'Jewelry'];
 

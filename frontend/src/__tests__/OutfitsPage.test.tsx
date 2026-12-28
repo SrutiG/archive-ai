@@ -860,5 +860,107 @@ describe('OutfitsPage', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
       expect(outfitCards()).toHaveLength(1);
     });
+
+    describe('by how dressy they are', () => {
+      const piece = (id: string, category: string, details: object) =>
+        wardrobeItem(id, id, category, { comfort: 'few-hours', warmth: 'lightweight', ...details });
+      const wardrobe = [
+        piece('Tee', 'Tops', { formalities: ['casual'] }),
+        piece('Joggers', 'Bottoms', { formalities: ['casual'], subCategory: 'Joggers' }),
+        piece('Sneakers', 'Shoes', { formalities: ['casual'] }),
+        piece('Lace top', 'Tops', { formalities: ['evening'] }),
+        piece('Slit skirt', 'Bottoms', { formalities: ['evening'], subCategory: 'Skirt' }),
+        piece('Heels', 'Shoes', { formalities: ['evening'], comfort: 'few-minutes' }),
+        piece('Coat', 'Outerwear', { formalities: ['smart-casual'], warmth: 'warm' }),
+        piece('Gown bag', 'Bags', { formalities: ['formal'] }),
+      ];
+      const savedOutfit = (id: string, itemIds: string[], details = {}) =>
+        ({ id, itemIds, itemTitles: itemIds, prompt: id, createdAt: '2026-01-01', ...details });
+      const openWith = async (outfits: object[], replies = {}) => {
+        const fetchMock = stubServer({
+          ...baseReplies(),
+          'GET /api/items': { body: wardrobe },
+          'GET /api/weather': { body: { weather: { city: 'Oslo', feelsLike: 40 } } },
+          'GET /api/outfits/saved': { body: outfits },
+          ...replies,
+        });
+        renderPage();
+        await openSaved();
+        await waitFor(() => expect(outfitCards().length).toBeGreaterThan(0));
+        return fetchMock;
+      };
+      const row = (name: string) => within(screen.getByRole('region', { name }));
+      const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+      const OUTFITS = [
+        savedOutfit('Errands', ['Tee', 'Joggers', 'Sneakers', 'Gown bag']),
+        savedOutfit('Walk in the cold', ['Tee', 'Joggers', 'Sneakers', 'Coat']),
+        savedOutfit('Mixed', ['Tee', 'Slit skirt', 'Sneakers', 'Coat', 'Lace top']),
+        savedOutfit('Club', ['Lace top', 'Slit skirt', 'Heels']),
+      ];
+
+      it('gives each level a row, and opens one of them', async () => {
+        await openWith(OUTFITS);
+        row('Casual').getByText('Errands');
+        row('Dressy casual').getByText('Mixed');
+        row('Dressed up').getByText('Club');
+
+        await press('See all 2 in Casual');
+        expect(outfitCards()).toHaveLength(2);
+        await press('Dressed up 1');
+        expect(outfitCards()).toHaveLength(1);
+        await press('All 4');
+        expect(outfitCards()).toHaveLength(4);
+      });
+
+      it('goes by the formality that was asked for before the clothes', async () => {
+        const prompt = 'Dinner. Formality: formal (dressed up, like for a wedding). Temperature: 50°F';
+        await openWith([...OUTFITS, savedOutfit('asked', ['Tee', 'Joggers', 'Sneakers'], { prompt })]);
+        row('Dressed up').getByText(prompt);
+      });
+
+      it('keeps outfits apart when nothing says how dressy they are', async () => {
+        await openWith([...OUTFITS, savedOutfit('Bag only', ['Gown bag'])]);
+        row('Other').getByText('Bag only');
+      });
+
+      it('narrows them down by weather, comfort and bottoms', async () => {
+        await openWith(OUTFITS);
+        await press('For 40°F in Oslo');
+        screen.getByText('2 outfits');
+        expect(screen.queryByText('Errands')).toBeNull();
+
+        await userEvent.selectOptions(screen.getByLabelText('Bottoms'), 'Skirt');
+        screen.getByText('1 outfit');
+        screen.getByText('Mixed');
+
+        await press('Clear filters');
+        await press('Comfortable for hours');
+        expect(screen.queryByText('Club')).toBeNull();
+        expect(outfitCards()).toHaveLength(3);
+      });
+
+      it('checks for hair and makeup only when asked', async () => {
+        const check = { body: { Errands: true, 'Walk in the cold': true, Mixed: false, Club: false } };
+        const fetchMock = await openWith(OUTFITS, { 'POST /api/outfits/saved/hair-and-makeup': check });
+        const countChecks = () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/hair-and-makeup')).length;
+        expect(countChecks()).toBe(0);
+
+        await press('No hair or makeup');
+        await screen.findByText('2 outfits');
+        expect(countChecks()).toBe(1);
+      });
+
+      it('says when hair and makeup could not be checked', async () => {
+        await openWith(OUTFITS, { 'POST /api/outfits/saved/hair-and-makeup': { status: 503, body: { error: 'busy' } } });
+        await press('No hair or makeup');
+        await screen.findByText("We couldn't check which outfits work without hair or makeup.");
+      });
+
+      it('shows one level without rows', async () => {
+        await openWith(OUTFITS.slice(0, 2));
+        expect(screen.queryByRole('region', { name: 'Casual' })).toBeNull();
+        expect(outfitCards()).toHaveLength(2);
+      });
+    });
   });
 });

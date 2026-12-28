@@ -83,7 +83,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
       </nav>
 
       {showSaved ? (
-        <SavedOutfits {...saved} items={wardrobe.items} apiUrl={apiUrl} />
+        <SavedOutfits {...saved} loading={saved.loading || wardrobe.loading} items={wardrobe.items} apiUrl={apiUrl} />
       ) : (
         <>
           {renderRequestForm()}
