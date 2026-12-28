@@ -92,7 +92,7 @@ describe('OutfitsPage', () => {
     page.unmount();
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: /💾 Save/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(screen.queryByText('Sharp and simple.')).toBeNull());
     const saveCall = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/outfits/save'));
@@ -328,7 +328,7 @@ describe('OutfitsPage', () => {
   describe('feedback', () => {
     const LIKED = { id: 'f1', itemIds: ['1', '9'], itemTitles: ['Old name', '- Lost Hat'], type: 'like', feedback: 'So good', prompt: 'Dinner', createdAt: '2026-01-02T12:00:00Z' };
     const rate = async (type: 'Like' | 'Dislike', reason: string) => {
-      await userEvent.click(await screen.findByRole('button', { name: new RegExp(` ${type}$`) }));
+      await userEvent.click(await screen.findByRole('button', { name: type }));
       await userEvent.type(screen.getByLabelText(type === 'Like' ? /What works/ : /What was off/), reason);
       await userEvent.click(screen.getByRole('button', { name: `Submit ${type}` }));
     };
@@ -382,7 +382,7 @@ describe('OutfitsPage', () => {
       const fetchMock = stubServer({ ...baseReplies(), 'POST /api/outfits/generate': { body: { ...GENERATED, outfits } } });
       renderPage();
       await generate();
-      await userEvent.click(await screen.findByRole('button', { name: /💾 Save/ }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Save' }));
 
       expect((await screen.findByRole('alert')).textContent).toContain('Lost Hat');
       expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/api/outfits/save'))).toBe(false);
@@ -416,6 +416,89 @@ describe('OutfitsPage', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
       await waitFor(() => expect(screen.queryByRole('button', { name: /Feedback History/ })).toBeNull());
+    });
+  });
+
+  describe('pictures of generated outfits', () => {
+    const TROUSERS_ONLY = { ...OUTFIT, items: ['Wool Trousers'], justification: 'Bare.' };
+    const PICTURE = { imageUrl: 'https://storage.test/new.webp', isOutdated: false, drawnFromPhotos: [] };
+    const withPictures = (pictures: object[], remaining = 10): Parameters<typeof stubServer>[0] => ({
+      ...baseReplies(),
+      'POST /api/outfits/generate': { body: { ...GENERATED, outfits: [OUTFIT, TROUSERS_ONLY] } },
+      'GET /api/outfits/pictures': { body: { pictures, remaining } },
+      'POST /api/outfits/picture': { body: PICTURE },
+    });
+    const pictureRequests = (fetchMock: ReturnType<typeof stubServer>) =>
+      fetchMock.mock.calls
+        .filter(([url]) => url.endsWith('/api/outfits/picture'))
+        .map(([, options]) => JSON.parse(String(options?.body)));
+    const shownPictures = () =>
+      screen.queryAllByRole<HTMLImageElement>('img', { name: 'The outfit on a mannequin' }).map(picture => picture.src);
+    const drawButtons = () => screen.findAllByRole<HTMLButtonElement>('button', { name: 'See it on a mannequin' });
+
+    it('shows a picture that is already made, whatever the order of its pieces, and asks for no new one', async () => {
+      const fetchMock = stubServer(withPictures([{ itemIds: ['2', '1'], imageUrl: 'https://storage.test/old.webp' }]));
+      renderPage();
+      await generate();
+
+      await waitFor(() => expect(shownPictures()).toEqual(['https://storage.test/old.webp']));
+      expect(await drawButtons()).toHaveLength(1);
+      expect(pictureRequests(fetchMock)).toEqual([]);
+    });
+
+    it('draws one outfit when its button is pressed', async () => {
+      const fetchMock = stubServer(withPictures([]));
+      renderPage();
+      await generate();
+      await screen.findByText('10 new pictures left today');
+      await userEvent.click((await drawButtons())[0]);
+
+      await waitFor(() => expect(shownPictures()).toEqual([PICTURE.imageUrl]));
+      expect(pictureRequests(fetchMock)).toEqual([{ itemIds: ['1', '2'], redraw: false }]);
+      screen.getByText('9 new pictures left today');
+    });
+
+    it('draws every outfit without a picture with one press', async () => {
+      const fetchMock = stubServer(withPictures([]));
+      renderPage();
+      await generate();
+      await userEvent.click(await screen.findByRole('button', { name: 'See them all on a mannequin' }));
+
+      await waitFor(() => expect(shownPictures()).toHaveLength(2));
+      expect(pictureRequests(fetchMock).map(({ itemIds }) => itemIds)).toEqual([['1', '2'], ['2']]);
+      expect(screen.queryByRole('button', { name: /on a mannequin/ })).toBeNull();
+    });
+
+    it('says why there is no picture, on the outfit it is about', async () => {
+      const failing = { status: 422, body: { error: 'Add a color to Wool Trousers.' } };
+      stubServer({ ...withPictures([]), 'POST /api/outfits/picture': failing });
+      renderPage();
+      await generate();
+      await userEvent.click((await drawButtons())[1]);
+
+      const [, second] = screen.getAllByRole('article');
+      expect((await within(second).findByRole('alert')).textContent).toBe('Add a color to Wool Trousers.');
+      expect((await drawButtons())[1].disabled).toBe(false);
+    });
+
+    it("stops when today's pictures are used up", async () => {
+      stubServer(withPictures([], 0));
+      renderPage();
+      await generate();
+
+      await screen.findByText('No new pictures left today');
+      expect((await drawButtons()).map(button => button.disabled)).toEqual([true, true]);
+      expect(screen.queryByRole('button', { name: 'See them all on a mannequin' })).toBeNull();
+    });
+
+    it('offers no picture of an outfit with a piece that is gone', async () => {
+      const outfits = [{ ...OUTFIT, items: ['Silk Blouse', 'Lost Hat'] }];
+      stubServer({ ...withPictures([]), 'POST /api/outfits/generate': { body: { ...GENERATED, outfits } } });
+      renderPage();
+      await generate();
+
+      await screen.findByText('Lost Hat');
+      expect(screen.queryByRole('button', { name: 'See it on a mannequin' })).toBeNull();
     });
   });
 

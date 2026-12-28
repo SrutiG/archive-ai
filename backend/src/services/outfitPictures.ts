@@ -5,7 +5,7 @@ import { canBeDrawn, describeSources, inFixedOrder, outfitPicturePrompt } from '
 import { log } from '../shared/log';
 import { RequestError } from '../shared/requestError';
 import { requireOutfitItems } from './outfitItems';
-import { countOutfitPicture } from './paidCallQuota';
+import { countOutfitPicture, getPicturesLeft } from './paidCallQuota';
 import { loadPhoto } from './photoLoading';
 import { toAIPhoto } from './photoCleaning';
 import { deletePhoto, hasWorkingPhoto, storePhoto, withPhotoLinks } from './photos';
@@ -48,9 +48,18 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw }: Pict
   };
 }
 
+/** The pictures that are already made, as links that the browser can open. Never draws one. */
+export async function listOutfitPictures(userId: string) {
+  const [pictures, remaining] = await Promise.all([getSavedPictures(userId), getPicturesLeft(userId)]);
+  return { pictures: pictures.filter(({ imageUrl }) => imageUrl), remaining };
+}
+
+const getSavedPictures = async (userId: string) =>
+  withPhotoLinks<{ itemIds: string[]; imageUrl?: string }>(await db.getOutfitPictures(userId));
+
 /** Finds the saved picture of an outfit, as a link that the browser can open. Never draws one. */
 export async function createPictureFinder(userId: string): Promise<(itemIds: string[]) => string | undefined> {
-  const pictures = await withPhotoLinks<{ itemIds: string[]; imageUrl?: string }>(await db.getOutfitPictures(userId));
+  const pictures = await getSavedPictures(userId);
   const links = new Map(pictures.map(({ itemIds, imageUrl }) => [outfitKey(itemIds), imageUrl]));
   return itemIds => links.get(outfitKey(itemIds));
 }

@@ -17,8 +17,17 @@ export async function countListingSearch(): Promise<boolean> {
 
 /** Counts one new picture of an outfit towards the user's own limit, so that one person cannot use up the app's. */
 export async function countOutfitPicture(userId: string): Promise<boolean> {
-  return db.countPaidCall(`${today()} pictures ${userId}`, readLimit('OUTFIT_PICTURES_PER_DAY', DEFAULT_DAILY_PICTURES));
+  return db.countPaidCall(picturesCounter(userId), dailyPictures());
 }
+
+/** How many new pictures of outfits the user can still make today. */
+export async function getPicturesLeft(userId: string): Promise<number> {
+  return Math.max(0, dailyPictures() - (await db.getPaidCalls(picturesCounter(userId))));
+}
+
+const picturesCounter = (userId: string): string => `${today()} pictures ${userId}`;
+
+const dailyPictures = (): number => readLimit('OUTFIT_PICTURES_PER_DAY', DEFAULT_DAILY_PICTURES);
 
 /**
  * Counts one paid request for the whole app. Returns false when today's limit (UTC) is already used up.

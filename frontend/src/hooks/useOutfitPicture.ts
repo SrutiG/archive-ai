@@ -10,7 +10,10 @@ interface OutfitPicture {
   drawnFromPhotos: string[];
 }
 
-async function requestPicture(itemIds: string[], redraw: boolean): Promise<OutfitPicture> {
+/** The pictures that are already made, with the outfits they show. */
+export const OUTFIT_PICTURES = ['outfit pictures'];
+
+export async function requestPicture(itemIds: string[], redraw: boolean): Promise<OutfitPicture> {
   const response = await apiPost('/api/outfits/picture', { itemIds, redraw });
   const answer = await response.json();
   if (!response.ok) {
@@ -24,8 +27,13 @@ export function useOutfitPicture(itemIds: string[]) {
   const queryClient = useQueryClient();
   const { mutate, data, error, isPending } = useMutation({
     mutationFn: ({ redraw }: { redraw: boolean }) => requestPicture(itemIds, redraw),
-    // The saved outfits show their pictures too
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: SAVED_OUTFITS }),
+    onSuccess: (_picture, { redraw }) => {
+      // The saved outfits show their pictures too
+      void queryClient.invalidateQueries({ queryKey: SAVED_OUTFITS });
+      if (redraw) {
+        void queryClient.invalidateQueries({ queryKey: OUTFIT_PICTURES });
+      }
+    },
   });
   return {
     picture: data,

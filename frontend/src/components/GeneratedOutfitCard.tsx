@@ -1,10 +1,11 @@
 import React from 'react';
+import './GeneratedOutfitCard.css';
 import type { WardrobeItem } from '../App';
-import { Button, Message } from '../design-system';
+import { Button, Heading, Message } from '../design-system';
 import type { GeneratedOutfit } from '../hooks/useGeneratedOutfits';
 import type { FeedbackType } from '../hooks/useOutfitFeedback';
+import { findOutfitPieces } from '../utils/outfitPieces';
 import StockPhotoImage from './StockPhotoImage';
-import VisualizeOutfit from './VisualizeOutfit';
 
 interface GeneratedOutfitCardProps {
   outfit: GeneratedOutfit;
@@ -15,6 +16,8 @@ interface GeneratedOutfitCardProps {
   onRate: (type: FeedbackType) => void;
   onSave: () => void;
   apiUrl: string;
+  /** The space for the outfit's picture. Missing when a piece has left the wardrobe, because then it cannot be drawn. */
+  picture?: React.ReactNode;
 }
 
 const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
@@ -26,68 +29,62 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
   onRate,
   onSave,
   apiUrl,
+  picture,
 }) => {
   const isLiked = Boolean(outfit.liked);
-  const pieces = outfit.items.map(title => ({ title, item: items.find(candidate => candidate.title === title) }));
-  const itemIds = pieces.flatMap(({ item }) => item?.id ?? []);
 
   return (
-    <div className={`outfit-card ${isLiked ? 'liked' : ''}`}>
-      {isLiked && (
-        <div className="liked-indicator">
-          <span className="liked-icon">✓</span>
-          <span className="liked-text">Liked</span>
-        </div>
-      )}
-      <div className="outfit-number">Outfit {number}</div>
-      <div className="outfit-items">
-        {pieces.map(({ title, item }, index) => (
-          <div key={index} className="outfit-item">
-            {item && (
-              <div className="outfit-item-photo">
-                <StockPhotoImage
-                  item={item}
-                  apiUrl={apiUrl}
-                  alt={title}
-                  className="outfit-item-image"
-                  exampleLabel="Example"
-                />
+    <article className="GeneratedOutfitCard">
+      {picture}
+      <div className="GeneratedOutfitCard__details">
+        <Heading level={3}>Outfit {number}</Heading>
+        <ul className="GeneratedOutfitCard__pieces">
+          {findOutfitPieces({ itemIds: [], itemTitles: outfit.items }, items).map(({ title, item }) => (
+            <li key={title}>
+              <div className="GeneratedOutfitCard__photo">
+                {item && <StockPhotoImage item={item} apiUrl={apiUrl} alt="" exampleLabel="Example" />}
               </div>
-            )}
-            <span className="outfit-item-title">{title}</span>
-          </div>
-        ))}
-      </div>
-      {itemIds.length === pieces.length && <VisualizeOutfit itemIds={itemIds} apiUrl={apiUrl} />}
-      <div className="outfit-actions">
-        <Button variant="secondary" size="small" onClick={() => onRate('like')} disabled={isSaving || isLiked} className="like-btn">
-          {isLiked ? '✓ Liked' : '✓ Like'}
-        </Button>
-        <Button variant="secondary" size="small" onClick={() => onRate('dislike')} disabled={isSaving} className="dislike-btn">
-          ✗ Dislike
-        </Button>
-        <Button variant="secondary" size="small" onClick={onSave} disabled={isSaving} className="save-outfit-btn">
-          {isSaving ? 'Saving...' : '💾 Save'}
-        </Button>
-      </div>
-      {saveError && <Message tone="error" inline className="outfit-save-error">{saveError}</Message>}
-      {outfit.justification && (
-        <div className="outfit-justification">
-          <strong>Why this combination:</strong> {outfit.justification}
+              {title}
+            </li>
+          ))}
+        </ul>
+        <StylistAdvice outfit={outfit} />
+        <div className="GeneratedOutfitCard__actions">
+          <Button variant={isLiked ? 'primary' : 'secondary'} onClick={() => onRate('like')} disabled={isSaving || isLiked}>
+            {isLiked ? 'Liked' : 'Like'}
+          </Button>
+          <Button variant="secondary" onClick={() => onRate('dislike')} disabled={isSaving}>
+            Dislike
+          </Button>
+          <Button variant="secondary" onClick={onSave} disabled={isSaving}>
+            {isSaving ? 'Saving...' : 'Save'}
+          </Button>
         </div>
-      )}
-      {outfit.stylingSuggestions.length > 0 && (
-        <div className="outfit-styling-suggestions">
-          <strong>Styling suggestions:</strong>
-          <ul>
-            {outfit.stylingSuggestions.map((suggestion, index) => (
-              <li key={index}>{suggestion}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
+        {saveError && <Message tone="error" inline>{saveError}</Message>}
+      </div>
+    </article>
   );
 };
+
+const StylistAdvice: React.FC<{ outfit: GeneratedOutfit }> = ({ outfit: { justification, stylingSuggestions } }) => (
+  <div className="GeneratedOutfitCard__advice">
+    {justification && (
+      <section>
+        <Heading level={4}>Why it works</Heading>
+        <p>{justification}</p>
+      </section>
+    )}
+    {stylingSuggestions.length > 0 && (
+      <section>
+        <Heading level={4}>Styling suggestions</Heading>
+        <ul>
+          {stylingSuggestions.map(suggestion => (
+            <li key={suggestion}>{suggestion}</li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+);
 
 export default GeneratedOutfitCard;

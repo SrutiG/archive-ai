@@ -5,7 +5,7 @@ import { limitText } from '../http/textLimits';
 import { aiLimiter, pictureLimiter } from '../security/rateLimits';
 import { deleteFeedback, listFeedback, saveFeedback } from '../services/feedback';
 import { generateOutfitsForUser } from '../services/outfitGeneration';
-import { getOutfitPicture } from '../services/outfitPictures';
+import { getOutfitPicture, listOutfitPictures } from '../services/outfitPictures';
 import { getClicksUsed, MAX_CLICKS_PER_DAY } from '../services/outfitQuota';
 import { deleteSavedOutfit, listSavedOutfits, saveOutfit } from '../services/savedOutfits';
 
@@ -22,6 +22,10 @@ router.get('/status', handle('Failed to fetch outfit status', async (req, res) =
 
 router.post('/picture', pictureLimiter, handle('Failed to visualize the outfit', async (req, res) => {
   res.json(await getOutfitPicture(getUserFromRequest(req), req.body));
+}));
+
+router.get('/pictures', handle('Failed to fetch your pictures', async (req, res) => {
+  res.json(await listOutfitPictures(getUserFromRequest(req)));
 }));
 
 router.get('/saved', handle('Failed to fetch saved outfits', async (req, res) => {

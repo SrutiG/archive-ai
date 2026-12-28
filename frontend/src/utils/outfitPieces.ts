@@ -16,8 +16,8 @@ const position = ({ item }: OutfitPiece): number => {
   return index === -1 ? CATEGORY_ORDER.length : index;
 };
 
-/** The clothes in a saved outfit. Older outfits only know their items by title. */
-export function findOutfitPieces({ itemIds, itemTitles }: SavedOutfit, items: WardrobeItem[]): OutfitPiece[] {
+/** The clothes in an outfit. New outfits, and saved ones from before items had ids, only know them by title. */
+export function findOutfitPieces({ itemIds, itemTitles }: Pick<SavedOutfit, 'itemIds' | 'itemTitles'>, items: WardrobeItem[]): OutfitPiece[] {
   const pieces: OutfitPiece[] = itemIds.length
     ? itemIds.map((id, index) => ({
         title: formatTitleForDisplay(itemTitles[index] ?? 'Deleted item'),
