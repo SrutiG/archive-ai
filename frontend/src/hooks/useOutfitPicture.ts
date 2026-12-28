@@ -4,7 +4,7 @@ import { SAVED_OUTFITS } from './useSavedOutfits';
 
 interface OutfitPicture {
   imageUrl: string;
-  /** An item or its photo changed since, or its photo was not used. */
+  /** An item, its photo or the person's body details changed since, or a photo was not used. */
   isOutdated: boolean;
   /** Titles of the items that were copied from their photo. */
   drawnFromPhotos: string[];

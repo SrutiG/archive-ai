@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { UserProfile } from '../App';
 import { SectionHeader } from '../design-system';
+import BodyShapeQuestion from './BodyShapeQuestion';
 import ChoiceChips from './ChoiceChips';
 import CityInput from './CityInput';
 import FeetAndInchesInput from './FeetAndInchesInput';
@@ -23,10 +24,10 @@ interface ProfileFormProps {
 /** Only what this form shows. The style has its own form, and may have been saved since this one was opened. */
 function bodyFields(profile: UserProfile): Partial<UserProfile> {
   const { height, weight, heightUnit, weightUnit, measurementsUnit, waist, chest, hips, inseam, shoeSize, city } = profile;
-  const { hairColor, hairTexture, skinColor, skinUndertone } = profile;
+  const { bodyShape, hairColor, hairTexture, skinColor, skinUndertone } = profile;
   return {
     height, weight, heightUnit, weightUnit, measurementsUnit, waist, chest, hips, inseam, shoeSize, city,
-    hairColor, hairTexture, skinColor, skinUndertone,
+    bodyShape, hairColor, hairTexture, skinColor, skinUndertone,
   };
 }
 
@@ -56,23 +57,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
             onChange={choice => change(inUnits(profile, choice === METRIC_UNITS ? 'metric' : 'us'))}
             disabled={isSaving}
           />
-          {isMetric ? (
-            <MeasurementInput
-              id="height"
-              label="Height"
-              value={profile.height}
-              onChange={height => change({ height })}
-              unit="cm"
-              disabled={isSaving}
-            />
-          ) : (
-            <FeetAndInchesInput
-              label="Height"
-              value={profile.height}
-              onChange={height => change({ height })}
-              disabled={isSaving}
-            />
-          )}
+          <HeightField value={profile.height} onChange={height => change({ height })} isMetric={isMetric} disabled={isSaving} />
           {/* The key starts the text again from the converted number when the units change */}
           <MeasurementInput
             key={`weight-${profile.weightUnit}`}
@@ -83,6 +68,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
             unit={isMetric ? 'kg' : 'lb'}
             disabled={isSaving}
           />
+          <BodyShapeQuestion value={profile.bodyShape} onChange={bodyShape => change({ bodyShape })} disabled={isSaving} />
           <MoreMeasurements
             profile={profile}
             onChange={change}
@@ -115,5 +101,19 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
     </form>
   );
 };
+
+interface HeightFieldProps {
+  value?: number;
+  onChange: (height: number | undefined) => void;
+  isMetric: boolean;
+  disabled: boolean;
+}
+
+const HeightField: React.FC<HeightFieldProps> = ({ isMetric, ...field }) =>
+  isMetric ? (
+    <MeasurementInput id="height" label="Height" unit="cm" {...field} />
+  ) : (
+    <FeetAndInchesInput label="Height" {...field} />
+  );
 
 export default ProfileForm;

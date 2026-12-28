@@ -1,9 +1,11 @@
+import { describeBody, type BodyInPicture } from './bodyInPicture';
+import { hemPosition } from './hemPosition';
 import type { WardrobeItem } from './wardrobeItem';
 
 export interface OutfitPicture {
   /** How the stored picture is referred to, like the photo of an item. */
   imageUrl: string;
-  /** From `describeSources`. When it differs from the items now, the picture is out of date. */
+  /** From `describeSources`. When it differs from what it says now, the picture is out of date. */
   piecesDrawn: string;
 }
 
@@ -26,12 +28,18 @@ export function canBeDrawn(item: WardrobeItem): boolean {
 export const inFixedOrder = (items: WardrobeItem[]): WardrobeItem[] => [...items].sort((a, b) => (a.id < b.id ? -1 : 1));
 
 /**
- * Everything a picture is drawn from: the details of the pieces, and which photos. The same items give the
- * same text until one of them changes. A piece's photo counts when its address is in `photoUrls`.
+ * Everything a picture is drawn from: the details of the pieces, which photos, and the person's body. It stays the
+ * same until one of them changes. A piece's photo counts when its address is in `photoUrls`.
  */
-export function describeSources(items: WardrobeItem[], photoUrls: string[]): string {
-  const pieces = inFixedOrder(items).map(describePiece);
-  return photoUrls.length > 0 ? [...pieces, `Photos: ${[...photoUrls].sort().join(' ')}`].join('\n') : pieces.join('\n');
+export function describeSources(items: WardrobeItem[], photoUrls: string[], body: BodyInPicture): string {
+  const person = describeBody(body);
+  return [
+    ...inFixedOrder(items).map(piece => [describePiece(piece), lengthNote(piece, body)].filter(Boolean).join(' ')),
+    photoUrls.length > 0 && `Photos: ${[...photoUrls].sort().join(' ')}`,
+    person && `Body: ${person}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 const typeOf = (item: WardrobeItem): string => [item.category, item.subCategory].filter(saysSomething).join(', ');
@@ -42,8 +50,13 @@ function describePiece(item: WardrobeItem): string {
   return [`- ${item.title} (${typeOf(item)}): ${details}.`, description].filter(Boolean).join(' ');
 }
 
+function lengthNote(item: WardrobeItem, { heightInInches }: BodyInPicture): string | undefined {
+  const hem = heightInInches && hemPosition(item, heightInInches);
+  return hem ? `On this person it ends ${hem}.` : undefined;
+}
+
 /** `withPhotos` are the pieces whose photos are sent along, in the order they are sent. */
-export function outfitPicturePrompt(items: WardrobeItem[], withPhotos: WardrobeItem[] = []): string {
+export function outfitPicturePrompt(items: WardrobeItem[], withPhotos: WardrobeItem[], body: BodyInPicture): string {
   // Told to leave outerwear open, the AI adds a coat to outfits that have none
   const layering = items.some(item => item.category === 'Outerwear')
     ? 'Leave the outerwear open, so that the pieces under it can be seen.'
@@ -52,9 +65,9 @@ export function outfitPicturePrompt(items: WardrobeItem[], withPhotos: WardrobeI
   // The words are left out for these: "combat boots" put laces on boots whose photo showed none
   const describe = (item: WardrobeItem) => {
     const photoNumber = withPhotos.indexOf(item) + 1;
-    return photoNumber > 0
-      ? `- ${item.title} (${typeOf(item)}): the item in input image ${photoNumber}.`
-      : describePiece(item);
+    const piece =
+      photoNumber > 0 ? `- ${item.title} (${typeOf(item)}): the item in input image ${photoNumber}.` : describePiece(item);
+    return [piece, lengthNote(item, body)].filter(Boolean).join(' ');
   };
   const photoRules =
     withPhotos.length > 0
@@ -64,11 +77,18 @@ export function outfitPicturePrompt(items: WardrobeItem[], withPhotos: WardrobeI
         'the background or other clothes. '
       : '';
 
+  const person = describeBody(body);
+  const bodyRules = person
+    ? `The mannequin has the body of the person who will wear this: ${person}. Give the whole mannequin these ` +
+      'proportions, not the usual slim shop shape, and let the clothes fit the way they would on this body. Where a ' +
+      'note says where a piece ends on this person, end it exactly there, even if its photo or name suggests otherwise. '
+    : '';
+
   return (
     'Studio product picture of one outfit on a full-length shop mannequin, plain matte light gray, with a smooth ' +
     'head that has no face or hair. Seen from the front, standing straight, whole from head to shoes. ' +
     'Plain light warm gray background and soft even light. No person, text or logo. ' +
-    `Layer the pieces the way they would really be worn. ${layering}\n\n` +
+    `${bodyRules}Layer the pieces the way they would really be worn. ${layering}\n\n` +
     'The outfit is exactly the pieces below. Some notes name other clothes that a piece goes with, or occasions ' +
     `to wear it. Do not draw those. ${photoRules}\n\n${inFixedOrder(items).map(describe).join('\n')}`
   );

@@ -69,8 +69,26 @@ describe('ProfilePage', () => {
     await screen.findByText('Profile updated successfully!');
     expect(sentProfile(fetchMock)).toEqual({
       heightUnit: 'inches', measurementsUnit: 'inches', hairColor: 'Black', weightUnit: 'lbs', height: 62, waist: 29.5, hips: 38, weight: 140, shoeSize: '42 EU',
-      skinColor: 'Tan', skinUndertone: 'Cool', hairTexture: 'Wavy 2C', chest: null, inseam: null, city: 'Portland, Maine',
+      skinColor: 'Tan', skinUndertone: 'Cool', hairTexture: 'Wavy 2C', chest: null, inseam: null, bodyShape: null, city: 'Portland, Maine',
     });
+  });
+
+  it('saves a body shape from the list, or in the user\'s own words', async () => {
+    const fetchMock = await openProfile({ 'GET /api/user/profile': { body: { ...SAVED, bodyShape: 'long legs' } } });
+    const ownWords = 'Which is closest to your shape? Something else';
+    expect(field(ownWords).value).toBe('long legs');
+
+    await pick('Hips wider than shoulders');
+    expect(screen.queryByLabelText(ownWords)).toBeNull();
+    await save();
+    await screen.findByText('Profile updated successfully!');
+    expect(sentProfile(fetchMock).bodyShape).toBe('Hips wider than shoulders');
+
+    fetchMock.mockClear();
+    await pick('Something else');
+    await userEvent.type(field(ownWords), 'short waist');
+    await save();
+    await vi.waitFor(() => expect(sentProfile(fetchMock).bodyShape).toBe('short waist'));
   });
 
   it('saves the style on its own', async () => {

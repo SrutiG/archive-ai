@@ -10,6 +10,7 @@ const LIST_FIELDS = ['brands', 'favoriteStyles', 'favoriteColors', 'comfortNeeds
 const OTHER_FIELDS = [
   'heightUnit',
   'weightUnit',
+  'bodyShape',
   'measurementsUnit',
   'stylePreferences',
   'usualBoldness',
