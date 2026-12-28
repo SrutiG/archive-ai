@@ -7,6 +7,8 @@ export interface GeneratedOutfit {
   stylingSuggestions: string[];
   /** The feedback that says the user likes it. */
   likeId?: string;
+  /** The feedback that says the user dislikes it. */
+  dislikeId?: string;
   saved?: boolean;
 }
 
