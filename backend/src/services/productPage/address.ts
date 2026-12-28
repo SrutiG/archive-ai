@@ -54,10 +54,14 @@ export function productNameFromAddress(url: URL): string {
 /** Shops that often refuse to be read, but name the product in the address. */
 const SHOPS_WITH_CLEAR_ADDRESSES = ['hoka.com', 'loft.com', 'urbanoutfitters.com', 'ssense.com'];
 
+/** Shopify, which runs many small shops, puts the name after "products", as in /products/pleated-midi-skirt. */
+const isNamedInAddress = (url: URL): boolean => /\/products\/[a-z]+-[a-z]/i.test(url.pathname);
+
 /** Describes a product from its address alone. Returns null when the address says too little. */
 export function listingFromAddress(url: URL): ProductListing | null {
   const title = titleFromAddress(url);
-  if (!title || !SHOPS_WITH_CLEAR_ADDRESSES.some(domain => isShop(url.hostname, domain))) {
+  const isClear = isNamedInAddress(url) || SHOPS_WITH_CLEAR_ADDRESSES.some(domain => isShop(url.hostname, domain));
+  if (!title || !isClear) {
     return null;
   }
   const colors = findColors(title);

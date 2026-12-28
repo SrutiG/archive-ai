@@ -40,6 +40,9 @@ export function useShopPage({ savedLink, photo, onDetails }: ShopPageOptions) {
     setOutcome(null);
     try {
       const [listed] = await findItems({ kind: 'link', url: link });
+      if (listed.isNamedByLink) {
+        throw new Error('The shop page did not open');
+      }
       const shopPhoto = listed.imageUrl && (await doesPhotoOpen(listed.imageUrl)) ? listed.imageUrl : undefined;
       if (thisRead !== currentRead.current) return;
       const isPhotoUsed = Boolean(shopPhoto) && (replacesPhoto || !photo.preview);

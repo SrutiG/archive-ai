@@ -201,6 +201,24 @@ describe('pages that are hard to read', () => {
     expect(readingService.mock.calls[0][0]).toBe('https://r.jina.ai/https://www.gap.com/browse/product.do?pid=1');
   });
 
+  it.each([['a refusal', 'no', 403], ['an error page', page('<title>Access Denied</title>', '<h1>Access Denied</h1>'), 200]])(
+    'takes the name from the address of a small shop after %s',
+    async (_case, html, status) => {
+      shopAnswers(html, status);
+      expect(await scrapeProductFromUrl('https://www.store.example/collections/new/products/wrap-vest-black')).toMatchObject({
+        title: 'Wrap Vest Black', colors: ['black'], rawMetadata: { source: 'address' },
+      });
+      expect(await scrapeProductFromUrl('https://www.store.example/products/12345').catch(() => null)).toBeNull();
+    }
+  );
+
+  it('keeps the name that a web search finds, also without a photo', async () => {
+    process.env.OPENAI_API_KEY = 'key';
+    jest.mocked(findProductDetails).mockResolvedValue({ title: 'Quilted Vest' });
+    shopAnswers('no', 403);
+    expect(await scrapeProductFromUrl('https://store.example/p/quilted-vest')).toMatchObject({ title: 'Quilted Vest' });
+  });
+
   it('works from the address alone when the shop sends too many headers', async () => {
     shopSendsTooManyHeaders();
     const read = (url: string) => scrapeProductFromUrl(url);

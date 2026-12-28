@@ -68,7 +68,11 @@ async function fetchOnce(
         'Sec-Fetch-Site': 'same-origin',
       },
     });
-    return response.ok ? await readPageText(response) : null;
+    if (!response.ok) {
+      log.warn('A shop did not show its page', undefined, { shop: new URL(url).hostname, status: response.status });
+      return null;
+    }
+    return await readPageText(response);
   } catch (error) {
     if (signal.aborted || hasTooManyHeaders(error)) return null;
     throw error;

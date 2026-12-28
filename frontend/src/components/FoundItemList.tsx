@@ -41,7 +41,7 @@ const FoundItemRow: React.FC<FoundItemRowProps> = ({
   onRemove,
   disabled,
 }) => {
-  const { values, isMaterialGuessed } = item;
+  const { values, isMaterialGuessed, isNamedByLink } = item;
   const picture = item.photoUrl ?? item.imageUrl;
   const details = [
     { name: 'color', text: labelsOf(COLOR_OPTIONS, values.colors), isGuess: false },
@@ -61,6 +61,7 @@ const FoundItemRow: React.FC<FoundItemRowProps> = ({
         <span className="FoundItemList__text">
           <strong>{values.title}</strong>
           {isOwned && <small>You already have a piece with this name.</small>}
+          {isNamedByLink && <small>The shop's page didn't open, so this comes from the link.</small>}
           <span className="FoundItemList__details">
             {details.map(({ name, text, isGuess }) => (
               <span key={name} className={isGuess ? 'is-guess' : undefined}>{text}</span>

@@ -4,13 +4,15 @@ import { toFormValues, type ItemFormValues } from './itemForm';
 import { preparePhoto, type PhotoArea } from './preparePhoto';
 
 /** What the server read from a photo, a link or a list. It is not saved yet. */
-type ItemAnswer = Omit<WardrobeItem, 'id' | 'createdAt' | 'imageUrl'> & { imageUrl?: string; photoArea?: PhotoArea };
+type ItemAnswer = Omit<WardrobeItem, 'id' | 'createdAt' | 'imageUrl'> & { imageUrl?: string; photoArea?: PhotoArea; isNamedByLink?: boolean };
 
 /** An item that the user can check before adding it. */
 export interface FoundItem {
   key: string;
   values: ItemFormValues;
   isMaterialGuessed: boolean;
+  /** Set when the shop's page did not open, so that the name comes from the link. */
+  isNamedByLink?: boolean;
   /** A shop's picture. */
   imageUrl?: string;
   /** The user's own picture, and an address to show it by. */
@@ -66,12 +68,13 @@ export async function readAnswer(request: Promise<Response>): Promise<ItemAnswer
 
 /** A guess at the material counts as the answer, because the user sees it before adding the item. */
 export function toFoundItem(answer: ItemAnswer, photo?: File): FoundItem {
-  const { fabrics = [], likelyFabrics = [], imageUrl } = answer;
+  const { fabrics = [], likelyFabrics = [], imageUrl, isNamedByLink } = answer;
   const isMaterialGuessed = fabrics.length === 0 && likelyFabrics.length > 0;
   return {
     key: crypto.randomUUID(),
     values: toFormValues(isMaterialGuessed ? { ...answer, fabrics: likelyFabrics } : answer),
     isMaterialGuessed,
+    isNamedByLink,
     imageUrl,
     photo,
     photoUrl: photo && URL.createObjectURL(photo),

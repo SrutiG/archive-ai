@@ -26,7 +26,7 @@ const QUICK_READ_MS = 5_000;
 
 /**
  * Reads a product from its page in a shop. Returns null when neither the page nor its address says
- * enough, and throws `non_product_page` when the shop shows an error in place of a product.
+ * enough, or throws `non_product_page` if the shop showed an error in place of a product.
  */
 export async function scrapeProductFromUrl(productUrl: string): Promise<ProductListing | null> {
   const [pageUrl] = productUrl.split('#');
@@ -35,6 +35,8 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductL
     return findUnreadableProduct(productUrl);
   }
   if (isErrorPage(html)) {
+    const product = await findUnreadableProduct(productUrl);
+    if (product) return product;
     throw new Error('non_product_page');
   }
 
@@ -106,7 +108,7 @@ async function findPhotoOnWeb(
 async function findUnreadableProduct(productUrl: string): Promise<ProductListing | null> {
   const url = new URL(productUrl);
   const found = await searchWebForProduct(searchTermsFromAddress(url), productUrl);
-  if (found.imageUrl) {
+  if (found.title || found.imageUrl) {
     const brand = brandFromAddress(url);
     return {
       title: shortenTitle(found.title || productNameFromAddress(url) || brand),

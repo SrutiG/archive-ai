@@ -8,6 +8,7 @@ const OWN_BRAND_SHOPS: Array<[domain: string, brand: string]> = [
   ['gapfactory.com', 'Gap Factory'],
   ['gap.com', 'Gap'],
   ['hoka.com', 'Hoka'],
+  ['marcellanyc.com', 'Marcella NYC'],
 ];
 
 /** How to write the shop's name when its address is all there is to go by. */

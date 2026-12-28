@@ -7,7 +7,7 @@ import { scrapeProductFromUrl } from '.';
 /** The scraper reports pages it cannot use with these error messages. */
 const PAGE_PROBLEMS: Record<string, string> = {
   non_product_page:
-    'This page appears to be blocked, unavailable, or not a product page. The site may be blocking automated access, or the page may be under maintenance.',
+    'This page shows an error and not a product. Check the link, or add a photo or type the brand and name instead.',
   store_error_page:
     'This page appears to be an error page or is temporarily unavailable. Please try again later or check if the URL is correct.',
 };
