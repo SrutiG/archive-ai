@@ -546,19 +546,37 @@ describe('OutfitsPage', () => {
       screen.getByRole('button', { name: 'Like' });
     });
 
-    it('takes a disliked outfit off the list', async () => {
-      stubServer({ ...baseReplies(), 'POST /api/outfits/feedback': { body: {} } });
+    it('folds a disliked outfit to a line that says so, and brings it back on Undo', async () => {
+      const disliked = { ...LIKED, type: 'dislike', feedback: 'Too plain' };
+      const replies: Parameters<typeof stubServer>[0] = {
+        ...baseReplies(),
+        'POST /api/outfits/feedback': { body: disliked },
+        'DELETE /api/outfits/feedback/f1': { status: 500, body: {} },
+      };
+      stubServer(replies);
       renderPage();
       await generate();
+      replies['GET /api/outfits/feedback'] = { body: [disliked] };
       await dislike('Too plain');
 
-      await waitFor(() => expect(screen.queryByText('Sharp and simple.')).toBeNull());
-      expect(screen.queryByRole('button', { name: 'Submit Dislike' })).toBeNull();
+      const line = await screen.findByText(/Your next outfits will take what you said into account/);
+      expect(line.textContent).toContain('Outfit 1: dislike saved.');
+      await waitFor(() => expect(document.activeElement).toBe(line));
+      expect(screen.queryByText('Sharp and simple.')).toBeNull();
+      expect(screen.queryByRole('dialog')).toBeNull();
       screen.getByRole('button', { name: 'Bolder' });
+
+      const undo = () => userEvent.click(screen.getByRole('button', { name: 'Undo the dislike of outfit 1' }));
+      await undo();
+      expect((await screen.findByRole('alert')).textContent).toBe('Failed to delete feedback');
+      replies['DELETE /api/outfits/feedback/f1'] = { body: {} };
+      await undo();
+      await screen.findByText('Sharp and simple.');
+      screen.getByRole('button', { name: 'Dislike' });
     });
 
     it('asks which piece is uncomfortable, and remembers it', async () => {
-      const fetchMock = stubServer({ ...baseReplies(), 'POST /api/outfits/feedback': { body: {} }, 'PUT /api/items/2': { body: {} } });
+      const fetchMock = stubServer({ ...baseReplies(), 'POST /api/outfits/feedback': { body: { id: 'f1' } }, 'PUT /api/items/2': { body: {} } });
       renderPage();
       await generate();
       await userEvent.click(await screen.findByRole('button', { name: 'Dislike' }));

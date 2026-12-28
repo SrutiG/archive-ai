@@ -22,7 +22,7 @@ interface GeneratedOutfitsProps {
   onSaved: () => void;
   onItemUpdated: (item: WardrobeItem) => void;
   apiUrl: string;
-  /** Shown under the outfits, also once the user has disliked them all. */
+  /** Shown under the outfits. */
   children?: React.ReactNode;
 }
 
@@ -40,12 +40,23 @@ async function saveOutfit(outfit: GeneratedOutfit, items: WardrobeItem[], prompt
   }
 }
 
-/** Returns the item with the answer. */
-async function saveComfort(item: WardrobeItem, comfort: string): Promise<WardrobeItem> {
-  const change = answerComfort(comfort) as Partial<WardrobeItem>;
+/** Saves what the user said about the uncomfortable piece, if they picked one, and passes on the changed item. */
+async function saveComfort(items: WardrobeItem[], answer: UncomfortableAnswer, onItemUpdated: (item: WardrobeItem) => void) {
+  const item = items.find(({ id }) => id === answer.itemId);
+  if (!item || !answer.comfort) return;
+  const change = answerComfort(answer.comfort) as Partial<WardrobeItem>;
   await changeItem(item.id, change);
-  return { ...item, ...change };
+  onItemUpdated({ ...item, ...change });
 }
+
+const findWornPieces = (itemTitles: string[], items: WardrobeItem[]): WardrobeItem[] =>
+  findOutfitPieces({ itemIds: [], itemTitles }, items).flatMap(({ item }) => item ?? []).filter(isWorn);
+
+const withoutFeedback = (outfit: GeneratedOutfit, id: string): GeneratedOutfit => ({
+  ...outfit,
+  likeId: outfit.likeId === id ? undefined : outfit.likeId,
+  dislikeId: outfit.dislikeId === id ? undefined : outfit.dislikeId,
+});
 
 /** Runs what a button on an outfit does, and keeps why it failed for that outfit to show. */
 function useOutfitAction(outfits: GeneratedOutfit[]) {
@@ -76,9 +87,8 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
   const { pending, failure, run } = useOutfitAction(outfits);
   /** The outfit that the user is saying more about. */
   const [explaining, setExplaining] = useState<{ index: number; type: FeedbackType } | null>(null);
+  const [newDislikeId, setNewDislikeId] = useState<string>();
   const section = useBringIntoView(setsMade);
-
-  const takeOffList = (index: number) => updateOutfits(current => current.filter((_, i) => i !== index));
 
   const mark = (index: number, change: Partial<GeneratedOutfit>) =>
     updateOutfits(current => current.map((outfit, i) => (i === index ? { ...outfit, ...change } : outfit)));
@@ -96,18 +106,24 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
   const handleLike = (index: number) =>
     run({ index, name: 'like' }, async () => mark(index, { likeId: await rate(index, 'like') }));
 
+  const removeFeedback = async (id: string) => {
+    await feedback.remove(id);
+    updateOutfits(current => current.map(outfit => withoutFeedback(outfit, id)));
+  };
+
+  const handleUndoDislike = (index: number, dislikeId: string) =>
+    run({ index, name: 'undo' }, () => removeFeedback(dislikeId));
+
   const handleExplain = async (text: string, uncomfortable?: UncomfortableAnswer) => {
     if (!explaining) return;
     const { index } = explaining;
     const { likeId } = outfits[index];
     const reason = text.trim() || undefined;
-    const uncomfortableItem = items.find(({ id }) => id === uncomfortable?.itemId);
-    if (uncomfortableItem && uncomfortable?.comfort) {
-      onItemUpdated(await saveComfort(uncomfortableItem, uncomfortable.comfort));
-    }
+    if (uncomfortable) await saveComfort(items, uncomfortable, onItemUpdated);
     if (explaining.type === 'dislike') {
-      await rate(index, 'dislike', reason);
-      takeOffList(index);
+      const dislikeId = await rate(index, 'dislike', reason);
+      mark(index, { dislikeId });
+      setNewDislikeId(dislikeId);
     } else if (likeId && reason) {
       await feedback.explain(likeId, reason);
     }
@@ -116,12 +132,10 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
 
   const handleDeleteFeedback = async (id: string) => {
     if (!window.confirm('Are you sure you want to delete this feedback?')) return;
-    await feedback.remove(id);
-    mark(outfits.findIndex(({ likeId }) => likeId === id), { likeId: undefined });
+    await removeFeedback(id);
   };
 
   const explainedTitles = explaining ? outfits[explaining.index]?.items ?? [] : [];
-  const explainedPieces = findOutfitPieces({ itemIds: [], itemTitles: explainedTitles }, items).flatMap(({ item }) => item ?? []);
 
   return (
     <>
@@ -133,10 +147,12 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
             items={items}
             pending={pending}
             failure={failure}
-            explainedLikes={feedback.history.filter(entry => entry.feedback).map(({ id }) => id)}
+            explainedFeedback={feedback.history.filter(entry => entry.feedback).map(({ id }) => id)}
             onLike={handleLike}
             onExplain={(index, type) => setExplaining({ index, type })}
             onSave={handleSave}
+            onUndoDislike={handleUndoDislike}
+            newDislikeId={newDislikeId}
             apiUrl={apiUrl}
           />
         </div>
@@ -149,7 +165,7 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
         onSubmit={handleExplain}
         type={explaining?.type ?? 'like'}
         outfitItems={explainedTitles}
-        wornPieces={explainedPieces.filter(isWorn)}
+        wornPieces={findWornPieces(explainedTitles, items)}
         apiUrl={apiUrl}
       />
 
