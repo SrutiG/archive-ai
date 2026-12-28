@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WardrobeItem } from '../App';
+import { LEG_SHAPES } from '../constants/silhouetteGroups';
 import { checkMissingFields } from '../utils/checkMissingFields';
 import { askAbout, getAnswerOptions, toItemChange } from '../utils/missingFieldAnswers';
 
@@ -76,7 +77,23 @@ describe('checkMissingFields', () => {
   });
 
   it('asks for the length of overalls, but not where the waist sits', () => {
-    expect(missingFor({ category: 'Bottoms', subCategory: 'Overalls' })).toEqual(['color', 'length', 'warmth', 'dressiness', 'comfort']);
+    expect(missingFor({ category: 'Bottoms', subCategory: 'Overalls' })).toEqual(['color', 'length', 'legShape', 'warmth', 'dressiness', 'comfort']);
+  });
+
+  it.each(['Pants', 'Jeans', 'Joggers', 'Overalls'])('asks for the leg shape of %s', subCategory => {
+    expect(missingFor({ category: 'Bottoms', subCategory })).toContain('legShape');
+    expect(missingFor({ category: 'Bottoms', subCategory, silhouettes: ['wide-leg'] })).not.toContain('legShape');
+  });
+
+  it.each(['Skirt', 'Shorts', 'Leggings'])('does not ask for the leg shape of %s', subCategory => {
+    expect(missingFor({ category: 'Bottoms', subCategory })).not.toContain('legShape');
+  });
+
+  it('offers every leg shape, and adds the answer to what is known about the piece', () => {
+    const pants = item({ title: 'Linen Pants', category: 'Bottoms', subCategory: 'Pants', silhouettes: ['full-length'] });
+    expect(askAbout('legShape', pants)).toBe('What shape are the legs of your Linen Pants?');
+    expect(getAnswerOptions('legShape', pants).map(({ value }) => value).sort()).toEqual([...LEG_SHAPES].sort());
+    expect(toItemChange(pants, 'legShape', 'barrel-leg')).toEqual({ silhouettes: ['full-length', 'barrel-leg'] });
   });
 
   it('does not ask for the neckline of a strapless top', () => {

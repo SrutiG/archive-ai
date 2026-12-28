@@ -31,6 +31,10 @@ export const canBeDressy = ({ category }: ItemKind): boolean =>
 export const hasRise = ({ category, subCategory }: ItemKind): boolean =>
   category === 'Bottoms' && subCategory !== 'Overalls';
 
+/** Leaves out leggings, which all have the same legs, and kinds that may turn out to be a skirt. */
+export const hasLegShape = ({ category, subCategory = '' }: ItemKind): boolean =>
+  category === 'Bottoms' && ['Pants', 'Jeans', 'Joggers', 'Overalls'].includes(subCategory);
+
 /** Leaves out sneakers and flats, whose names already say it. */
 export const canHaveHeel = ({ category, subCategory = '' }: ItemKind): boolean =>
   category === 'Shoes' && ['Boots', 'Heels', 'Sandals', 'Other'].includes(subCategory);
