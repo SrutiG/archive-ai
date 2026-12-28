@@ -38,11 +38,6 @@
       "count": 1
     }
   },
-  "src/hooks/useCamera.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/pages/ExplorePage.tsx": {
     "@typescript-eslint/naming-convention": {
       "count": 2

@@ -1,8 +1,6 @@
 import React, { useRef } from 'react';
-import { Button, Message } from '../design-system';
-import { useCamera } from '../hooks/useCamera';
+import { Button } from '../design-system';
 import type { ItemPhoto } from '../hooks/useItemPhoto';
-import CameraView from './CameraView';
 import './ItemPhotoField.css';
 
 interface ItemPhotoFieldProps {
@@ -12,7 +10,6 @@ interface ItemPhotoFieldProps {
 
 const ItemPhotoField: React.FC<ItemPhotoFieldProps> = ({ photo, disabled }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const camera = useCamera();
 
   const chooseFile = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -23,39 +20,25 @@ const ItemPhotoField: React.FC<ItemPhotoFieldProps> = ({ photo, disabled }) => {
     event.target.value = '';
   };
 
-  const takePhoto = () =>
-    camera.startCapture(file => {
-      photo.choose(file);
-      camera.closeCamera();
-    });
-
   return (
     <div className="form-group">
       <label>Photo</label>
-      {camera.isCameraOpen ? (
-        <CameraView camera={camera} onCapture={takePhoto} />
-      ) : (
-        <div className="ItemPhotoField">
+      <div className="ItemPhotoField">
+        {photo.preview && (
+          <img src={photo.preview} alt="Preview" referrerPolicy="no-referrer" className="ItemPhotoField__preview" />
+        )}
+        <div className="ItemPhotoField__actions">
+          <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={disabled}>
+            {photo.preview ? 'Change photo' : 'Add photo'}
+          </Button>
+          <input ref={fileInputRef} type="file" accept="image/*" onChange={chooseFile} style={{ display: 'none' }} />
           {photo.preview && (
-            <img src={photo.preview} alt="Preview" referrerPolicy="no-referrer" className="ItemPhotoField__preview" />
+            <button type="button" className="ItemPhotoField__remove" onClick={photo.remove} disabled={disabled}>
+              {photo.isNew && photo.hasSavedPhoto ? 'Undo' : 'Remove'}
+            </button>
           )}
-          <div>
-            <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={disabled}>
-              {photo.preview ? 'Change photo' : 'Add photo'}
-            </Button>
-            <input ref={fileInputRef} type="file" accept="image/*" onChange={chooseFile} style={{ display: 'none' }} />
-            <div className="ItemPhotoField__links">
-              <button type="button" onClick={camera.openCamera} disabled={disabled}>Use camera</button>
-              {photo.preview && (
-                <button type="button" onClick={photo.remove} disabled={disabled}>
-                  {photo.isNew && photo.hasSavedPhoto ? 'Undo' : 'Remove'}
-                </button>
-              )}
-            </div>
-          </div>
         </div>
-      )}
-      {camera.error && <Message tone="error" className="ItemInput__camera-error">{camera.error}</Message>}
+      </div>
     </div>
   );
 };

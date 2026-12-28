@@ -12,17 +12,17 @@
   border: 1px solid #000;
 }
 
-.ItemPhotoField__links {
+.ItemPhotoField__actions {
   display: flex;
-  flex-wrap: wrap;
-  column-gap: 1.25rem;
-  margin-top: 0.25rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
 }
 
-.ItemPhotoField__links button,
-.ItemPhotoField__links button:hover:not(:disabled) {
+.ItemPhotoField__remove,
+.ItemPhotoField__remove:hover:not(:disabled) {
   min-height: 2.75rem;
-  padding: 0;
+  padding: 0 0.75rem;
   border: none;
   background: none;
   color: #000;
