@@ -5,7 +5,7 @@ const toChoices = (values: string[]): Choice[] => values.map(value => ({ value }
 /** The same words that items are tagged with. */
 export const STYLES = toChoices([
   'Minimalist', 'Classic', 'Modern', 'Trendy', 'Edgy', 'Boho', 'Preppy', 'Athleisure', 'Streetwear', 'Romantic',
-  'Feminine', 'Androgynous', 'Workwear', 'Vintage', 'Sporty', 'Heritage',
+  'Feminine', 'Masculine', 'Androgynous', 'Workwear', 'Vintage', 'Sporty', 'Heritage',
 ]);
 
 /** More than a few would not tell the AI much. */
@@ -42,8 +42,21 @@ export const FAVORITE_COLORS: Choice[] = [
   { value: 'Pink', swatch: '#dd86a8' },
 ];
 
-export const COMFORT_NEEDS = toChoices([
-  'Flat shoes', 'Low heels', 'Shoes I can walk far in', 'Soft fabrics', 'Breathable fabrics', 'Some stretch',
-  'Nothing itchy', 'Loose at the waist', 'High waists', 'Room to move', 'Longer hems', 'Covered arms',
-  'Higher necklines', 'Layers I can take off',
-]);
+export const COMFORT_NEEDS: { group: string; choices: Choice[] }[] = [
+  {
+    group: 'Fabric',
+    choices: toChoices(['Soft fabrics', 'Breathable fabrics', 'Some stretch', 'Nothing itchy', 'No tags or rough seams']),
+  },
+  {
+    group: 'Fit',
+    choices: toChoices([
+      'Room to move', 'Loose at the waist', 'High waists', 'Not tight on the chest', 'Comfortable sitting all day',
+    ]),
+  },
+  { group: 'Coverage', choices: toChoices(['Longer hems', 'Covered arms', 'Higher necklines']) },
+  { group: 'Dressing', choices: toChoices(['Easy to fasten', 'Easy to pull on', 'Layers I can take off']) },
+  {
+    group: 'Shoes',
+    choices: toChoices(['Flat shoes', 'Low heels', 'Shoes I can walk far in', 'Room for a brace or insoles']),
+  },
+];

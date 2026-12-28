@@ -1,8 +1,8 @@
 import React from 'react';
 import type { ProfileFieldsProps } from '../utils/profileFields';
-import { BODY_TEMPERATURES, COMFORT_NEEDS, FITS } from '../utils/styleChoices';
+import { BODY_TEMPERATURES, FITS } from '../utils/styleChoices';
 import CityInput from './CityInput';
-import MultiChoiceChips from './MultiChoiceChips';
+import ComfortNeedsField from './ComfortNeedsField';
 import ScaleField from './ScaleField';
 
 interface ComfortFieldsProps extends ProfileFieldsProps {
@@ -20,14 +20,7 @@ const ComfortFields: React.FC<ComfortFieldsProps> = ({ profile, onChange, onSave
       profile={profile}
       onChange={onChange}
     />
-    <MultiChoiceChips
-      label="What makes clothes comfortable for you?"
-      hint="Pick any. Outfits will lean this way."
-      choices={COMFORT_NEEDS}
-      values={profile.comfortNeeds ?? []}
-      onChange={comfortNeeds => onChange({ comfortNeeds })}
-      otherPlaceholder="What else makes clothes comfortable?"
-    />
+    <ComfortNeedsField needs={profile.comfortNeeds ?? []} onChange={comfortNeeds => onChange({ comfortNeeds })} />
     <ScaleField
       field="bodyTemperature"
       label="Do you run hot or cold?"
