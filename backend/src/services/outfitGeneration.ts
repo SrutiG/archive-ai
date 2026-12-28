@@ -1,8 +1,8 @@
 import * as db from '../database';
 import type { WardrobeItem } from '../domain';
 import { ignoreComfort, OUTFIT_COMFORTS, staysComfortable } from '../domain/comfort';
-import { canBeWornTogether, findMissingParts } from '../domain/outfitChecks';
-import { describeTastePicks } from '../domain/userProfile';
+import { canBeWornTogether, findMissingParts, includesShoes } from '../domain/outfitChecks';
+import { describeTastePicks, wearsShoes } from '../domain/userProfile';
 import { RequestError } from '../shared/requestError';
 import { appGenerator, type OutfitBrief } from './outfitGenerators';
 import { MAX_CLICKS_PER_DAY, recordClick, requireClicksLeft } from './outfitQuota';
@@ -19,11 +19,12 @@ interface OutfitRequest {
 
 export async function generateOutfitsForUser(userId: string, request: OutfitRequest) {
   const clicksUsed = await requireClicksLeft(userId);
-  const allItems = await db.getItemsByUser(userId);
+  const [allItems, profile] = await Promise.all([db.getItemsByUser(userId), db.getProfile(userId)]);
   const { prompt } = request;
-  const wardrobe = chooseByComfort(allItems, request);
+  const needsShoes = wearsShoes(profile ?? {});
+  const wardrobe = chooseByComfort(needsShoes ? allItems : leaveOutShoes(allItems, request), request);
   const selectedItems = findSelectedItems(wardrobe, request);
-  requireCompleteOutfit(wardrobe);
+  requireCompleteOutfit(wardrobe, needsShoes);
   if (!canBeWornTogether(selectedItems)) {
     throw new RequestError(400, 'Choose at most one pair of shoes, one bag, one hat, one scarf and one pair of gloves.');
   }
@@ -72,10 +73,17 @@ function chooseByComfort(items: WardrobeItem[], request: OutfitRequest): Wardrob
   return items.filter(item => staysComfortable(item, needed) || selectedItems.includes(item));
 }
 
-function requireCompleteOutfit(wardrobe: WardrobeItem[]): void {
-  const missingCategories = findMissingParts(wardrobe).map(part => (part === 'shoes' ? part : `${part}s`));
+/** Keeps a pair that the user picked for this outfit. */
+function leaveOutShoes(items: WardrobeItem[], request: OutfitRequest): WardrobeItem[] {
+  const selectedItems = findSelectedItems(items, request);
+  return items.filter(item => !includesShoes([item]) || selectedItems.includes(item));
+}
+
+function requireCompleteOutfit(wardrobe: WardrobeItem[], needsShoes: boolean): void {
+  const missingCategories = findMissingParts(wardrobe, needsShoes).map(part => (part === 'shoes' ? part : `${part}s`));
   if (missingCategories.length > 0) {
-    throw new RequestError(400, 'Need at least one top, bottom, and pair of shoes to generate outfits', {
+    const needed = needsShoes ? 'one top, bottom, and pair of shoes' : 'one top and bottom';
+    throw new RequestError(400, `Need at least ${needed} to generate outfits`, {
       missingCategories,
     });
   }

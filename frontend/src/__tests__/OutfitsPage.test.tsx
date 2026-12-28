@@ -121,6 +121,20 @@ describe('OutfitsPage', () => {
     expect(screen.queryByLabelText("What's it for?")).toBeNull();
   });
 
+  it('needs no shoes when the profile says so', async () => {
+    const profile = { 'GET /api/user/profile': { body: { comfortNeeds: ['No shoes in my outfits'] } } };
+    stubServer({ ...baseReplies(), ...profile, 'GET /api/items': { body: [wardrobeItem('1', 'Silk Blouse', 'Tops')] } });
+    renderPage();
+    await screen.findByRole('heading', { name: 'Add a bottom first' });
+    screen.getByText(/An outfit needs a top and a bottom\./);
+    cleanup();
+
+    const dress = wardrobeItem('1', 'Silk Dress', 'Dresses');
+    stubServer({ ...baseReplies(), ...profile, 'GET /api/items': { body: [dress] } });
+    renderPage();
+    expect(await screen.findByLabelText("What's it for?")).toBeTruthy();
+  });
+
   describe('comfort', () => {
     const rated = (count: number, comfort: string) =>
       ['Tops', 'Bottoms', 'Shoes'].flatMap(category =>

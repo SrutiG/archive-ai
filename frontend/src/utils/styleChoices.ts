@@ -42,6 +42,9 @@ export const FAVORITE_COLORS: Choice[] = [
   { value: 'Pink', swatch: '#dd86a8' },
 ];
 
+/** Outfits then need only a top and a bottom. The server looks for the same words. */
+export const NO_SHOES = 'No shoes in my outfits';
+
 export const COMFORT_NEEDS: { group: string; choices: Choice[] }[] = [
   {
     group: 'Fabric',
@@ -57,6 +60,6 @@ export const COMFORT_NEEDS: { group: string; choices: Choice[] }[] = [
   { group: 'Dressing', choices: toChoices(['Easy to fasten', 'Easy to pull on', 'Layers I can take off']) },
   {
     group: 'Shoes',
-    choices: toChoices(['Flat shoes', 'Low heels', 'Shoes I can walk far in', 'Room for a brace or insoles']),
+    choices: toChoices(['Flat shoes', 'Low heels', 'Shoes I can walk far in', 'Room for a brace or insoles', NO_SHOES]),
   },
 ];

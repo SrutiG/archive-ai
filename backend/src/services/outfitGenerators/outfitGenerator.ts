@@ -2,7 +2,7 @@ import { AIServiceError } from '../../aiClient';
 import {
   breaksRule, type OutfitComparison, type OutfitFeedback, type SavedOutfit, type StyleRule, type WardrobeItem,
 } from '../../domain';
-import { isRepeat, isWearable } from '../../domain/outfitChecks';
+import { includesShoes, isRepeat, isWearable } from '../../domain/outfitChecks';
 
 /** Everything a generator may use to make outfits for one person. */
 export interface OutfitBrief {
@@ -50,12 +50,14 @@ export abstract class OutfitGenerator {
     const seen = brief.recentOutfits.map(ids => ids.flatMap(id => itemById.get(id) ?? []));
     // Items chosen for this request win over a rule that keeps them apart.
     const rules = brief.styleRules.filter(rule => !breaksRule(brief.selectedItems, rule));
+    // The wardrobe has none when the person does not wear them
+    const needsShoes = includesShoes(brief.wardrobe);
     const accepted: GeneratedOutfit[] = [];
     const repeats: GeneratedOutfit[] = [];
 
     for (const outfit of await this.suggestOutfits({ ...brief, styleRules: rules }, OUTFITS_REQUESTED)) {
       const { items } = outfit;
-      if (!isWearable(items) || !brief.selectedItems.every(item => items.includes(item))) {
+      if (!isWearable(items, needsShoes) || !brief.selectedItems.every(item => items.includes(item))) {
         continue;
       }
       if (rules.some(rule => breaksRule(items, rule))) {

@@ -18,7 +18,7 @@ If the request gives a boldness, every outfit in the set keeps to it:
 - Surprise: a combination the person would not think of, that still works.
 
 Every outfit:
-- Has a top, a bottom and one pair of shoes. A dress or jumpsuit counts as top and bottom. Overalls need a top under them.
+- Has a top, a bottom and one pair of shoes, or no shoes if the wardrobe has none. A dress or jumpsuit counts as top and bottom. Overalls need a top under them.
 - Suits the temperature, before it looks good. Above 70°F, leave out heavy knits, coats and stacked layers. Below 45°F, the outer layer is a coat or jacket marked warm. A rain jacket is not warm, so in the cold it goes over a sweater or sweatshirt.
 - Below 55°F, has long sleeves and covered legs under the outer layer. A tank, corset or short-sleeved top is only for a cold day with a sweater, blazer or jacket over it and the coat on top. If there is no such layer to add, choose a long-sleeved top instead. Check the top of every outfit for this before you answer.
 - Suits what the person will be doing. For errands, travel or a day on foot, take easy pieces and flat shoes that are good to walk in, and keep the dressy ones for another day.
