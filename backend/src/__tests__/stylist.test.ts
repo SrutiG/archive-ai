@@ -204,6 +204,8 @@ it('tells the AI how comfortable each item is, and nothing about the ones the us
     item('boots', 'Shoes', { comfort: 'few-hours' }),
     item('coat', 'Outerwear'),
     item('mohair', 'Tops', { comfort: 'few-minutes' }),
+    item('pumps', 'Shoes', { comfort: 'few-minutes', discomforts: ['Pinches my toes'], wearableWhen: 'little-walking' }),
+    item('loafers', 'Shoes', { comfort: 'few-minutes', wearableWhen: 'layer-under' }),
   ];
   await styleWith({ wardrobe }, [1, 2, 3]);
   expect(lastPrompt()).toContain(
@@ -211,7 +213,9 @@ it('tells the AI how comfortable each item is, and nothing about the ones the us
       '2. Item joggers | Bottoms | comfortable: all day\n' +
       '3. Item boots | Shoes | comfortable: for a few hours\n' +
       '4. Item coat | Outerwear\n' +
-      '5. Item mohair | Tops | comfortable: for a few minutes | wear it only: if the request names it\n'
+      '5. Item mohair | Tops | comfortable: for a few minutes | wear it only: if the request names it\n' +
+      '6. Item pumps | Shoes | comfortable: for a few minutes | bothers them: Pinches my toes | wear it only: for a plan with little walking\n' +
+      '7. Item loafers | Shoes | comfortable: for a few minutes | wear it only: with socks or tights\n'
   );
 });
 

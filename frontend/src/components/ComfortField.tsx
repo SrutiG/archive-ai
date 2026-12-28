@@ -1,21 +1,21 @@
 import React, { useState } from 'react';
 import './ComfortField.css';
-import { COMFORT_CHOICES, WEARABLE_WHEN_CHOICES } from '../constants/comfort';
+import { COMFORT_CHOICES, getWearableWhenChoices } from '../constants/comfort';
 import type { ChangeItem } from '../hooks/useItemForm';
 import type { ItemFormValues } from '../utils/itemForm';
 import ChoiceChips from './ChoiceChips';
 import DiscomfortFields from './DiscomfortFields';
 
-type ComfortValues = Pick<ItemFormValues, 'comfort' | 'discomforts' | 'wearableWhen'>;
+type ComfortValues = Pick<ItemFormValues, 'category' | 'subCategory' | 'comfort' | 'discomforts' | 'wearableWhen'>;
 
 const NO_REASONS = { discomforts: [], wearableWhen: '' };
 
 /** "Digs in, heavy. OK for something special." */
-function summarizeReasons({ discomforts, wearableWhen }: ComfortValues): string {
+function summarizeReasons({ discomforts, wearableWhen, ...kind }: ComfortValues): string {
   const bothers = discomforts.join(', ');
   const sentences = [
     bothers && bothers[0].toUpperCase() + bothers.slice(1).toLowerCase(),
-    WEARABLE_WHEN_CHOICES.find(({ value }) => value === wearableWhen)?.summary,
+    getWearableWhenChoices(kind, wearableWhen).find(({ value }) => value === wearableWhen)?.summary,
   ].filter(Boolean);
   return sentences.length > 0 ? `${sentences.join('. ')}.` : 'No reason added.';
 }
@@ -56,7 +56,15 @@ const ComfortField: React.FC<ComfortFieldProps> = ({ values, onChange, disabled 
           </button>
         </p>
       )}
-      {isUncomfortable && isOpen && <DiscomfortFields values={values} onChange={onChange} disabled={disabled} />}
+      {isUncomfortable && isOpen && (
+        <DiscomfortFields
+          key={`${values.category} ${values.subCategory}`}
+          kind={values}
+          values={values}
+          onChange={onChange}
+          disabled={disabled}
+        />
+      )}
     </div>
   );
 };

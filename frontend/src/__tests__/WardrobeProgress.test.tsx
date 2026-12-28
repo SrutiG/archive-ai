@@ -110,31 +110,31 @@ describe('WardrobeProgress', () => {
   });
 
   it('sorts pieces by comfort, and asks right away what is wrong with the uncomfortable ones', async () => {
-    const pieces = ['Joggers', 'Corset', 'Blazer', 'Loafers'].map(title =>
+    const pieces = ['Sneakers', 'Pumps', 'Boots', 'Loafers'].map(title =>
       wardrobeItem(title, title, 'Shoes', { ...KNOWN, colors: ['black'], comfort: undefined })
     );
     const { saved } = await openRound(pieces);
     screen.getByText('Which are comfortable all day?');
-    await choose('Joggers');
+    await choose('Sneakers');
     await choose('Just this one');
     screen.getByText('And which only for a few minutes?');
     screen.getByText('The rest are fine for a few hours.');
-    await choose('Corset');
+    await choose('Pumps');
     await choose('Just this one');
 
-    await screen.findByText('What about your Corset?');
+    await screen.findByText('What about your Pumps?');
     screen.getByText('2 of 2');
-    await userEvent.click(screen.getByLabelText('Digs in'));
-    await userEvent.click(screen.getByLabelText('For something special'));
+    await userEvent.click(screen.getByLabelText('Pinches my toes'));
+    await userEvent.click(screen.getByLabelText("When I won't walk much"));
     await choose('Save');
 
     await screen.findByText('4 more complete');
     expect(saved()).toEqual([
-      ['Joggers', { comfort: 'all-day' }],
-      ['Corset', { comfort: 'few-minutes' }],
-      ['Blazer', { comfort: 'few-hours' }],
+      ['Sneakers', { comfort: 'all-day' }],
+      ['Pumps', { comfort: 'few-minutes' }],
+      ['Boots', { comfort: 'few-hours' }],
       ['Loafers', { comfort: 'few-hours' }],
-      ['Corset', { discomforts: ['Digs in'], wearableWhen: 'special-occasion' }],
+      ['Pumps', { discomforts: ['Pinches my toes'], wearableWhen: 'little-walking' }],
     ]);
   });
 
