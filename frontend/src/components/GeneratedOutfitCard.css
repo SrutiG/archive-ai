@@ -45,6 +45,12 @@
   object-fit: cover;
 }
 
+.GeneratedOutfitCard__comfort {
+  margin: 0;
+  color: #595959;
+  font-size: 0.875rem;
+}
+
 .GeneratedOutfitCard__advice {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));

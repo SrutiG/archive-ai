@@ -21,7 +21,7 @@ export function useOutfitRequest(onGenerated: (generated: GeneratedSet) => void)
     setError(null);
     try {
       const prompt = describePlan(requested);
-      const response = await apiPost('/api/outfits/generate', { prompt, selectedItemIds });
+      const response = await apiPost('/api/outfits/generate', { prompt, selectedItemIds, comfort: requested.comfort });
       const answer: { outfits: GeneratedOutfit[]; error?: string } = await response.json();
       if (!response.ok) {
         throw new Error(answer.error || 'Failed to generate outfits');
@@ -38,7 +38,8 @@ export function useOutfitRequest(onGenerated: (generated: GeneratedSet) => void)
 
   const generate = async () => {
     if (await makeOutfits(plan, selectedItems.map(item => item.id))) {
-      setSelectedItems([]);
+      // The form stays open meanwhile, so keep pieces that were picked for the next set
+      setSelectedItems(current => (current === selectedItems ? [] : current));
     }
   };
 

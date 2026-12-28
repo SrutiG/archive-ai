@@ -1,5 +1,6 @@
 import * as db from '../database';
 import type { WardrobeItem } from '../domain';
+import { ignoreComfort, OUTFIT_COMFORTS, staysComfortable } from '../domain/comfort';
 import { canBeWornTogether, findMissingParts } from '../domain/outfitChecks';
 import { describeTastePicks } from '../domain/userProfile';
 import { RequestError } from '../shared/requestError';
@@ -13,15 +14,16 @@ type Taste = Omit<OutfitBrief, 'wardrobe' | 'prompt' | 'selectedItems'>;
 interface OutfitRequest {
   prompt?: string;
   selectedItemIds?: unknown;
+  comfort?: unknown;
 }
 
 export async function generateOutfitsForUser(userId: string, request: OutfitRequest) {
   const clicksUsed = await requireClicksLeft(userId);
-  const wardrobe = await db.getItemsByUser(userId);
-  requireCompleteOutfit(wardrobe);
-
+  const allItems = await db.getItemsByUser(userId);
   const { prompt } = request;
+  const wardrobe = chooseByComfort(allItems, request);
   const selectedItems = findSelectedItems(wardrobe, request);
+  requireCompleteOutfit(wardrobe);
   if (!canBeWornTogether(selectedItems)) {
     throw new RequestError(400, 'Choose at most one pair of shoes, one bag, one hat, one scarf and one pair of gloves.');
   }
@@ -59,6 +61,15 @@ export async function loadTaste(userId: string): Promise<Taste> {
     comparisons,
     recentOutfits,
   };
+}
+
+/** Keeps the pieces that stay comfortable for as long as the user asked, and the ones they picked for this outfit. */
+function chooseByComfort(items: WardrobeItem[], request: OutfitRequest): WardrobeItem[] {
+  const needed = OUTFIT_COMFORTS.find(comfort => comfort === request.comfort);
+  if (!needed) return items;
+  if (needed === 'any') return items.map(ignoreComfort);
+  const selectedItems = findSelectedItems(items, request);
+  return items.filter(item => staysComfortable(item, needed) || selectedItems.includes(item));
 }
 
 function requireCompleteOutfit(wardrobe: WardrobeItem[]): void {
