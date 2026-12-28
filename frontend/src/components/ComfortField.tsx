@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import './ComfortField.css';
-import { COMFORT_CHOICES, DISCOMFORT_CHOICES, WEARABLE_WHEN_CHOICES } from '../constants/comfort';
+import { COMFORT_CHOICES, WEARABLE_WHEN_CHOICES } from '../constants/comfort';
 import type { ChangeItem } from '../hooks/useItemForm';
 import type { ItemFormValues } from '../utils/itemForm';
 import ChoiceChips from './ChoiceChips';
-import MultiChoiceChips from './MultiChoiceChips';
+import DiscomfortFields from './DiscomfortFields';
 
 type ComfortValues = Pick<ItemFormValues, 'comfort' | 'discomforts' | 'wearableWhen'>;
 
@@ -29,8 +29,7 @@ interface ComfortFieldProps {
 /** One row for most pieces. The reasons fold into a line, so that the form stays short. */
 const ComfortField: React.FC<ComfortFieldProps> = ({ values, onChange, disabled }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const { comfort, discomforts, wearableWhen } = values;
-  const isUncomfortable = comfort === 'few-minutes';
+  const isUncomfortable = values.comfort === 'few-minutes';
 
   const pickComfort = (picked: string) => {
     const becomesUncomfortable = picked === 'few-minutes';
@@ -44,7 +43,7 @@ const ComfortField: React.FC<ComfortFieldProps> = ({ values, onChange, disabled 
         name="comfort"
         label="How long is it comfortable to wear?"
         choices={COMFORT_CHOICES}
-        value={comfort}
+        value={values.comfort}
         onChange={pickComfort}
         isJoined
         disabled={disabled}
@@ -57,27 +56,7 @@ const ComfortField: React.FC<ComfortFieldProps> = ({ values, onChange, disabled 
           </button>
         </p>
       )}
-      {isUncomfortable && isOpen && (
-        <>
-          <MultiChoiceChips
-            label="What bothers you?"
-            choices={DISCOMFORT_CHOICES}
-            values={discomforts}
-            onChange={picked => onChange({ discomforts: picked })}
-            otherPlaceholder="What else bothers you?"
-            disabled={disabled}
-          />
-          <ChoiceChips
-            name="wearableWhen"
-            label="When is it OK?"
-            choices={WEARABLE_WHEN_CHOICES}
-            value={wearableWhen}
-            onChange={picked => onChange({ wearableWhen: picked })}
-            onClear={() => onChange({ wearableWhen: '' })}
-            disabled={disabled}
-          />
-        </>
-      )}
+      {isUncomfortable && isOpen && <DiscomfortFields values={values} onChange={onChange} disabled={disabled} />}
     </div>
   );
 };

@@ -16,6 +16,9 @@ export function canBeWarm({ category, subCategory = '' }: ItemKind): boolean {
 /** Whether it goes on the body, so that it can feel good or bad to wear. */
 export const isWorn = ({ category }: ItemKind): boolean => category !== 'Bags';
 
+/** Whether to ask how long it is comfortable. The same kinds touch enough skin as keep someone warm, so not a ring or a belt. */
+export const canBeUncomfortable = canBeWarm;
+
 /** Boots may be lined, but nobody asks how warm a sandal is. Those are for hot days or they are not. */
 export const isOnlyForHotDaysOrNot = ({ category, subCategory }: ItemKind): boolean =>
   category === 'Shoes' && !isBoot({ category, subCategory });

@@ -17,9 +17,9 @@ const missingFor = (overrides: Partial<WardrobeItem>) =>
 
 describe('checkMissingFields', () => {
   it('asks for the fields that apply to each category', () => {
-    expect(missingFor({ category: 'Tops' })).toEqual(['color', 'neckline', 'length', 'warmth', 'dressiness']);
-    expect(missingFor({ category: 'Bottoms' })).toEqual(['color', 'length', 'rise', 'warmth', 'dressiness']);
-    expect(missingFor({ category: 'Shoes' })).toEqual(['color', 'warmth', 'dressiness']);
+    expect(missingFor({ category: 'Tops' })).toEqual(['color', 'neckline', 'length', 'warmth', 'dressiness', 'comfort']);
+    expect(missingFor({ category: 'Bottoms' })).toEqual(['color', 'length', 'rise', 'warmth', 'dressiness', 'comfort']);
+    expect(missingFor({ category: 'Shoes' })).toEqual(['color', 'warmth', 'dressiness', 'comfort']);
     expect(missingFor({ category: 'Bags' })).toEqual(['color', 'size']);
     expect(missingFor({ category: 'Jewelry' })).toEqual(['color']);
   });
@@ -53,7 +53,7 @@ describe('checkMissingFields', () => {
   });
 
   it('asks how high boots and heels are, and not sneakers', () => {
-    const known: Partial<WardrobeItem> = { category: 'Shoes', colors: ['black'], warmth: 'medium', formalities: ['casual'] };
+    const known: Partial<WardrobeItem> = { category: 'Shoes', colors: ['black'], warmth: 'medium', formalities: ['casual'], comfort: 'all-day' };
     expect(missingFor({ ...known, subCategory: 'Boots' })).toEqual(['heelHeight', 'bootHeight']);
     expect(missingFor({ ...known, subCategory: 'Heels' })).toEqual(['heelHeight']);
     expect(missingFor({ ...known, subCategory: 'Sneakers' })).toEqual([]);
@@ -76,7 +76,7 @@ describe('checkMissingFields', () => {
   });
 
   it('asks for the length of overalls, but not where the waist sits', () => {
-    expect(missingFor({ category: 'Bottoms', subCategory: 'Overalls' })).toEqual(['color', 'length', 'warmth', 'dressiness']);
+    expect(missingFor({ category: 'Bottoms', subCategory: 'Overalls' })).toEqual(['color', 'length', 'warmth', 'dressiness', 'comfort']);
   });
 
   it('does not ask for the neckline of a strapless top', () => {
@@ -99,7 +99,7 @@ describe('checkMissingFields', () => {
 
   it('leaves out items that are complete', () => {
     expect(
-      missingFor({ category: 'Tops', colors: ['black'], fabrics: ['silk'], silhouettes: ['v-neck', 'cropped'], warmth: 'lightweight', formalities: ['casual'] })
+      missingFor({ category: 'Tops', colors: ['black'], fabrics: ['silk'], silhouettes: ['v-neck', 'cropped'], warmth: 'lightweight', formalities: ['casual'], comfort: 'all-day' })
     ).toEqual([]);
     expect(
       missingFor({ category: 'Bags', colors: ['black'], fabrics: ['nylon'], measurements: { size: 'Small' } })
