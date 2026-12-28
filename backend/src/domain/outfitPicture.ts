@@ -43,7 +43,7 @@ export const inFixedOrder = (items: WardrobeItem[]): WardrobeItem[] => [...items
 export function describeSources({ pieces, body, stylingSuggestions }: OutfitToDraw, photoUrls: string[]): string {
   const person = describeBody(body);
   return [
-    ...inFixedOrder(pieces).map(piece => [describePiece(piece), lengthNote(piece, body)].filter(Boolean).join(' ')),
+    ...inFixedOrder(pieces).map(piece => [describePiece(piece), ...notesOn(piece, body)].join(' ')),
     photoUrls.length > 0 && `Photos: ${[...photoUrls].sort().join(' ')}`,
     person && `Body: ${person}`,
     stylingSuggestions.length > 0 && `Styling: ${stylingSuggestions.join(' ')}`,
@@ -51,6 +51,15 @@ export function describeSources({ pieces, body, stylingSuggestions }: OutfitToDr
     .filter(Boolean)
     .join('\n');
 }
+
+/** They are filed under bottoms, and the AI sometimes draws them as plain pants. */
+const OVERALLS_NOTE =
+  'These are pants with a bib joined to the front of the waist, which covers the chest and hangs from two shoulder ' +
+  'straps. The bib and both straps go over the top and under any jacket, and have to be seen. Never draw plain pants.';
+
+/** What the picture gets wrong without being told. */
+const notesOn = (item: WardrobeItem, body: BodyInPicture): string[] =>
+  [item.subCategory === 'Overalls' ? OVERALLS_NOTE : undefined, lengthNote(item, body)].filter(note => note !== undefined);
 
 const typeOf = (item: WardrobeItem): string => [item.category, item.subCategory].filter(saysSomething).join(', ');
 
@@ -80,7 +89,7 @@ export function outfitPicturePrompt({ pieces, body, stylingSuggestions }: Outfit
     const photoNumber = withPhotos.indexOf(item) + 1;
     const piece =
       photoNumber > 0 ? `- ${item.title} (${typeOf(item)}): the item in input image ${photoNumber}.` : describePiece(item);
-    return [piece, lengthNote(item, body)].filter(Boolean).join(' ');
+    return [piece, ...notesOn(item, body)].join(' ');
   };
   const photoRules =
     withPhotos.length > 0

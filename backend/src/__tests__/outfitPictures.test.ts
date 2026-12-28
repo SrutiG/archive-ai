@@ -105,6 +105,16 @@ it('describes every piece, and mentions outerwear only when there is some', asyn
   expect(promptSent()).toContain('Leave the outerwear open');
 });
 
+it('says that overalls have a bib and straps, and says it of no other bottoms', async () => {
+  const overalls = await addItem('Gray overalls', 'Bottoms', { subCategory: 'Overalls', colors: ['gray'], fit: 'relaxed' });
+  await visualize({ itemIds: [await addTop(), overalls] });
+  await visualize({ itemIds: [await addSkirt()] });
+
+  const [[withOveralls], [withSkirt]] = fakeGenerateImage.mock.calls;
+  expect(withOveralls.prompt).toContain('- Gray overalls (Bottoms, Overalls): gray, relaxed. These are pants with a bib');
+  expect(withSkirt.prompt).not.toContain('bib');
+});
+
 it('names the pieces that need more details, and pays nothing', async () => {
   const hat = await addItem('Mystery hat', 'Accessories', { colors: ['other'], description: 'A hat.' });
   const belt = await addItem('Plain belt', 'Accessories', { colors: ['black'], fabrics: ['other'] });
