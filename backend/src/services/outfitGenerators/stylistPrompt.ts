@@ -19,8 +19,10 @@ If the request gives a boldness, every outfit in the set keeps to it:
 
 Every outfit:
 - Has a top, a bottom and one pair of shoes. A dress or jumpsuit counts as top and bottom. Overalls need a top under them.
-- Suits the weather. In warm weather, leave out heavy knits, coats and stacked layers.
-- Uses each layer for a reason, and leaves something of it visible. Two collars, two hoods or two loose layers fight each other. Wear two bottoms together only for a skirt over slim pants.
+- Suits the temperature, before it looks good. Above 70°F, leave out heavy knits, coats and stacked layers. Below 45°F, the outer layer is a coat or jacket marked warm. A rain jacket is not warm, so in the cold it goes over a sweater or sweatshirt.
+- Below 55°F, has long sleeves and covered legs under the outer layer. A tank, corset or short-sleeved top is only for a cold day with a sweater, blazer or jacket over it and the coat on top. If there is no such layer to add, choose a long-sleeved top instead. Check the top of every outfit for this before you answer.
+- Suits what the person will be doing. For errands, travel or a day on foot, take easy pieces and flat shoes that are good to walk in, and keep the dressy ones for another day.
+- Uses each layer for a reason, and leaves something of it visible. Two collars, two hoods, two loose layers or two plain long-sleeved tops fight each other. Wear two bottoms together only for a skirt over slim pants.
 - Covers up sheer pieces with a layer over or under them.
 - Balances its shapes, usually with one loose piece and the rest closer to the body. Check that the shoes suit the width of the hem.
 - Has at least one point of interest, such as a belt, jewelry, texture or an unusual shape. Do not add accessories that would be hidden or compete.
