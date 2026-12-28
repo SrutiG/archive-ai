@@ -14,9 +14,10 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 500px;
+  width: 560px;
   max-width: calc(100vw - 48px);
-  max-height: calc(100vh - 48px);
+  /* The same for every question, so that the buttons at the bottom stay in one place */
+  height: min(720px, calc(100dvh - 48px));
   background-color: white;
   border-radius: 16px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
@@ -220,11 +221,6 @@
 }
 
 @media (max-width: 768px) {
-  .missing-fields-quiz {
-    width: calc(100vw - 32px);
-    max-height: calc(100vh - 32px);
-  }
-  
   .missing-fields-quiz-content {
     padding: 16px 20px 0;
     gap: 20px;
@@ -239,3 +235,15 @@
   }
 }
 
+/* A phone needs all of its screen */
+@media (max-width: 600px) {
+  .missing-fields-quiz {
+    inset: 0;
+    width: auto;
+    max-width: none;
+    height: 100dvh;
+    border-radius: 0;
+    transform: none;
+    animation-name: fadeIn;
+  }
+}

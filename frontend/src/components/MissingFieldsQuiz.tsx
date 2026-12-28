@@ -37,7 +37,7 @@ const MissingFieldsQuiz: React.FC<MissingFieldsQuizProps> = ({ intro, items, onI
   };
 
   return (
-    <QuizDialog label="Missing details" onClose={onClose}>
+    <QuizDialog label="Missing details" step={currentIndex} onClose={onClose}>
       <div className="missing-fields-quiz-description">{intro}</div>
       <QuizProgress step={currentIndex + 1} total={questions.length} />
       <DetailQuestion
