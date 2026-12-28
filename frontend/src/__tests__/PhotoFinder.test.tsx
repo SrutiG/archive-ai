@@ -24,7 +24,7 @@ const Wardrobe = () => {
 it('goes through the pieces without a photo, newest first', async () => {
   const fetchMock = stubServer({
     'POST /api/found-items/shop-versions': { body: { versions: [{ title: 'Black coat', ...photo }] } },
-    'POST /api/items/coat/version': { body: { ...coat, ...photo } },
+    'POST /api/items/coat/version': { body: { ...coat, ...photo, productUrl: 'https://shop.test/coat', fabrics: ['wool'] } },
   });
   render(<Wardrobe />, { wrapper: ServerData });
   await userEvent.click(screen.getByRole('button', { name: 'Find photos of 2 pieces' }));
@@ -34,6 +34,7 @@ it('goes through the pieces without a photo, newest first', async () => {
   // The tee has no brand to search with
   await screen.findByLabelText('What brand is it?');
   screen.getByText('2 of 2');
+  screen.getByText('Added to Poldo Coat: photo, link to the shop, fabrics.');
   await userEvent.click(screen.getByRole('button', { name: 'Skip this one' }));
   expect(screen.queryByRole('dialog')).toBeNull();
   screen.getByRole('button', { name: 'Find photos of 1 piece' });

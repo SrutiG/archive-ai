@@ -32,10 +32,22 @@ export async function readVersion(version: ShopVersion): Promise<FoundItem> {
 
 const isBlank = (value: ItemFormValues[keyof ItemFormValues]) => Object.keys(value).length === 0;
 
+/** A list repeats the name as the description when the user said nothing more. */
+const isOnlyTitle = ({ title, description }: ItemFormValues) =>
+  description.replace(/\.$/, '').toLowerCase() === title.toLowerCase();
+
 /** Fills in the photo and what else the listing tells. What the user or the first look already said stays. */
 export function fillInFromListing(item: FoundItem, listed: FoundItem): FoundItem {
   const known = Object.fromEntries(Object.entries(item.values).filter(([, value]) => !isBlank(value)));
-  const values: ItemFormValues = { ...listed.values, ...known };
+  const values: ItemFormValues = {
+    ...listed.values,
+    ...known,
+    // The page that the photo is from, also when the piece had another one
+    productUrl: listed.values.productUrl || item.values.productUrl,
+  };
+  if (isOnlyTitle(item.values) && listed.values.description) {
+    values.description = listed.values.description;
+  }
   if (!item.values.subCategory || item.values.subCategory === 'Other') {
     // The name alone did not tell what kind of piece this is, so the category was a guess too
     values.category = listed.values.category;

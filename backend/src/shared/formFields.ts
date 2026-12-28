@@ -21,6 +21,12 @@ export function parseText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+/** Returns undefined unless it is the address of a web page, because the browser opens it when it is tapped. */
+export function parseWebUrl(value: unknown): string | undefined {
+  const text = parseText(value);
+  return /^https?:\/\//i.test(text) && URL.canParse(text) ? new URL(text).href : undefined;
+}
+
 /** Returns undefined for text that is not valid JSON. */
 export function parseJson(text: string): unknown {
   try {

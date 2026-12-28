@@ -34,6 +34,10 @@ export async function fetchPage(url: string): Promise<string | null> {
   return isReadable(servicePage) ? servicePage : null;
 }
 
+/** One quick try, for when the page is a bonus and the user is waiting. */
+export const fetchPageOnce = (url: string, timeoutMs: number): Promise<string | null> =>
+  fetchOnce(url, { ...ATTEMPTS[0], timeoutMs });
+
 async function fetchDirectly(url: string): Promise<string | null> {
   for (const attempt of ATTEMPTS) {
     const html = await fetchOnce(url, attempt);
@@ -44,10 +48,10 @@ async function fetchDirectly(url: string): Promise<string | null> {
 
 async function fetchOnce(
   url: string,
-  { userAgent, cacheControl }: (typeof ATTEMPTS)[number]
+  { userAgent, cacheControl, timeoutMs = FETCH_TIMEOUT_MS }: (typeof ATTEMPTS)[number] & { timeoutMs?: number }
 ): Promise<string | null> {
   // The timeout covers the body too, so a page that trickles in cannot hold the request open
-  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+  const signal = AbortSignal.timeout(timeoutMs);
   try {
     const response = await safeFetch(url, {
       signal,

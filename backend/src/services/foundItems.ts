@@ -1,5 +1,6 @@
 import type { ProductListing, WardrobeItem } from '../domain';
 import { findCategoryInText, findCategoryInTitle } from '../domain/categoryKeywords';
+import { parseWebUrl } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';
 import { resolveSubCategory } from '../wardrobeSubcategories';
 import { extractAttributes } from './attributeExtraction';
@@ -9,6 +10,7 @@ import { cleanPhoto, cropPhoto, fromSquare, toAIPhoto, toSquareAIPhoto, type Pho
 import { findItemsInPhoto } from './photoItems';
 import { externalImageUrl } from './photos';
 import { findVersions } from './productSearch/webSearch';
+import { readPageDescription } from './productPage';
 import { readProductPage } from './productPage/readProductPage';
 import { generateWardrobeItemsFromText, type GeneratedWardrobeDraftItem } from './quickEntry';
 
@@ -43,6 +45,19 @@ export async function findItemAtLink(url: string): Promise<DescribedItem> {
 export async function findShopVersions(description: string, difference?: string): Promise<ProductListing[]> {
   const versions = await findVersions(description, difference);
   return versions.filter(({ imageUrl }) => externalImageUrl(imageUrl));
+}
+
+/** A search result has one sentence about a product. The shop's page often has more, such as the exact materials. */
+export async function readFullDescription({ description, productUrl }: ProductListing): Promise<string> {
+  const pageUrl = parseWebUrl(productUrl);
+  const pageDescription = pageUrl && (await readPageDescription(pageUrl));
+  return [description, pageDescription].filter(text => typeof text === 'string').join('\n');
+}
+
+/** Reads a listing that the user picked. Its details come from all of its text, and its description stays short. */
+export async function describeVersion(version: ProductListing): Promise<DescribedItem> {
+  const described = await describeProduct({ ...version, description: await readFullDescription(version) });
+  return { ...described, description: shorten(version.description, MAX_PRODUCT_DESCRIPTION_LENGTH) };
 }
 
 /** Each item comes with its place in the photo, unless it is the only one there. */
@@ -95,6 +110,7 @@ export async function describeProduct(product: ProductListing, knownMetadata?: P
     subCategory: resolveSubCategory(category, subCategory, title, description),
     description: description || undefined,
     imageUrl,
+    productUrl: parseWebUrl(product.productUrl),
     measurements,
     ...asItemAttributes({
       brand: shorten(product.brand, MAX_PRODUCT_TITLE_LENGTH),

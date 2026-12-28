@@ -13,7 +13,7 @@ import {
 } from './address';
 import { findPageColors } from './colors';
 import { findDescription } from './description';
-import { fetchPage } from './fetchPage';
+import { fetchPage, fetchPageOnce } from './fetchPage';
 import { isErrorPage } from './pageChecks';
 import { findPhoto, isUsablePhoto } from './photo';
 import { readProductData } from './productData';
@@ -22,6 +22,7 @@ import { findTitle, shortenTitle } from './title';
 import { log } from '../../shared/log';
 
 const MIN_SEARCH_LENGTH = 4;
+const QUICK_READ_MS = 5_000;
 
 /**
  * Reads a product from its page in a shop. Returns null when neither the page nor its address says
@@ -42,6 +43,18 @@ export async function scrapeProductFromUrl(productUrl: string): Promise<ProductL
     Object.assign(listing, await findPhotoOnWeb(listing, productUrl));
   }
   return addDetails(listing);
+}
+
+/** What a shop's page says about its product, such as the exact materials. Many shops refuse us, so a miss is normal. */
+export async function readPageDescription(productUrl: string): Promise<string | undefined> {
+  try {
+    const [pageUrl] = productUrl.split('#');
+    const html = await fetchPageOnce(pageUrl, QUICK_READ_MS);
+    return html && !isErrorPage(html) ? readListing(html, productUrl).description : undefined;
+  } catch (error) {
+    log.warn('Could not read the page of a listing', error);
+    return undefined;
+  }
 }
 
 function readListing(html: string, productUrl: string): ProductListing {

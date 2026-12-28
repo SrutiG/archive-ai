@@ -7,6 +7,7 @@ export interface ItemFormValues {
   category: string;
   subCategory: string;
   description: string;
+  productUrl: string;
   measurements: Measurements;
   colors: string[];
   fabrics: string[];
@@ -28,6 +29,7 @@ export const EMPTY_ITEM: ItemFormValues = {
   category: '',
   subCategory: '',
   description: '',
+  productUrl: '',
   measurements: {},
   colors: [],
   fabrics: [],
@@ -51,6 +53,7 @@ export function toFormValues(item: Omit<WardrobeItem, 'id' | 'createdAt' | 'imag
     category: item.category,
     subCategory: item.subCategory ?? '',
     description: item.description ?? '',
+    productUrl: item.productUrl ?? '',
     measurements: item.measurements ?? {},
     colors: item.colors ?? [],
     fabrics: item.fabrics ?? [],

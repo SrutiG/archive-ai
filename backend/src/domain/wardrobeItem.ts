@@ -86,6 +86,8 @@ export interface WardrobeItem {
   id: string;
   title: string;
   imageUrl?: string; // Optional - can use placeholder images if not provided
+  /** The shop's page for this item. */
+  productUrl?: string;
   category: string;
   subCategory?: WardrobeSubCategory;
   description?: string; // Extended description for outfit generation
