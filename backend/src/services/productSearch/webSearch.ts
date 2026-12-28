@@ -229,6 +229,22 @@ export class OpenAIWebSearchProvider implements ProductSearchProvider {
   }
 }
 
+/** Finds versions of something that the user owns, for them to pick theirs. */
+export function findVersions(itemDescription: string, difference?: string): Promise<ProductListing[]> {
+  const correction = difference && `None of the versions shown so far was right. How theirs differs: ${difference}`;
+  return searchProductPages(
+    'item_versions',
+    `The user owns this item. Return up to 6 product pages, new or used, that could be it, for the user to pick theirs from its photo.
+- Start with the most likely one. Keep to the brand and the kind of item.
+- Prefer versions that differ in shape, length or material over the same product at several shops.
+- Leave out versions in another color when the user names a color.
+- title says what sets that version apart, such as its length, shape or material.
+- Prefer an image of the garment alone to one of a person wearing it.
+- When the user says how theirs differs, keep what still fits and look for that difference.`,
+    [`Item: ${itemDescription}`, correction].filter(Boolean).join('\n')
+  );
+}
+
 /** Finds the shop page of something that the user owns. Returns undefined unless it is that very product. */
 export async function findExactListing(itemDescription: string): Promise<ProductListing | undefined> {
   const [listing] = await searchProductPages(

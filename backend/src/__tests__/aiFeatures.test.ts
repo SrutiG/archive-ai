@@ -442,6 +442,23 @@ describe('product search', () => {
     expect(requests[0].body).toMatchObject({ model: 'gpt-6-luna', max_tool_calls: 2, tools: [{ type: 'web_search' }] });
   });
 
+  it('offers versions of a piece that have a photo, and passes on what is different', async () => {
+    reply = () =>
+      searchAnswer(
+        [product('https://shop.example/p/1'), product('https://shop.example/p/2')],
+        ['https://shop.example/p/1', 'https://shop.example/p/2'],
+        [{ type: 'image_result', caption: null, image_url: 'https://cdn.example/1.jpg', source_website_url: 'https://shop.example/p/1', thumbnail_url: '' }]
+      );
+    const find = (body: object) => as(request(app).post('/api/found-items/shop-versions')).send(body);
+    const { status, body } = await find({ description: 'Ganni boots', difference: 'Shorter' });
+
+    expect(status).toBe(200);
+    expect(body.versions.map((version: { productUrl: string }) => version.productUrl)).toEqual(['https://shop.example/p/1']);
+    expect(requests[0].body.input).toContain('Item: Ganni boots');
+    expect(requests[0].body.input).toContain('Shorter');
+    expect((await find({})).status).toBe(400);
+  });
+
   it('does not offer a listing for an item when the AI made up its link', async () => {
     const { findExactListing } = await import('../services/productSearch/webSearch');
     reply = () => searchAnswer([product('https://invented.example/p/9')], ['https://shop.example/p/1']);

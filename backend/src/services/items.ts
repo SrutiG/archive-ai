@@ -10,7 +10,8 @@ import { asItemAttributes, readItemAttributes, readMeasurements, withoutBlanks, 
 import { generateWardrobeItemsFromText, type GeneratedWardrobeDraftItem } from './quickEntry';
 import { deletePicturesWithItem } from './outfitPictures';
 import { cleanPhoto, toAIPhoto, type CleanPhoto } from './photoCleaning';
-import { deletePhoto, externalImageUrl, storePhoto, withPhotoLinks } from './photos';
+import { keepShopPhoto } from './photoLoading';
+import { deletePhoto, storePhoto, withPhotoLinks } from './photos';
 
 type Photo = Express.Multer.File | undefined;
 
@@ -47,7 +48,7 @@ export async function createItem(
     category,
     subCategory: resolveSubCategory(category, form.subCategory, title, description),
     description: description || undefined,
-    imageUrl: photo && cleanedPhoto ? await storePhoto(cleanedPhoto, photo.originalname) : externalImageUrl(form.imageUrl),
+    imageUrl: photo && cleanedPhoto ? await storePhoto(cleanedPhoto, photo.originalname) : await keepShopPhoto(form.imageUrl),
     measurements: readMeasurements(form.measurements) ?? measurements,
     createdAt: new Date().toISOString(),
     ...asItemAttributes(detected),
@@ -150,9 +151,15 @@ export async function createItemFromProduct(
 }
 
 async function saveFoundItem(userId: string, found: FoundItem): Promise<WardrobeItem> {
-  const item: WardrobeItem = { id: uuidv4(), createdAt: new Date().toISOString(), ...found };
+  const item: WardrobeItem = {
+    id: uuidv4(),
+    createdAt: new Date().toISOString(),
+    ...found,
+    imageUrl: await keepShopPhoto(found.imageUrl),
+  };
   await db.insertItem(item, userId);
-  return item;
+  const [saved] = await withPhotoLinks([item]);
+  return saved;
 }
 
 function requireTitleAndCategory(title: unknown, category: unknown): void {

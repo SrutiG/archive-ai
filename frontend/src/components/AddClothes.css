@@ -40,7 +40,7 @@
   cursor: pointer;
 }
 
-.AddClothes__photos label:first-child {
+.AddClothes__photos .AddClothes__take {
   background: #000;
   color: #fff;
 }
@@ -75,6 +75,26 @@
   font-weight: 500;
 }
 
+.AddClothes__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.AddClothes__suggestions button {
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid #000;
+  background: #fff;
+  color: #000;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.AddClothes__list input,
 .AddClothes__list textarea {
   box-sizing: border-box;
   width: 100%;
@@ -137,6 +157,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-start;
   width: 100%;
   height: 100%;
   padding: 0 0 0.625rem;
@@ -200,7 +221,7 @@
 }
 
 .FoundItemList__item img,
-.FoundItemList__no-picture {
+.FoundItemList__find-photo {
   flex: none;
   width: 5rem;
   height: 5rem;
@@ -208,13 +229,17 @@
   object-fit: cover;
 }
 
-.FoundItemList__no-picture {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #555;
-  font-size: 0.6875rem;
-  text-align: center;
+.FoundItemList__find-photo {
+  margin-right: 0.875rem;
+  padding: 0.5rem;
+  border: 1px solid #000;
+  background: #fff;
+  color: #000;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
 }
 
 .FoundItemList__text {
