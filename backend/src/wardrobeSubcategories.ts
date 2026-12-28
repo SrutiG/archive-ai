@@ -141,12 +141,12 @@ const CATEGORY_SUBCATEGORY_DEFINITIONS: Record<string, SubcategoryDefinition[]> 
   ],
   Dresses: [
     { name: 'Dresses', keywords: ['dress', 'gown'] },
-    { name: 'Jumpsuits & Rompers', keywords: ['jumpsuit', 'romper', 'playsuit'] },
+    { name: 'Jumpsuits & Rompers', keywords: ['jumpsuit', 'romper', 'playsuit', 'catsuit', 'unitard', 'onesie', 'coverall'] },
     DEFAULT_OTHER,
   ],
   'Dresses & One-Pieces': [
     { name: 'Dresses', keywords: ['dress', 'gown'] },
-    { name: 'Jumpsuits & Rompers', keywords: ['jumpsuit', 'romper', 'playsuit'] },
+    { name: 'Jumpsuits & Rompers', keywords: ['jumpsuit', 'romper', 'playsuit', 'catsuit', 'unitard', 'onesie', 'coverall'] },
     DEFAULT_OTHER,
   ],
   'Underwear & Sleepwear': [

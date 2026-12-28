@@ -52,14 +52,26 @@ export function describeSources({ pieces, body, stylingSuggestions }: OutfitToDr
     .join('\n');
 }
 
-/** They are filed under bottoms, and the AI sometimes draws them as plain pants. */
-const OVERALLS_NOTE =
-  'These are pants with a bib joined to the front of the waist, which covers the chest and hangs from two shoulder ' +
-  'straps. The bib and both straps go over the top and under any jacket, and have to be seen. Never draw plain pants.';
+/**
+ * Kinds of bottoms that the AI sometimes draws as plain pants, by a word in their name or type. Not chaps: they come
+ * out right over jeans, and OpenAI refuses to draw them open with nothing under them.
+ */
+const NOTES_ON_BOTTOMS: [RegExp, string][] = [
+  [
+    /\b(overalls?|dungarees)\b/i,
+    'These are pants with a bib joined to the front of the waist, which covers the chest and hangs from two shoulder ' +
+      'straps. The bib and both straps go over the top and under any jacket, and have to be seen. Never draw plain pants.',
+  ],
+  [/\bpuffer\b/i, 'It is thickly padded, like a down jacket, with stitched rows across it that puff out. Never draw thin, flat fabric.'],
+];
+
+function kindNote({ category, subCategory, title }: WardrobeItem): string | undefined {
+  return category === 'Bottoms' ? NOTES_ON_BOTTOMS.find(([kind]) => kind.test(`${subCategory} ${title}`))?.[1] : undefined;
+}
 
 /** What the picture gets wrong without being told. */
 const notesOn = (item: WardrobeItem, body: BodyInPicture): string[] =>
-  [item.subCategory === 'Overalls' ? OVERALLS_NOTE : undefined, lengthNote(item, body)].filter(note => note !== undefined);
+  [kindNote(item), lengthNote(item, body)].filter(note => note !== undefined);
 
 const typeOf = (item: WardrobeItem): string => [item.category, item.subCategory].filter(saysSomething).join(', ');
 

@@ -14,7 +14,7 @@ const findCategories = optionFinder(CATEGORIES, {
     ...withPlurals(['pant', 'trouser', 'jean', 'skirt', 'skort', 'legging', 'jogger', 'sweatpant', 'culotte', 'overall']),
     'shorts', 'palazzos',
   ],
-  Dresses: withPlurals(['dress', 'gown', 'jumpsuit', 'romper']),
+  Dresses: withPlurals(['dress', 'gown', 'jumpsuit', 'romper', 'catsuit', 'unitard', 'onesie', 'coverall']),
   Outerwear: withPlurals(['jacket', 'coat', 'blazer', 'vest', 'waistcoat', 'parka', 'bomber', 'trench', 'windbreaker']),
   Shoes: [
     ...withPlurals([
