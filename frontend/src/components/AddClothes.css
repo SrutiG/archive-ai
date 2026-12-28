@@ -185,6 +185,15 @@
   background: #fff;
 }
 
+/* Down to the edge of the window, or the pieces show again below the buttons */
+.AddClothes .missing-fields-quiz-actions {
+  bottom: -1.5rem;
+}
+
+.ClothesAdded {
+  scroll-margin-top: 1.5rem;
+}
+
 .AddClothes .ds-button {
   min-height: 3rem;
 }

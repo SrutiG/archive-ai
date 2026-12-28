@@ -8,10 +8,11 @@ import { isSeeThrough } from '../utils/questionFit';
 import { changeItem } from '../utils/saveItem';
 import PieceGrid from './PieceGrid';
 
-/** Leaves out coats, warm knits, belts, hats, underwear and swimwear, where the answer is plain or does not matter. */
+/** Leaves out coats, warm knits, jeans, belts, hats, underwear and swimwear, where the answer is plain or does not matter. */
 export const mayBeSeeThrough = ({ category, subCategory, warmth }: WardrobeItem) =>
   getVisibleAttributes({ category, subCategory }).includes('sheerness') &&
   !['Outerwear', 'Accessories', 'Underwear & Sleepwear', 'Swimwear'].includes(category) &&
+  subCategory !== 'Jeans' &&
   warmth !== 'warm';
 
 interface SeeThroughQuestionProps {
