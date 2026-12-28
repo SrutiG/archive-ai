@@ -28,6 +28,7 @@ describe('checkMissingFields', () => {
   it.each([
     ['Accessories', 'Belt'],
     ['Accessories', 'Sunglasses'],
+    ['Accessories', 'Baseball Cap'],
     // Where a ring ends up when it is not saved as jewelry
     ['Accessories', 'Other'],
     ['Jewelry', 'Ring'],
@@ -39,6 +40,10 @@ describe('checkMissingFields', () => {
 
   it.each(['Beanie', 'Scarf', 'Gloves', 'Tights'])('asks how warm an accessory is that keeps you warm: %s', subCategory => {
     expect(missingFor({ category: 'Accessories', subCategory })).toContain('warmth');
+  });
+
+  it('asks how comfortable a baseball cap is', () => {
+    expect(missingFor({ category: 'Accessories', subCategory: 'Baseball Cap' })).toContain('comfort');
   });
 
   it.each(['Swimwear', 'Underwear & Sleepwear'])('does not ask how dressy %s is', category => {

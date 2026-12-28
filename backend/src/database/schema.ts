@@ -206,6 +206,7 @@ export async function prepareSchema(database: Database): Promise<void> {
     await createMissingColumns(transaction);
     await createMissingIndexes(transaction);
     await moveOverallsToBottoms(transaction);
+    await fileBaseballCaps(transaction);
   });
   await closePublicAccess(database);
 }
@@ -250,6 +251,13 @@ async function createMissingIndexes(transaction: Queryable): Promise<void> {
 async function moveOverallsToBottoms(transaction: Queryable): Promise<void> {
   await transaction.query(
     "UPDATE wardrobe_items SET category = 'Bottoms' WHERE category = 'Dresses' AND sub_category = 'Overalls'"
+  );
+}
+
+/** Every hat once had the same type, so that a baseball cap got the example photo of a felt hat. */
+async function fileBaseballCaps(transaction: Queryable): Promise<void> {
+  await transaction.query(
+    "UPDATE wardrobe_items SET sub_category = 'Baseball Cap' WHERE sub_category = 'Hat' AND title ILIKE '%baseball cap%'"
   );
 }
 

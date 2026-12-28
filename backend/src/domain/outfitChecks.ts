@@ -1,3 +1,4 @@
+import { HAT_TYPES } from './hats';
 import type { WardrobeItem } from './wardrobeItem';
 
 type OutfitPart = 'top' | 'bottom' | 'shoes' | 'bag' | 'other';
@@ -26,7 +27,7 @@ export function findMissingParts(items: WardrobeItem[], needsShoes = true): Outf
 }
 
 /** Accessories that take each other's place, so an outfit has one from each group at most. */
-const INTERCHANGEABLE_ACCESSORIES = [['Hat', 'Beanie', 'Headband', 'Earmuffs'], ['Scarf'], ['Gloves'], ['Tie']];
+const INTERCHANGEABLE_ACCESSORIES: string[][] = [[...HAT_TYPES, 'Beanie', 'Headband', 'Earmuffs'], ['Scarf'], ['Gloves'], ['Tie']];
 
 /** Whether a person can wear all of these at once: one pair of shoes, one bag, one hat, one scarf, one pair of gloves and one tie at most. */
 export function canBeWornTogether(items: WardrobeItem[]): boolean {

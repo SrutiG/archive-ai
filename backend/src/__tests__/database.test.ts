@@ -313,4 +313,21 @@ describe('a database from an older version', () => {
     ]);
     await old.close();
   });
+
+  it('gives baseball caps that were saved as hats their own type', async () => {
+    const old = openLocalDatabase('memory://');
+    await prepareSchema(old);
+    await old.query("INSERT INTO users (id, name, created_at) VALUES ('u1', 'Local', 'today')");
+    await old.query(`INSERT INTO wardrobe_items (id, user_id, title, category, sub_category, created_at) VALUES
+      ('i1', 'u1', 'Women''s Baseball Cap', 'Accessories', 'Hat', 'today'),
+      ('i2', 'u1', 'Gray Fedora', 'Accessories', 'Hat', 'today')`);
+
+    await prepareSchema(old);
+
+    expect(await old.query('SELECT id, sub_category FROM wardrobe_items ORDER BY id')).toEqual([
+      { id: 'i1', sub_category: 'Baseball Cap' },
+      { id: 'i2', sub_category: 'Hat' },
+    ]);
+    await old.close();
+  });
 });

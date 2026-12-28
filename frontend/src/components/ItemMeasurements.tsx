@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { HAT_TYPES } from '../constants/hats';
 import { BAG_SIZE_OPTIONS } from '../constants/wardrobeAttributes';
 import type { Measurements } from '../utils/itemForm';
 import './MoreMeasurements.css';
@@ -44,7 +45,7 @@ const FIELDS_BY_CATEGORY: Record<string, MeasurementField[]> = {
 const FIELDS_BY_SUBCATEGORY: Record<string, MeasurementField[]> = {
   Skirt: [SIZE, WAIST, LENGTH],
   Belt: [BELT_SIZE],
-  Hat: [SIZE],
+  ...Object.fromEntries(HAT_TYPES.map(type => [type, [SIZE]])),
   Gloves: [SIZE],
   Tights: [SIZE],
   Socks: [SIZE],

@@ -1,5 +1,6 @@
 import type { WardrobeItem } from './wardrobeItem';
 import type { WardrobeSubCategory } from '../wardrobeSubcategories';
+import { HAT_TYPES } from './hats';
 
 type PieceDetails = Partial<
   Pick<WardrobeItem, 'subCategory' | 'fabrics' | 'warmth' | 'seasons' | 'formalities' | 'silhouettes'>
@@ -138,11 +139,11 @@ const SHORTS: PieceKind = {
   ],
 };
 const HATS: PieceKind = {
-  id: 'hats', name: 'Hats', noun: 'hat', category: 'Accessories', subCategories: ['Hat'], example: 'Straw, wide brim',
+  id: 'hats', name: 'Hats', noun: 'hat', category: 'Accessories', subCategories: HAT_TYPES, example: 'Straw, wide brim',
   styles: [
-    { name: 'wide-brim hat', shortName: 'wide-brim', drawing: 'wide-brim-hat', details: HOT_DAYS },
-    { name: 'baseball cap', drawing: 'cap', details: { formalities: ['casual'] } },
-    { name: 'bucket hat', shortName: 'bucket', drawing: 'bucket-hat', details: { formalities: ['casual'] } },
+    { name: 'wide-brim hat', shortName: 'wide-brim', drawing: 'wide-brim-hat', details: { subCategory: 'Sun Hat', ...HOT_DAYS } },
+    { name: 'baseball cap', drawing: 'cap', details: { subCategory: 'Baseball Cap', formalities: ['casual'] } },
+    { name: 'bucket hat', shortName: 'bucket', drawing: 'bucket-hat', details: { subCategory: 'Bucket Hat', formalities: ['casual'] } },
   ],
 };
 

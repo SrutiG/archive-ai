@@ -70,6 +70,15 @@ it('uses the older photo until the one for that type and color is made', async (
   expect(fakeGenerateImage.mock.calls[0][0].prompt).toContain('one pink fine-knit crew-neck sweater');
 });
 
+it('shows a baseball cap as a cap, not as a felt hat', async () => {
+  fakeGenerateImage.mockResolvedValue(PICTURE);
+
+  await getPhoto('Accessories?subcategory=Baseball%20Cap&color=black');
+  await waitFor(() => stored.size > 0);
+
+  expect(fakeGenerateImage.mock.calls[0][0].prompt).toContain('one black baseball cap');
+});
+
 it('says while a picture is being made, and when it is no longer worth waiting for', async () => {
   let failToMake = (_error: Error) => {};
   fakeGenerateImage.mockReturnValue(new Promise((_resolve, reject) => (failToMake = reject)));

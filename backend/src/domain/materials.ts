@@ -1,5 +1,6 @@
 import type { WardrobeFabricOption, WardrobeItem } from './wardrobeItem';
 import { CLOTHS } from './attributeOptions';
+import { HAT_TYPES } from './hats';
 
 /**
  * The materials that suit items which are not clothes. `frontend/src/constants/materials.ts` offers the
@@ -40,7 +41,7 @@ const BY_ACCESSORY: Record<string, WardrobeFabricOption[]> = {
   Beanie: SOFT_ACCESSORIES,
   Headband: SOFT_ACCESSORIES,
   Earmuffs: SOFT_ACCESSORIES,
-  Hat: SOFT_ACCESSORIES,
+  ...Object.fromEntries(HAT_TYPES.map(type => [type, SOFT_ACCESSORIES])),
   Scarf: SOFT_ACCESSORIES,
   Gloves: SOFT_ACCESSORIES,
   Tie: SOFT_ACCESSORIES,

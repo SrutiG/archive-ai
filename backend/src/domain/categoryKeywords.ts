@@ -26,7 +26,7 @@ const findCategories = optionFinder(CATEGORIES, {
   Accessories: [
     ...withPlurals([
       'belt', 'hat', 'beanie', 'beret', 'scarf', 'watch', 'glove', 'mitten', 'headband', 'earmuff', 'ear muff',
-      'ear warmer', 'shawl',
+      'ear warmer', 'shawl', 'baseball cap', 'flat cap', 'newsboy cap', 'trucker cap', 'snapback', 'visor', 'fedora',
     ]),
     'scarves', 'sunglasses',
   ],
