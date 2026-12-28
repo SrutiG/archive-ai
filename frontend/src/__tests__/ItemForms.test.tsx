@@ -370,9 +370,12 @@ describe('editing an item', () => {
       expect(await save()).not.toHaveProperty('imageUrl');
     });
 
-    it('still saves the link when the page cannot be read', async () => {
+    it.each([
+      ['cannot be read', { status: 422, body: { error: "We couldn't read that page." } }],
+      ['is known only from its address', { body: { items: [{ ...listed, isNamedByLink: true }] } }],
+    ])('still saves the link when the page %s', async (_case, answer) => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      const { save } = await openForm(blouse, undefined, { status: 422, body: { error: "We couldn't read that page." } });
+      const { save } = await openForm(blouse, undefined, answer);
       await pasteLink();
       await screen.findByText("We couldn't read this page. You can still save the link.");
       expect(await save()).toMatchObject({ productUrl: LINK });

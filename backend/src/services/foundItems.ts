@@ -25,6 +25,8 @@ export type FoundItem = Omit<WardrobeItem, 'id' | 'createdAt' | 'userId'>;
 type DescribedItem = FoundItem & {
   /** Set when details come from keyword matching alone. */
   aiWarning?: string;
+  /** Set when nobody could open the shop's page, so that the name comes from the link. */
+  isNamedByLink?: boolean;
 };
 
 export type ProductMetadata = Omit<Awaited<ReturnType<typeof extractItemMetadata>>, 'aiWarning'>;
@@ -37,9 +39,10 @@ export async function findItemsInText(text: string): Promise<DescribedItem[]> {
 export async function findItemAtLink(url: string): Promise<DescribedItem> {
   const product = await readProductPage(url);
   if (!product) {
-    throw new RequestError(422, "We couldn't read that page.");
+    throw new RequestError(422, "This shop didn't let us open the page. Add a photo or type the brand and name instead.");
   }
-  return describeProduct(product);
+  const isNamedByLink = product.rawMetadata?.source === 'address';
+  return { ...(await describeProduct(product)), isNamedByLink };
 }
 
 /** Shop listings that could be the user's item. Those without a photo are left out, as nobody could tell. */

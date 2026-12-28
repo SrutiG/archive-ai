@@ -87,6 +87,12 @@ describe('adding clothes from photos, links and lists', () => {
     expect(sentItems()).toContainEqual(expect.objectContaining({ title: 'White Sneakers', imageUrl: 'https://shop.test/a.jpg' }));
   });
 
+  it('says when a piece is known only from its link', async () => {
+    openModal({ 'POST /api/found-items/from-link': { body: { items: [{ ...sneakers, isNamedByLink: true }] } } });
+    await findIn('https://shop.test/a');
+    await screen.findByText("The shop's page didn't open, so this comes from the link.");
+  });
+
   it('also finds what was typed under another tab', async () => {
     const { sentTo } = openModal({
       'POST /api/found-items/from-text': { body: { items: [sweater] } },
