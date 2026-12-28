@@ -4,6 +4,7 @@ import type { WardrobeItem } from '../App';
 import { Button, Message } from '../design-system';
 import { useItemForm } from '../hooks/useItemForm';
 import { useItemPhoto } from '../hooks/useItemPhoto';
+import { useShopPage } from '../hooks/useShopPage';
 import { EMPTY_ITEM } from '../utils/itemForm';
 import { addItem } from '../utils/saveItem';
 import ItemDescriptionFields from './ItemDescriptionFields';
@@ -19,8 +20,9 @@ interface ItemInputProps {
 }
 
 const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onUnsavedChange, loading, setLoading }) => {
-  const { values, change, hasChanges } = useItemForm(EMPTY_ITEM);
+  const { values, change, fillIn, hasChanges } = useItemForm(EMPTY_ITEM);
   const photo = useItemPhoto();
+  const shopPage = useShopPage({ savedLink: '', photo, onDetails: fillIn });
   const [error, setError] = useState<string | null>(null);
   const hasUnsavedChanges = hasChanges || photo.hasChanges;
 
@@ -33,7 +35,7 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onUnsavedChange, loa
     setLoading(true);
     setError(null);
     try {
-      const { aiWarning, ...item } = await addItem(values, photo.file);
+      const { aiWarning, ...item } = await addItem(values, photo);
       onItemAdded(item, aiWarning);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add item');
@@ -46,8 +48,8 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onUnsavedChange, loa
     <div className="ItemInput">
       <form onSubmit={handleSubmit}>
         <ItemNameFields values={values} onChange={change} disabled={loading} />
-        <ItemDescriptionFields values={values} onChange={change} disabled={loading} />
-        <ItemPhotoField photo={photo} disabled={loading} />
+        <ItemDescriptionFields values={values} onChange={change} shopPage={shopPage} disabled={loading} />
+        <ItemPhotoField photo={photo} disabled={loading || shopPage.isReading} />
         <WardrobeAttributeFields values={values} onChange={change} />
 
         {error && <Message tone="error" className="ItemInput__error">{error}</Message>}
@@ -56,7 +58,7 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onUnsavedChange, loa
           type="submit"
           variant="primary"
           size="medium"
-          disabled={loading || !values.title.trim() || !values.category}
+          disabled={loading || shopPage.isReading || !values.title.trim() || !values.category}
         >
           {loading ? 'Adding...' : 'Add Item'}
         </Button>

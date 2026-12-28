@@ -166,8 +166,9 @@ describe('editing an item', () => {
     brand: 'Equipment', careNotes: 'Hand wash', measurements: { size: 'S', chest: 36 }, imageUrl: '/uploads/blouse.jpg',
   }) as WardrobeItem;
 
-  const openForm = async (item = blouse, reply: { status?: number; body: unknown } = { body: item }) => {
-    const fetchMock = stubServer({ ...CATEGORIES, [`PUT /api/items/${item.id}`]: reply });
+  type Reply = { status?: number; body: unknown };
+  const openForm = async (item = blouse, reply: Reply = { body: item }, shopPage: Reply = { body: { items: [] } }) => {
+    const fetchMock = stubServer({ ...CATEGORIES, 'POST /api/found-items/from-link': shopPage, [`PUT /api/items/${item.id}`]: reply });
     const onItemUpdated = vi.fn();
     const onUnsavedChange = vi.fn();
     render(
@@ -230,6 +231,60 @@ describe('editing an item', () => {
     await click(/Hide additional attributes/);
 
     expect(await save()).toMatchObject({ description: '', brand: '', careNotes: '', measurements: {} });
+  });
+
+  describe('with a link to the shop', () => {
+    const LINK = 'https://shop.test/blouse';
+    const SHOP_PHOTO = 'https://shop.test/blouse.jpg';
+    const listed = { title: 'The Blouse', category: 'Tops', colors: ['white'], pattern: 'solid', likelyFabrics: ['silk'], imageUrl: SHOP_PHOTO };
+    const page = { body: { items: [listed] } };
+    const pasteLink = async () => {
+      await userEvent.click(field('Link to the shop'));
+      await userEvent.paste(LINK);
+    };
+
+    it('takes the photo and what is missing', async () => {
+      const { save } = await openForm({ ...blouse, imageUrl: '' }, undefined, page);
+      await pasteLink();
+      await screen.findByText("We used the shop's photo, and filled in details that were missing.");
+      expect(preview()?.src).toBe(SHOP_PHOTO);
+      expect(await save()).toMatchObject({
+        productUrl: LINK, imageUrl: SHOP_PHOTO, pattern: 'solid', title: 'Silk Blouse', colors: '["ivory"]', fabrics: '[]',
+      });
+    });
+
+    it('takes the photo when the saved one no longer opens', async () => {
+      vi.stubGlobal('Image', class {});
+      await openForm(blouse, undefined, page);
+      await pasteLink();
+      await waitFor(() => expect(preview()?.src).toBe(SHOP_PHOTO));
+    });
+
+    it('keeps a photo that works, until the user asks for the one from the shop', async () => {
+      const { save } = await openForm(blouse, undefined, page);
+      await screen.findByAltText('Preview');
+      await pasteLink();
+      await screen.findByText('We filled in details that were missing, and kept your photo.');
+      expect(preview()?.src).toBe('http://api.test/uploads/blouse.jpg');
+      await click("Use this page's photo and details");
+      await waitFor(() => expect(preview()?.src).toBe(SHOP_PHOTO));
+      expect(await save()).toMatchObject({ imageUrl: SHOP_PHOTO });
+    });
+
+    it('still saves the link when the page cannot be read', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { save } = await openForm(blouse, undefined, { status: 422, body: { error: "We couldn't read that page." } });
+      await pasteLink();
+      await screen.findByText("We couldn't read this page. You can still save the link.");
+      expect(await save()).toMatchObject({ productUrl: LINK });
+    });
+
+    it('does not read a saved link again by itself', async () => {
+      const { save } = await openForm({ ...blouse, productUrl: LINK }, undefined, page);
+      await userEvent.click(field('Link to the shop'));
+      await userEvent.tab();
+      expect(await save()).toMatchObject({ pattern: '' });
+    });
   });
 
   it('removes the photo', async () => {
