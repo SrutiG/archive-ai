@@ -120,6 +120,18 @@ it.each<[string, Partial<WardrobeItem>, string | undefined]>([
   }
 });
 
+it('shows pants under a skirt, unless the skirt is long enough to hide them', async () => {
+  const pants = await addItem('Wool trousers', 'Bottoms', { subCategory: 'Pants', colors: ['black'], fit: 'slim' });
+  const midi = await addItem('Midi skirt', 'Bottoms', { subCategory: 'Skirt', colors: ['gray'], silhouettes: ['midi'] });
+  const maxi = await addItem('Maxi skirt', 'Bottoms', { subCategory: 'Skirt', colors: ['gray'], silhouettes: ['maxi'] });
+  for (const itemIds of [[pants, midi], [pants, maxi], [midi]]) {
+    await visualize({ itemIds });
+  }
+
+  const showsPants = fakeGenerateImage.mock.calls.map(([{ prompt }]) => prompt.includes('Two bottoms are worn together'));
+  expect(showsPants).toEqual([true, false, false]);
+});
+
 it('names the pieces that need more details, and pays nothing', async () => {
   const hat = await addItem('Mystery hat', 'Accessories', { colors: ['other'], description: 'A hat.' });
   const belt = await addItem('Plain belt', 'Accessories', { colors: ['black'], fabrics: ['other'] });
@@ -412,6 +424,19 @@ describe("the stylist's suggestions", () => {
     expect(backToFront.prompt).toContain('- White shirt (Tops, Button-Ups): the item in input image 1. It is worn back to front');
     expect(backToFront.prompt.match(/It is worn back to front/g)).toHaveLength(1);
     expect(usual.prompt).not.toContain('back to front');
+  });
+
+  it('turn only the piece with buttons back to front', async () => {
+    const itemIds = [
+      await addItem('Wool cardigan', 'Tops', { subCategory: 'Sweaters', colors: ['red'], fit: 'slim' }),
+      await addItem('Wool sweater', 'Tops', { subCategory: 'Sweaters', colors: ['navy'], fit: 'slim' }),
+    ];
+    await show(itemIds, 'Wear the cardigan backwards over the sweater.');
+
+    await visualize({ itemIds });
+
+    expect(promptSent()).toContain('- Wool cardigan (Tops, Sweaters): red, slim. It is worn back to front');
+    expect(promptSent()).toMatch(/- Wool sweater \(Tops, Sweaters\): navy, slim\.$/m);
   });
 
   it('offer a new picture when they change', async () => {
