@@ -91,13 +91,15 @@ const COMFORT_MEANINGS: Record<WardrobeComfortOption, string> = {
 
 const WEARABLE_WHEN_MEANINGS: Record<WardrobeWearableWhenOption, string> = {
   'layer-under': 'over a layer',
+  'little-walking': 'for a plan with little walking',
   'special-occasion': 'for a special occasion',
   'asked-for': 'if the request names it',
 };
 
 /** An uncomfortable piece with no exception still needs one here, or the AI goes on using it. */
-function describeWhenWearable({ comfort, wearableWhen }: WardrobeItem): string | undefined {
+function describeWhenWearable({ category, comfort, wearableWhen }: WardrobeItem): string | undefined {
   const when = wearableWhen ?? (comfort === 'few-minutes' ? 'asked-for' : undefined);
+  if (category === 'Shoes' && when === 'layer-under') return 'with socks or tights';
   return when && WEARABLE_WHEN_MEANINGS[when];
 }
 

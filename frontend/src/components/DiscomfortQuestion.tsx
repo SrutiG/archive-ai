@@ -41,7 +41,12 @@ const DiscomfortQuestion: React.FC<DiscomfortQuestionProps> = ({ item, onItemUpd
         <StockPhotoImage item={item} apiUrl={apiUrl} />
       </div>
       <div className="missing-fields-quiz-question">What about your {item.title}?</div>
-      <DiscomfortFields values={values} onChange={change => setValues({ ...values, ...change })} disabled={saving} />
+      <DiscomfortFields
+        kind={item}
+        values={values}
+        onChange={change => setValues({ ...values, ...change })}
+        disabled={saving}
+      />
       {saveFailed && <Message tone="error" inline className="missing-fields-quiz-error">That answer wasn't saved. Please try again.</Message>}
       <div className="missing-fields-quiz-actions">
         <Button onClick={save} disabled={saving || !isAnswered}>Save</Button>

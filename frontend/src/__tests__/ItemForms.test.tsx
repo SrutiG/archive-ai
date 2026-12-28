@@ -265,6 +265,36 @@ describe('editing an item', () => {
       expect(field('Heavy').checked).toBe(true);
     });
 
+    const choicesFor = async (category: string, subCategory: string, reasons: Partial<WardrobeItem> = {}) => {
+      await openForm(wardrobeItem('1', subCategory, category, { subCategory, comfort: 'few-minutes', ...reasons }) as WardrobeItem);
+      await click('Change what bothers you');
+      return (question: string) =>
+        [...screen.getByRole('group', { name: question }).querySelectorAll('label')].map(label => label.textContent);
+    };
+
+    it.each([
+      { category: 'Shoes', subCategory: 'Heels', reason: 'Pinches my toes', whens: ['With socks or tights', "When I won't walk much", 'For something special', 'Only if I ask'] },
+      { category: 'Shoes', subCategory: 'Sandals', reason: 'Straps dig in', whens: ["When I won't walk much", 'For something special', 'Only if I ask'] },
+      { category: 'Bottoms', subCategory: 'Jeans', reason: 'Hard to sit in', whens: ['With a layer under it', 'For something special', 'Only if I ask'] },
+      { category: 'Activewear', subCategory: 'Leggings', reason: 'Slides down', whens: ['For something special', 'Only if I ask'] },
+      { category: 'Jewelry', subCategory: 'Earrings', reason: 'Irritates my ears', whens: ['For something special', 'Only if I ask'] },
+      { category: 'Accessories', subCategory: 'Beanie', reason: 'Squeezes my head', whens: ['For something special', 'Only if I ask'] },
+    ])('fits the reasons to $category: $subCategory', async ({ category, subCategory, reason, whens }) => {
+      const choices = await choicesFor(category, subCategory);
+      expect(choices('What bothers you?')).toContain(reason);
+      expect(choices('What bothers you?')).not.toContain('Tight at the neck');
+      expect(choices('When is it OK?')).toEqual(whens);
+    });
+
+    it('keeps reasons in view that were saved before they were fitted to the item', async () => {
+      const choices = await choicesFor('Shoes', 'Sandals', { discomforts: ['Digs in', 'Clingy'], wearableWhen: 'layer-under' });
+      expect(choices('What bothers you?')).toEqual(expect.arrayContaining(['Digs in', 'Clingy', 'Gives blisters']));
+      expect(field('With socks or tights').checked).toBe(true);
+      await userEvent.click(field('Digs in'));
+      expect(field('Digs in').checked).toBe(false);
+      expect(field('Clingy').checked).toBe(true);
+    });
+
     it('forgets the reasons once a piece is comfortable', async () => {
       const { save } = await openForm(uncomfortable);
       await userEvent.click(field('All day'));

@@ -66,7 +66,7 @@ export const SHEERNESSES = ['opaque', 'semi-sheer', 'sheer'] as const;
 export const COMFORTS = ['all-day', 'few-hours', 'few-minutes'] as const;
 
 /** When a piece that is comfortable for only a few minutes may still be worn. */
-export const WEARABLE_WHENS = ['layer-under', 'special-occasion', 'asked-for'] as const;
+export const WEARABLE_WHENS = ['layer-under', 'little-walking', 'special-occasion', 'asked-for'] as const;
 
 export const FORMALITIES = [
   'casual', 'smart-casual', 'business-casual', 'business-formal', 'evening', 'formal',

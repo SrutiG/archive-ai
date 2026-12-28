@@ -292,7 +292,7 @@ export interface WardrobeItem {
   comfort?: 'all-day' | 'few-hours' | 'few-minutes';
   /** What bothers the user about wearing it. Can end with something they typed. */
   discomforts?: string[];
-  wearableWhen?: 'layer-under' | 'special-occasion' | 'asked-for';
+  wearableWhen?: 'layer-under' | 'little-walking' | 'special-occasion' | 'asked-for';
   formalities?: WardrobeFormalityOption[];
   styleTags?: WardrobeStyleTagOption[];
   seasons?: WardrobeSeasonOption[];
