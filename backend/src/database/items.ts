@@ -71,6 +71,15 @@ export async function updateItem(itemId: string, updates: ItemDetails): Promise<
   await updateRow('wardrobe_items', itemId, toColumns(updates));
 }
 
+/** Returns false when the item is gone or has another photo by now. */
+export async function replacePhoto(itemId: string, { from, to }: { from: string; to: string }): Promise<boolean> {
+  const rows = await database.query(
+    'UPDATE wardrobe_items SET image_url = $3 WHERE id = $1 AND image_url = $2 RETURNING id',
+    [itemId, from, to]
+  );
+  return rows.length > 0;
+}
+
 export async function deleteItem(itemId: string): Promise<void> {
   await deleteRow('wardrobe_items', itemId);
 }

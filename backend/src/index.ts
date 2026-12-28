@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { app } from './app';
 import { initializeSchema } from './database';
 import { startListingSearches } from './services/listingSearchSchedule';
+import { startCopyingShopPhotos } from './services/shopPhotoCopies';
 import { createPhotoBucket, isSupabaseConfigured } from './supabaseStorage';
 import { startErrorReports } from './shared/errorReports';
 import { log } from './shared/log';
@@ -29,6 +30,7 @@ if (isSupabaseConfigured()) {
 }
 
 startListingSearches();
+startCopyingShopPhotos();
 
 app.listen(PORT, () => {
   const isSet = (name: string) => `${name}=${process.env[name] ? 'set' : 'missing'}`;
