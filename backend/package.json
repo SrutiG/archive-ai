@@ -10,6 +10,7 @@
     "lint": "eslint . --pass-on-unpruned-suppressions",
     "test": "NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules jest",
     "test:watch": "npm test -- --watch",
+    "latency-report": "ts-node src/scripts/latencyReport/run.ts",
     "outfit-bench": "ts-node src/scripts/outfitBench/run.ts",
     "outfit-bench:check-grader": "ts-node src/scripts/outfitBench/checkGrader.ts",
     "seed-data": "ts-node src/scripts/seedData.ts",

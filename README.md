@@ -158,6 +158,13 @@ npm run make-photos-private              # count them
 npm run make-photos-private -- --apply   # make them private
 ```
 
+**See how long the app takes.** This reads the live server's logs and lists the typical and slowest times for each request and AI feature. It needs `RENDER_API_KEY` in `backend/.env`, which you create in Render under **Account Settings → API Keys**. It can't go further back than Render keeps logs. The live check after each deploy also adds an item, so those requests are counted too.
+
+```bash
+npm run latency-report               # the last 7 days
+npm run latency-report -- --days 1   # the last day
+```
+
 ## If something goes wrong
 
 - **The sign-in page says "Could not connect to sign-in":** check that the backend is running. If it is, set `AUTH_MODE=local`, or both `SUPABASE_URL` and `SUPABASE_ANON_KEY`, and restart the backend.
