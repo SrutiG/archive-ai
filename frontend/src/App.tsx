@@ -315,6 +315,8 @@ export interface UserProfile {
   hips?: number;
   inseam?: number;
   shoeSize?: string;
+  /** For the weather. */
+  city?: string;
   measurementsUnit?: 'inches' | 'cm';
   // Appearance details (optional, helps with outfit generation)
   hairColor?: string;

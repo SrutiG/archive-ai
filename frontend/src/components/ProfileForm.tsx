@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { UserProfile } from '../App';
 import { SectionHeader } from '../design-system';
 import ChoiceChips from './ChoiceChips';
+import CityInput from './CityInput';
 import FeetAndInchesInput from './FeetAndInchesInput';
 import MeasurementInput from './MeasurementInput';
 import MoreMeasurements from './MoreMeasurements';
@@ -21,15 +22,15 @@ interface ProfileFormProps {
 
 /** Only what this form shows. The style has its own form, and may have been saved since this one was opened. */
 function bodyFields(profile: UserProfile): Partial<UserProfile> {
-  const { height, weight, heightUnit, weightUnit, measurementsUnit, waist, chest, hips, inseam, shoeSize } = profile;
+  const { height, weight, heightUnit, weightUnit, measurementsUnit, waist, chest, hips, inseam, shoeSize, city } = profile;
   const { hairColor, hairTexture, skinColor, skinUndertone } = profile;
   return {
-    height, weight, heightUnit, weightUnit, measurementsUnit, waist, chest, hips, inseam, shoeSize,
+    height, weight, heightUnit, weightUnit, measurementsUnit, waist, chest, hips, inseam, shoeSize, city,
     hairColor, hairTexture, skinColor, skinUndertone,
   };
 }
 
-/** Measurements and appearance. */
+/** Location, measurements and appearance. */
 const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
   const [profile, setProfile] = useState(() => inUnits(withoutTypedAppearance(saved), unitSystemOf(saved)));
   const saving = useSaveState(() => onSave(bodyFields(roundMeasurements(profile))));
@@ -43,6 +44,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ saved, onSave }) => {
 
   return (
     <form onSubmit={saving.submit} className="profile-form">
+      <CityInput value={profile.city} onChange={city => change({ city })} disabled={isSaving} />
       <div className="form-section">
         <SectionHeader title="Measurements" />
         <div className="profile-grid">

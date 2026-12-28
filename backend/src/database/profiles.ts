@@ -21,6 +21,7 @@ interface ProfileRow {
   hips: string | null;
   inseam: string | null;
   shoe_size: string | null;
+  city: string | null;
   measurements_unit: UserProfile['measurementsUnit'] | null;
   hair_color: string | null;
   hair_texture: string | null;
@@ -54,6 +55,7 @@ export async function getProfile(userId: string): Promise<UserProfile | null> {
     hips: readNumber(row.hips),
     inseam: readNumber(row.inseam),
     shoeSize: row.shoe_size ?? undefined,
+    city: row.city ?? undefined,
     measurementsUnit: row.measurements_unit ?? undefined,
     hairColor: row.hair_color ?? undefined,
     hairTexture: row.hair_texture ?? undefined,
@@ -83,6 +85,7 @@ export async function upsertProfile(userId: string, profile: UserProfile): Promi
     hips: profile.hips,
     inseam: profile.inseam,
     shoe_size: profile.shoeSize,
+    city: profile.city,
     measurements_unit: profile.measurementsUnit,
     hair_color: profile.hairColor,
     hair_texture: profile.hairTexture,

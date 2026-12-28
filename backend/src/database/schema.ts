@@ -20,6 +20,7 @@ const TABLES: Record<string, Columns> = {
     user_id: `TEXT PRIMARY KEY ${OWNER}`,
     outfit_generation_clicks: 'INTEGER DEFAULT 0',
     last_click_reset_date: 'TEXT',
+    suggestions_dismissed_at: 'TEXT',
   },
   user_profiles: {
     user_id: `TEXT PRIMARY KEY ${OWNER}`,
@@ -40,6 +41,7 @@ const TABLES: Record<string, Columns> = {
     hips: 'NUMERIC',
     inseam: 'NUMERIC',
     shoe_size: 'TEXT',
+    city: 'TEXT',
     measurements_unit: 'TEXT',
     hair_color: 'TEXT',
     hair_texture: 'TEXT',
@@ -71,6 +73,10 @@ const TABLES: Record<string, Columns> = {
     care_notes: 'TEXT',
     measurements: 'TEXT',
     created_at: 'TEXT NOT NULL',
+  },
+  not_owned_pieces: {
+    user_id: `TEXT NOT NULL ${OWNER}`,
+    kind: 'TEXT NOT NULL',
   },
   listing_matches: {
     item_id: 'TEXT PRIMARY KEY REFERENCES wardrobe_items(id) ON DELETE CASCADE',
@@ -166,6 +172,7 @@ const TABLES: Record<string, Columns> = {
 const INDEXES: Record<string, string> = {
   idx_users_auth_user: 'UNIQUE INDEX idx_users_auth_user ON users(auth_user_id)',
   idx_wardrobe_items_user: 'INDEX idx_wardrobe_items_user ON wardrobe_items(user_id)',
+  idx_not_owned_pieces_kind: 'UNIQUE INDEX idx_not_owned_pieces_kind ON not_owned_pieces(user_id, kind)',
   idx_listing_matches_user: 'INDEX idx_listing_matches_user ON listing_matches(user_id)',
   idx_saved_outfits_user: 'INDEX idx_saved_outfits_user ON saved_outfits(user_id)',
   idx_outfit_pictures_outfit: 'UNIQUE INDEX idx_outfit_pictures_outfit ON outfit_pictures(user_id, item_ids)',

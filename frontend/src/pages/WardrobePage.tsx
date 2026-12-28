@@ -10,6 +10,7 @@ import ListingMatches from '../components/ListingMatches';
 import LoadError from '../components/LoadError';
 import MissingFieldsButton from '../components/MissingFieldsButton';
 import MissingFieldsQuiz from '../components/MissingFieldsQuiz';
+import PieceSuggestions from '../components/PieceSuggestions';
 
 interface WardrobePageProps {
   apiUrl: string;
@@ -61,6 +62,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
       ) : (
         <>
           <ListingMatches items={items} onItemUpdated={replaceItem} />
+          <PieceSuggestions itemCount={items.length} onItemsAdded={addItems} onItemRemoved={removeItem} />
           <ItemList 
             items={items} 
             onItemDeleted={removeItem}
