@@ -1,3 +1,4 @@
+export * from './bodyInPicture';
 export * from './exploreSuggestion';
 export * from './listingMatch';
 export * from './outfit';

@@ -233,3 +233,74 @@ describe('items with a photo', () => {
     });
   });
 });
+
+describe('the body of the person', () => {
+  const saveProfile = (profile: object) => call('post', '/api/user/profile').send(profile);
+  const addMidi = (details: Partial<WardrobeItem> = {}) =>
+    addItem('Wool skirt', 'Bottoms', { subCategory: 'Skirt', colors: ['navy'], silhouettes: ['column'], measurements: { length: 28 }, ...details });
+  const promptFor = async (itemIds: string[]) => {
+    fakeGenerateImage.mockClear();
+    await visualize({ itemIds, redraw: true });
+    return promptSent();
+  };
+
+  it('gives the mannequin the height, weight and shape in the profile', async () => {
+    const itemIds = [await addTop()];
+    expect(await promptFor(itemIds)).not.toContain('has the body of the person');
+
+    await saveProfile({ height: 62, weight: 128, bodyShape: 'Hips wider than shoulders' });
+    expect(await promptFor(itemIds)).toContain('5 feet 2 inches tall, about 130 lb, hips wider than shoulders.');
+
+    await saveProfile({ height: 178, heightUnit: 'cm', weight: 68, weightUnit: 'kg', bodyShape: null });
+    expect(await promptFor(itemIds)).toContain('5 feet 10 inches tall, about 150 lb.');
+  });
+
+  it('ends the same skirt lower on a short person than on a tall one', async () => {
+    const itemIds = [await addMidi()];
+    await saveProfile({ height: 62 });
+    expect(await promptFor(itemIds)).toContain('ends at mid-calf');
+
+    await saveProfile({ height: 70 });
+    expect(await promptFor(itemIds)).toContain('ends at the top of the calves, a little below the knees');
+  });
+
+  it.each<[string, Partial<WardrobeItem>, string | undefined]>([
+    ['goes by the words when there are no inches', { silhouettes: ['knee-length'], measurements: {} }, 'just below the knees'],
+    ['goes by the words when the inches contradict them', { silhouettes: ['maxi'], measurements: { length: 24 } }, 'at the top of the shoes'],
+    ['uses the inseam of pants', { subCategory: 'Pants', silhouettes: ['full-length'], measurements: { inseam: 26 } }, 'at the ankles'],
+    ['says nothing about a cropped jacket', { category: 'Outerwear', subCategory: 'Jacket', silhouettes: ['cropped'], measurements: { length: 20 } }, undefined],
+    ['says nothing when the length is unknown', { measurements: {} }, undefined],
+  ])('%s', async (_name, details, place) => {
+    await saveProfile({ height: 62 });
+
+    const prompt = await promptFor([await addMidi(details)]);
+
+    if (place) {
+      expect(prompt).toContain(`On this person it ends ${place}.`);
+    } else {
+      expect(prompt).not.toContain('On this person');
+    }
+  });
+
+  it('says where a piece ends when its photo is sent too', async () => {
+    stored.add('skirt.jpg');
+    await saveProfile({ height: 62 });
+
+    await visualize({ itemIds: [await addMidi({ imageUrl: 'private-photo:skirt.jpg' })] });
+
+    expect(fakeEditImage.mock.calls[0][0].prompt).toContain('the item in input image 1. On this person it ends at mid-calf.');
+  });
+
+  it('offers a new picture when the body details change, but not for a pound or two', async () => {
+    const itemIds = [await addTop()];
+    await saveProfile({ height: 65, weight: 140 });
+    await visualize({ itemIds });
+
+    await saveProfile({ weight: 142 });
+    expect((await visualize({ itemIds })).body.isOutdated).toBe(false);
+
+    await saveProfile({ bodyShape: 'Shoulders wider than hips' });
+    expect((await visualize({ itemIds })).body.isOutdated).toBe(true);
+    expect(fakeGenerateImage).toHaveBeenCalledTimes(1);
+  });
+});

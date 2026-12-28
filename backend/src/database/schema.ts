@@ -28,6 +28,7 @@ const TABLES: Record<string, Columns> = {
     weight: 'INTEGER',
     height_unit: 'TEXT',
     weight_unit: 'TEXT',
+    body_shape: 'TEXT',
     style_preferences: 'TEXT',
     favorite_brands: 'TEXT',
     usual_boldness: 'TEXT',
