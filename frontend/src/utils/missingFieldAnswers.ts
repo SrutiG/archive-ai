@@ -34,6 +34,16 @@ const BOOT_OPTIONS: AutocompleteOption[] = [
   { value: 'knee-high', label: 'Knee' },
   { value: 'over-the-knee', label: 'Over the knee' },
 ];
+/** From narrow to wide. */
+const LEG_OPTIONS: AutocompleteOption[] = [
+  { value: 'skinny-leg', label: 'Skinny' },
+  { value: 'tapered-leg', label: 'Tapered' },
+  { value: 'straight-leg', label: 'Straight' },
+  { value: 'bootcut', label: 'Bootcut' },
+  { value: 'flared-leg', label: 'Flared' },
+  { value: 'wide-leg', label: 'Wide' },
+  { value: 'barrel-leg', label: 'Balloon or barrel' },
+];
 const HOT_DAY_OPTIONS: AutocompleteOption[] = [
   { value: 'lightweight', label: 'Yes' },
   { value: 'medium', label: 'No' },
@@ -47,6 +57,8 @@ export function askAbout(field: ChoiceField, item: WardrobeItem): string {
         : `When would you wear your ${item.title}?`;
     case 'dressiness':
       return `How dressy would you call your ${item.title}?`;
+    case 'legShape':
+      return `What shape are the legs of your ${item.title}?`;
     case 'heelHeight':
       return `How high is the heel of your ${item.title}?`;
     case 'bootHeight':
@@ -65,6 +77,7 @@ const pick = (options: AutocompleteOption[], values: string[]) =>
 const SAME_FOR_ALL = {
   color: COLOR_OPTIONS,
   size: BAG_SIZE_OPTIONS,
+  legShape: LEG_OPTIONS,
   rise: pick(SILHOUETTE_OPTIONS, RISES),
   heelHeight: HEEL_OPTIONS,
   bootHeight: BOOT_OPTIONS,
