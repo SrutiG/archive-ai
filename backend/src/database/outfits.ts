@@ -1,4 +1,4 @@
-import type { SavedOutfit } from '../domain';
+import type { SavedOutfit, WornPiece } from '../domain';
 import type { StyleMetrics } from '../styleMetricsTypes';
 import { database } from './connection';
 import { deleteRow, insertRows, readJson, readList, toJson, updateRow } from './rows';
@@ -11,6 +11,7 @@ interface OutfitRow {
   notes: string | null;
   justification: string | null;
   styling_suggestions: string | null;
+  worn: string | null;
   style_metrics: unknown;
   saved: boolean;
   created_at: string;
@@ -45,6 +46,7 @@ export async function insertSavedOutfit(userId: string, outfit: SavedOutfit): Pr
       notes: outfit.notes,
       justification: outfit.justification,
       styling_suggestions: toJson(outfit.stylingSuggestions),
+      worn: toJson(outfit.worn),
       style_metrics: toJson(outfit.styleMetrics),
       saved: outfit.saved,
       created_at: outfit.createdAt,
@@ -73,6 +75,7 @@ function toOutfit(row: OutfitRow): SavedOutfit {
     notes: row.notes || undefined,
     justification: row.justification || undefined,
     stylingSuggestions: row.styling_suggestions ? readList(row.styling_suggestions) : undefined,
+    worn: readJson<WornPiece[]>(row.worn) ?? undefined,
     styleMetrics: readJson<StyleMetrics>(row.style_metrics),
     createdAt: row.created_at,
     saved: row.saved,

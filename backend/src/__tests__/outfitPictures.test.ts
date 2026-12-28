@@ -439,6 +439,23 @@ describe("the stylist's suggestions", () => {
     expect(promptSent()).toMatch(/- Wool sweater \(Tops, Sweaters\): navy, slim\.$/m);
   });
 
+  it('say how a piece is worn on its own line, also when its photo shows it the usual way', async () => {
+    stored.add('shirt.jpg');
+    const shirt = await addItem('White shirt', 'Tops', { subCategory: 'Button-Ups', imageUrl: 'private-photo:shirt.jpg' });
+    const itemIds = [shirt, await addTop(), await addItem('Wool coat', 'Outerwear', { colors: ['black'], fabrics: ['wool'] })];
+    await visualize({ itemIds });
+    const worn = [{ itemId: shirt, how: 'tied around the waist by its sleeves' }];
+    await db.insertShownOutfits(user.id, [{ itemIds, stylingSuggestions: [], worn }]);
+
+    expect((await visualize({ itemIds })).body.isOutdated).toBe(true);
+    await visualize({ itemIds, redraw: true });
+
+    const [[usual], [tied]] = fakeEditImage.mock.calls;
+    expect(usual.prompt).toContain('so that the pieces under it can be seen.');
+    expect(tied.prompt).toMatch(/- White shirt .*input image 1\. On this mannequin it is worn like this.*: tied around the waist by its sleeves\./);
+    expect(tied.prompt).toContain('unless a note on a piece says that it is closed or worn over it');
+  });
+
   it('offer a new picture when they change', async () => {
     const itemIds = [await addTop(), await addSkirt()];
     await visualize({ itemIds });

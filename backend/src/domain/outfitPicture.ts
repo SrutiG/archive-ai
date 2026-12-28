@@ -1,6 +1,7 @@
 import { describeBody, type BodyInPicture } from './bodyInPicture';
 import { bodyOutline } from './bodyOutline';
 import { hemPosition, isTooShortToTuck } from './hemPosition';
+import type { WornPiece } from './outfit';
 import type { WardrobeItem } from './wardrobeItem';
 
 export interface OutfitPicture {
@@ -18,6 +19,8 @@ export interface OutfitToDraw {
   justification?: string;
   /** What the stylist said about wearing it, which the user reads next to the picture. */
   stylingSuggestions: string[];
+  /** The pieces that are worn in an unusual way. */
+  worn?: WornPiece[];
 }
 
 /** Descriptions can be thousands of characters, and what an item looks like comes first. */
@@ -42,10 +45,11 @@ export const inFixedOrder = (items: WardrobeItem[]): WardrobeItem[] => [...items
  * What makes a picture out of date when it changes: the details of the pieces, which photos, the person's body and the
  * styling suggestions. A piece's photo counts when its address is in `photoUrls`.
  */
-export function describeSources({ pieces, body, stylingSuggestions }: OutfitToDraw, photoUrls: string[]): string {
+export function describeSources(outfit: OutfitToDraw, photoUrls: string[]): string {
+  const { pieces, body, stylingSuggestions } = outfit;
   const person = describeBody(body);
   return [
-    ...inFixedOrder(pieces).map(piece => [describePiece(piece), ...notesOn(piece, body)].join(' ')),
+    ...inFixedOrder(pieces).map(piece => [describePiece(piece), ...notesOn(piece, body), wornNote(piece, outfit)].filter(Boolean).join(' ')),
     photoUrls.length > 0 && `Photos: ${[...photoUrls].sort().join(' ')}`,
     person && `Body: ${person}`,
     stylingSuggestions.length > 0 && `Styling: ${stylingSuggestions.join(' ')}`,
@@ -93,10 +97,11 @@ function lengthNote(item: WardrobeItem, body: BodyInPicture): string | undefined
 
 /** `withPhotos` are the pieces whose photos are sent along, in the order they are sent. The outline of the body goes after them. */
 export function outfitPicturePrompt(outfit: OutfitToDraw, withPhotos: WardrobeItem[]): string {
-  const { pieces, body } = outfit;
+  const { pieces, body, worn = [] } = outfit;
+  const exception = worn.length > 0 ? ', unless a note on a piece says that it is closed or worn over it' : '';
   // Told to leave outerwear open, the AI adds a coat to outfits that have none
   const layering = pieces.some(item => item.category === 'Outerwear')
-    ? 'Leave the outerwear open, so that the pieces under it can be seen.'
+    ? `Leave the outerwear open, so that the pieces under it can be seen${exception}.`
     : 'This outfit has no coat or jacket.';
 
   // The words are left out for these: "combat boots" put laces on boots whose photo showed none
@@ -104,7 +109,7 @@ export function outfitPicturePrompt(outfit: OutfitToDraw, withPhotos: WardrobeIt
     const photoNumber = withPhotos.indexOf(item) + 1;
     const piece =
       photoNumber > 0 ? `- ${item.title} (${typeOf(item)}): the item in input image ${photoNumber}.` : describePiece(item);
-    return [piece, ...notesOn(item, body), backToFrontNote(item, outfit)].filter(Boolean).join(' ');
+    return [piece, ...notesOn(item, body), wornNote(item, outfit), backToFrontNote(item, outfit)].filter(Boolean).join(' ');
   };
   const photoRules =
     withPhotos.length > 0
@@ -156,6 +161,15 @@ function describeStyling(outfit: OutfitToDraw): string {
 const stylistWords = ({ justification, stylingSuggestions }: OutfitToDraw): string =>
   [justification, ...stylingSuggestions].filter(Boolean).join(' ');
 
+const howWorn = ({ id }: WardrobeItem, { worn = [] }: OutfitToDraw): string | undefined =>
+  worn.find(({ itemId }) => itemId === id)?.how;
+
+/** On the piece itself, because a photo otherwise wins over what the stylist says about the outfit. */
+function wornNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined {
+  const how = howWorn(item, outfit);
+  return how && `On this mannequin it is worn like this, and not the way its photo or type suggests: ${how}.`;
+}
+
 const BACK_TO_FRONT = /\bback[- ]to[- ]front\b|\bbackwards?\b|\breversed (shirt|button|cardigan)/i;
 
 const buttonsDownTheFront = ({ subCategory, title }: WardrobeItem): boolean =>
@@ -163,7 +177,8 @@ const buttonsDownTheFront = ({ subCategory, title }: WardrobeItem): boolean =>
 
 /** On the piece itself, because the AI otherwise copies the buttons from its photo. */
 function backToFrontNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined {
-  return buttonsDownTheFront(item) && BACK_TO_FRONT.test(stylistWords(outfit))
+  const words = howWorn(item, outfit) ?? (buttonsDownTheFront(item) ? stylistWords(outfit) : '');
+  return BACK_TO_FRONT.test(words)
     ? 'It is worn back to front, so its buttons and neck opening are on the back of the mannequin and cannot be seen. ' +
         'The chest shows its plain back panel, closed up to the neck. A photo shows the side that is now ' +
         'behind: take only the color, fabric and fit from it.'

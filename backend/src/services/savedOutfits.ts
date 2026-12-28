@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import * as db from '../database';
-import type { SavedOutfit } from '../domain';
+import type { SavedOutfit, WornPiece } from '../domain';
 import { parseStringList, parseText } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';
 import { computeMetricsFromWardrobeItems } from '../styleMetrics';
@@ -13,6 +13,7 @@ interface OutfitToSave extends ItemReferences {
   notes?: string;
   justification?: unknown;
   stylingSuggestions?: unknown;
+  worn?: unknown;
   styleMetrics?: StyleMetrics;
 }
 
@@ -41,12 +42,20 @@ export async function saveOutfit(userId: string, request: OutfitToSave): Promise
     notes: request.notes || undefined,
     justification: parseText(request.justification) || undefined,
     stylingSuggestions: parseStringList(request.stylingSuggestions),
+    worn: parseWornPieces(request.worn),
     styleMetrics:
       styleMetrics && typeof styleMetrics === 'object' ? styleMetrics : computeMetricsFromWardrobeItems(items),
     saved: true,
   };
   await db.insertSavedOutfit(userId, outfit);
   return outfit;
+}
+
+function parseWornPieces(value: unknown): WornPiece[] {
+  const pieces: Partial<Record<keyof WornPiece, unknown>>[] = Array.isArray(value) ? value.filter(Boolean) : [];
+  return pieces
+    .map(({ itemId, how }) => ({ itemId: parseText(itemId), how: parseText(how) }))
+    .filter(({ itemId, how }) => itemId && how);
 }
 
 export async function deleteSavedOutfit(userId: string, outfitId: string): Promise<void> {

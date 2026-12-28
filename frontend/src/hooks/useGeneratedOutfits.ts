@@ -5,6 +5,8 @@ export interface GeneratedOutfit {
   items: string[];
   justification: string;
   stylingSuggestions: string[];
+  /** The pieces that are worn in an unusual way. Missing in a set that was stored before there were any. */
+  worn?: { itemId: string; how: string }[];
   /** The feedback that says the user likes it. */
   likeId?: string;
   /** The feedback that says the user dislikes it. */
