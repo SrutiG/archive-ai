@@ -74,7 +74,7 @@ Item: ${title}
 ${description ? `Description: ${description}` : ''}
 ${imageUrl ? 'The photo is attached. Use it for details such as neckline, sleeves, length and fit.' : ''}
 
-- category: What the item is, judged from the title, the description and the photo together. Names can mislead: a "Day Glove" with a rubber sole is a shoe. Skirts, shorts, trousers and overalls are Bottoms, never Tops.
+- category: What the item is, judged from the title, the description and the photo together. Names can mislead: a "Day Glove" with a rubber sole is a shoe. Skirts, shorts, trousers and overalls are Bottoms, never Tops. One piece that covers the body and the legs, such as a jumpsuit, catsuit, full bodysuit, onesie or coveralls, is Dresses with the subCategory "Jumpsuits & Rompers", unless it is sold as pajamas.
 - subCategory: Specific subcategory (e.g., "T-Shirts", "Jeans", "Skirts", "Ankle Boots", "Rings", "Belts"). For hats, "Baseball Cap", "Bucket Hat", "Sun Hat", "Beret" or "Flat Cap", and "Hat" only for other kinds
 - colors: The most specific options that fit, such as olive rather than green
 - fabrics: What the title or description says it is made of. For jewelry, "silver" or "gold" alone is a color, not a fabric

@@ -105,6 +105,21 @@ it('describes every piece, and mentions outerwear only when there is some', asyn
   expect(promptSent()).toContain('Leave the outerwear open');
 });
 
+it.each<[string, Partial<WardrobeItem>, string | undefined]>([
+  ['Gray dungarees', { subCategory: 'Overalls' }, 'pants with a bib'],
+  ['Puffer pants', { subCategory: 'Pants' }, 'thickly padded'],
+  ['Wool trousers', { subCategory: 'Pants' }, undefined],
+])('says what sets %s apart from plain pants', async (title, details, note) => {
+  await visualize({ itemIds: [await addItem(title, 'Bottoms', { colors: ['gray'], fit: 'relaxed', ...details })] });
+
+  const [line] = promptSent().split('\n').filter(text => text.startsWith(`- ${title}`));
+  if (note) {
+    expect(line).toContain(note);
+  } else {
+    expect(line).toBe(`- ${title} (Bottoms, Pants): gray, relaxed.`);
+  }
+});
+
 it('names the pieces that need more details, and pays nothing', async () => {
   const hat = await addItem('Mystery hat', 'Accessories', { colors: ['other'], description: 'A hat.' });
   const belt = await addItem('Plain belt', 'Accessories', { colors: ['black'], fabrics: ['other'] });

@@ -8,6 +8,8 @@ it.each([
   ['Denim Jacket with Belt', 'Outerwear'],
   ['Pleated Skirts', 'Bottoms'],
   ['Metallic Gray Overalls', 'Bottoms'],
+  ['Cotton Coveralls', 'Dresses'],
+  ['Fleece Onesie', 'Dresses'],
   ['Fluffy White Earmuffs', 'Accessories'],
   ['Red Mittens', 'Accessories'],
   ['Fleece Ear Warmer', 'Accessories'],
