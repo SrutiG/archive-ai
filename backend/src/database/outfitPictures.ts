@@ -1,6 +1,6 @@
 import type { OutfitPicture } from '../domain';
 import { database } from './connection';
-import { insertRows, toJson } from './rows';
+import { insertRows, readList, toJson } from './rows';
 
 interface PictureRow {
   image_url: string;
@@ -16,6 +16,15 @@ export async function getOutfitPicture(userId: string, itemIds: string[]): Promi
     [userId, outfitKey(itemIds)]
   );
   return row ? { imageUrl: row.image_url, piecesDrawn: row.pieces_drawn } : null;
+}
+
+/** Every picture of the user's outfits, with the items that each one shows. */
+export async function getOutfitPictures(userId: string): Promise<{ itemIds: string[]; imageUrl: string }[]> {
+  const rows = await database.query<{ item_ids: string; image_url: string }>(
+    'SELECT item_ids, image_url FROM outfit_pictures WHERE user_id = $1',
+    [userId]
+  );
+  return rows.map(row => ({ itemIds: readList(row.item_ids), imageUrl: row.image_url }));
 }
 
 /** Replaces the outfit's earlier picture, if it has one. */

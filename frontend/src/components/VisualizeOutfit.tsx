@@ -6,6 +6,8 @@ import { useOutfitPicture } from '../hooks/useOutfitPicture';
 interface VisualizeOutfitProps {
   itemIds: string[];
   apiUrl: string;
+  /** There is a saved picture, so pressing the button costs nothing. */
+  hasPicture?: boolean;
 }
 
 const describeSources = (drawnFromPhotos: string[]): string =>
@@ -14,7 +16,7 @@ const describeSources = (drawnFromPhotos: string[]): string =>
     : "Drawn by AI from your items' written details, so pieces can look different from the real ones. Add photos of them to get closer.";
 
 /** A button that shows the outfit on a mannequin. Nothing is paid for until it is pressed. */
-const VisualizeOutfit: React.FC<VisualizeOutfitProps> = ({ itemIds, apiUrl }) => {
+const VisualizeOutfit: React.FC<VisualizeOutfitProps> = ({ itemIds, apiUrl, hasPicture = false }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const { picture, error, isLoading, open, redraw } = useOutfitPicture(itemIds);
 
@@ -26,7 +28,7 @@ const VisualizeOutfit: React.FC<VisualizeOutfitProps> = ({ itemIds, apiUrl }) =>
   return (
     <>
       <Button variant="secondary" size="small" onClick={show}>
-        Visualize
+        {hasPicture ? 'Open picture' : 'Visualize'}
       </Button>
       <dialog ref={dialogRef} className="VisualizeOutfit" aria-label="Your outfit on a mannequin">
         <Heading level={2}>Visualize</Heading>

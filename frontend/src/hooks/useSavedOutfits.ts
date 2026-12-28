@@ -10,9 +10,15 @@ export interface SavedOutfit {
   itemTitles: string[];
   createdAt: string;
   prompt?: string;
+  /** What the user wrote about it. Only older outfits have this. */
+  notes?: string;
+  justification?: string;
+  stylingSuggestions?: string[];
+  /** The outfit on a mannequin, if the user has visualized it. */
+  pictureUrl?: string;
 }
 
-const SAVED_OUTFITS = ['saved outfits'];
+export const SAVED_OUTFITS = ['saved outfits'];
 const NO_OUTFITS: SavedOutfit[] = [];
 
 async function loadSavedOutfits(): Promise<SavedOutfit[]> {

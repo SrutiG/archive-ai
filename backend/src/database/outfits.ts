@@ -9,6 +9,8 @@ interface OutfitRow {
   item_titles: string;
   prompt: string | null;
   notes: string | null;
+  justification: string | null;
+  styling_suggestions: string | null;
   style_metrics: unknown;
   saved: boolean;
   created_at: string;
@@ -41,6 +43,8 @@ export async function insertSavedOutfit(userId: string, outfit: SavedOutfit): Pr
       item_titles: toJson(outfit.itemTitles),
       prompt: outfit.prompt,
       notes: outfit.notes,
+      justification: outfit.justification,
+      styling_suggestions: toJson(outfit.stylingSuggestions),
       style_metrics: toJson(outfit.styleMetrics),
       saved: outfit.saved,
       created_at: outfit.createdAt,
@@ -67,6 +71,8 @@ function toOutfit(row: OutfitRow): SavedOutfit {
     itemTitles: readList(row.item_titles),
     prompt: row.prompt || undefined,
     notes: row.notes || undefined,
+    justification: row.justification || undefined,
+    stylingSuggestions: row.styling_suggestions ? readList(row.styling_suggestions) : undefined,
     styleMetrics: readJson<StyleMetrics>(row.style_metrics),
     createdAt: row.created_at,
     saved: row.saved,

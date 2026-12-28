@@ -10,7 +10,7 @@ import { stubServer, wardrobeItem } from './fakeServer';
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
 vi.mock('../contexts/UserContext', () => ({ useUser: () => ({ currentUser: { id: 'user-1' } }) }));
 
-const OUTFIT = { items: ['Silk Blouse', 'Wool Trousers'], justification: 'Sharp and simple.', stylingSuggestions: [] };
+const OUTFIT = { items: ['Silk Blouse', 'Wool Trousers'], justification: 'Sharp and simple.', stylingSuggestions: ['Tuck in the blouse.'] };
 const GENERATED = { outfits: [OUTFIT], clicksUsed: 1, maxClicks: 10 };
 
 const baseReplies = (): Parameters<typeof stubServer>[0] => ({
@@ -43,6 +43,10 @@ const requestedPrompt = (fetchMock: ReturnType<typeof stubServer>): unknown => {
 };
 
 beforeEach(() => {
+  // jsdom has the dialog element, but not its opening and closing
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
   localStorage.clear();
   // jsdom has no layout, so it cannot scroll
   Element.prototype.scrollIntoView = vi.fn();
@@ -92,7 +96,12 @@ describe('OutfitsPage', () => {
 
     await waitFor(() => expect(screen.queryByText('Sharp and simple.')).toBeNull());
     const saveCall = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/outfits/save'));
-    expect(JSON.parse(String(saveCall?.[1]?.body))).toMatchObject({ itemIds: ['1', '2'], prompt: 'Dinner' });
+    expect(JSON.parse(String(saveCall?.[1]?.body))).toMatchObject({
+      itemIds: ['1', '2'],
+      prompt: 'Dinner',
+      justification: 'Sharp and simple.',
+      stylingSuggestions: ['Tuck in the blouse.'],
+    });
   });
 
   it('forgets generated outfits on sign-out', async () => {
@@ -441,20 +450,56 @@ describe('OutfitsPage', () => {
         ],
       },
     });
-    const shownPieces = () => screen.queryAllByRole('article').map(card =>
-      within(card).getAllByRole('listitem').map(piece => piece.textContent)
-    );
+    const outfitCards = () => screen.queryAllByRole('article');
+    const openOutfit = async (index: number) => {
+      await waitFor(() => expect(outfitCards()).toHaveLength(2));
+      await userEvent.click(within(outfitCards()[index]).getByRole('button'));
+      return screen.getByRole('dialog', { name: 'Saved outfit' });
+    };
+    const pieceNames = (dialog: HTMLElement) => within(dialog).getAllByRole('listitem').map(piece => piece.textContent);
 
-    it('shows whole names, tops before shoes, and what was deleted since', async () => {
+    it('shows whole names, tops before shoes', async () => {
       stubServer(withSaved());
       renderPage();
       await openSaved();
 
-      await screen.findByText(LONG_NAME);
-      expect(shownPieces()).toEqual([
-        [`Example${LONG_NAME}`, 'ExampleChelsea Boots'],
-        ['ExampleSilk Dress', 'No longer in your wardrobeLost Hat'],
-      ]);
+      expect(pieceNames(await openOutfit(0))).toEqual([`Example${LONG_NAME}`, 'ExampleChelsea Boots']);
+    });
+
+    it("shows what was asked for, the user's note and the stylist's advice", async () => {
+      const replies = withSaved();
+      const advice = { justification: 'Warm and polished.', stylingSuggestions: ['Push up the sleeves.'] };
+      Object.assign(replies['GET /api/outfits/saved'].body[0], { ...advice, notes: 'Good with the belt' });
+      stubServer(replies);
+      renderPage();
+      await openSaved();
+
+      const dialog = within(await openOutfit(0));
+      dialog.getByText('Dinner');
+      dialog.getByText('Good with the belt');
+      dialog.getByText('Warm and polished.');
+      dialog.getByText('Push up the sleeves.');
+    });
+
+    it('says which piece was deleted since', async () => {
+      stubServer(withSaved());
+      renderPage();
+      await openSaved();
+
+      expect(pieceNames(await openOutfit(1))).toEqual(['ExampleSilk Dress', 'No longer in your wardrobeLost Hat']);
+    });
+
+    it('shows the saved picture of an outfit, without asking for a new one', async () => {
+      const replies = withSaved();
+      Object.assign(replies['GET /api/outfits/saved'].body[0], { pictureUrl: '/uploads/a.webp' });
+      const fetchMock = stubServer(replies);
+      renderPage();
+      await openSaved();
+
+      const picture = await screen.findByRole<HTMLImageElement>('img', { name: 'The outfit on a mannequin' });
+      expect(picture.src).toBe('http://api.test/uploads/a.webp');
+      within(await openOutfit(0)).getByRole('button', { name: 'Open picture' });
+      expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/api/outfits/picture'))).toBe(false);
     });
 
     it('finds outfits by the details of an item or by what was asked for', async () => {
@@ -464,10 +509,10 @@ describe('OutfitsPage', () => {
       const search = await screen.findByRole('searchbox');
 
       await userEvent.type(search, 'brown');
-      expect(shownPieces()).toHaveLength(1);
+      expect(outfitCards()).toHaveLength(1);
       await userEvent.clear(search);
       await userEvent.type(search, 'dinner turtleneck');
-      expect(shownPieces()).toHaveLength(1);
+      expect(outfitCards()).toHaveLength(1);
       await userEvent.clear(search);
       await userEvent.type(search, 'umbrella');
       screen.getByText('No saved outfit matches this search.');
@@ -482,14 +527,16 @@ describe('OutfitsPage', () => {
       stubServer(replies);
       renderPage();
       await openSaved();
-      await userEvent.click((await screen.findAllByRole('button', { name: 'Delete' }))[0]);
+      const dialog = await openOutfit(0);
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
       await screen.findByText(/couldn't delete this outfit/);
 
       replies['DELETE /api/outfits/saved/a'] = { body: {} };
-      await userEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
       await screen.findByRole('link', { name: 'Saved (1)' });
-      expect(shownPieces()).toHaveLength(1);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(outfitCards()).toHaveLength(1);
     });
   });
 });

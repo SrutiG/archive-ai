@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import SavedOutfitCard from '../components/SavedOutfitCard';
+import SavedOutfitDialog from '../components/SavedOutfitDialog';
 import ServerData from '../components/ServerData';
 import VisualizeOutfit from '../components/VisualizeOutfit';
 import { stubServer, wardrobeItem } from './fakeServer';
@@ -76,7 +76,7 @@ describe('VisualizeOutfit', () => {
     stubServer({});
     const outfit = { id: 'a', itemIds: ['1', '9'], itemTitles: ['Silk Blouse', 'Lost Hat'], createdAt: '2026-01-01' };
     const pieces = [{ title: 'Silk Blouse', item: wardrobeItem('1', 'Silk Blouse', 'Tops') }, { title: 'Lost Hat' }];
-    render(<SavedOutfitCard outfit={outfit} pieces={pieces} onDelete={vi.fn()} apiUrl="http://api.test" />, {
+    render(<SavedOutfitDialog outfit={outfit} pieces={pieces} onDelete={vi.fn()} onClose={vi.fn()} apiUrl="http://api.test" />, {
       wrapper: ServerData,
     });
 

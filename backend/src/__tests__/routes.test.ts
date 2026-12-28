@@ -246,6 +246,15 @@ describe('outfits', () => {
     expect(feedback.outfit.itemTitles).toEqual(['Faded Tee', 'Blue Jeans']);
   });
 
+  it("keeps the stylist's reason and suggestions with a saved outfit", async () => {
+    const tee = await addItem('Black Tee', 'Tops');
+    const advice = { justification: 'Simple and sharp.', stylingSuggestions: ['Tuck it in, loosely.', 'Roll the sleeves.'] };
+    await call('post', '/api/outfits/save').send({ itemIds: [tee.id], prompt: 'Dinner', ...advice });
+
+    const [saved] = (await call('get', '/api/outfits/saved')).body;
+    expect(saved).toMatchObject({ prompt: 'Dinner', ...advice });
+  });
+
   it('refuses unknown items and unknown feedback types', async () => {
     const tee = await addItem('Black Tee', 'Tops');
     const byId = await call('post', '/api/outfits/save').send({ itemIds: [tee.id, 'missing'] });

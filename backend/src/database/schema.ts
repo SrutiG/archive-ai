@@ -94,6 +94,8 @@ const TABLES: Record<string, Columns> = {
     item_titles: 'TEXT NOT NULL',
     prompt: 'TEXT',
     notes: 'TEXT',
+    justification: 'TEXT',
+    styling_suggestions: 'TEXT',
     style_metrics: 'JSONB',
     saved: 'BOOLEAN NOT NULL DEFAULT FALSE',
     created_at: 'TEXT NOT NULL',

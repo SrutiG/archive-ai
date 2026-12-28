@@ -22,7 +22,13 @@ interface GeneratedOutfitsProps {
 }
 
 async function saveOutfit(outfit: GeneratedOutfit, items: WardrobeItem[], prompt?: string): Promise<void> {
-  const response = await apiPost('/api/outfits/save', { ...findOutfitItems(outfit.items, items), prompt });
+  const { justification, stylingSuggestions } = outfit;
+  const response = await apiPost('/api/outfits/save', {
+    ...findOutfitItems(outfit.items, items),
+    prompt,
+    justification,
+    stylingSuggestions,
+  });
   if (!response.ok) {
     const { error } = await response.json();
     throw new Error(error || 'Failed to save outfit');
