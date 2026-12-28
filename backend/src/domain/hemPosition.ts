@@ -103,3 +103,9 @@ function hemInWords(item: WardrobeItem): number | undefined {
 /** A cropped top ends at or above the waistband, so there is nothing to tuck in. */
 export const isTooShortToTuck = ({ category, silhouettes }: WardrobeItem): boolean =>
   category === 'Tops' && (silhouettes ?? []).includes('cropped');
+
+const LENGTHS_OVER_THE_ANKLES = ['ankle-length', 'maxi', 'floor-length', 'full-length'];
+
+/** Pants under a skirt this long cannot be seen. */
+export const hidesPantsUnderIt = ({ subCategory, silhouettes }: WardrobeItem): boolean =>
+  subCategory === 'Skirt' && (silhouettes ?? []).some(silhouette => LENGTHS_OVER_THE_ANKLES.includes(silhouette));

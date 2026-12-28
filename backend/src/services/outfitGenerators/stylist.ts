@@ -12,8 +12,9 @@ interface OutfitAnswer {
 const ANSWER_SCHEMA = objectSchema({
   // First, so that the AI settles on the weather before it dresses anyone
   fahrenheit: { type: ['integer', 'null'] },
+  // The idea is unused here. Without it before the items, the AI makes bold outfits as safe as any other
   outfits: arrayOf(
-    objectSchema({ items: arrayOf({ type: 'integer' }), reason: STRING, tips: arrayOf(STRING) })
+    objectSchema({ idea: STRING, items: arrayOf({ type: 'integer' }), reason: STRING, tips: arrayOf(STRING) })
   ),
 });
 

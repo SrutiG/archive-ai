@@ -104,6 +104,20 @@ describe('checks on the AI\'s outfits', () => {
     expect(styled).toEqual([['tee', 'jeans', 'boots']]);
   });
 
+  it('compares outfits without the pieces that the user picked for all of them', async () => {
+    const picked = { selectedItems: WARDROBE.filter(({ id }) => ['skirt', 'coat'].includes(id)) };
+    const outfits = [[TEE, SKIRT, COAT, BOOTS], [BLOUSE, SKIRT, COAT, BOOTS], [TEE, SKIRT, COAT, HEELS]];
+    expect(await styleWith(picked, ...outfits)).toEqual([
+      ['tee', 'skirt', 'coat', 'boots'],
+      ['blouse', 'skirt', 'coat', 'boots'],
+    ]);
+  });
+
+  it('shows one outfit when the user picked all of its clothes', async () => {
+    const picked = { selectedItems: WARDROBE.filter(({ id }) => ['tee', 'skirt'].includes(id)) };
+    expect(await styleWith(picked, [TEE, SKIRT, BOOTS], [TEE, SKIRT, HEELS])).toHaveLength(1);
+  });
+
   it('shows a repeat when there is nothing else', async () => {
     expect(await styleWith({ recentOutfits: [['tee', 'jeans', 'boots']] }, [TEE, JEANS, BOOTS])).toHaveLength(1);
   });
@@ -305,6 +319,22 @@ it('tells the AI which tops are too short to tuck in', async () => {
     '1. Item baby tee | Tops | shape: cropped | length: too short to tuck in\n' +
       '2. Item shirt | Tops | shape: hip-length\n' +
       '3. Item jeans | Bottoms | shape: cropped\n'
+  );
+});
+
+it('tells the AI which skirts are too long for the pants under them to show', async () => {
+  const wardrobe = [
+    item('long skirt', 'Bottoms', { subCategory: 'Skirt', silhouettes: ['a-line', 'floor-length'] }),
+    item('midi skirt', 'Bottoms', { subCategory: 'Skirt', silhouettes: ['midi'] }),
+    item('trousers', 'Bottoms', { subCategory: 'Pants', silhouettes: ['full-length'] }),
+    item('tee', 'Tops'),
+    item('boots', 'Shoes'),
+  ];
+  await styleWith({ wardrobe }, [1, 4, 5]);
+  expect(lastPrompt()).toContain(
+    '1. Item long skirt | Skirt | shape: a-line,floor-length | length: hides pants under it\n' +
+      '2. Item midi skirt | Skirt | shape: midi\n' +
+      '3. Item trousers | Pants | shape: full-length\n'
   );
 });
 

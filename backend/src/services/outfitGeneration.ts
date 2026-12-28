@@ -2,7 +2,7 @@ import * as db from '../database';
 import type { WardrobeItem } from '../domain';
 import { ignoreComfort, OUTFIT_COMFORTS, staysComfortable } from '../domain/comfort';
 import { findColdGaps, hasLayersForCold, isFreezing } from '../domain/coldWeather';
-import { canBeWornTogether, findMissingParts, includesShoes } from '../domain/outfitChecks';
+import { canBeWornTogether, clothesIn, findMissingParts, includesShoes } from '../domain/outfitChecks';
 import { describeTastePicks, wearsShoes } from '../domain/userProfile';
 import { RequestError } from '../shared/requestError';
 import { appGenerator, OUTFITS_SHOWN, type OutfitBrief, type OutfitSet } from './outfitGenerators';
@@ -11,6 +11,8 @@ import { recordClick, requireClicksLeft } from './outfitQuota';
 const RECENT_OUTFITS = 20;
 /** A wardrobe without winter clothes lacks everything, and a long list reads as a reproach. */
 const MAX_GAPS_NAMED = 3;
+/** With fewer clothes than this, adding some is the surest way to get more outfits. */
+const SMALL_WARDROBE = 25;
 
 type Taste = Omit<OutfitBrief, 'wardrobe' | 'prompt' | 'selectedItems'>;
 
@@ -42,15 +44,16 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
       justification: reason,
       stylingSuggestions: tips,
     })),
-    warning: [explainFewOutfits(outfits.length), warnAboutCold({ outfits, fahrenheit }, allItems)].filter(Boolean).join(' ') || undefined,
+    warning: [explainFewOutfits(outfits.length, allItems), warnAboutCold({ outfits, fahrenheit }, allItems)].filter(Boolean).join(' ') || undefined,
     clicksUsed,
     maxClicks,
   };
 }
 
-function explainFewOutfits(count: number): string | undefined {
+function explainFewOutfits(count: number, ownedItems: WardrobeItem[]): string | undefined {
   if (count >= OUTFITS_SHOWN) return undefined;
-  return `We couldn't find ${OUTFITS_SHOWN} outfits this time that suit your plan and differ enough from each other and your recent ones.`;
+  const explanation = `We couldn't find ${OUTFITS_SHOWN} outfits this time that suit your plan and differ enough from each other and your recent ones.`;
+  return clothesIn(ownedItems).size < SMALL_WARDROBE ? `${explanation} Add more of your clothes to get more outfits.` : explanation;
 }
 
 /** Says so when the clothes are not enough for the weather, because the outfits alone look as if they were. */
