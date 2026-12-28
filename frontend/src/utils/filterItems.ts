@@ -19,7 +19,7 @@ export interface CountedValue {
 const OTHER = 'Other';
 
 const CATEGORY_ORDER = [
-  'Tops', 'Bottoms', 'Dresses', 'Outerwear', 'Activewear', 'Swimwear', 'Underwear & Sleepwear', 'Shoes', 'Bags',
+  'Tops', 'Bottoms', 'Dresses', 'Outerwear', 'Swimwear', 'Underwear & Sleepwear', 'Shoes', 'Bags',
   'Jewelry', 'Accessories',
 ];
 

@@ -11,10 +11,12 @@ const own = (title: string, category: string): WardrobeItem => ({
   createdAt: '2026-01-01T00:00:00Z',
 });
 
+/** Filed by its name alone, as a product from a shop is. */
+const ownAsNamed = (title: string): WardrobeItem => own(title, findCategoryInTitle(title) ?? 'unknown');
+
 it.each([
-  ['Black Workout Leggings', 'Activewear', 'Leggings'],
-  ['Gray Gym Shorts', 'Activewear', 'Shorts'],
-  ['Short Sleeve Running Top', 'Activewear', 'Other'],
+  ['Black Running Tights', 'Bottoms', 'Leggings'],
+  ['White Tennis Skort', 'Bottoms', 'Skirt'],
   ['Gray Wool Waistcoat', 'Outerwear', 'Vest'],
   ['Camel Overcoat', 'Outerwear', 'Coat'],
   ['Charcoal Suit Jacket', 'Outerwear', 'Blazer'],
@@ -34,10 +36,10 @@ it('knows that a waistcoat goes over a shirt', () => {
 });
 
 it('counts gym leggings and shorts as bottoms', () => {
-  const tee = own('Gray Workout Tee', 'Activewear');
-  const trainers = own('Black Trainers', 'Shoes');
-  expect(isWearable([tee, own('Black Workout Leggings', 'Activewear'), trainers])).toBe(true);
-  expect(isWearable([tee, own('Black Gym Shorts', 'Activewear'), trainers])).toBe(true);
+  const tee = ownAsNamed('Gray Workout Tee');
+  const trainers = ownAsNamed('Black Trainers');
+  expect(isWearable([tee, ownAsNamed('Black Workout Leggings'), trainers])).toBe(true);
+  expect(isWearable([tee, ownAsNamed('Black Gym Shorts'), trainers])).toBe(true);
   expect(isWearable([tee, trainers])).toBe(false);
 });
 

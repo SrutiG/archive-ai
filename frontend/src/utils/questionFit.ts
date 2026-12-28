@@ -3,7 +3,7 @@ import { BOTTOM_LENGTHS, PANTS_LENGTHS, SKIRT_LENGTHS, TOP_LENGTHS } from '../co
 
 export type ItemKind = Pick<WardrobeItem, 'category' | 'subCategory'>;
 
-const CLOTHES = ['Tops', 'Bottoms', 'Dresses', 'Dresses & One-Pieces', 'Outerwear', 'Activewear'];
+const CLOTHES = ['Tops', 'Bottoms', 'Dresses', 'Dresses & One-Pieces', 'Outerwear'];
 /** Leaves out "Other", which holds jewelry that was saved as an accessory. */
 const WARM_OR_NOT_ACCESSORIES = ['Beanie', 'Earmuffs', 'Headband', 'Hat', 'Scarf', 'Gloves', 'Tights', 'Socks'];
 
@@ -23,9 +23,9 @@ export const canBeUncomfortable = canBeWarm;
 export const isOnlyForHotDaysOrNot = ({ category, subCategory }: ItemKind): boolean =>
   category === 'Shoes' && !isBoot({ category, subCategory });
 
-/** Whether pieces of this kind can be casual or formal. Nobody has a formal swimsuit or formal leggings for the gym. */
+/** Whether pieces of this kind can be casual or formal. Nobody has a formal swimsuit. */
 export const canBeDressy = ({ category }: ItemKind): boolean =>
-  category === 'Shoes' || (CLOTHES.includes(category) && category !== 'Activewear');
+  category === 'Shoes' || CLOTHES.includes(category);
 
 /** Overalls hang from the shoulders, so nobody thinks about where the waist sits. */
 export const hasRise = ({ category, subCategory }: ItemKind): boolean =>

@@ -1,7 +1,7 @@
 import type { WardrobeItem } from '../App';
 
 /** The kinds that decide whether an outfit is comfortable. A bag or a ring that nobody was asked about does not. */
-const ALWAYS_COUNTS = ['Tops', 'Bottoms', 'Dresses', 'Activewear', 'Shoes'];
+const ALWAYS_COUNTS = ['Tops', 'Bottoms', 'Dresses', 'Shoes'];
 
 const isKnown = ({ category, comfort }: WardrobeItem): boolean => Boolean(comfort) || !ALWAYS_COUNTS.includes(category);
 
