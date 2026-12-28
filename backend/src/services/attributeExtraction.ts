@@ -54,6 +54,7 @@ Facts: brand, colors, fabrics, silhouettes, pattern, fit, warmth, sheerness, siz
 - Where the words and the photo disagree, believe the words.
 - The photo can show other clothes too. Read only the item that the title names.
 - Take fabrics only from the words, never from the photo.
+- Notes can name other clothes to wear the item with, as in "pairs well with leather skirts". Those words say nothing about the item.
 - brand is the maker's usual full name, such as "Maison Margiela" for "Margiela". It is null when no maker is named.
 - size is a clothing size, such as "M". For a bag it is Mini, Small, Medium or Large. shoeSize is for shoes only.
 - Use the most specific option: "olive" is olive, not green, and "cream" is cream, not white.
@@ -66,6 +67,9 @@ Guess: likelyFabrics. ${LIKELY_FABRICS_RULE} Look at the photo too. Use an empty
 Judgments: formalities, styleTags, seasons, occasions.
 - Choose every option that clearly suits this kind of item in its material and style.
 - Use an empty array when there is too little to judge.`;
+
+/** Such as "Pairs well with leather skirts", up to the end of the sentence. */
+const PAIRING_ADVICE = /\b(?:pairs?|pairing|goes|wear|layers?|looks (?:good|great|best))\s(?:[^\s.!?]+\s){0,5}?(?:with|over|under)\b[^.!?\n]*/gi;
 
 type DescribedItem = Pick<WardrobeItem, 'title' | 'category' | 'description'> & {
   /** A `data:` address, because the user's photos are private. */
@@ -82,7 +86,7 @@ export async function extractAttributes({
   description = '',
   photoUrl,
 }: DescribedItem): Promise<ExtractedAttributes> {
-  const named = findNamedAttributes(`${title} ${description}`);
+  const named = findNamedAttributes(`${title} ${description.replace(PAIRING_ADVICE, '')}`);
   const content: ChatCompletionContentPart[] = [
     { type: 'text', text: `Item: ${title}\nCategory: ${category}\nDescription: ${description}` },
   ];

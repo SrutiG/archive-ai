@@ -229,6 +229,19 @@ describe('item details', () => {
     expect(await addItem('Wool Sweater', 'A warm sweater for winter')).toMatchObject({ fabrics: ['wool'] });
   });
 
+  it.each([
+    'Pairs well with leather skirts, cropped jackets.',
+    'Do not pair with slim leather boots.',
+    'Pair this with leather leggings and a cropped jacket',
+    'Looks good over a slim leather skirt!',
+  ])('does not take details from the clothes that an item goes with: "%s"', async advice => {
+    readsAs({});
+    const item = await addItem('Mohair Sweater', `Relaxed fit with stripes. ${advice}`);
+    expect(item).toMatchObject({ fit: 'relaxed', pattern: 'striped' });
+    expect(item.fabrics).toBeUndefined();
+    expect(item.silhouettes).toBeUndefined();
+  });
+
   it('saves how warm and how sheer an item is', async () => {
     readsAs({ warmth: 'lightweight' });
     expect(await addItem('Turtleneck', 'Thin see-through turtleneck for layering')).toMatchObject({
