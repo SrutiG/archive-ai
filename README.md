@@ -69,7 +69,7 @@ These limits keep costs down. All are optional:
 | `FOUND_ITEMS_RATE_LIMIT_PER_HOUR` | 80 | Photos, links and lists read for items, per user |
 | `SEARCH_RATE_LIMIT_PER_HOUR` | 80 | Product searches, per user |
 | `PICTURE_RATE_LIMIT_PER_HOUR` | 60 | Pictures of outfits opened or made, per user |
-| `OUTFIT_PICTURES_PER_DAY` | 10 | New pictures of outfits, per user and UTC day |
+| `OUTFIT_PICTURES_PER_DAY` | 10 | New pictures of outfits, per user and UTC day. `pictures_per_day` in the `user_data` table replaces it for one person |
 | `EXAMPLE_PHOTOS_PER_DAY` | 80 | Pictures made for clothes without a photo |
 
 The frontend has two settings, which are read when it is built:

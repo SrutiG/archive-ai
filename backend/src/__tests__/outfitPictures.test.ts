@@ -3,6 +3,7 @@ import sharp from 'sharp';
 import { Response } from 'undici';
 import { app } from '../app';
 import * as db from '../database';
+import { database } from '../database/connection';
 import type { WardrobeItem } from '../domain';
 import { safeFetch } from '../security/urlGuard';
 import * as storage from '../supabaseStorage';
@@ -192,6 +193,17 @@ it('stops new pictures at the daily limit, and still opens saved ones', async ()
 
   expect((await visualize({ itemIds: [skirt] })).status).toBe(429);
   expect((await visualize({ itemIds: [top] })).status).toBe(200);
+});
+
+it("goes by a person's own daily limit when they have one", async () => {
+  process.env.OUTFIT_PICTURES_PER_DAY = '1';
+  await database.query('UPDATE user_data SET pictures_per_day = 2 WHERE user_id = $1', [user.id]);
+  const [top, skirt] = [await addTop(), await addSkirt()];
+  await visualize({ itemIds: [top] });
+
+  expect((await call('get', '/api/outfits/pictures')).body.remaining).toBe(1);
+  expect((await visualize({ itemIds: [skirt] })).status).toBe(200);
+  expect((await visualize({ itemIds: [top, skirt] })).status).toBe(429);
 });
 
 it("refuses items from someone else's wardrobe, and an empty outfit", async () => {
