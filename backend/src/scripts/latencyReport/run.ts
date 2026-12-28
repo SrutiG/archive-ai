@@ -15,13 +15,19 @@ dotenv.config();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Goes to stderr, so that a report saved to a file holds only the report. */
+function showProgress(lineCount: number) {
+  console.error(`${lineCount} log entries read`);
+}
+
 async function main() {
   const { values } = parseArgs({ options: { days: { type: 'string', default: '7' } } });
   const days = Number(values.days);
   if (!(days > 0)) {
     throw new Error('--days must be a number above 0');
   }
-  const lines = await readServerLogs(new Date(Date.now() - days * DAY_MS));
+  console.error('Reading the logs from Render. This can take a few minutes.');
+  const lines = await readServerLogs(new Date(Date.now() - days * DAY_MS), showProgress);
   console.log(writeLatencyReport(lines));
 }
 

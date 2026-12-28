@@ -66,7 +66,9 @@ describe('reading the logs from Render', () => {
     answer({ logs: [{ message: 'first' }], hasMore: true, nextStartTime: '2026-01-02T00:00:00Z', nextEndTime: '2026-01-03T00:00:00Z' });
     answer({ logs: [{ message: 'second' }], hasMore: false, nextStartTime: '', nextEndTime: '' });
 
-    expect(await readServerLogs(new Date('2026-01-01T00:00:00Z'))).toEqual(['first', 'second']);
+    const onPage = jest.fn();
+    expect(await readServerLogs(new Date('2026-01-01T00:00:00Z'), onPage)).toEqual(['first', 'second']);
+    expect(onPage.mock.calls).toEqual([[1], [2]]);
     const [, firstPage, secondPage] = fetchMock.mock.calls.map(([url]) => new URL(String(url)).searchParams);
     expect(firstPage.get('resource')).toBe('srv-1');
     expect(firstPage.get('startTime')).toBe('2026-01-01T00:00:00.000Z');
@@ -75,12 +77,12 @@ describe('reading the logs from Render', () => {
 
   it('says when Render refuses the key', async () => {
     answer({}, 401);
-    await expect(readServerLogs(new Date())).rejects.toThrow('Render answered 401 for /services');
+    await expect(readServerLogs(new Date(), jest.fn())).rejects.toThrow('Render answered 401 for /services');
   });
 
   it('says when there is no key', async () => {
     process.env.RENDER_API_KEY = '';
-    await expect(readServerLogs(new Date())).rejects.toThrow('Set RENDER_API_KEY');
+    await expect(readServerLogs(new Date(), jest.fn())).rejects.toThrow('Set RENDER_API_KEY');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

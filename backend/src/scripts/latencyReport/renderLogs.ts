@@ -3,6 +3,7 @@ import { z } from 'zod';
 const RENDER_API = 'https://api.render.com/v1';
 const SERVER_NAME = 'archive-ai';
 const PAGE_SIZE = '100'; // the most that Render allows
+const TIMEOUT_MS = 30_000;
 
 const Services = z.array(z.object({
   service: z.object({ id: z.string(), name: z.string(), ownerId: z.string() }),
@@ -15,8 +16,8 @@ const LogPage = z.object({
   nextEndTime: z.string(),
 });
 
-/** Every log line with a time in it, since `start`. */
-export async function readServerLogs(start: Date): Promise<string[]> {
+/** Every log line with a time in it, since `start`. Calls `onPage` with the number of lines read so far. */
+export async function readServerLogs(start: Date, onPage: (lineCount: number) => void): Promise<string[]> {
   const server = await findServer();
   const lines: string[] = [];
   let startTime = start.toISOString();
@@ -34,6 +35,7 @@ export async function readServerLogs(start: Date): Promise<string[]> {
       endTime,
     }));
     lines.push(...page.logs.map(({ message }) => message));
+    onPage(lines.length);
     if (!page.hasMore) return lines;
     startTime = page.nextStartTime;
     endTime = page.nextEndTime;
@@ -56,6 +58,7 @@ async function askRender(path: string, query: Record<string, string>): Promise<u
   }
   const response = await fetch(`${RENDER_API}${path}?${new URLSearchParams(query)}`, {
     headers: { Authorization: `Bearer ${RENDER_API_KEY}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) {
     throw new Error(`Render answered ${response.status} for ${path}`);
