@@ -190,6 +190,7 @@ export const STYLE_TAG_OPTIONS = buildOptions([
   'streetwear',
   'romantic',
   'feminine',
+  'masculine',
   'androgynous',
   'workwear',
   'vintage',

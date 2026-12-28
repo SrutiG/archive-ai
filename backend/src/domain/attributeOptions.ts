@@ -75,8 +75,8 @@ export const FORMALITIES = [
 
 export const STYLE_TAGS = [
   'minimalist', 'classic', 'modern', 'trendy', 'edgy', 'boho', 'preppy', 'athleisure',
-  'streetwear', 'romantic', 'feminine', 'androgynous', 'workwear', 'vintage', 'sporty', 'heritage',
-  'other',
+  'streetwear', 'romantic', 'feminine', 'masculine', 'androgynous', 'workwear', 'vintage', 'sporty',
+  'heritage', 'other',
 ] as const;
 
 export const SEASONS = [

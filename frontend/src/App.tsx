@@ -246,6 +246,7 @@ export type WardrobeStyleTagOption =
   | 'streetwear'
   | 'romantic'
   | 'feminine'
+  | 'masculine'
   | 'androgynous'
   | 'workwear'
   | 'vintage'

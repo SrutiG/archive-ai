@@ -143,13 +143,15 @@ describe('ProfilePage', () => {
     });
   });
 
-  it('takes a comfort need in words, and forgets it when Other is unpicked', async () => {
+  it('takes comfort needs from several groups, and one in words', async () => {
     const fetchMock = await openProfile('Comfort');
-    await toggle('Other');
-    await userEvent.type(field('What makes clothes comfortable for you? Other'), 'no wool');
-    await expectSaved(fetchMock, { comfortNeeds: ['no wool'] });
-    await toggle('Other');
-    await expectSaved(fetchMock, { comfortNeeds: [] });
+    await userEvent.type(field('Anything else'), 'no wool');
+    await toggle('Easy to fasten');
+    await toggle('Soft fabrics');
+    await expectSaved(fetchMock, { comfortNeeds: ['Easy to fasten', 'Soft fabrics', 'no wool'] });
+    await toggle('Easy to fasten');
+    await userEvent.clear(field('Anything else'));
+    await expectSaved(fetchMock, { comfortNeeds: ['Soft fabrics'] });
   });
 
   it('takes up to four styles', async () => {

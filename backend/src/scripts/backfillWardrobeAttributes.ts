@@ -260,6 +260,7 @@ const STYLE_TAG_KEYWORDS: KeywordMap<WardrobeStyleTagOption> = {
   streetwear: ['streetwear', 'urban'],
   romantic: ['romantic', 'feminine'],
   feminine: ['feminine'],
+  masculine: ['masculine'],
   androgynous: ['androgynous', 'gender neutral'],
   workwear: ['workwear'],
   vintage: ['vintage', 'retro'],
