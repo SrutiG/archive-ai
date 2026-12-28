@@ -16,7 +16,7 @@ interface GeneratedOutfitsProps {
   setsMade: number;
   onSaved: () => void;
   apiUrl: string;
-  /** Shown under the outfits, also once the user has saved or disliked them all. */
+  /** Shown under the outfits, also once the user has disliked them all. */
   children?: React.ReactNode;
 }
 
@@ -45,12 +45,15 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, s
 
   const takeOffList = (index: number) => updateOutfits(current => current.filter((_, i) => i !== index));
 
+  const mark = (index: number, change: Partial<GeneratedOutfit>) =>
+    updateOutfits(current => current.map((outfit, i) => (i === index ? { ...outfit, ...change } : outfit)));
+
   const handleSave = async (index: number) => {
     setSavingIndex(index);
     setSaveFailure(null);
     try {
       await saveOutfit(outfits[index], items, prompt);
-      takeOffList(index);
+      mark(index, { saved: true });
       onSaved();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to save outfit';
@@ -70,7 +73,7 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = ({ generated, items, s
       takeOffList(index);
       return;
     }
-    updateOutfits(current => current.map((outfit, i) => (i === index ? { ...outfit, liked: true } : outfit)));
+    mark(index, { liked: true });
   };
 
   const handleDeleteFeedback = async (id: string) => {

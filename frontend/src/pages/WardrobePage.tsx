@@ -40,7 +40,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
         description={itemsLoading || loadFailed ? undefined : countPieces(items.length)}
       >
         <Button variant="primary" size="medium" onClick={() => setShowAddItemModal(true)}>
-          + Add Item
+          + Add clothes
         </Button>
       </PageHeader>
 
@@ -52,10 +52,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
       )}
 
       {itemsLoading ? (
-        <div className="loading-container">
-          <div className="loading-spinner"></div>
-          <p className="loading-text">Loading your wardrobe...</p>
-        </div>
+        <LoadingWardrobe />
       ) : loadFailed ? (
         <LoadError message="We couldn't load your wardrobe. Your items are safe." onRetry={reload} />
       ) : (
@@ -74,6 +71,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
             onFilterChange={setFilter}
             onItemDeleted={removeItem}
             onItemUpdated={replaceItem}
+            onAddClothes={() => setShowAddItemModal(true)}
             apiUrl={apiUrl}
           />
         </>
@@ -103,6 +101,13 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
     </div>
   );
 };
+
+const LoadingWardrobe: React.FC = () => (
+  <div className="loading-container">
+    <div className="loading-spinner"></div>
+    <p className="loading-text">Loading your wardrobe...</p>
+  </div>
+);
 
 export default WardrobePage;
 

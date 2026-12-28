@@ -48,14 +48,17 @@ const getFields = ({ category, subCategory, silhouettes }: ItemFormValues): Attr
   { name: 'brand', label: 'Brand', options: BRAND_OPTIONS, isList: false, placeholder: 'Search brands…' },
 ];
 
+const labelOf = ({ options }: AttributeField, value: string) =>
+  options.find(option => option.value === value)?.label ?? value;
+
 function summarizeField(field: AttributeField, values: ItemFormValues): string | null {
   if (field.isList) {
-    const count = values[field.name].length;
-    return count > 0 ? `${count} ${field.label.toLowerCase()}` : null;
+    const labels = values[field.name].map(value => labelOf(field, value));
+    return labels.length > 0 ? `${field.label}: ${labels.join(' and ')}` : null;
   }
   const value = values[field.name];
   if (!value) return null;
-  return `${field.label}: ${field.options.find(option => option.value === value)?.label ?? value}`;
+  return `${field.label}: ${labelOf(field, value)}`;
 }
 
 /** One line about what is filled in, to read while the fields are hidden. */
@@ -90,7 +93,7 @@ const WardrobeAttributeFields: React.FC<WardrobeAttributeFieldsProps> = ({ value
           aria-expanded={isOpen}
           onClick={() => setIsOpen(open => !open)}
         >
-          <span>{isOpen ? 'Hide additional attributes' : 'Add additional attributes'}</span>
+          <span>{isOpen ? 'Hide details' : 'More details'}</span>
           <span className={`attribute-arrow ${isOpen ? 'open' : ''}`} aria-hidden="true">
             ▾
           </span>
@@ -101,8 +104,7 @@ const WardrobeAttributeFields: React.FC<WardrobeAttributeFieldsProps> = ({ value
       {isOpen && (
         <div className="attribute-section">
           <p className="attribute-intro">
-            The more context you add, the smarter outfit suggestions become. Fill in what you
-            know today—refine anytime.
+            The more we know about a piece, the better your outfits fit. Fill in what you know.
           </p>
 
           <div className="attribute-groups">

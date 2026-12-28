@@ -15,17 +15,19 @@ interface ItemListProps {
   onFilterChange: (filter: ItemFilter) => void;
   onItemDeleted: (id: string) => void;
   onItemUpdated: (item: WardrobeItem) => void;
+  onAddClothes: () => void;
   apiUrl: string;
 }
 
 /** A row for each category, or a grid of what the user searched for or chose. */
-const ItemList: React.FC<ItemListProps> = ({ items, filter, onFilterChange, onItemDeleted, onItemUpdated, apiUrl }) => {
+const ItemList: React.FC<ItemListProps> = props => {
+  const { items, filter, onFilterChange, onItemDeleted, onItemUpdated, onAddClothes, apiUrl } = props;
   // The item as it was when opened, so that a refresh of the list cannot undo what the user is typing
   const [openItem, setOpenItem] = useState<WardrobeItem | null>(null);
   const { search, category } = filter;
 
   if (items.length === 0) {
-    return <p className="ItemList__empty">No items yet. Add your first item to get started!</p>;
+    return <EmptyWardrobe onAddClothes={onAddClothes} />;
   }
 
   const found = filterItems(items, { ...NO_FILTER, search });
@@ -105,5 +107,13 @@ const ItemList: React.FC<ItemListProps> = ({ items, filter, onFilterChange, onIt
     </div>
   );
 };
+
+const EmptyWardrobe: React.FC<Pick<ItemListProps, 'onAddClothes'>> = ({ onAddClothes }) => (
+  <div className="ItemList__empty">
+    <Heading level={2}>No items yet</Heading>
+    <p>Start with a top, a bottom and a pair of shoes, and we can make your first outfits. Use photos, links or a typed list.</p>
+    <Button onClick={onAddClothes}>Add your first pieces</Button>
+  </div>
+);
 
 export default ItemList;

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import './FeedbackModal.css';
 import { Button, Heading, Message } from '../design-system';
+import ModalDialog from './ModalDialog';
 import PhraseButtons from './PhraseButtons';
 
 const QUESTIONS = {
@@ -36,6 +37,7 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const { question, example, phrases } = QUESTIONS[type];
+  const title = type === 'like' ? 'Like Outfit' : 'Dislike Outfit';
 
   if (!isOpen) return null;
 
@@ -62,11 +64,11 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
   };
 
   return (
-    <div className="modal-overlay" onClick={handleClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+    <ModalDialog label={title} className="modal-overlay" onRequestClose={handleClose}>
+      <div className="modal-content">
         <div className="modal-header">
-          <Heading level={2}>{type === 'like' ? 'Like' : 'Dislike'} Outfit</Heading>
-          <button className="modal-close" onClick={handleClose}>×</button>
+          <Heading level={2}>{title}</Heading>
+          <button className="modal-close" onClick={handleClose} aria-label="Close">×</button>
         </div>
         
         <div className="modal-body">
@@ -105,7 +107,7 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
           </form>
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 };
 

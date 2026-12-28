@@ -46,7 +46,7 @@ const ItemPhotoField: React.FC<ItemPhotoFieldProps> = ({ photo, disabled }) => {
         <>
           <div className="photo-options">
             <Button type="button" variant="secondary" size="medium" onClick={camera.openCamera} disabled={disabled}>
-              📷 {labels.take}
+              {labels.take}
             </Button>
             <Button
               type="button"
@@ -55,7 +55,7 @@ const ItemPhotoField: React.FC<ItemPhotoFieldProps> = ({ photo, disabled }) => {
               onClick={() => fileInputRef.current?.click()}
               disabled={disabled}
             >
-              📁 {labels.choose}
+              {labels.choose}
             </Button>
             <input ref={fileInputRef} type="file" accept="image/*" onChange={chooseFile} style={{ display: 'none' }} />
           </div>

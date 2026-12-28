@@ -6,6 +6,7 @@ export interface GeneratedOutfit {
   justification: string;
   stylingSuggestions: string[];
   liked?: boolean;
+  saved?: boolean;
 }
 
 export interface GeneratedSet {

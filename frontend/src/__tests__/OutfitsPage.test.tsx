@@ -43,10 +43,6 @@ const requestedPrompt = (fetchMock: ReturnType<typeof stubServer>): unknown => {
 };
 
 beforeEach(() => {
-  // jsdom has the dialog element, but not its opening and closing
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
   localStorage.clear();
   // jsdom has no layout, so it cannot scroll
   Element.prototype.scrollIntoView = vi.fn();
@@ -83,7 +79,7 @@ describe('OutfitsPage', () => {
     await screen.findByText('Sharp and simple.');
   });
 
-  it('saves an outfit with the request it was made for, then takes it off the list', async () => {
+  it('saves an outfit with the request it was made for, and keeps it in its place', async () => {
     const fetchMock = stubServer(baseReplies());
     const page = renderPage();
     await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner');
@@ -94,7 +90,9 @@ describe('OutfitsPage', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(screen.queryByText('Sharp and simple.')).toBeNull());
+    expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'Saved' })).disabled).toBe(true);
+    screen.getByRole('link', { name: 'See saved outfits' });
+    screen.getByText('Sharp and simple.');
     const saveCall = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/outfits/save'));
     expect(JSON.parse(String(saveCall?.[1]?.body))).toMatchObject({
       itemIds: ['1', '2'],
@@ -317,12 +315,13 @@ describe('OutfitsPage', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Make 5 outfits' }).disabled).toBe(true);
   });
 
-  it('explains what is missing when the wardrobe is too small', async () => {
+  it('sends the user to the wardrobe when it is too small for an outfit', async () => {
     stubServer({ ...baseReplies(), 'GET /api/items': { body: [wardrobeItem('1', 'Silk Blouse', 'Tops')] } });
     renderPage();
 
-    await screen.findByText('Need at least 2 different categories to generate outfits.');
-    screen.getByText('Current: 1 items in 1 categories');
+    const link = await screen.findByRole('link', { name: 'Go to your wardrobe' });
+    expect(link.getAttribute('href')).toBe('/wardrobe');
+    expect(screen.queryByLabelText("What's it for?")).toBeNull();
   });
 
   describe('feedback', () => {

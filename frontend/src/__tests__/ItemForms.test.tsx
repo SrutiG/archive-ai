@@ -79,7 +79,7 @@ describe('adding an item by hand', () => {
     await userEvent.type(measurement('Chest (inches)'), '38');
     await choosePhoto('blouse.png');
     await waitFor(() => expect(preview()?.src).toMatch(/^data:/));
-    await click(/additional attributes/);
+    await click(/More details/);
     await chooseAttribute('Colors', 'Black');
     await chooseAttribute('Warmth', 'Lightweight');
     await userEvent.type(screen.getByPlaceholderText(/Dry clean only/), ' Hand wash ');
@@ -192,7 +192,7 @@ describe('editing an item', () => {
   describe('shows only the details that fit the piece', () => {
     const openDetails = async (title: string, category: string, subCategory: string) => {
       await openForm(wardrobeItem('1', title, category, { subCategory }) as WardrobeItem);
-      await click(/additional attributes/);
+      await click(/More details/);
     };
     const shown = (label: string) => screen.queryByText(label, { selector: '.attribute-group-title' }) !== null;
 
@@ -303,10 +303,10 @@ describe('editing an item', () => {
     await userEvent.clear(field('Description'));
     await userEvent.clear(measurement('Size (e.g., S, M, L, XL)'));
     await userEvent.clear(measurement('Chest (inches)'));
-    await click(/Add additional attributes/);
+    await click(/More details/);
     await click('Clear Brand');
     await userEvent.clear(screen.getByPlaceholderText(/Dry clean only/));
-    await click(/Hide additional attributes/);
+    await click(/Hide details/);
 
     expect(await save()).toMatchObject({ description: '', brand: '', careNotes: '', measurements: {} });
   });

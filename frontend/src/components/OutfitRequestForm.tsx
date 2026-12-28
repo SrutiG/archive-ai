@@ -101,7 +101,7 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
           disabled={isGenerating}
         />
       </div>
-      <GenerateButton items={items} tries={tries} isGenerating={isGenerating} onGenerate={onGenerate} />
+      <GenerateButton tries={tries} isGenerating={isGenerating} onGenerate={onGenerate} />
       {error && <Message tone="error">{error}</Message>}
     </div>
   );
@@ -144,22 +144,17 @@ const OccasionField: React.FC<OccasionFieldProps> = ({ occasion, onChange, disab
   );
 };
 
-const countCategories = (items: WardrobeItem[]): number => new Set(items.map(item => item.category)).size;
+type GenerateButtonProps = Pick<OutfitRequestFormProps, 'tries' | 'onGenerate'> & { isGenerating: boolean };
 
-const hasEnoughToCombine = (items: WardrobeItem[]): boolean => countCategories(items) >= 2;
-
-type GenerateButtonProps = Pick<OutfitRequestFormProps, 'items' | 'tries' | 'onGenerate'> & { isGenerating: boolean };
-
-const GenerateButton: React.FC<GenerateButtonProps> = ({ items, tries, isGenerating, onGenerate }) => {
-  if (!hasEnoughToCombine(items)) {
-    return <TooFewItems items={items} />;
-  }
+const GenerateButton: React.FC<GenerateButtonProps> = ({ tries, isGenerating, onGenerate }) => {
   return (
     <>
       <Button variant="primary" size="large" onClick={onGenerate} disabled={isGenerating || tries?.remaining === 0}>
         {isGenerating ? 'Making outfits...' : 'Make 5 outfits'}
       </Button>
-      {tries && <p className="OutfitRequestForm__tries">{describeTries(tries.remaining)}</p>}
+      <p className="OutfitRequestForm__tries" role="status">
+        {isGenerating ? 'This takes about 10 seconds.' : tries && describeTries(tries.remaining)}
+      </p>
     </>
   );
 };
@@ -168,14 +163,5 @@ function describeTries(remaining: number): string {
   if (remaining === 0) return 'No tries left today. You get more tomorrow.';
   return remaining === 1 ? '1 try left today' : `${remaining} tries left today`;
 }
-
-const TooFewItems: React.FC<{ items: WardrobeItem[] }> = ({ items }) => (
-  <div className="info-message">
-    <p>Need at least 2 different categories to generate outfits.</p>
-    <p className="current-stats">
-      Current: {items.length} items in {countCategories(items)} categories
-    </p>
-  </div>
-);
 
 export default OutfitRequestForm;

@@ -13,7 +13,7 @@ export async function signIn(page: Page, localName: string) {
     await page.getByLabel('Name').fill(localName);
     await page.getByRole('button', { name: 'Continue' }).click();
   }
-  await expect(page.getByRole('button', { name: '+ Add Item' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '+ Add clothes' })).toBeVisible();
   await waitForWardrobe(page);
 }
 
@@ -33,7 +33,7 @@ export const itemCard = (page: Page, title: string) => page.locator('.item-card'
 
 /** Adds an item, and closes the questions about details that the app could not tell. */
 export async function addItem(page: Page, title: string, category: string) {
-  await page.getByRole('button', { name: '+ Add Item' }).click();
+  await page.getByRole('button', { name: '+ Add clothes' }).click();
   await page.getByRole('button', { name: 'Fill in a form' }).click();
   await page.getByLabel('Item Title *').fill(title);
   await page.getByLabel('Category *', { exact: true }).selectOption(category);

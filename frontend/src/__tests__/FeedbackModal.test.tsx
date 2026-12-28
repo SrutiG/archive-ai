@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import FeedbackModal from '../components/FeedbackModal';
 
@@ -57,5 +57,15 @@ describe('FeedbackModal', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('closes on Escape, but not when only something inside it was cancelled', () => {
+    const { onClose } = renderModal();
+
+    fireEvent(screen.getByRole('textbox'), new Event('cancel', { bubbles: true }));
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent(screen.getByRole('dialog', { name: 'Like Outfit' }), new Event('cancel', { cancelable: true }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
