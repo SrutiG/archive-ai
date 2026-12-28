@@ -13,6 +13,8 @@ const renderModal = (props: Partial<React.ComponentProps<typeof FeedbackModal>> 
       isOpen
       type="like"
       outfitItems={['Silk Blouse', 'Wool Trousers']}
+      wornPieces={[]}
+      apiUrl="http://api.test"
       onSubmit={onSubmit}
       onClose={onClose}
       {...props}
@@ -35,7 +37,7 @@ describe('FeedbackModal', () => {
     await userEvent.type(screen.getByRole('textbox'), 'Great colors');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(onSubmit).toHaveBeenCalledWith('Great colors');
+    expect(onSubmit).toHaveBeenCalledWith('Great colors', undefined);
   });
 
   it('adds tapped phrases to what is typed', async () => {
@@ -46,7 +48,7 @@ describe('FeedbackModal', () => {
     await userEvent.click(screen.getByRole('button', { name: 'too warm' }));
     await userEvent.click(screen.getByRole('button', { name: 'Submit Dislike' }));
 
-    expect(onSubmit).toHaveBeenCalledWith('The trousers are too plain, too warm');
+    expect(onSubmit).toHaveBeenCalledWith('The trousers are too plain, too warm', undefined);
   });
 
   it('closes without submitting when cancelled', async () => {

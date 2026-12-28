@@ -79,7 +79,7 @@
   margin-bottom: 2rem;
 }
 
-.modal-body label {
+.modal-body .form-group > label {
   display: block;
   margin-bottom: 0.75rem;
   font-weight: 500;
@@ -89,7 +89,7 @@
   letter-spacing: 0.05em;
 }
 
-.modal-body label + small {
+.modal-body .form-group > label + small {
   margin: 0 0 0.75rem;
 }
 
@@ -124,3 +124,30 @@
   min-width: 120px;
 }
 
+
+.UncomfortablePiece {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.UncomfortablePiece > fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.UncomfortablePiece legend {
+  margin-bottom: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Small, so that the question about the picked piece stays in view */
+.UncomfortablePiece .PieceGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}

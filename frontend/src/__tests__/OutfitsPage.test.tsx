@@ -511,6 +511,22 @@ describe('OutfitsPage', () => {
       screen.getByRole('button', { name: 'Bolder' });
     });
 
+    it('asks which piece is uncomfortable, and remembers it', async () => {
+      const fetchMock = stubServer({ ...baseReplies(), 'POST /api/outfits/feedback': { body: {} }, 'PUT /api/items/2': { body: {} } });
+      renderPage();
+      await generate();
+      await userEvent.click(await screen.findByRole('button', { name: 'Dislike' }));
+      expect(screen.queryByText(/Which piece/)).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'uncomfortable' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Wool Trousers' }));
+      await userEvent.click(screen.getByLabelText('A few hours'));
+      await userEvent.click(screen.getByRole('button', { name: 'Submit Dislike' }));
+
+      await waitFor(() => expect(screen.queryByText('Sharp and simple.')).toBeNull());
+      const change = fetchMock.mock.calls.find(([, options]) => options?.method === 'PUT');
+      expect(JSON.parse(String(change?.[1]?.body))).toEqual({ comfort: 'few-hours', discomforts: [], wearableWhen: '' });
+    });
+
     it('keeps the outfit and says so when feedback cannot be saved', async () => {
       stubServer({ ...baseReplies(), 'POST /api/outfits/feedback': { status: 500, body: { error: 'Not saved' } } });
       renderPage();
