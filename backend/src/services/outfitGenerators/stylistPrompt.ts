@@ -92,6 +92,12 @@ const WEARABLE_WHEN_MEANINGS: Record<WardrobeWearableWhenOption, string> = {
   'asked-for': 'if the request names it',
 };
 
+/** An uncomfortable piece with no exception still needs one here, or the AI goes on using it. */
+function describeWhenWearable({ comfort, wearableWhen }: WardrobeItem): string | undefined {
+  const when = wearableWhen ?? (comfort === 'few-minutes' ? 'asked-for' : undefined);
+  return when && WEARABLE_WHEN_MEANINGS[when];
+}
+
 function describeItem(item: WardrobeItem): string {
   const kind = item.subCategory && item.subCategory !== 'Other' ? item.subCategory : item.category;
   const details: Array<[string, string[] | string | undefined]> = [
@@ -110,7 +116,7 @@ function describeItem(item: WardrobeItem): string {
     ['occasion', item.occasions],
     ['comfortable', item.comfort && COMFORT_MEANINGS[item.comfort]],
     ['bothers them', item.discomforts],
-    ['wear it only', item.wearableWhen && WEARABLE_WHEN_MEANINGS[item.wearableWhen]],
+    ['wear it only', describeWhenWearable(item)],
     ['notes', item.description?.replace(/\s+/g, ' ')],
   ];
   const written = details.filter(([, value]) => value && value.length > 0);

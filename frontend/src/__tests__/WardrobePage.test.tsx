@@ -87,7 +87,7 @@ describe('WardrobePage', () => {
   });
 
   describe('with a guess at the material', () => {
-    const dress = wardrobeItem('1', 'Black Dress', 'Dresses', { subCategory: 'Dresses', colors: ['black'], warmth: 'medium', formalities: ['casual'] });
+    const dress = wardrobeItem('1', 'Black Dress', 'Dresses', { subCategory: 'Dresses', colors: ['black'], warmth: 'medium', formalities: ['casual'], comfort: 'all-day' });
     const openQuestion = async (item = dress, guess = ['cotton']) => {
       const fetchMock = stubServer({
         'GET /api/items': { body: [item] },
@@ -112,7 +112,7 @@ describe('WardrobePage', () => {
     });
 
     it('offers materials to tap for a scarf', async () => {
-      const scarf = wardrobeItem('1', 'Black Scarf', 'Accessories', { subCategory: 'Scarf', colors: ['black'], warmth: 'warm' });
+      const scarf = wardrobeItem('1', 'Black Scarf', 'Accessories', { subCategory: 'Scarf', colors: ['black'], warmth: 'warm', comfort: 'all-day' });
       const { savedAnswer } = await openQuestion(scarf, ['wool']);
       await userEvent.click(screen.getByRole('button', { name: 'Change it' }));
       await userEvent.click(screen.getByRole('checkbox', { name: 'Fleece' }));
@@ -150,7 +150,7 @@ describe('WardrobePage', () => {
 
   it('asks nothing about a new item that has everything', async () => {
     const boots = wardrobeItem('9', 'Chelsea Boots', 'Shoes', {
-      colors: ['black'], fabrics: ['leather'], warmth: 'medium', formalities: ['casual'],
+      colors: ['black'], fabrics: ['leather'], warmth: 'medium', formalities: ['casual'], comfort: 'all-day',
     });
     stubServer({ 'GET /api/items': { body: [] }, 'GET /api/categories': { body: ['Shoes'] }, 'GET /api/subcategories': { body: {} }, 'POST /api/items': { body: boots } });
     renderPage();

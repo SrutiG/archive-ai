@@ -1,6 +1,7 @@
 import type { WardrobeColorOption, WardrobeFormalityOption, WardrobeItem, WardrobeSilhouetteOption } from '../App';
 import type { AutocompleteOption } from '../components/AttributeAutocomplete';
 import { NECKLINES, OUTERWEAR_NECKLINES, RISES } from '../constants/silhouetteGroups';
+import { COMFORT_CHOICES } from '../constants/comfort';
 import { BAG_SIZE_OPTIONS, COLOR_OPTIONS, SILHOUETTE_OPTIONS } from '../constants/wardrobeAttributes';
 import type { MissingField } from './checkMissingFields';
 import { getLengths, isOnlyForHotDaysOrNot } from './questionFit';
@@ -50,6 +51,8 @@ export function askAbout(field: ChoiceField, item: WardrobeItem): string {
       return `How high is the heel of your ${item.title}?`;
     case 'bootHeight':
       return `How far up do your ${item.title} come?`;
+    case 'comfort':
+      return `How long can you comfortably wear your ${item.title}?`;
     default:
       return `What's the ${field} of ${item.title}?`;
   }
@@ -58,27 +61,28 @@ export function askAbout(field: ChoiceField, item: WardrobeItem): string {
 const pick = (options: AutocompleteOption[], values: string[]) =>
   options.filter(option => values.includes(option.value));
 
+/** The choices for fields that have the same ones for every kind of item. */
+const SAME_FOR_ALL = {
+  color: COLOR_OPTIONS,
+  size: BAG_SIZE_OPTIONS,
+  rise: pick(SILHOUETTE_OPTIONS, RISES),
+  heelHeight: HEEL_OPTIONS,
+  bootHeight: BOOT_OPTIONS,
+  dressiness: DRESSINESS_OPTIONS,
+  comfort: COMFORT_CHOICES,
+};
+
 /** The choices to offer when an item's field is missing. */
 export function getAnswerOptions(field: ChoiceField, item: WardrobeItem): AutocompleteOption[] {
   switch (field) {
-    case 'color':
-      return COLOR_OPTIONS;
-    case 'size':
-      return BAG_SIZE_OPTIONS;
     case 'neckline':
       return pick(SILHOUETTE_OPTIONS, item.category === 'Outerwear' ? OUTERWEAR_NECKLINES : NECKLINES);
     case 'length':
       return pick(SILHOUETTE_OPTIONS, getLengths(item));
-    case 'rise':
-      return pick(SILHOUETTE_OPTIONS, RISES);
-    case 'heelHeight':
-      return HEEL_OPTIONS;
-    case 'bootHeight':
-      return BOOT_OPTIONS;
     case 'warmth':
       return isOnlyForHotDaysOrNot(item) ? HOT_DAY_OPTIONS : WEATHER_OPTIONS;
-    case 'dressiness':
-      return DRESSINESS_OPTIONS;
+    default:
+      return SAME_FOR_ALL[field];
   }
 }
 
@@ -93,6 +97,8 @@ export function toItemChange(item: WardrobeItem, field: ChoiceField, answer: str
       return { warmth: answer as WardrobeItem['warmth'] };
     case 'dressiness':
       return { formalities: [answer as WardrobeFormalityOption] };
+    case 'comfort':
+      return { comfort: answer as WardrobeItem['comfort'] };
     default: {
       const known = item.silhouettes ?? (item.silhouette ? [item.silhouette] : []);
       return { silhouettes: [...known, answer as WardrobeSilhouetteOption] };

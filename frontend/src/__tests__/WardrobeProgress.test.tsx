@@ -11,7 +11,7 @@ vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('tok
 
 afterEach(cleanup);
 
-const KNOWN = { warmth: 'medium', formalities: ['casual'] };
+const KNOWN = { warmth: 'medium', formalities: ['casual'], comfort: 'all-day' };
 const ring = wardrobeItem('ring', 'Silver Ring', 'Jewelry');
 const boots = wardrobeItem('boots', 'Ankle Boots', 'Shoes', { ...KNOWN, subCategory: 'Boots', colors: ['black'], silhouettes: ['flat-heel', 'ankle-length'], warmth: undefined });
 const coat = wardrobeItem('coat', 'Wool Coat', 'Outerwear', { ...KNOWN, fabrics: ['wool'] });
@@ -92,7 +92,7 @@ describe('WardrobeProgress', () => {
 
   it('tells how warm many pieces are from two picks', async () => {
     const pieces = ['Parka', 'Sundress', 'Jeans', 'Loafers'].map(title =>
-      wardrobeItem(title, title, 'Shoes', { colors: ['black'], formalities: ['casual'] })
+      wardrobeItem(title, title, 'Shoes', { ...KNOWN, colors: ['black'], warmth: undefined })
     );
     const { saved } = await openRound(pieces);
     screen.getByText('Which would you wear in the snow?');
@@ -107,6 +107,45 @@ describe('WardrobeProgress', () => {
     expect(Object.fromEntries(saved())).toEqual({
       Parka: { warmth: 'warm' }, Sundress: { warmth: 'lightweight' }, Jeans: { warmth: 'medium' }, Loafers: { warmth: 'medium' },
     });
+  });
+
+  it('sorts pieces by comfort, and asks right away what is wrong with the uncomfortable ones', async () => {
+    const pieces = ['Joggers', 'Corset', 'Blazer', 'Loafers'].map(title =>
+      wardrobeItem(title, title, 'Shoes', { ...KNOWN, colors: ['black'], comfort: undefined })
+    );
+    const { saved } = await openRound(pieces);
+    screen.getByText('Which are comfortable all day?');
+    await choose('Joggers');
+    await choose('Just this one');
+    screen.getByText('And which only for a few minutes?');
+    screen.getByText('The rest are fine for a few hours.');
+    await choose('Corset');
+    await choose('Just this one');
+
+    await screen.findByText('What about your Corset?');
+    screen.getByText('2 of 2');
+    await userEvent.click(screen.getByLabelText('Digs in'));
+    await userEvent.click(screen.getByLabelText('For something special'));
+    await choose('Save');
+
+    await screen.findByText('4 more complete');
+    expect(saved()).toEqual([
+      ['Joggers', { comfort: 'all-day' }],
+      ['Corset', { comfort: 'few-minutes' }],
+      ['Blazer', { comfort: 'few-hours' }],
+      ['Loafers', { comfort: 'few-hours' }],
+      ['Corset', { discomforts: ['Digs in'], wearableWhen: 'special-occasion' }],
+    ]);
+  });
+
+  it('asks about the comfort of a few pieces one by one, and lets the user skip the reason', async () => {
+    const { saved } = await openRound([{ ...boots, warmth: 'warm', comfort: undefined }]);
+    screen.getByText('How long can you comfortably wear your Ankle Boots?');
+    await choose('A few minutes');
+    await screen.findByText('What about your Ankle Boots?');
+    await choose('Skip');
+    await screen.findByText('1 more complete');
+    expect(saved()).toEqual([['boots', { comfort: 'few-minutes' }]]);
   });
 
   it('stays on the question when the answer could not be saved', async () => {

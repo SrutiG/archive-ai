@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
 import { Button } from '../design-system';
 import { checkMissingFields } from '../utils/checkMissingFields';
-import type { RoundQuestion } from '../utils/detailRound';
+import { addDiscomfortQuestions, type RoundQuestion } from '../utils/detailRound';
 import CompletenessBar from './CompletenessBar';
 import DetailQuestion from './DetailQuestion';
+import DiscomfortQuestion from './DiscomfortQuestion';
 import QuizDialog, { QuizProgress } from './QuizDialog';
+import SortQuestion from './SortQuestion';
 import StockPhotoImage from './StockPhotoImage';
-import WarmthQuestion from './WarmthQuestion';
 
 const incompleteIds = (items: WardrobeItem[]) => checkMissingFields(items).map(({ item }) => item.id);
 
@@ -31,7 +32,8 @@ interface DetailRoundProps {
 const DetailRound: React.FC<DetailRoundProps> = ({ items, questions, onItemUpdated, onPassed, onNextRound, onClose, apiUrl }) => {
   const [startedIncomplete] = useState(() => incompleteIds(items));
   const [currentIndex, setCurrentIndex] = useState(0);
-  const question = questions[currentIndex];
+  const steps = addDiscomfortQuestions(questions, items);
+  const question = steps[currentIndex];
 
   if (!question) {
     const stillIncomplete = incompleteIds(items);
@@ -64,26 +66,25 @@ const DetailRound: React.FC<DetailRoundProps> = ({ items, questions, onItemUpdat
     onPassed(question);
     setCurrentIndex(currentIndex + 1);
   };
+  const findItem = (itemId: string) => items.find(({ id }) => id === itemId)!;
+  const answering = { onItemUpdated, onNext: showNext, apiUrl };
 
   return (
     <QuizDialog label="Missing details" step={currentIndex} onClose={onClose}>
-      <QuizProgress step={currentIndex + 1} total={questions.length} />
-      {question.kind === 'warmth' ? (
-        <WarmthQuestion
-          items={items.filter(({ id }) => question.itemIds.includes(id))}
-          onItemUpdated={onItemUpdated}
-          onNext={showNext}
-          apiUrl={apiUrl}
-        />
-      ) : (
-        <DetailQuestion
+      <QuizProgress step={currentIndex + 1} total={steps.length} />
+      {question.kind === 'sort' && (
+        <SortQuestion
           key={question.key}
-          item={items.find(({ id }) => id === question.itemId)!}
           field={question.field}
-          onItemUpdated={onItemUpdated}
-          onNext={showNext}
-          apiUrl={apiUrl}
+          items={items.filter(({ id }) => question.itemIds.includes(id))}
+          {...answering}
         />
+      )}
+      {question.kind === 'detail' && (
+        <DetailQuestion key={question.key} item={findItem(question.itemId)} field={question.field} {...answering} />
+      )}
+      {question.kind === 'discomfort' && (
+        <DiscomfortQuestion key={question.key} item={findItem(question.itemId)} {...answering} />
       )}
     </QuizDialog>
   );
