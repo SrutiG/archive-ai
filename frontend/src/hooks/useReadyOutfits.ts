@@ -1,17 +1,11 @@
 import type { WardrobeItem } from '../App';
-import { outfitLasts } from '../utils/outfitComfort';
-import { findOutfitPieces, type OutfitPiece } from '../utils/outfitPieces';
+import { meetsNeeds, type OutfitNeeds } from '../utils/outfitNeeds';
+import { findOutfitPieces } from '../utils/outfitPieces';
 import type { OutfitPlan } from '../utils/outfitPlan';
-import { suitsTemperature } from '../utils/outfitWeather';
 import { formatDegrees, toFahrenheit } from '../utils/temperature';
 import { useHairAndMakeupCheck } from './useHairAndMakeupCheck';
 import { useHomeWeather, type HomeWeather } from './useHomeWeather';
 import type { SavedOutfit } from './useSavedOutfits';
-
-interface ReadyOutfit {
-  outfit: SavedOutfit;
-  pieces: OutfitPiece[];
-}
 
 /** The plan's temperature, or else the weather at home. */
 function findTemperature({ degrees, temperatureUnit }: OutfitPlan, weather?: HomeWeather) {
@@ -33,15 +27,8 @@ export function useReadyOutfits(plan: OutfitPlan, outfits: SavedOutfit[], items:
   const isAsked = noHairOrMakeup || neededComfort !== undefined;
   const check = useHairAndMakeupCheck(outfits, noHairOrMakeup);
 
-  const isReady = ({ outfit, pieces }: ReadyOutfit): boolean => {
-    const owned = pieces.flatMap(({ item }) => item ?? []);
-    return (
-      owned.length === pieces.length &&
-      (!noHairOrMakeup || outfit.worksWithoutHairOrMakeup === true) &&
-      (!neededComfort || outfitLasts(owned, neededComfort)) &&
-      (!temperature || suitsTemperature(owned, temperature.fahrenheit))
-    );
-  };
-  const ready = loading || !isAsked ? [] : outfits.map(outfit => ({ outfit, pieces: findOutfitPieces(outfit, items) })).filter(isReady);
+  const needs: OutfitNeeds = { comfort: neededComfort, noHairOrMakeup, fahrenheit: temperature?.fahrenheit };
+  const withPieces = outfits.map(outfit => ({ outfit, pieces: findOutfitPieces(outfit, items) }));
+  const ready = loading || !isAsked ? [] : withPieces.filter(outfit => meetsNeeds(outfit, needs));
   return { ...check, ready, temperatureLabel: temperature?.label };
 }

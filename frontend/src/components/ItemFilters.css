@@ -55,6 +55,10 @@
   font-size: 0.875rem;
 }
 
+.ItemFilters__chips .ItemFilters__selects {
+  flex: none;
+}
+
 @media (max-width: 768px) {
   .ItemFilters__chips {
     flex-wrap: nowrap;

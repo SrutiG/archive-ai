@@ -79,4 +79,8 @@ export function describePlan(plan: OutfitPlan): string | undefined {
   return answers.filter(Boolean).join('. ') || undefined;
 }
 
+/** The formality that a described plan asks for, if any. */
+export const findFormality = (description = ''): string | undefined =>
+  FORMALITY_CHOICES.find(({ value }) => description.includes(`Formality: ${withMeaning(value, FORMALITY_CHOICES)}`))?.value;
+
 const withoutFinalStop = (text: string): string => text.trim().replace(/\.+$/, '');

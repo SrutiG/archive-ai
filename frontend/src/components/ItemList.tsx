@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import './ItemList.css';
 import type { WardrobeItem } from '../App';
 import { Button, Heading } from '../design-system';
-import { filterItems, listCategories, NO_FILTER, type ItemFilter } from '../utils/filterItems';
+import { countCategories, filterItems, listCategories, NO_FILTER, type ItemFilter } from '../utils/filterItems';
 import CategoryRow from './CategoryRow';
 import CategoryTabs from './CategoryTabs';
+import ItemCard from './ItemCard';
 import ItemDialog from './ItemDialog';
 import ItemFilters from './ItemFilters';
 import ItemGrid from './ItemGrid';
@@ -42,10 +43,10 @@ const ItemList: React.FC<ItemListProps> = props => {
         <CategoryRow
           key={name}
           category={name}
-          items={categoryItems}
+          cards={categoryItems.map(item => (
+            <ItemCard key={item.id} item={item} onOpen={() => setOpenItem(item)} apiUrl={apiUrl} />
+          ))}
           onSeeAll={() => onFilterChange({ ...NO_FILTER, category: name })}
-          onOpenItem={setOpenItem}
-          apiUrl={apiUrl}
         />
       );
     }
@@ -68,9 +69,10 @@ const ItemList: React.FC<ItemListProps> = props => {
         onChange={event => onFilterChange({ ...NO_FILTER, category, search: event.target.value })}
       />
       <CategoryTabs
-        items={found}
-        category={category}
-        onChoose={chosen => onFilterChange({ ...NO_FILTER, search, category: chosen })}
+        label="Category"
+        counts={countCategories(found)}
+        chosen={category}
+        onChoose={name => onFilterChange({ ...NO_FILTER, search, category: name })}
       />
       {!isOverview && (
         <ItemFilters
@@ -81,14 +83,7 @@ const ItemList: React.FC<ItemListProps> = props => {
         />
       )}
 
-      {shownItems.length === 0 && (
-        <div className="ItemList__empty">
-          <p>Nothing in your wardrobe matches this.</p>
-          <Button variant="secondary" onClick={() => onFilterChange(NO_FILTER)}>
-            Show everything
-          </Button>
-        </div>
-      )}
+      {shownItems.length === 0 && <NothingFound onShowAll={() => onFilterChange(NO_FILTER)} />}
       {category ? (
         <ItemGrid items={shownItems} onOpenItem={setOpenItem} apiUrl={apiUrl} />
       ) : (
@@ -113,6 +108,15 @@ const EmptyWardrobe: React.FC<Pick<ItemListProps, 'onAddClothes'>> = ({ onAddClo
     <Heading level={2}>No items yet</Heading>
     <p>Start with a top, a bottom and a pair of shoes, and we can make your first outfits. Use photos, links or a typed list.</p>
     <Button onClick={onAddClothes}>Add your first pieces</Button>
+  </div>
+);
+
+const NothingFound: React.FC<{ onShowAll: () => void }> = ({ onShowAll }) => (
+  <div className="ItemList__empty">
+    <p>Nothing in your wardrobe matches this.</p>
+    <Button variant="secondary" onClick={onShowAll}>
+      Show everything
+    </Button>
   </div>
 );
 

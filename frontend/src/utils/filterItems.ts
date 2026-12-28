@@ -51,8 +51,8 @@ export function filterItems(items: WardrobeItem[], filter: ItemFilter): Wardrobe
   );
 }
 
-/** The values found in these items, the most common first and "Other" last. */
-function countValues(items: WardrobeItem[], valuesOf: (item: WardrobeItem) => string[]): CountedValue[] {
+/** The values found in these items or outfits, the most common first and "Other" last. */
+export function countValues<T>(items: T[], valuesOf: (item: T) => string[]): CountedValue[] {
   const counts = new Map<string, number>();
   items.flatMap(valuesOf).forEach(value => counts.set(value, (counts.get(value) ?? 0) + 1));
   return [...counts]
@@ -72,3 +72,6 @@ export function listCategories(items: WardrobeItem[]): string[] {
   };
   return [...new Set(items.map(({ category }) => category))].sort((a, b) => place(a) - place(b));
 }
+
+export const countCategories = (items: WardrobeItem[]): CountedValue[] =>
+  listCategories(items).map(value => ({ value, count: items.filter(({ category }) => category === value).length }));

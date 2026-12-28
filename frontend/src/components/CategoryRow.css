@@ -1,0 +1,59 @@
+.CategoryRow {
+  margin-top: 1.25rem;
+}
+
+.CategoryRow .ds-heading--h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.CategoryRow__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 0.25rem;
+}
+
+.CategoryRow__items {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 168px;
+  justify-content: start;
+  align-items: start;
+  gap: 1rem;
+  padding-bottom: 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.CategoryRow__items > * {
+  scroll-snap-align: start;
+}
+
+/* The row cuts off an outline that is drawn around a card */
+.CategoryRow__items > :focus-visible {
+  outline: 3px solid #000;
+  outline-offset: -3px;
+}
+
+.CategoryRow__more {
+  aspect-ratio: 1;
+  background: #fff;
+  color: #000;
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+@media (max-width: 768px) {
+  .CategoryRow__items {
+    grid-auto-columns: 124px;
+    gap: 0.625rem;
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+    scroll-padding-inline: 1.5rem;
+    scrollbar-width: none;
+  }
+}
