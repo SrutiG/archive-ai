@@ -1,0 +1,125 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import AddItemModal from '../components/AddItemModal';
+import ServerData from '../components/ServerData';
+import { preparePhoto } from '../utils/preparePhoto';
+import { stubServer, wardrobeItem } from './fakeServer';
+
+vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
+// jsdom cannot open pictures
+vi.mock('../utils/preparePhoto', () => ({ preparePhoto: vi.fn() }));
+
+beforeEach(() => {
+  vi.mocked(preparePhoto).mockImplementation(async (original, area) => new File(['x'], area ? 'part.jpg' : original.name));
+  URL.createObjectURL = vi.fn(() => 'blob:picture');
+});
+afterEach(cleanup);
+
+const sweater = { title: 'Gray Sweater', category: 'Tops', colors: ['gray'], likelyFabrics: ['wool'], warmth: 'warm' };
+const sneakers = { title: 'White Sneakers', category: 'Shoes', imageUrl: 'https://shop.test/a.jpg' };
+
+const openModal = (replies: Parameters<typeof stubServer>[0]) => {
+  const fetchMock = stubServer({
+    'GET /api/categories': { body: ['Tops', 'Shoes'] },
+    'GET /api/subcategories': { body: {} },
+    'POST /api/items': { body: wardrobeItem('1', 'Gray Sweater', 'Tops') },
+    ...replies,
+  });
+  const onClose = vi.fn();
+  const onItemsAdded = vi.fn();
+  render(
+    <AddItemModal isOpen onClose={onClose} onItemsAdded={onItemsAdded} ownedTitles={['white sneakers']} loading={false} setLoading={vi.fn()} />,
+    { wrapper: ServerData }
+  );
+  const sentItems = () =>
+    fetchMock.mock.calls
+      .filter(([url, options]) => url.endsWith('/api/items') && options?.method === 'POST')
+      .map(([, options]) => Object.fromEntries((options!.body as FormData).entries()));
+  const sentTo = (path: string) =>
+    fetchMock.mock.calls.filter(([url]) => url.endsWith(path)).map(([, options]) => JSON.parse(String(options?.body)));
+  return { onClose, onItemsAdded, sentItems, sentTo };
+};
+
+const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+const findIn = async (text: string) => {
+  await userEvent.type(screen.getByRole('textbox'), text);
+  await click('Find my pieces');
+};
+
+describe('adding clothes from photos, links and lists', () => {
+  it('reads links and the rest of the text apart, and adds everything at once', async () => {
+    const { onClose, onItemsAdded, sentItems, sentTo } = openModal({
+      'POST /api/found-items/from-text': { body: { items: [sweater] } },
+      'POST /api/found-items/from-link': { body: { items: [sneakers] } },
+    });
+    await findIn('gray sweater https://shop.test/a');
+
+    await screen.findByText('We found 2 pieces');
+    expect(sentTo('/from-link')).toEqual([{ url: 'https://shop.test/a' }]);
+    expect(sentTo('/from-text')).toEqual([{ text: 'gray sweater' }]);
+    expect(screen.getByText('Wool').className).toBe('is-guess');
+    expect(screen.getByText('Gray').className).toBe('');
+    const owned = screen.getByText('You already have a piece with this name.');
+    within(owned.closest('li')!).getByText('White Sneakers');
+
+    await click('Add all 2 pieces');
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(onItemsAdded.mock.calls[0][0]).toHaveLength(2);
+    // Blanks are sent, or the server would pay to look for the details again
+    expect(sentItems()).toContainEqual(expect.objectContaining({ title: 'Gray Sweater', fabrics: '["wool"]', brand: '', seasons: '[]' }));
+    expect(sentItems()).toContainEqual(expect.objectContaining({ title: 'White Sneakers', imageUrl: 'https://shop.test/a.jpg' }));
+  });
+
+  it('gives each piece on a photo its own picture', async () => {
+    const area = { left: 0.1, top: 0.2, width: 0.3, height: 0.4 };
+    const { sentItems } = openModal({ 'POST /api/found-items/from-photo': { body: { items: [{ ...sweater, photoArea: area }] } } });
+    await userEvent.upload(screen.getByLabelText('Choose photos'), new File(['x'], 'rail.jpg', { type: 'image/jpeg' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add 1 piece' }));
+
+    expect(preparePhoto).toHaveBeenCalledWith(expect.anything(), area);
+    await waitFor(() => expect(sentItems()).toHaveLength(1));
+    expect((sentItems()[0].photo as File).name).toBe('part.jpg');
+    expect(sentItems()[0].photoArea).toBeUndefined();
+  });
+
+  it('lets the user correct a piece and leave another out', async () => {
+    const { sentItems } = openModal({ 'POST /api/found-items/from-text': { body: { items: [sweater, sneakers] } } });
+    await findIn('gray sweater, white sneakers');
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave out White Sneakers' }));
+    await click('Change Gray Sweater');
+    await userEvent.clear(screen.getByLabelText('Item Title *'));
+    await userEvent.type(screen.getByLabelText('Item Title *'), 'Blue Sweater');
+    await click('Looks right');
+
+    expect(screen.getByText('Wool').className).toBe('');
+    await click('Add 1 piece');
+    await waitFor(() => expect(sentItems()).toHaveLength(1));
+    expect(sentItems()[0].title).toBe('Blue Sweater');
+  });
+
+  it('says what could not be read, and keeps the rest', async () => {
+    openModal({
+      'POST /api/found-items/from-text': { body: { items: [sweater] } },
+      'POST /api/found-items/from-link': { status: 502, body: { error: 'That shop did not answer.' } },
+    });
+    await findIn('gray sweater https://shop.test/a');
+
+    await screen.findByText('We found 1 piece');
+    expect((await screen.findByRole('alert')).textContent).toBe('https://shop.test/a: That shop did not answer.');
+  });
+
+  it('keeps a piece that could not be added, so that the user can try again', async () => {
+    const { onClose, onItemsAdded } = openModal({
+      'POST /api/found-items/from-text': { body: { items: [sweater] } },
+      'POST /api/items': { status: 500, body: { error: 'Failed to create item' } },
+    });
+    await findIn('gray sweater');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add 1 piece' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe("Gray Sweater wasn't added: Failed to create item");
+    screen.getByRole('button', { name: 'Add 1 piece' });
+    expect(onItemsAdded).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

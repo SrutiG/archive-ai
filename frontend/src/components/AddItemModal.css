@@ -139,80 +139,6 @@
   color: #111827;
 }
 
-.add-item-modal-options {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1.5rem;
-}
-
-.add-item-option {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.5rem;
-  border: 2px solid #e5e7eb;
-  border-radius: 8px;
-  background: white;
-  cursor: pointer;
-  transition: all 0.2s;
-  text-align: left;
-  width: 100%;
-}
-
-.add-item-option:hover:not(:disabled) {
-  border-color: #9ca3af;
-  background-color: #f9fafb;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.add-item-option:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.add-item-option-icon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #374151;
-  transition: color 0.2s;
-}
-
-.add-item-option-icon svg {
-  font-size: 2.5rem;
-  color: inherit;
-}
-
-.add-item-option:hover:not(:disabled) .add-item-option-icon {
-  color: #111827;
-}
-
-.add-item-option-content {
-  flex: 1;
-}
-
-.add-item-option-content h3 {
-  margin: 0 0 0.5rem 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #111827;
-  text-transform: none;
-  font-family: 'Playfair Display', serif;
-  letter-spacing: 0.03em;
-}
-
-.add-item-option-content p {
-  margin: 0;
-  font-size: 0.875rem;
-  color: #6b7280;
-  line-height: 1.5;
-  text-transform: none;
-  font-family: 'Inter', sans-serif;
-}
-
 .add-item-modal-content {
   display: flex;
   flex-direction: column;
@@ -239,87 +165,6 @@
   max-height: 70vh;
   box-shadow: none;
   border-radius: 0;
-}
-
-/* Override EasyItemInputModal when inside modal */
-.add-item-modal-body .EasyItemInputModal {
-  position: relative;
-  background: transparent;
-  padding: 0;
-}
-
-.add-item-modal-body .EasyItemInputModal__container {
-  margin: 0;
-  box-shadow: none;
-  border-radius: 0;
-}
-
-/* Override EasyItemInputModal overlay when inside AddItemModal */
-.add-item-modal-body .easy-item-modal-overlay {
-  position: relative;
-  inset: auto;
-  background: transparent;
-  display: block;
-  padding: 0;
-  z-index: auto;
-}
-
-.add-item-modal-body .easy-item-modal {
-  max-width: 100%;
-  padding: 0;
-  border: none;
-  box-shadow: none;
-  max-height: none;
-  overflow: visible;
-}
-
-.add-item-modal-body .easy-item-modal__close {
-  display: none;
-}
-
-/* Override EasyItemInputModal fonts to match app style */
-.add-item-modal-body .easy-item-modal {
-  font-family: 'Inter', sans-serif;
-}
-
-.add-item-modal-body .easy-item-modal__label {
-  text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
-  font-family: 'Inter', sans-serif !important;
-}
-
-.add-item-modal-body .easy-item-modal__char-count {
-  text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
-  font-family: 'Inter', sans-serif !important;
-}
-
-.add-item-modal-body .easy-item-modal__result-title {
-  text-transform: none !important;
-  letter-spacing: normal !important;
-  font-family: 'Inter', sans-serif !important;
-}
-
-.add-item-modal-body .easy-item-modal__result-meta {
-  text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
-  font-family: 'Inter', sans-serif !important;
-}
-
-.add-item-modal-body .easy-item-modal__helper strong {
-  text-transform: uppercase !important;
-  letter-spacing: 0.08em !important;
-  font-family: 'Inter', sans-serif !important;
-}
-
-/* SectionHeader in EasyItemInputModal should use Playfair Display */
-.add-item-modal-body .easy-item-modal .section-heading,
-.add-item-modal-body .easy-item-modal h2,
-.add-item-modal-body .easy-item-modal h3 {
-  font-family: 'Playfair Display', serif !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.03em !important;
-  text-transform: none !important;
 }
 
 /* Override ItemInput when inside modal */
@@ -356,8 +201,4 @@
 .add-item-modal-body .ItemInput textarea,
 .add-item-modal-body .ItemInput select {
   font-family: 'Inter', sans-serif !important;
-}
-
-.add-from-link-error {
-  margin-top: 8px;
 }

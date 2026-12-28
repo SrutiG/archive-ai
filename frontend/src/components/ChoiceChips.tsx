@@ -13,7 +13,7 @@ interface ChoiceChipsProps {
   hint?: string;
   /** One bar instead of separate chips, for a short scale such as safe to bold. */
   isJoined?: boolean;
-  disabled: boolean;
+  disabled?: boolean;
 }
 
 /** One pick from a short list. */
@@ -31,7 +31,7 @@ const ChoiceChips: React.FC<ChoiceChipsProps> = ({ name, label, choices, value, 
             onChange={() => onChange(choice.value)}
           />
           {choice.swatch && <span className="ChoiceChips__swatch" style={{ background: choice.swatch }} />}
-          {choice.value}
+          {choice.label ?? choice.value}
         </label>
       ))}
       {onClear && value && (

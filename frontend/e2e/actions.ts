@@ -34,7 +34,7 @@ export const itemCard = (page: Page, title: string) => page.locator('.item-card'
 /** Adds an item, and closes the questions about details that the app could not tell. */
 export async function addItem(page: Page, title: string, category: string) {
   await page.getByRole('button', { name: '+ Add Item' }).click();
-  await page.getByRole('button', { name: /Add Manually/ }).click();
+  await page.getByRole('button', { name: 'Fill in a form' }).click();
   await page.getByLabel('Item Title *').fill(title);
   await page.getByLabel('Category *', { exact: true }).selectOption(category);
   await page.locator('.ItemInput button[type="submit"]').click();
