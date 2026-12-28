@@ -74,7 +74,7 @@ Item: ${title}
 ${description ? `Description: ${description}` : ''}
 ${imageUrl ? 'The photo is attached. Use it for details such as neckline, sleeves, length and fit.' : ''}
 
-- category: What the item is, judged from the title, the description and the photo together. Names can mislead: a "Day Glove" with a rubber sole is a shoe. Skirts, shorts and trousers are Bottoms, never Tops.
+- category: What the item is, judged from the title, the description and the photo together. Names can mislead: a "Day Glove" with a rubber sole is a shoe. Skirts, shorts, trousers and overalls are Bottoms, never Tops.
 - subCategory: Specific subcategory (e.g., "T-Shirts", "Jeans", "Skirts", "Ankle Boots", "Rings", "Belts")
 - colors: The most specific options that fit, such as olive rather than green
 - fabrics: What the title or description says it is made of. For jewelry, "silver" or "gold" alone is a color, not a fabric

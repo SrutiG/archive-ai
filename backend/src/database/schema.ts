@@ -198,6 +198,7 @@ export async function prepareSchema(database: Database): Promise<void> {
     await transaction.query(`SELECT pg_advisory_xact_lock(${SCHEMA_LOCK_ID})`);
     await createMissingColumns(transaction);
     await createMissingIndexes(transaction);
+    await moveOverallsToBottoms(transaction);
   });
   await closePublicAccess(database);
 }
@@ -236,6 +237,13 @@ async function createMissingIndexes(transaction: Queryable): Promise<void> {
       await transaction.query(`CREATE ${definition}`);
     }
   }
+}
+
+/** Overalls were once saved as dresses, but they need a top, like any other bottoms. */
+async function moveOverallsToBottoms(transaction: Queryable): Promise<void> {
+  await transaction.query(
+    "UPDATE wardrobe_items SET category = 'Bottoms' WHERE category = 'Dresses' AND sub_category = 'Overalls'"
+  );
 }
 
 /**

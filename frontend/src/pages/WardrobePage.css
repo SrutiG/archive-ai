@@ -4,14 +4,10 @@
   padding: 3rem 2rem;
 }
 
-.WardrobePage h1 {
-  /* Using global page-header styles */
-}
-
-.WardrobePage__actions {
-  display: flex;
-  justify-content: flex-start;
-  margin-bottom: 2rem;
+/* Also on a phone, where other pages put the actions below the title */
+.WardrobePage .ds-page-header__actions {
+  position: absolute;
+  margin: 0;
 }
 
 .loading-container {
@@ -48,17 +44,21 @@
 }
 
 @media (max-width: 768px) {
+  /* Small enough for the title and the button to fit side by side */
+  .WardrobePage .ds-heading--h1 {
+    font-size: 1.5rem;
+  }
+
+  .WardrobePage .ds-page-header__actions .ds-button {
+    padding-inline: 1rem;
+  }
+
   .WardrobePage {
     max-width: 100%;
     margin: 0;
     padding: 2rem 1.5rem 3rem 1.5rem;
   }
 
-  .WardrobePage__actions {
-    justify-content: flex-start;
-    margin-bottom: 1.5rem;
-  }
-  
   .loading-container {
     padding: 3rem 1rem;
     min-height: 200px;

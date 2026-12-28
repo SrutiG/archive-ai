@@ -4,9 +4,11 @@ import { Message } from '../design-system';
 import { reportFailure } from '../utils/errorReports';
 import { countPieces, deleteItems } from '../utils/suggestedPieces';
 
+/** The pieces that were added, or that the user closed the card. */
+export type Outcome = WardrobeItem[] | 'dismissed';
+
 interface SuggestionOutcomeProps {
-  /** The pieces that were added, or that the user closed the card. */
-  outcome: WardrobeItem[] | 'dismissed';
+  outcome: Outcome;
   onItemRemoved: (id: string) => void;
   /** Brings back a dismissed card. Returns whether that was saved. */
   onRestore: () => Promise<boolean>;

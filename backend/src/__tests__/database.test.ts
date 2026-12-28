@@ -296,4 +296,21 @@ describe('a database from an older version', () => {
     expect(await old.query("SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity")).toEqual([]);
     await old.close();
   });
+
+  it('moves overalls that were saved as dresses to the bottoms', async () => {
+    const old = openLocalDatabase('memory://');
+    await prepareSchema(old);
+    await old.query("INSERT INTO users (id, name, created_at) VALUES ('u1', 'Local', 'today')");
+    await old.query(`INSERT INTO wardrobe_items (id, user_id, title, category, sub_category, created_at) VALUES
+      ('i1', 'u1', 'Denim Overalls', 'Dresses', 'Overalls', 'today'),
+      ('i2', 'u1', 'Slip Dress', 'Dresses', 'Dresses', 'today')`);
+
+    await prepareSchema(old);
+
+    expect(await old.query('SELECT id, category FROM wardrobe_items ORDER BY id')).toEqual([
+      { id: 'i1', category: 'Bottoms' },
+      { id: 'i2', category: 'Dresses' },
+    ]);
+    await old.close();
+  });
 });

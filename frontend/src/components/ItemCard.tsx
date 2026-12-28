@@ -9,9 +9,6 @@ interface ItemCardProps {
   apiUrl: string;
 }
 
-const displayCategory = ({ category, subCategory }: WardrobeItem) =>
-  subCategory && subCategory.toLowerCase() !== 'other' ? subCategory : category;
-
 const ItemCard: React.FC<ItemCardProps> = ({ item, onOpen, apiUrl }) => (
   <button
     type="button"
@@ -29,12 +26,8 @@ const ItemCard: React.FC<ItemCardProps> = ({ item, onOpen, apiUrl }) => (
         exampleLabel="Example photo"
         loading="lazy"
       />
-      <span className="item-category">{displayCategory(item)}</span>
     </span>
-    <span className="item-info">
-      <span className="item-title">{item.title}</span>
-      {item.description && <span className="item-description">{item.description}</span>}
-    </span>
+    <span className="item-title">{item.title}</span>
   </button>
 );
 

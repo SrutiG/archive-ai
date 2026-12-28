@@ -11,10 +11,10 @@ const findCategories = optionFinder(CATEGORIES, {
     'sweatshirt', 'bodysuit',
   ]),
   Bottoms: [
-    ...withPlurals(['pant', 'trouser', 'jean', 'skirt', 'legging', 'jogger', 'sweatpant', 'culotte']),
+    ...withPlurals(['pant', 'trouser', 'jean', 'skirt', 'legging', 'jogger', 'sweatpant', 'culotte', 'overall']),
     'shorts', 'palazzos',
   ],
-  Dresses: withPlurals(['dress', 'gown', 'jumpsuit', 'romper', 'overall']),
+  Dresses: withPlurals(['dress', 'gown', 'jumpsuit', 'romper']),
   Outerwear: withPlurals(['jacket', 'coat', 'blazer', 'vest', 'parka', 'bomber', 'trench', 'windbreaker']),
   Shoes: [
     ...withPlurals([

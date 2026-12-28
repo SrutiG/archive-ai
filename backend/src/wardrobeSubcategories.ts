@@ -68,6 +68,8 @@ const CATEGORY_SUBCATEGORY_DEFINITIONS: Record<string, SubcategoryDefinition[]> 
     DEFAULT_OTHER,
   ],
   Bottoms: [
+    // Before the jeans, because overalls are often denim
+    { name: 'Overalls', keywords: ['overall', 'dungaree'] },
     { name: 'Jeans', keywords: ['jean', 'denim'] },
     { name: 'Pants', keywords: ['pant', 'trouser', 'slack', 'chino'] },
     { name: 'Skirt', keywords: ['skirt'] },
@@ -119,13 +121,11 @@ const CATEGORY_SUBCATEGORY_DEFINITIONS: Record<string, SubcategoryDefinition[]> 
   Dresses: [
     { name: 'Dresses', keywords: ['dress', 'gown'] },
     { name: 'Jumpsuits & Rompers', keywords: ['jumpsuit', 'romper', 'playsuit'] },
-    { name: 'Overalls', keywords: ['overall', 'dungaree'] },
     DEFAULT_OTHER,
   ],
   'Dresses & One-Pieces': [
     { name: 'Dresses', keywords: ['dress', 'gown'] },
     { name: 'Jumpsuits & Rompers', keywords: ['jumpsuit', 'romper', 'playsuit'] },
-    { name: 'Overalls', keywords: ['overall', 'dungaree'] },
     DEFAULT_OTHER,
   ],
   'Underwear & Sleepwear': [

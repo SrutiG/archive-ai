@@ -26,7 +26,7 @@ function requiredSetting(name: string): string {
 }
 
 export async function waitForWardrobe(page: Page) {
-  await expect(page.getByRole('heading', { name: /^Your Wardrobe/, level: 2 })).toBeVisible();
+  await expect(page.getByText(/^\d+ pieces?$/)).toBeVisible();
 }
 
 export const itemCard = (page: Page, title: string) => page.locator('.item-card').filter({ hasText: title });
