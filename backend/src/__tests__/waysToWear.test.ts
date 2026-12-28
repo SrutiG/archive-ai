@@ -1,0 +1,117 @@
+import * as db from '../database';
+import type { WardrobeItem } from '../domain';
+import { OUTFIT_GENERATORS, type OutfitBrief } from '../services/outfitGenerators';
+import { pickWaysToWear } from '../services/outfitGenerators/waysToWear';
+import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
+
+const item = (id: string, category: string, details: Partial<WardrobeItem> = {}): WardrobeItem => ({
+  id,
+  title: `Item ${id}`,
+  category,
+  createdAt: '2026-01-01T00:00:00Z',
+  ...details,
+});
+
+const TEE = item('tee', 'Tops');
+const CARDIGAN = item('cardigan', 'Tops', { title: 'Black Cardigan', subCategory: 'Sweaters' });
+const LONG_SKIRT = item('skirt', 'Bottoms', { subCategory: 'Skirt', silhouettes: ['maxi'] });
+const JOGGERS = item('joggers', 'Bottoms', { silhouettes: ['tapered-leg', 'full-length'] });
+const WIDE_PANTS = item('wide pants', 'Bottoms', { silhouettes: ['wide-leg', 'full-length'] });
+const WOOL_SCARF = item('scarf', 'Accessories', { subCategory: 'Scarf', warmth: 'warm' });
+const BOOTS = item('boots', 'Shoes');
+const WARDROBE = [TEE, CARDIGAN, LONG_SKIRT, JOGGERS, WIDE_PANTS, WOOL_SCARF, BOOTS];
+
+const waysFor = (wardrobe: WardrobeItem[], prompt?: string, selectedItems: WardrobeItem[] = []) =>
+  pickWaysToWear({ wardrobe, selectedItems, prompt }, 20);
+const piecesFor = (...request: Parameters<typeof waysFor>) => new Set(waysFor(...request).flatMap(({ items }) => items.map(({ id }) => id)));
+
+describe('picking other ways to wear the pieces someone owns', () => {
+  it('finds none in a wardrobe without a piece that allows it', () => {
+    expect(waysFor([TEE, JOGGERS, BOOTS])).toEqual([]);
+  });
+
+  it('gives no more ideas than asked for', () => {
+    expect(pickWaysToWear({ wardrobe: WARDROBE, selectedItems: [] }, 1)).toHaveLength(1);
+  });
+
+  it.each([
+    ['Temperature: 40°F at home', true],
+    ['Temperature: 5°C at home', true],
+    ['Temperature: 80°F at home', false],
+    ['Temperature: 30°C at home', false],
+  ])('at "%s", suggests the scarf as a cape: %s', (prompt, suggested) => {
+    expect(piecesFor(WARDROBE, prompt).has('scarf')).toBe(suggested);
+  });
+
+  it('pins a long skirt up over narrow pants only', () => {
+    const [pinned] = waysFor([LONG_SKIRT, JOGGERS, WIDE_PANTS]);
+    expect(pinned.over).toEqual([JOGGERS]);
+    expect(waysFor([LONG_SKIRT, WIDE_PANTS])).toEqual([]);
+  });
+
+  it('crosses belts only for someone who owns two', () => {
+    const belts = ['thin', 'wide'].map(id => item(id, 'Accessories', { subCategory: 'Belt' }));
+    expect(waysFor(belts)).toHaveLength(1);
+    expect(waysFor(belts.slice(1))).toEqual([]);
+  });
+
+  it('leaves out pieces that hurt after a few minutes, are worn alone, or cannot go with what the user picked', () => {
+    expect(waysFor([{ ...CARDIGAN, comfort: 'few-minutes' }])).toEqual([]);
+    expect(waysFor([{ ...CARDIGAN, layering: 'alone' }])).toEqual([]);
+    const picked = item('silk scarf', 'Accessories', { subCategory: 'Scarf' });
+    expect(piecesFor([WOOL_SCARF, picked], 'Temperature: 40°F', [picked]).has('scarf')).toBe(false);
+  });
+});
+
+describe('other ways to wear a piece in a set of outfits', () => {
+  const HEADING = '# Ways to wear a piece';
+  const makeOutfits = (prompt: string) => {
+    const brief: OutfitBrief = {
+      wardrobe: WARDROBE, prompt, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [],
+    };
+    return OUTFIT_GENERATORS.stylist.makeOutfits(brief);
+  };
+  const prompts = (): string[] => fakeCreateCompletion.mock.calls.map(([call]) => call.messages[1].content);
+  const outfit = { items: [1, 4, 7], reason: 'It works.', tips: ['Roll the cuffs.'] };
+
+  beforeAll(() => db.initializeSchema());
+  afterAll(() => db.closeDatabase());
+
+  beforeEach(() => {
+    process.env.OPENAI_API_KEY = 'test';
+  });
+
+  afterEach(() => {
+    resetFakeAI();
+    delete process.env.OPENAI_API_KEY;
+  });
+
+  it.each([
+    ['Surprise (things you would not have put together yourself)', 'Build outfit 1, outfit 3, and outfit 5 around'],
+    ['Bold (unusual pairings and statement pieces)', 'Build outfit 2 and outfit 4 around'],
+  ])('are named for %s, and not again when the set is filled up', async (boldness, task) => {
+    queueAIResponse({ outfits: [outfit] });
+    queueAIResponse({ outfits: [] });
+    await makeOutfits(`Boldness: ${boldness}. Temperature: 40°F at home`);
+
+    const [first, second] = prompts();
+    expect(first.split(HEADING)[1]).toContain(task);
+    expect(second).not.toContain(HEADING);
+  });
+
+  it.each(['Boldness: Safe (easy, familiar combinations)', 'Something bold for brunch'])('are left out for "%s"', async prompt => {
+    queueAIResponse({ outfits: [outfit] });
+    await makeOutfits(prompt);
+    expect(prompts()[0]).not.toContain(HEADING);
+  });
+
+  it('are shown first in the tips, and the piece is in the outfit even when the AI leaves it out of the items', async () => {
+    const how = 'Wear it back to front, buttoned down the back';
+    queueAIResponse({ outfits: [{ ...outfit, worn: [{ item: 2, how }] }] });
+    const { outfits } = await makeOutfits('Boldness: Surprise');
+
+    expect(outfits[0].items).toContain(CARDIGAN);
+    expect(outfits[0].worn).toEqual([{ itemId: 'cardigan', how }]);
+    expect(outfits[0].tips).toEqual([`Black Cardigan: ${how}`, 'Roll the cuffs.']);
+  });
+});

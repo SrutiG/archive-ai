@@ -560,7 +560,7 @@ describe('comparing two models', () => {
     answerBoth();
     const response = await generate({ prompt: 'Picnic' });
     expect(response.body.outfits).toEqual([
-      { items: expect.arrayContaining(['Item tee', 'Item jeans', 'Item boots']), justification: 'It works.', stylingSuggestions: [] },
+      { items: expect.arrayContaining(['Item tee', 'Item jeans', 'Item boots']), worn: [], justification: 'It works.', stylingSuggestions: [] },
     ]);
     expect(await db.getRecentlyShownOutfits(user.id, 5)).toEqual([[own('tee'), own('jeans'), own('boots')]]);
   });
