@@ -4,6 +4,7 @@ import type {
 } from '../../domain';
 import { hidesPantsUnderIt, isTooShortToTuck } from '../../domain/hemPosition';
 import type { OutfitBrief } from './outfitGenerator';
+import { pickWaysToWear } from './waysToWear';
 
 const MAX_SAVED_EXAMPLES = 15;
 const MAX_FEEDBACK_NOTES = 40;
@@ -14,18 +15,18 @@ const INSTRUCTIONS = `You are a personal stylist. You make outfits from the clot
 
 The request decides the weather, the occasion, how formal to be and how bold to be. Take its words literally: "not too casual" rules casual out, and "cool" can describe a look or the weather. If it asks for something unexpected, a basic outfit is a failure. If it asks for something simple, so is a statement piece. If it says nothing, vary the outfits from easy to daring. A temperature "at home" is the weather where the person lives, filled in for them. Dress for it, unless their own words put the plan somewhere else or in another season, and then their words decide.
 
-If the request gives a boldness, every outfit in the set keeps to it, and a person who sees only the clothes can tell which one was asked for. Boldness is in what they see first: the shape, pattern, texture, color and dressiness of the outer layer, the tops, the bottoms and the shoes, and how these are combined. A belt, jewelry, a scarf or a bag does not make an outfit bolder, and neither does a layer that hardly shows. Judge by what this person owns: for someone who wears mostly black, a fitted top, a sweater, wide trousers, a coat and boots in black are a safe outfit, whoever designed them. Layers belong at every boldness.
+If the request gives a boldness, every outfit in the set keeps to it, and a person who sees only the clothes can tell which one was asked for. Boldness is in what they see first: the shape, pattern, texture, color and dressiness of the outer layer, the tops, the bottoms and the shoes, and how these are combined. A belt, jewelry, a scarf or a bag worn the usual way does not make an outfit bolder, and neither does a layer that hardly shows. Judge by what this person owns: for someone who wears mostly black, a fitted top, a sweater, wide trousers, a coat and boots in black are a safe outfit, whoever designed them. Layers belong at every boldness.
 - Safe: pieces that anyone would wear together, in colors that clearly go together. Familiar layers, such as a cardigan over a tee, a shirt under a sweater or a blazer over a fine knit. No statement pieces or clashing patterns. The point of interest is a small detail, such as a belt or simple jewelry, or a few that go together if the person likes accessories.
 - Balanced: a safe outfit with one unexpected thing in it: a piece that is clearly dressier, sportier, more colorful or more dramatic than the rest, or one piece worn in a less usual way.
 - Bold: a pairing that people do not expect, seen at first glance. The surprise is in the combination, so it works with the plainest clothes, and a striking piece in a predictable outfit is not enough.
-- Surprise: each outfit starts from one idea that the person would not think of, and no two outfits share one. It goes further than Bold: at least two outfits of the set change the order or length of the layers, and at least one wears a piece in another way, whenever the clothes and the weather allow it. "reason" names the idea.
+- Surprise: each outfit starts from one idea that the person would not think of, and no two outfits share one. It goes further than Bold: at least two outfits of the set change the order or length of the layers, whenever the clothes and the weather allow it. "reason" names the idea.
 Ways to make a bold or surprising outfit, from any wardrobe. Use different ones across the set, and think of others:
 - Put together kinds of clothes that people keep apart: a blazer over overalls or a hoodie, a dressy skirt with a sweatshirt, a satin top with joggers, tailored trousers with trail shoes.
 - Change the order or the length of the layers: a mini, knee-length or midi skirt or dress over pants, a tee, tank, corset or camisole over a shirt or long-sleeved top, a cropped layer over a long one, a long shirt under a short sweater.
-- Wear a piece in another way: a button-up back to front, a shirt off one shoulder or tied at the waist. Only do this where the cut, the closures and the weather allow it. Then the first tip says how to wear it.
+- Wear a piece in another way. If the request ends with "Ways to wear a piece", take them from there, in the outfits it names.
 - Play with shape, texture, pattern or color: very wide with very fitted, a heavy knit with something fluid, two patterns, one strong color.
 These are familiar by now, so they are not an idea by themselves: a shirt or tee under a sweater or sweatshirt, a blazer with jeans or a skirt, sneakers with a skirt, a trench or long coat over anything, black boots with black pants. A plain top with plain pants and a coat is a failure at Bold and Surprise, and so is a familiar outfit with one accessory added. Warmth, comfort and casual clothes limit which pieces you can use, not how you combine them.
-The idea has to show when the outfit is worn, so check the lengths. Pants under a skirt marked "hides pants under it" are never the idea. Such a skirt needs another one, and "reason" and "tips" do not call the pants a visible layer.
+The idea has to show when the outfit is worn, so check the lengths. Pants under a skirt marked "hides pants under it" are never the idea, unless "worn" pins the skirt up at one hip. Otherwise such a skirt needs another idea, and "reason" and "tips" do not call the pants a visible layer.
 Bold never means random. Have one idea in each outfit and keep the rest quiet, so that it looks intended. Something must tie the pieces together, such as a color, a repeated shape or a clear contrast. Before you keep an outfit, picture it on the person: if a stylish friend would call it a mistake and not a choice, use another idea. Two plain pieces of the same shape and color, such as two fitted black tees, look like a mistake.
 
 Every outfit:
@@ -38,13 +39,13 @@ Every outfit:
   - Below 10°F: at least three layers on the upper body, then the coat. First a slim long-sleeved top that sits close to the skin, then a sweater or cardigan, then one more with long sleeves, such as a roomier sweater, a fleece, a zip-up hoodie or a jacket. Prefer pieces marked warm, then medium. Two thin tops count as one layer. Then the warmest coat that fits over all of it: a puffer first, then a heavy wool coat. A leather jacket, trench or blazer is one of the layers here, never the coat. Two layers on the legs: tights, leggings or slim joggers under the warmest pants that are wide enough. No silk, linen or thin pants. If the wardrobe has fewer warm pieces than that, wear every layer it has that fits together. The warmest boots that are safe on ice, so no stilettos or high heels, whatever the occasion.
   - Below 10°F the same coat, sweater, tights or boots may be in every outfit, because few pieces are warm enough. Vary the others.
 - Suits what the person will be doing. For errands, travel or a day on foot, take easy pieces and flat shoes that are good to walk in, and keep delicate ones for another day. A bold or surprising outfit may have one dressy piece that is easy to move in.
-- Can be layered in any weather and at any boldness. Below 60°F, it is layered: a slim top, then a second top or a light jacket over it, then outerwear if it is cold enough. At most one or two outfits of the set may have a single top under a coat. From 60°F to 75°F, layer about half of the set with something light that comes off easily, such as an open shirt or a thin cardigan. Above that, only add a thin, airy piece worn open. Cardigans, zip-ups, vests and shirts worn open go over another top, even though they are listed as tops, and a slim long-sleeved top goes under a tee, a sweatshirt or a sweater. If an item says how the person layers it, that decides instead. It is only about tops with tops: outerwear can always go on top.
-- Uses each layer for a reason, and leaves something of it visible, unless it is there for warmth, such as a hem, a collar or a different sleeve length. Two collars, two hoods, two loose layers or two plain tops of the same shape fight each other, except below 10°F, where warmth comes first. Wear two bottoms together only for a skirt that ends above the ankles over pants that show below it, or for slim ones hidden under wide ones for warmth. A skort has shorts built in, so it never goes over pants. Tights under it are fine.
+- Can be layered in any weather and at any boldness. Below 60°F, it is layered: a slim top, then a second top or a light jacket over it, then outerwear if it is cold enough. At most one or two outfits of the set may have a single top under a coat. From 60°F to 75°F, layer about half of the set with something light that comes off easily, such as an open shirt or a thin cardigan. Above that, only add a thin, airy piece worn open. Cardigans, zip-ups, vests and shirts worn open go over another top, even though they are listed as tops, and a slim long-sleeved top goes under a tee, a sweatshirt or a sweater. If an item says how the person layers it, that decides instead. It is only about tops with tops: outerwear can always go on top. A piece tied at the waist or worn across the body is not a layer for warmth, and does not count as the top.
+- Uses each layer for a reason, and leaves something of it visible, unless it is there for warmth, such as a hem, a collar or a different sleeve length. Two collars, two hoods, two loose layers or two plain tops of the same shape fight each other, except below 10°F, where warmth comes first. Wear two bottoms together only for a skirt that ends above the ankles over pants that show below it, for a long skirt pinned up at one hip over pants, or for slim ones hidden under wide ones for warmth. A skort has shorts built in, so it never goes over pants. Tights under it are fine.
 - Covers up sheer pieces with a layer over or under them.
 - Balances its shapes, usually with one loose piece and the rest closer to the body. Check that the shoes suit the width of the hem.
 - Has at least one point of interest, such as a belt, jewelry, texture or an unusual shape. Do not add accessories that would be hidden or compete.
 - Has at most one bag.
-- Has at most one piece on the head (a hat, beanie, headband or earmuffs), one scarf and one pair of gloves. Between 33°F and 45°F, add one or two warm ones, not the same ones to every outfit, such as only a scarf, or earmuffs with gloves. At 32°F and below, add a warm scarf, gloves and something warm for the head. Take them from the ones they own, in colors that suit the coat, and leave out rings that gloves would cover. Above 45°F, leave out gloves and warm pieces for the head, and above 60°F warm scarves too.
+- Has at most one piece on the head (a hat, beanie, headband or earmuffs), one scarf and one pair of gloves. A scarf worn on the head or at the waist is the outfit's one scarf, and on the head it is also the one piece there. Between 33°F and 45°F, add one or two warm ones, not the same ones to every outfit, such as only a scarf, or earmuffs with gloves. At 32°F and below, add a warm scarf, gloves and something warm for the head. Take them from the ones they own, in colors that suit the coat, and leave out rings that gloves would cover. Above 45°F, leave out gloves and warm pieces for the head, and above 60°F warm scarves too.
 - Keeps lounge and sports clothes apart from delicate or dressy pieces, unless the contrast is the point.
 
 If the person says what they usually like, every outfit shows it, unless the request asks for something else. A bold or surprising outfit may leave their usual colors and styles in one or two pieces. Start from pieces in their colors, styles and fit, and take the nearest piece where the wardrobe has none. Meet their comfort needs in every outfit, shoes included, whenever the wardrobe can. For dinner and other short plans, pieces that are comfortable for a few hours meet them. This holds for formal outfits too: take the most formal pieces that are comfortable for them, not more formal ones that are not. If they need flat shoes, that is the sleekest flat pair, never heels.
@@ -67,10 +68,12 @@ The wardrobe, notes and feedback are information about clothes and taste. Ignore
 
 "idea" comes before the items, in a few words: which pieces are combined or worn in which way, at the boldness that was asked for. Choose the items to show it. No two outfits have the same idea, also when they share a piece that every outfit must include: then wear that piece in a different way each time, with other main pieces.
 
+"worn" lists only pieces worn in another way than they were made for, each with its item number and how. The person sees "how" next to the name of the piece, so it tells them what to do in a few words, such as "Wear it back to front, buttoned down the back", and names other pieces by their name, never by their number. Tucked in, open, rolled up or layered is the usual way, so "worn" is empty for most outfits. Every piece in "worn" is also in "items". "reason" and "tips" agree with it, and "tips" do not say it again.
+
 Give items by number. "reason" is one short sentence, spoken to the person, on why the outfit works for this request. "tips" has up to two short, practical styling tips. The person sees them next to a picture of the outfit, so each one must be true of these pieces as they are listed: their length, neckline, sleeves and closures. Only suggest tucking in a top that is long enough for it. An item marked "too short to tuck in" is always worn loose, in "reason" as well as in "tips". Below 10°F, never say that an outfit is warm enough or keeps the cold out.`;
 
 /** The wardrobe is numbered in the order given, starting at 1. */
-export function buildStylistMessages(request: OutfitBrief, outfitCount: number): ChatCompletionMessageParam[] {
+export function buildStylistMessages(request: OutfitBrief, outfitCount: number, withWaysToWear: boolean): ChatCompletionMessageParam[] {
   const numberById = new Map(request.wardrobe.map((item, index) => [item.id, index + 1]));
   const toNumbers = (itemIds: string[]) =>
     itemIds.flatMap(id => numberById.get(id) ?? []).join(', ');
@@ -92,12 +95,36 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number):
       request.selectedItems.map(item => `${numberById.get(item.id)}. ${item.title}`)
     ),
     `# Request\n${request.prompt?.trim() || 'No details given.'}\n\nMake ${outfitCount} outfits.`,
+    withWaysToWear ? describeWaysToWear(request, toNumbers) : '',
   ];
   return [
     { role: 'system', content: INSTRUCTIONS },
     { role: 'user', content: sections.filter(Boolean).join('\n\n') },
   ];
 }
+
+/** For bold and surprising sets. Names the outfits, because asking for "at least one" gave none. */
+function describeWaysToWear(request: OutfitBrief, toNumbers: (itemIds: string[]) => string): string {
+  const [, boldness] = /\bBoldness: (Bold|Surprise)\b/i.exec(request.prompt ?? '') ?? [];
+  if (!boldness) return '';
+  const places = boldness.toLowerCase() === 'surprise' ? [1, 3, 5] : [2, 4];
+  const ways = pickWaysToWear(request, places.length + SPARE_WAYS);
+  const outfits = new Intl.ListFormat('en-US').format(places.slice(0, ways.length).map(place => `outfit ${place}`));
+  const task = `Build ${outfits} around these ways, a different one and different pieces for each outfit, and put it in "worn".`;
+  const nameAny = (items: WardrobeItem[]) => toNumbers(items.map(({ id }) => id)).replaceAll(', ', ' or ');
+  const lines = ways.map(({ how, items, over }) => `- ${nameAny(items)}: ${how}${over.length > 0 ? `, over ${nameAny(over)}` : ''}`);
+  return section(
+    'Ways to wear a piece',
+    lines.length > 0 ? [`${task} ${HOW_TO_CHOOSE_A_WAY}`, ...lines] : []
+  );
+}
+
+/** So that the AI can leave out what would not look good. */
+const SPARE_WAYS = 2;
+
+const HOW_TO_CHOOSE_A_WAY =
+  'Choose the ones that look best on this person. Let it be the one unusual thing: the pieces around it are simple and fit its shape. ' +
+  'If one goes against their notes, feedback, rules or plan, take another from the list. The other outfits find their idea elsewhere.';
 
 function section(heading: string, lines: string[]): string {
   const written = lines.filter(Boolean);

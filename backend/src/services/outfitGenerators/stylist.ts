@@ -6,7 +6,7 @@ import { buildStylistMessages } from './stylistPrompt';
 
 interface OutfitAnswer {
   fahrenheit: number | null;
-  outfits: Array<{ items: number[]; reason: string; tips: string[] }>;
+  outfits: Array<{ worn?: Array<{ item: number; how: string }>; items: number[]; reason: string; tips: string[] }>;
 }
 
 const ANSWER_SCHEMA = objectSchema({
@@ -14,7 +14,14 @@ const ANSWER_SCHEMA = objectSchema({
   fahrenheit: { type: ['integer', 'null'] },
   // The idea is unused here. Without it before the items, the AI makes bold outfits as safe as any other
   outfits: arrayOf(
-    objectSchema({ idea: STRING, items: arrayOf({ type: 'integer' }), reason: STRING, tips: arrayOf(STRING) })
+    objectSchema({
+      idea: STRING,
+      // Before the items and the tips, so that they are chosen to go with it
+      worn: arrayOf(objectSchema({ item: { type: 'integer' }, how: STRING })),
+      items: arrayOf({ type: 'integer' }),
+      reason: STRING,
+      tips: arrayOf(STRING),
+    })
   ),
 });
 
@@ -28,15 +35,18 @@ export class StylistGenerator extends OutfitGenerator {
     this.model = AI_FEATURES[feature].model;
   }
 
-  protected async suggestOutfits(brief: OutfitBrief, count: number): Promise<OutfitSet> {
+  protected async suggestOutfits(brief: OutfitBrief, count: number, isFirstTry: boolean): Promise<OutfitSet> {
     const { fahrenheit, outfits } = await requestJson<OutfitAnswer>(
       this.feature,
       ANSWER_SCHEMA,
-      buildStylistMessages(brief, count)
+      buildStylistMessages(brief, count, isFirstTry)
     );
-    const usable = outfits.flatMap(({ items: numbers, reason, tips }) => {
-      const items = findItems(numbers, brief.wardrobe);
-      return items ? [{ items, reason, tips }] : [];
+    const usable = outfits.flatMap(({ worn = [], items: numbers, reason, tips }) => {
+      const items = findItems([...numbers, ...worn.map(({ item }) => item)], brief.wardrobe);
+      const wornByItem = worn.map(({ item, how }) => ({ itemId: brief.wardrobe[item - 1]?.id, how }));
+      const waysToWear = wornByItem.map(({ itemId, how }) => `${items?.find(({ id }) => id === itemId)?.title}: ${how}`);
+      // First, because without them the person would not know that a piece is worn in another way
+      return items ? [{ items, worn: wornByItem, reason, tips: [...waysToWear, ...tips] }] : [];
     });
     return { outfits: usable, fahrenheit: fahrenheit ?? null };
   }

@@ -1,6 +1,6 @@
 import { AIServiceError } from '../../aiClient';
 import {
-  breaksRule, type OutfitComparison, type OutfitFeedback, type SavedOutfit, type StyleRule, type WardrobeItem,
+  breaksRule, type OutfitComparison, type OutfitFeedback, type SavedOutfit, type StyleRule, type WardrobeItem, type WornPiece,
 } from '../../domain';
 import { hasLayersForCold } from '../../domain/coldWeather';
 import { includesShoes, isRepeat, isWearable, layersPieceWornAlone } from '../../domain/outfitChecks';
@@ -27,6 +27,8 @@ export interface OutfitBrief {
 
 export interface GeneratedOutfit {
   items: WardrobeItem[];
+  /** The pieces that are worn in another way than they were made for, such as back to front. */
+  worn: WornPiece[];
   reason: string;
   tips: string[];
 }
@@ -53,13 +55,13 @@ export abstract class OutfitGenerator {
   /** The AI model it uses, for the test bench report. */
   abstract readonly model: string;
 
-  /** May suggest outfits that break the rules or repeat earlier ones. */
-  protected abstract suggestOutfits(brief: OutfitBrief, count: number): Promise<OutfitSet>;
+  /** May suggest outfits that break the rules or repeat earlier ones. `isFirstTry` is false when it fills up a set. */
+  protected abstract suggestOutfits(brief: OutfitBrief, count: number, isFirstTry: boolean): Promise<OutfitSet>;
 
   async makeOutfits(brief: OutfitBrief): Promise<OutfitSet> {
     // Items chosen for this request win over a rule that keeps them apart.
     const styleRules = brief.styleRules.filter(rule => !breaksRule(brief.selectedItems, rule));
-    const { outfits, fahrenheit } = await this.suggestOutfits({ ...brief, styleRules }, OUTFITS_REQUESTED);
+    const { outfits, fahrenheit } = await this.suggestOutfits({ ...brief, styleRules }, OUTFITS_REQUESTED, true);
     let shown = chooseOutfits(outfits, { ...brief, styleRules }, fahrenheit);
 
     if (shown.length < OUTFITS_SHOWN) {
@@ -78,7 +80,8 @@ export abstract class OutfitGenerator {
     try {
       const { outfits } = await this.suggestOutfits(
         { ...brief, recentOutfits: [...triedIds, ...brief.recentOutfits] },
-        missing + SPARES_IN_SECOND_TRY
+        missing + SPARES_IN_SECOND_TRY,
+        false
       );
       return outfits;
     } catch (error) {
