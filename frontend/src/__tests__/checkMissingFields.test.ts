@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WardrobeItem } from '../App';
 import { checkMissingFields } from '../utils/checkMissingFields';
+import { askAbout, getAnswerOptions } from '../utils/missingFieldAnswers';
 
 const item = (overrides: Partial<WardrobeItem>): WardrobeItem => ({
   id: 'item-1',
@@ -21,6 +22,48 @@ describe('checkMissingFields', () => {
     expect(missingFor({ category: 'Shoes' })).toEqual(['color', 'warmth', 'dressiness']);
     expect(missingFor({ category: 'Bags' })).toEqual(['color', 'size']);
     expect(missingFor({ category: 'Jewelry' })).toEqual(['color']);
+  });
+
+  it.each([
+    ['Accessories', 'Belt'],
+    ['Accessories', 'Sunglasses'],
+    // Where a ring ends up when it is not saved as jewelry
+    ['Accessories', 'Other'],
+    ['Jewelry', 'Ring'],
+    ['Bags', 'Tote'],
+    ['Swimwear', 'Swimwear'],
+  ])('does not ask how warm a piece is in %s, %s', (category, subCategory) => {
+    expect(missingFor({ category, subCategory })).not.toContain('warmth');
+  });
+
+  it.each(['Beanie', 'Scarf', 'Gloves', 'Tights'])('asks how warm an accessory is that keeps you warm: %s', subCategory => {
+    expect(missingFor({ category: 'Accessories', subCategory })).toContain('warmth');
+  });
+
+  it.each(['Swimwear', 'Underwear & Sleepwear', 'Activewear'])('does not ask how dressy %s is', category => {
+    expect(missingFor({ category })).not.toContain('dressiness');
+  });
+
+  it('asks about sandals and other shoes in words that fit them', () => {
+    const labels = (kind: Partial<WardrobeItem>) => getAnswerOptions('warmth', item(kind)).map(({ label }) => label);
+    const sandals = { title: 'Cork Sandals', category: 'Shoes', subCategory: 'Sandals' };
+    expect(askAbout('warmth', item(sandals))).toBe('Would you wear your Cork Sandals on a hot day?');
+    expect(labels(sandals)).toEqual(['Yes', 'No']);
+    expect(labels({ category: 'Shoes', subCategory: 'Boots' })).toEqual(['Hot days', 'Mild days', 'Cold days']);
+  });
+
+  it('offers only lengths that suit the piece', () => {
+    const lengthsOf = (subCategory: string) =>
+      getAnswerOptions('length', item({ category: 'Bottoms', subCategory })).map(({ value }) => value);
+    expect(lengthsOf('Skirt')).toContain('mini');
+    expect(lengthsOf('Skirt')).not.toContain('ankle-length');
+    expect(lengthsOf('Jeans')).toContain('ankle-length');
+    expect(lengthsOf('Jeans')).not.toContain('mini');
+    expect(missingFor({ category: 'Bottoms', subCategory: 'Shorts' })).not.toContain('length');
+  });
+
+  it('does not ask for the neckline of a strapless top', () => {
+    expect(missingFor({ category: 'Tops', silhouettes: ['strapless'] })).not.toContain('neckline');
   });
 
   it('asks about the material only when there is a guess to confirm', () => {

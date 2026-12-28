@@ -1,8 +1,9 @@
 import type { WardrobeColorOption, WardrobeFormalityOption, WardrobeItem, WardrobeSilhouetteOption } from '../App';
 import type { AutocompleteOption } from '../components/AttributeAutocomplete';
-import { BOTTOM_LENGTHS, NECKLINES, OUTERWEAR_NECKLINES, RISES, TOP_LENGTHS } from '../constants/silhouetteGroups';
-import { BAG_SIZE_OPTIONS, COLOR_OPTIONS, SILHOUETTE_OPTIONS, WARMTH_OPTIONS } from '../constants/wardrobeAttributes';
+import { NECKLINES, OUTERWEAR_NECKLINES, RISES } from '../constants/silhouetteGroups';
+import { BAG_SIZE_OPTIONS, COLOR_OPTIONS, SILHOUETTE_OPTIONS } from '../constants/wardrobeAttributes';
 import type { MissingField } from './checkMissingFields';
+import { getLengths, isOnlyForHotDaysOrNot } from './questionFit';
 
 /** A material is confirmed rather than chosen from a list. See MaterialQuestion. */
 export type ChoiceField = Exclude<MissingField, 'material'>;
@@ -14,14 +15,27 @@ const DRESSINESS_OPTIONS: Array<{ value: WardrobeFormalityOption; label: string 
   { value: 'formal', label: 'Formal' },
 ];
 
-export function askAbout(field: ChoiceField, title: string): string {
+/** People know when they wear a piece, not how warm it is. */
+const WEATHER_OPTIONS: AutocompleteOption[] = [
+  { value: 'lightweight', label: 'Hot days' },
+  { value: 'medium', label: 'Mild days' },
+  { value: 'warm', label: 'Cold days' },
+];
+const HOT_DAY_OPTIONS: AutocompleteOption[] = [
+  { value: 'lightweight', label: 'Yes' },
+  { value: 'medium', label: 'No' },
+];
+
+export function askAbout(field: ChoiceField, item: WardrobeItem): string {
   switch (field) {
     case 'warmth':
-      return `How warm is ${title}?`;
+      return isOnlyForHotDaysOrNot(item)
+        ? `Would you wear your ${item.title} on a hot day?`
+        : `When would you wear your ${item.title}?`;
     case 'dressiness':
-      return `How dressy is ${title}?`;
+      return `How dressy would you call your ${item.title}?`;
     default:
-      return `What's the ${field} of ${title}?`;
+      return `What's the ${field} of ${item.title}?`;
   }
 }
 
@@ -29,20 +43,20 @@ const pick = (options: AutocompleteOption[], values: string[]) =>
   options.filter(option => values.includes(option.value));
 
 /** The choices to offer when an item's field is missing. */
-export function getAnswerOptions(field: ChoiceField, category: string): AutocompleteOption[] {
+export function getAnswerOptions(field: ChoiceField, item: WardrobeItem): AutocompleteOption[] {
   switch (field) {
     case 'color':
       return COLOR_OPTIONS;
     case 'size':
       return BAG_SIZE_OPTIONS;
     case 'neckline':
-      return pick(SILHOUETTE_OPTIONS, category === 'Outerwear' ? OUTERWEAR_NECKLINES : NECKLINES);
+      return pick(SILHOUETTE_OPTIONS, item.category === 'Outerwear' ? OUTERWEAR_NECKLINES : NECKLINES);
     case 'length':
-      return pick(SILHOUETTE_OPTIONS, category === 'Bottoms' ? BOTTOM_LENGTHS : TOP_LENGTHS);
+      return pick(SILHOUETTE_OPTIONS, getLengths(item));
     case 'rise':
       return pick(SILHOUETTE_OPTIONS, RISES);
     case 'warmth':
-      return WARMTH_OPTIONS;
+      return isOnlyForHotDaysOrNot(item) ? HOT_DAY_OPTIONS : WEATHER_OPTIONS;
     case 'dressiness':
       return DRESSINESS_OPTIONS;
   }

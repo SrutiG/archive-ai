@@ -4,6 +4,7 @@ import { Button } from '../design-system';
 import { useItemForm } from '../hooks/useItemForm';
 import type { FoundItem } from '../utils/findItems';
 import type { ItemFormValues } from '../utils/itemForm';
+import { canBeDressy, canBeWarm } from '../utils/questionFit';
 import ChoiceChips from './ChoiceChips';
 import ItemDescriptionFields from './ItemDescriptionFields';
 import ItemNameFields from './ItemNameFields';
@@ -34,26 +35,30 @@ const FoundItemDetails: React.FC<FoundItemDetailsProps> = ({ item, onSave, onRem
       {picture && <img src={picture} alt={values.title} />}
       <ItemNameFields values={values} onChange={change} disabled={false} />
       <MaterialPicker kind={values} materials={values.fabrics} onChange={fabrics => change({ fabrics })} />
-      <ChoiceChips
-        name="warmth"
-        label="How warm it is"
-        choices={WARMTH_OPTIONS}
-        value={values.warmth}
-        onChange={warmth => change({ warmth })}
-        onClear={() => change({ warmth: '' })}
-      />
+      {canBeWarm(values) && (
+        <ChoiceChips
+          name="warmth"
+          label="How warm it is"
+          choices={WARMTH_OPTIONS}
+          value={values.warmth}
+          onChange={warmth => change({ warmth })}
+          onClear={() => change({ warmth: '' })}
+        />
+      )}
       <MultiChoiceChips
         label="When you'd wear it"
         choices={SEASON_OPTIONS}
         values={values.seasons}
         onChange={seasons => change({ seasons })}
       />
-      <MultiChoiceChips
-        label="How dressy it is"
-        choices={FORMALITY_OPTIONS}
-        values={values.formalities}
-        onChange={formalities => change({ formalities })}
-      />
+      {canBeDressy(values) && (
+        <MultiChoiceChips
+          label="How dressy it is"
+          choices={FORMALITY_OPTIONS}
+          values={values.formalities}
+          onChange={formalities => change({ formalities })}
+        />
+      )}
       <ItemDescriptionFields values={values} onChange={change} disabled={false} />
       <WardrobeAttributeFields values={values} onChange={change} />
       <button type="button" className="AddClothes__link" onClick={onRemove}>Leave this out</button>

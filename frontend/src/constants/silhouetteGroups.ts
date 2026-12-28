@@ -5,10 +5,9 @@ export const NECKLINES = [
 ];
 export const OUTERWEAR_NECKLINES = ['hooded', 'collared', 'lapel', 'v-neck', 'collarless'];
 export const TOP_LENGTHS = ['cropped', 'hip-length', 'mid-thigh', 'waist-length', 'knee-length', 'long'];
-export const BOTTOM_LENGTHS = [
-  'cropped', 'ankle-length', 'full-length', 'capri', '7/8-length', '3/4-length', 'mini', 'midi', 'maxi',
-  'tea-length', 'floor-length',
-];
+export const PANTS_LENGTHS = ['cropped', 'ankle-length', 'full-length', 'capri', '7/8-length', '3/4-length'];
+export const SKIRT_LENGTHS = ['mini', 'knee-length', 'midi', 'maxi', 'tea-length', 'floor-length'];
+export const BOTTOM_LENGTHS = [...PANTS_LENGTHS, ...SKIRT_LENGTHS];
 export const RISES = ['high-rise', 'mid-rise', 'low-rise'];
 export const SLEEVES = ['long-sleeve', '3/4-sleeve', 'short-sleeve', 'cap-sleeve'];
 export const STRAPS = ['sleeveless', 'spaghetti-strap', 'thick-strap', 'racerback', 'one-shoulder', 'strapless'];
