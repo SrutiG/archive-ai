@@ -17,9 +17,9 @@ interface ChoiceQuestionProps {
 
 const ChoiceQuestion: React.FC<ChoiceQuestionProps> = ({ item, field, onAnswer, disabled }) => (
   <>
-    <div className="missing-fields-quiz-question">{askAbout(field, item.title)}</div>
+    <div className="missing-fields-quiz-question">{askAbout(field, item)}</div>
     <div className="missing-fields-quiz-options">
-      {getAnswerOptions(field, item.category).map(option => (
+      {getAnswerOptions(field, item).map(option => (
         <button
           key={option.value}
           className="quiz-option-button"

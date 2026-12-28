@@ -13,7 +13,7 @@ afterEach(cleanup);
 
 const KNOWN = { warmth: 'medium', formalities: ['casual'] };
 const ring = wardrobeItem('ring', 'Silver Ring', 'Jewelry');
-const boots = wardrobeItem('boots', 'Ankle Boots', 'Shoes', { ...KNOWN, colors: ['black'], warmth: undefined });
+const boots = wardrobeItem('boots', 'Ankle Boots', 'Shoes', { ...KNOWN, subCategory: 'Boots', colors: ['black'], warmth: undefined });
 const coat = wardrobeItem('coat', 'Wool Coat', 'Outerwear', { ...KNOWN, fabrics: ['wool'] });
 
 const Wardrobe = ({ initialItems }: { initialItems: WardrobeItem[] }) => {
@@ -44,8 +44,8 @@ describe('WardrobeProgress', () => {
     // Pieces that need one answer come before the coat, which needs three
     screen.getByText("What's the color of Silver Ring?");
     await choose('Silver');
-    await screen.findByText('How warm is Ankle Boots?');
-    await choose('Warm');
+    await screen.findByText('When would you wear your Ankle Boots?');
+    await choose('Cold days');
     await screen.findByText("What's the color of Wool Coat?");
     await choose('Black');
 
