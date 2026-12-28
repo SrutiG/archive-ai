@@ -1,5 +1,6 @@
 import { spendPaidCall } from '../../aiClient';
 import type { ProductListing } from '../../domain';
+import { nameSection, sectionsNamedIn, sectionToSearch, type ShopSection } from '../../domain/shopSection';
 import { fetchSearchAnswer, MAX_SEARCH_RESULTS, type ProductSearchProvider } from './provider';
 
 /** Ask for more than we show, because some are filtered out. */
@@ -15,9 +16,8 @@ const OTHER_PRODUCT_TERMS = [
   'appliance', 'book', 'game', 'toy', 'tool', 'hardware', 'food', 'beverage', 'supplement',
   'vitamin', 'car', 'vehicle', 'automotive',
 ];
-const MENSWEAR_TERMS = ['men', 'male', 'guy', 'boy'];
 
-/** The fields we read. SerpAPI names them differently from one kind of result to the next. */
+/** The fields we read. SerpAPI names them differently from one kind of answer to the next. */
 interface ShoppingResult {
   title?: string;
   product_title?: string;
@@ -43,61 +43,67 @@ export class GoogleShoppingProvider implements ProductSearchProvider {
 
   constructor(private readonly apiKey: string) {}
 
-  async search(query: string): Promise<ProductListing[]> {
+  async search(query: string, shopSection?: ShopSection): Promise<ProductListing[]> {
+    const section = sectionToSearch(query, shopSection);
     const url = new URL('https://serpapi.com/search.json');
     url.searchParams.set('api_key', this.apiKey);
-    url.searchParams.set('q', asWomenswearQuery(query));
+    url.searchParams.set('q', asClothingQuery(nameSection(query, section)));
     url.searchParams.set('engine', 'google_shopping');
     url.searchParams.set('num', String(RESULTS_TO_REQUEST));
     url.searchParams.set('tbs', 'vw:g');
 
     await spendPaidCall();
     const answer = await fetchSearchAnswer<{ error?: string; shopping_results?: ShoppingResult[] }>('SerpAPI', url);
-    return (answer.shopping_results ?? []).filter(isWomenswear).slice(0, MAX_SEARCH_RESULTS).map(toListing);
+    return (answer.shopping_results ?? [])
+      .filter(product => isWearable(product) && isFromSection(product, section))
+      .slice(0, MAX_SEARCH_RESULTS)
+      .map(toListing);
   }
 }
 
-function asWomenswearQuery(query: string): string {
-  const lowerQuery = query.toLowerCase();
-  const audience = lowerQuery.includes('women') ? '' : 'womens ';
-  const isAboutClothing = ['clothing', 'fashion', 'apparel', 'wear'].some(term => lowerQuery.includes(term));
-  return `${audience}${query}${isAboutClothing ? '' : ' clothing'}`;
+function asClothingQuery(query: string): string {
+  const isAboutClothing = ['clothing', 'fashion', 'apparel', 'wear'].some(term => query.toLowerCase().includes(term));
+  return isAboutClothing ? query : `${query} clothing`;
 }
 
-function isWomenswear(result: ShoppingResult): boolean {
-  const text = `${titleOf(result)} ${descriptionOf(result)}`.toLowerCase();
-  // Whole words only: "laptop" is not a top, and "garment" is not for men
-  const names = (terms: string[]) => new RegExp(`\\b(?:${terms.join('|')})(?:'?s|es)?\\b`).test(text);
-  if (names(MENSWEAR_TERMS) && !text.includes('women')) {
-    return false;
-  }
+const textOf = (product: ShoppingResult): string => `${titleOf(product)} ${descriptionOf(product)}`;
+
+/** Most products do not name a section, and those are kept. */
+function isFromSection(product: ShoppingResult, section: ReturnType<typeof sectionToSearch>): boolean {
+  const named = sectionsNamedIn(textOf(product));
+  return !section || named.length === 0 || named.includes(section);
+}
+
+function isWearable(product: ShoppingResult): boolean {
+  // Whole words only: "laptop" is not a top
+  const names = (terms: string[]) => new RegExp(`\\b(?:${terms.join('|')})(?:'?s|es)?\\b`, 'i').test(textOf(product));
   // Better to show a product we cannot place than to hide it
   return names(WEARABLE_TERMS) || !names(OTHER_PRODUCT_TERMS);
 }
 
-function toListing(result: ShoppingResult): ProductListing {
+function toListing(product: ShoppingResult): ProductListing {
   return {
-    title: titleOf(result),
-    brand: result.source || result.brand || result.seller || undefined,
-    description: descriptionOf(result),
-    imageUrl: imageOf(result),
-    productUrl: result.link || result.product_link || '',
-    price: result.price || result.product_price || undefined,
-    rawMetadata: { ...result },
+    title: titleOf(product),
+    brand: product.source || product.brand || product.seller || undefined,
+    description: descriptionOf(product),
+    imageUrl: imageOf(product),
+    productUrl: product.link || product.product_link || '',
+    price: product.price || product.product_price || undefined,
+    rawMetadata: { ...product },
   };
 }
 
-const titleOf = (result: ShoppingResult): string => result.title || result.product_title || '';
+const titleOf = (product: ShoppingResult): string => product.title || product.product_title || '';
 
-const descriptionOf = (result: ShoppingResult): string => result.description || result.product_description || '';
+const descriptionOf = (product: ShoppingResult): string => product.description || product.product_description || '';
 
-function imageOf(result: ShoppingResult): string {
-  const [firstImage] = result.images ?? [];
+function imageOf(product: ShoppingResult): string {
+  const [firstImage] = product.images ?? [];
   return (
-    result.thumbnail ||
-    result.image ||
-    result.product_image ||
-    result.original_image ||
+    product.thumbnail ||
+    product.image ||
+    product.product_image ||
+    product.original_image ||
     firstImage?.original ||
     firstImage?.thumbnail ||
     ''

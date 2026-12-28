@@ -33,6 +33,7 @@ const TABLES: Record<string, Columns> = {
     style_preferences: 'TEXT',
     favorite_brands: 'TEXT',
     usual_boldness: 'TEXT',
+    shop_section: 'TEXT',
     favorite_styles: 'TEXT',
     preferred_fit: 'TEXT',
     favorite_colors: 'TEXT',

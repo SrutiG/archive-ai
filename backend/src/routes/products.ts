@@ -1,7 +1,9 @@
 import express from 'express';
+import { getUserFromRequest } from '../auth/requireAuth';
 import { handle } from '../http/handle';
 import { searchLimiter } from '../security/rateLimits';
 import { searchProducts } from '../services/productSearch';
+import { getUserProfile } from '../services/userProfile';
 import { parseText } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';
 
@@ -17,7 +19,8 @@ router.get('/search', searchLimiter, handle('Failed to search products', async (
   if (query.length > MAX_QUERY_LENGTH) {
     throw new RequestError(400, `Please keep searches within ${MAX_QUERY_LENGTH} characters.`);
   }
-  res.json({ results: await searchProducts(query), query, enriched: false });
+  const { shopSection } = await getUserProfile(getUserFromRequest(req));
+  res.json({ results: await searchProducts(query, shopSection), query, enriched: false });
 }));
 
 export default router;

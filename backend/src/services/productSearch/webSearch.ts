@@ -15,6 +15,7 @@ import {
 import { loadPage, readPageText } from '../../security/pageLimits';
 import { safeFetch } from '../../security/urlGuard';
 import type { ProductListing } from '../../domain';
+import { sectionToSearch, type ShopSection } from '../../domain/shopSection';
 import { MAX_SEARCH_RESULTS, type ProductSearchProvider } from './provider';
 import { log } from '../../shared/log';
 
@@ -221,24 +222,30 @@ async function searchProductPages(name: string, instructions: string, query: str
 export class OpenAIWebSearchProvider implements ProductSearchProvider {
   readonly name = 'OpenAI web search';
 
-  search(query: string): Promise<ProductListing[]> {
+  search(query: string, shopSection?: ShopSection): Promise<ProductListing[]> {
+    const section = sectionToSearch(query, shopSection)?.toLowerCase();
     return searchProductPages(
       'product_search',
       `You find clothing, shoes, bags, jewelry and accessories for a wardrobe app. Search the web for the item the user names and return up to 10 matching products.
-- Default to women's items unless the query says otherwise.`,
+- ${section ? `Return ${section} items.` : "Do not lean to women's or men's items."}`,
       query
     );
   }
 }
 
 /** Finds versions of something that the user owns, for them to pick theirs. */
-export function findVersions(itemDescription: string, difference?: string): Promise<ProductListing[]> {
+export function findVersions(
+  itemDescription: string,
+  { difference, shopSection }: { difference?: string; shopSection?: ShopSection } = {}
+): Promise<ProductListing[]> {
+  const section = sectionToSearch(itemDescription, shopSection)?.toLowerCase();
   const correction = difference && `None of the versions shown so far was right. How theirs differs: ${difference}`;
   return searchProductPages(
     'item_versions',
     `The user owns this item. Return up to 6 product pages, new or used, that could be it, for the user to pick theirs from its photo.
 - Start with the most likely one. Keep to the brand and the kind of item.
 - Prefer versions that differ in shape, length or material over the same product at several shops.
+- ${section ? `When it is made for both women and men, prefer the ${section} one.` : "Do not lean to women's or men's versions."}
 - Leave out versions in another color when the user names a color.
 - title says what sets that version apart, such as its length, shape or material.
 - Prefer an image of the garment alone to one of a person wearing it.

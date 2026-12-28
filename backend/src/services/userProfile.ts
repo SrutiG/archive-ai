@@ -14,6 +14,7 @@ const OTHER_FIELDS = [
   'measurementsUnit',
   'stylePreferences',
   'usualBoldness',
+  'shopSection',
   'preferredFit',
   'bodyTemperature',
   'shoeSize',

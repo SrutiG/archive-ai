@@ -1,4 +1,5 @@
 import type { ProductListing } from '../../domain';
+import { nameSection, sectionToSearch, type ShopSection } from '../../domain/shopSection';
 import { fetchSearchAnswer, MAX_SEARCH_RESULTS, type ProductSearchProvider } from './provider';
 
 interface EtsyListing {
@@ -18,9 +19,9 @@ export class EtsyProvider implements ProductSearchProvider {
 
   constructor(private readonly apiKey: string) {}
 
-  async search(query: string): Promise<ProductListing[]> {
+  async search(query: string, shopSection?: ShopSection): Promise<ProductListing[]> {
     const url = new URL('https://openapi.etsy.com/v3/application/listings/active');
-    url.searchParams.set('keywords', query);
+    url.searchParams.set('keywords', nameSection(query, sectionToSearch(query, shopSection)));
     url.searchParams.set('limit', String(MAX_SEARCH_RESULTS));
     url.searchParams.set('includes', 'Images,Shop');
 

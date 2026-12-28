@@ -129,6 +129,7 @@ describe('ProfilePage', () => {
     screen.getByText('COS');
     expect(field('What colors do you like to wear? Other').value).toBe('rust');
     await pick('Safe');
+    await pick("Men's");
     await toggle('Classic');
     await toggle('Neutrals');
     await userEvent.type(field('In your own words'), ' and warm');
@@ -137,7 +138,7 @@ describe('ProfilePage', () => {
     await pick('Cold');
 
     await expectSaved(fetchMock, {
-      usualBoldness: 'Safe', favoriteStyles: ['Classic'], favoriteColors: ['Pink', 'Neutrals', 'rust'],
+      usualBoldness: 'Safe', shopSection: "Men's", favoriteStyles: ['Classic'], favoriteColors: ['Pink', 'Neutrals', 'rust'],
       stylePreferences: 'Minimal and warm', comfortNeeds: [], bodyTemperature: 'Cold',
     });
   });

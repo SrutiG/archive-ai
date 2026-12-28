@@ -1,3 +1,5 @@
+import type { ShopSection } from './shopSection';
+
 export interface UserProfile {
   height?: number; // in inches or cm
   weight?: number; // in lbs or kg
@@ -8,6 +10,7 @@ export interface UserProfile {
   city?: string; // For the weather. Never an address
   // What the user picked about their taste. The lists can end with something they typed.
   usualBoldness?: string; // Where the outfit form starts
+  shopSection?: ShopSection; // Decides what shop search returns
   favoriteStyles?: string[];
   preferredFit?: string;
   favoriteColors?: string[];

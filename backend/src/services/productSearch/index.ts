@@ -1,5 +1,6 @@
 import { AIServiceError, isAIConfigured } from '../../aiClient';
 import type { ProductListing } from '../../domain';
+import type { ShopSection } from '../../domain/shopSection';
 import { EtsyProvider } from './etsy';
 import { GoogleShoppingProvider } from './googleShopping';
 import type { ProductSearchProvider } from './provider';
@@ -20,7 +21,7 @@ function configuredProviders(): ProductSearchProvider[] {
  * Searches with the first service that answers. Throws AIServiceError when none is set up or all of
  * them fail, so an empty list always means no matches.
  */
-export async function searchProducts(query: string): Promise<ProductListing[]> {
+export async function searchProducts(query: string, shopSection?: ShopSection): Promise<ProductListing[]> {
   const providers = configuredProviders();
   if (providers.length === 0) {
     throw new AIServiceError(
@@ -32,7 +33,7 @@ export async function searchProducts(query: string): Promise<ProductListing[]> {
   let lastError: unknown;
   for (const provider of providers) {
     try {
-      return await provider.search(query);
+      return await provider.search(query, shopSection);
     } catch (error) {
       lastError = error;
       log.warn('A product search failed', error, { provider: provider.name });

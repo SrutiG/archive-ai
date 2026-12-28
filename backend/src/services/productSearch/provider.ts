@@ -1,9 +1,11 @@
 import type { ProductListing } from '../../domain';
+import type { ShopSection } from '../../domain/shopSection';
 
 /** A service that finds products. Throws when it cannot search, so an empty list always means no matches. */
 export interface ProductSearchProvider {
   readonly name: string;
-  search(query: string): Promise<ProductListing[]>;
+  /** Without a section, it leans to neither women's nor men's clothes. */
+  search(query: string, shopSection?: ShopSection): Promise<ProductListing[]>;
 }
 
 export const MAX_SEARCH_RESULTS = 10;

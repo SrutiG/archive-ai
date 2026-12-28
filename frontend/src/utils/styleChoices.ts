@@ -11,6 +11,8 @@ export const STYLES = toChoices([
 /** More than a few would not tell the AI much. */
 export const MAX_STYLES = 4;
 
+export const SHOP_SECTIONS = toChoices(["Women's", "Men's", 'Both']);
+
 export const FITS = toChoices(['Closer', 'A mix', 'Looser']);
 
 export const BODY_TEMPERATURES = toChoices(['Cold', 'Average', 'Hot']);
