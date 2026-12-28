@@ -5,10 +5,12 @@ import { readBytes } from '../security/pageLimits';
 import { safeFetch } from '../security/urlGuard';
 import { log } from '../shared/log';
 import { isSupabaseConfigured } from '../supabaseStorage';
-import { cleanPhoto } from './photoCleaning';
+import { cleanPhoto, toAIPhoto } from './photoCleaning';
 import { UPLOADS_DIR, externalImageUrl, storePhoto, withPhotoLinks } from './photos';
 
 const TIMEOUT_MS = 10_000;
+/** Shorter, for when the user already waited for the AI service to try. */
+const TIMEOUT_WHILE_WAITING_MS = 5_000;
 const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
 
 /** The item's own photo, from our storage or from the shop's site. Throws when it cannot be opened. */
@@ -41,8 +43,18 @@ export async function keepShopPhoto(link: unknown): Promise<string | undefined> 
   }
 }
 
-async function downloadPhoto(url: string): Promise<Buffer> {
-  const response = await safeFetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+/** A small copy of a shop's photo, as a `data:` address. Returns nothing when the photo cannot be opened. */
+export async function copyPhotoForAI(url: string): Promise<string | undefined> {
+  try {
+    return await toAIPhoto({ bytes: await downloadPhoto(url, TIMEOUT_WHILE_WAITING_MS) });
+  } catch (error) {
+    log.warn('Could not copy a shop photo for the AI', error);
+    return undefined;
+  }
+}
+
+async function downloadPhoto(url: string, timeoutMs = TIMEOUT_MS): Promise<Buffer> {
+  const response = await safeFetch(url, { signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok) {
     throw new Error(`The photo's site answered with status ${response.status}`);
   }

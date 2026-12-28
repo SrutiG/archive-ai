@@ -19,6 +19,7 @@ import {
   WARMTHS,
 } from '../domain/attributeOptions';
 import { LIKELY_FABRICS_RULE } from './likelyFabrics';
+import { copyPhotoForAI } from './photoLoading';
 
 const ITEM_METADATA = z.object({
   category: z.enum(CATEGORIES).nullable(),
@@ -118,7 +119,9 @@ ${imageUrl ? 'The photo is attached. Use it for details such as neckline, sleeve
     };
   } catch (error) {
     if (imageUrl && couldNotReadPhoto(error)) {
-      return extractItemMetadata(title, description);
+      // Shops that refuse the AI service, or answer it too slowly, often answer us
+      const ownCopy = imageUrl.startsWith('data:') ? undefined : await copyPhotoForAI(imageUrl);
+      return extractItemMetadata(title, description, ownCopy);
     }
     return {
       category: namedCategory,
