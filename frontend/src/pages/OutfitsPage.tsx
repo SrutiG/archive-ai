@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import './OutfitsPage.css';
 import type { WardrobeItem } from '../App';
@@ -6,18 +6,16 @@ import GeneratedOutfits from '../components/GeneratedOutfits';
 import LoadError from '../components/LoadError';
 import OutfitAdjustments from '../components/OutfitAdjustments';
 import OutfitRequestForm from '../components/OutfitRequestForm';
+import PlanLine from '../components/PlanLine';
 import ReadyOutfits from '../components/ReadyOutfits';
 import SavedOutfits from '../components/SavedOutfits';
 import { useUser } from '../contexts/UserContext';
 import { Heading, PageHeader } from '../design-system';
-import { useGeneratedOutfits } from '../hooks/useGeneratedOutfits';
-import { useOutfitRequest } from '../hooks/useOutfitRequest';
-import { useOutfitTries } from '../hooks/useOutfitTries';
+import { useOutfitMaking } from '../hooks/useOutfitMaking';
 import { useSavedOutfits } from '../hooks/useSavedOutfits';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
 import { useWearsShoes } from '../hooks/useWearsShoes';
 import { findMissingClothes, listPieces } from '../utils/missingClothes';
-import type { OutfitPlan } from '../utils/outfitPlan';
 
 interface OutfitsPageProps {
   apiUrl: string;
@@ -28,39 +26,35 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const wardrobe = useWardrobeItems();
   const { wearsShoes } = useWearsShoes();
   const saved = useSavedOutfits();
-  const { tries, loading: triesLoading, reload: reloadTries } = useOutfitTries();
-  const generated = useGeneratedOutfits(currentUser?.id ?? '');
-  const [setsMade, setSetsMade] = useState(0);
   // Kept here, so that a look at the saved outfits does not lose the user's plan
-  const request = useOutfitRequest(outfits => {
-    generated.setGenerated(outfits);
-    setSetsMade(count => count + 1);
-  });
+  const making = useOutfitMaking(currentUser?.id ?? '');
+  const { generated, request, tries } = making;
   const [searchParams] = useSearchParams();
   const showSaved = searchParams.get('tab') === 'saved';
 
-  const handleGenerate = async () => {
-    await request.generate();
-    reloadTries();
-  };
-
-  const handleAdjust = async (plan: OutfitPlan) => {
-    await request.regenerate(plan, generated.selectedItemIds ?? []);
-    reloadTries();
-  };
-
   const renderRequestForm = () => {
-    if (wardrobe.loading || triesLoading) {
-      return <LoadingGenerator />;
-    }
     if (wardrobe.loadFailed) {
       return <LoadError message="We couldn't load your wardrobe. Your items are safe." onRetry={wardrobe.reload} />;
+    }
+    if (making.isFormFolded) {
+      return null;
+    }
+    if (wardrobe.loading || making.triesLoading) {
+      return <LoadingGenerator />;
     }
     if (findMissingClothes(wardrobe.items, wearsShoes).length > 0) {
       return <MissingClothes items={wardrobe.items} />;
     }
     return (
-      <OutfitRequestForm items={wardrobe.items} request={request} tries={tries} onGenerate={handleGenerate} apiUrl={apiUrl}>
+      <OutfitRequestForm
+        items={wardrobe.items}
+        request={request}
+        takesFocus={making.isPlanReopened}
+        onEdit={making.keepFormOpen}
+        tries={tries}
+        onGenerate={making.generate}
+        apiUrl={apiUrl}
+      >
         <ReadyOutfits plan={request.plan} outfits={saved.outfits} items={wardrobe.items} onDelete={saved.remove} apiUrl={apiUrl} />
       </OutfitRequestForm>
     );
@@ -90,7 +84,8 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
           <GeneratedOutfits
             generated={generated}
             items={wardrobe.items}
-            setsMade={setsMade}
+            setsMade={making.setsMade}
+            planLine={making.isFormFolded && <PlanLine prompt={generated.prompt} onChange={making.reopenPlan} />}
             onSavedChange={saved.reload}
             onItemUpdated={wardrobe.replaceItem}
             apiUrl={apiUrl}
@@ -101,7 +96,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
                 tries={tries}
                 isGenerating={request.isGenerating}
                 error={request.error}
-                onAdjust={handleAdjust}
+                onAdjust={making.adjust}
               />
             )}
           </GeneratedOutfits>

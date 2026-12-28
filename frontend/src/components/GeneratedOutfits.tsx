@@ -22,6 +22,8 @@ interface GeneratedOutfitsProps {
   onSavedChange: () => void;
   onItemUpdated: (item: WardrobeItem) => void;
   apiUrl: string;
+  /** What they were made for, shown above them. */
+  planLine?: React.ReactNode;
   /** Shown under the outfits. */
   children?: React.ReactNode;
 }
@@ -62,8 +64,8 @@ function useOutfitAction(setsMade: number) {
 
 /** The latest outfits, to save or rate, and what the user said about earlier ones. */
 const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
-  const { generated, items, setsMade, onSavedChange, onItemUpdated, apiUrl, children } = props;
-  const { outfits, prompt } = generated;
+  const { generated, items, setsMade, onSavedChange, onItemUpdated, apiUrl, planLine, children } = props;
+  const { outfits } = generated;
   const ratings = useOutfitRatings({ generated, items, onSavedChange });
   const { pending, failure, run } = useOutfitAction(setsMade);
   /** The outfit that the user is saying more about. */
@@ -103,9 +105,9 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
     <>
       {outfits.length > 0 && (
         <div className="generated-outfits-section" ref={section} tabIndex={-1}>
+          {planLine}
           <GeneratedOutfitList
             outfits={outfits}
-            prompt={prompt}
             items={items}
             pending={pending}
             failure={failure}

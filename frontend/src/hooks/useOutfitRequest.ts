@@ -16,6 +16,10 @@ export function useOutfitRequest(onGenerated: (generated: GeneratedSet) => void)
 
   const changePlan = (changes: Partial<OutfitPlan>) => setAnswers(current => ({ ...current, ...changes }));
 
+  /** Fills in an earlier plan, unless the user already answered something. */
+  const startFrom = (earlier: OutfitPlan) =>
+    setAnswers(current => (Object.keys(current).length > 0 ? current : earlier));
+
   const makeOutfits = async (requested: OutfitPlan, selectedItemIds: string[]): Promise<boolean> => {
     setIsGenerating(true);
     setError(null);
@@ -36,11 +40,13 @@ export function useOutfitRequest(onGenerated: (generated: GeneratedSet) => void)
     }
   };
 
-  const generate = async () => {
-    if (await makeOutfits(plan, selectedItems.map(item => item.id))) {
+  const generate = async (): Promise<boolean> => {
+    const isMade = await makeOutfits(plan, selectedItems.map(item => item.id));
+    if (isMade) {
       // The form stays open meanwhile, so keep pieces that were picked for the next set
       setSelectedItems(current => (current === selectedItems ? [] : current));
     }
+    return isMade;
   };
 
   /** Makes a set like an earlier one, from a changed plan. The form shows the changed plan. */
@@ -49,5 +55,5 @@ export function useOutfitRequest(onGenerated: (generated: GeneratedSet) => void)
     await makeOutfits(changedPlan, selectedItemIds);
   };
 
-  return { plan, changePlan, selectedItems, setSelectedItems, isGenerating, error, generate, regenerate };
+  return { plan, changePlan, startFrom, selectedItems, setSelectedItems, isGenerating, error, generate, regenerate };
 }

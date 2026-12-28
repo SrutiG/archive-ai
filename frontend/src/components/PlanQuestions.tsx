@@ -1,7 +1,6 @@
 import React from 'react';
 import type { WardrobeItem } from '../App';
-import type { useOutfitRequest } from '../hooks/useOutfitRequest';
-import { BOLDNESS_CHOICES, describeWeather, FORMALITY_CHOICES, MAX_ANSWER_LENGTH, meaningOf } from '../utils/outfitPlan';
+import { BOLDNESS_CHOICES, describeWeather, FORMALITY_CHOICES, MAX_ANSWER_LENGTH, meaningOf, type OutfitPlan } from '../utils/outfitPlan';
 import { precipitationAt } from '../utils/temperature';
 import ExplainedChoices from './ExplainedChoices';
 import ItemAutocomplete from './ItemAutocomplete';
@@ -11,9 +10,11 @@ import TemperatureSelect from './TemperatureSelect';
 const ANY_FORMALITY = 'Whatever suits the plan';
 const ANY_BOLDNESS = 'A mix, from easy to daring';
 
-type Request = ReturnType<typeof useOutfitRequest>;
-
-interface PlanQuestionsProps extends Pick<Request, 'plan' | 'changePlan' | 'selectedItems' | 'setSelectedItems'> {
+interface PlanQuestionsProps {
+  plan: OutfitPlan;
+  changePlan: (changes: Partial<OutfitPlan>) => void;
+  selectedItems: WardrobeItem[];
+  setSelectedItems: (items: WardrobeItem[]) => void;
   items: WardrobeItem[];
   apiUrl: string;
 }

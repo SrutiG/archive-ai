@@ -1,10 +1,10 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import './OutfitRequestForm.css';
 import type { WardrobeItem } from '../App';
 import { Button, Message } from '../design-system';
 import type { useOutfitRequest } from '../hooks/useOutfitRequest';
-import type { OutfitTries } from '../hooks/useOutfitTries';
-import { MAX_ANSWER_LENGTH, NO_HAIR_OR_MAKEUP } from '../utils/outfitPlan';
+import { describeTries, type OutfitTries } from '../hooks/useOutfitTries';
+import { MAX_ANSWER_LENGTH, NO_HAIR_OR_MAKEUP, type OutfitPlan } from '../utils/outfitPlan';
 import OutfitComfortField from './OutfitComfortField';
 import PhraseButtons from './PhraseButtons';
 import PlanQuestions from './PlanQuestions';
@@ -22,6 +22,10 @@ const OCCASION_STARTERS: Record<string, string> = {
 interface OutfitRequestFormProps {
   items: WardrobeItem[];
   request: ReturnType<typeof useOutfitRequest>;
+  /** After the button that opened the form is gone, which would leave the keyboard nowhere. */
+  takesFocus: boolean;
+  /** Called at each answer. */
+  onEdit: () => void;
   tries?: OutfitTries;
   onGenerate: () => void;
   apiUrl: string;
@@ -29,11 +33,26 @@ interface OutfitRequestFormProps {
   children?: React.ReactNode;
 }
 
-const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, tries, onGenerate, apiUrl, children }) => {
-  const { plan, changePlan, selectedItems, setSelectedItems, isGenerating, error } = request;
+const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, takesFocus, onEdit, tries, onGenerate, apiUrl, children }) => {
+  const { plan, selectedItems, isGenerating, error } = request;
+  const form = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (takesFocus) form.current?.focus({ preventScroll: true });
+  }, [takesFocus]);
+
+  const changePlan = (changes: Partial<OutfitPlan>) => {
+    request.changePlan(changes);
+    onEdit();
+  };
+
+  const setSelectedItems = (picked: WardrobeItem[]) => {
+    request.setSelectedItems(picked);
+    onEdit();
+  };
 
   return (
-    <div className="OutfitRequestForm">
+    <div className="OutfitRequestForm" ref={form} tabIndex={-1}>
       <OccasionField
         occasion={plan.occasion}
         onChange={occasion => changePlan({ occasion })}
@@ -113,10 +132,5 @@ const GenerateButton: React.FC<GenerateButtonProps> = ({ tries, isGenerating, on
     </>
   );
 };
-
-function describeTries(remaining: number): string {
-  if (remaining === 0) return 'No tries left today. You get more tomorrow.';
-  return remaining === 1 ? '1 try left today' : `${remaining} tries left today`;
-}
 
 export default OutfitRequestForm;

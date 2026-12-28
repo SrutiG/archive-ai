@@ -42,7 +42,7 @@ const OutfitPictureSpace: React.FC<OutfitPictureSpaceProps> = ({ picture, itemId
     <div className="OutfitPictureSpace OutfitPictureSpace--empty">
       <MannequinOutline />
       <div>
-        <Button onClick={onDraw} disabled={!canDraw}>See it on a mannequin</Button>
+        <Button variant="secondary" onClick={onDraw} disabled={!canDraw}>See it on a mannequin</Button>
         {failure && <Message tone="error" inline>{failure}</Message>}
       </div>
     </div>

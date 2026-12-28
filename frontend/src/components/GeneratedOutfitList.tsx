@@ -21,7 +21,6 @@ export interface ActionFailure {
 
 interface GeneratedOutfitListProps {
   outfits: GeneratedOutfit[];
-  prompt?: string;
   items: WardrobeItem[];
   pending: PendingAction | null;
   failure: ActionFailure | null;
@@ -47,7 +46,6 @@ function idsToDraw(outfit: GeneratedOutfit, items: WardrobeItem[]): string[] | u
 /** A set of outfits, and their pictures on a mannequin. */
 const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
   outfits,
-  prompt,
   items,
   pending,
   failure,
@@ -115,7 +113,6 @@ const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
     <>
       <GeneratedOutfitsHeader
         count={outfits.length}
-        prompt={prompt}
         undrawnCount={undrawn.length}
         picturesLeft={pictures.remaining}
         onDrawAll={() => pictures.draw(undrawn)}

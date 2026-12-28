@@ -4,6 +4,7 @@
   gap: 1.75rem;
   max-width: 600px;
   margin: 2rem 0 3rem;
+  outline: none;
 }
 
 /* The .form-group rules of other pages apply here too */

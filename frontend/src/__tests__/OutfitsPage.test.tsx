@@ -40,6 +40,7 @@ const renderPage = () =>
 const openSaved = async () => userEvent.click(await screen.findByRole('link', { name: /^Saved/ }));
 /** Opens a question that is closed to one line. */
 const ask = async (question: RegExp) => userEvent.click(await screen.findByRole('button', { name: question }));
+const changePlan = async () => userEvent.click(await screen.findByRole('button', { name: 'Change the plan' }));
 const generate = async () => userEvent.click(await screen.findByRole('button', { name: 'Make 5 outfits' }));
 
 const lastRequest = (fetchMock: ReturnType<typeof stubServer>) => {
@@ -280,6 +281,54 @@ describe('OutfitsPage', () => {
     });
   });
 
+  describe('once there are outfits', () => {
+    const occasion = () => screen.queryByLabelText<HTMLTextAreaElement>("What's it for?");
+
+    it('folds the form to the plan, which can still be changed after coming back', async () => {
+      stubServer(baseReplies());
+      const page = renderPage();
+      await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner');
+      await generate();
+      await screen.findByText('Sharp and simple.');
+      screen.getByText('Dinner');
+      expect(occasion()).toBeNull();
+
+      page.unmount();
+      renderPage();
+      await changePlan();
+      await waitFor(() => expect(occasion()?.value).toBe('Dinner'));
+      screen.getByText('Sharp and simple.');
+    });
+
+    it('keeps the form open for someone who is writing the next plan', async () => {
+      let finish: (response: Response) => void = () => {};
+      const answer = new Promise<Response>(resolve => {
+        finish = resolve;
+      });
+      stubServer({ ...baseReplies(), 'POST /api/outfits/generate': answer });
+      renderPage();
+      await generate();
+      await userEvent.type(screen.getByLabelText("What's it for?"), 'Tomorrow');
+      finish(new Response(JSON.stringify(GENERATED)));
+
+      await screen.findByText('Sharp and simple.');
+      expect(occasion()?.value).toBe('Tomorrow');
+    });
+
+    it('keeps the form open when a new set cannot be made', async () => {
+      const replies = baseReplies();
+      stubServer(replies);
+      renderPage();
+      await generate();
+      await changePlan();
+      replies['POST /api/outfits/generate'] = { status: 503, body: { error: 'The AI is busy.' } };
+      await generate();
+
+      await screen.findByText('The AI is busy.');
+      expect(occasion()).toBeTruthy();
+    });
+  });
+
   it('forgets generated outfits on sign-out', async () => {
     stubServer(baseReplies());
     const page = renderPage();
@@ -307,7 +356,8 @@ describe('OutfitsPage', () => {
     replies['GET /api/outfits/status'] = { body: { clicksUsed: 1, maxClicks: 10, remaining: 9 } };
     await generate();
 
-    await screen.findByText('9 tries left today');
+    await screen.findByText('Pick one for 5 new outfits. 9 tries left today.');
+    await changePlan();
     const call = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/outfits/generate'));
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ prompt: 'Dinner', selectedItemIds: ['1'] });
     expect(screen.getByLabelText<HTMLTextAreaElement>("What's it for?").value).toBe('Dinner');
@@ -446,6 +496,8 @@ describe('OutfitsPage', () => {
         prompt: 'Dinner. Boldness: bold (unusual pairings and statement pieces)',
         selectedItemIds: ['1'],
       });
+      screen.getByText('Dinner. Unusual pairings and statement pieces');
+      await changePlan();
       expect(screen.getByLabelText<HTMLTextAreaElement>("What's it for?").value).toBe('Dinner');
       screen.getByRole('button', { name: 'How bold? Unusual pairings and statement pieces' });
     });

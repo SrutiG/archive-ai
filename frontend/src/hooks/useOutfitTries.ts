@@ -15,3 +15,8 @@ export function useOutfitTries() {
   });
   return { tries: data, loading: isPending, reload: refetch };
 }
+
+export function describeTries(remaining: number): string {
+  if (remaining === 0) return 'No tries left today. You get more tomorrow.';
+  return remaining === 1 ? '1 try left today' : `${remaining} tries left today`;
+}
