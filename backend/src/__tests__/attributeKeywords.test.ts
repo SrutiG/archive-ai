@@ -13,6 +13,16 @@ describe('details named in a text', () => {
     expect(findColors(text)).toEqual(colors);
   });
 
+  it.each([
+    ['Silk cami with spaghetti straps', ['spaghetti-strap']],
+    ['Strapless one-shoulder', ['strapless', 'one-shoulder']],
+    ['Pleated flare trousers, boot-cut fit', ['flared-leg', 'bootcut']],
+    ['Overalls with balloon legs', ['barrel-leg']],
+    ['Skinny belt with flared ends', []],
+  ])('finds the straps and leg shapes in "%s"', (text, silhouettes) => {
+    expect(findSilhouettes(text)).toEqual(silhouettes);
+  });
+
   it('matches whole words however they are joined', () => {
     expect(findSilhouettes('V neck top, long-sleeved')).toEqual(['v-neck', 'long-sleeve']);
     expect(findSilhouettes('Short jacket')).toEqual([]);
