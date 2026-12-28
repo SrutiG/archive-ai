@@ -2,6 +2,8 @@ import type { UserProfile } from '../App';
 
 export interface Choice {
   value: string;
+  /** What to show when it is not the value itself. */
+  label?: string;
   /** A CSS background that shows the color. */
   swatch?: string;
 }

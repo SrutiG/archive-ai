@@ -1,4 +1,4 @@
-import { COLORS, FABRICS, FITS, PATTERNS, SHEERNESSES, SILHOUETTES } from './attributeOptions';
+import { CLOTHS, COLORS, FITS, PATTERNS, SHEERNESSES, SILHOUETTES } from './attributeOptions';
 
 type Keywords<Option extends string> = Partial<Record<Option, string[]>>;
 
@@ -35,11 +35,12 @@ const COLOR_KEYWORDS: Keywords<(typeof COLORS)[number]> = {
   multicolor: ['multicolour', 'multicolored', 'multicoloured'],
 };
 
-const FABRIC_KEYWORDS: Keywords<(typeof FABRICS)[number]> = {
+const FABRIC_KEYWORDS: Keywords<(typeof CLOTHS)[number]> = {
   knit: ['knitted'],
   rayon: ['viscose'],
   tencel: ['lyocell'],
   synthetic: ['spandex', 'elastane'],
+  'faux-leather': ['vegan leather', 'imitation leather', 'pu leather'],
 };
 
 const PATTERN_KEYWORDS: Keywords<(typeof PATTERNS)[number]> = {
@@ -102,7 +103,7 @@ const SILHOUETTE_KEYWORDS: Keywords<(typeof SILHOUETTES)[number]> = {
 };
 
 export const findColors = optionFinder(COLORS, COLOR_KEYWORDS);
-export const findFabrics = optionFinder(FABRICS, FABRIC_KEYWORDS);
+export const findFabrics = optionFinder(CLOTHS, FABRIC_KEYWORDS);
 export const findPatterns = optionFinder(PATTERNS, PATTERN_KEYWORDS);
 export const findFits = optionFinder(FITS, FIT_KEYWORDS);
 export const findSheernesses = optionFinder(SHEERNESSES, { sheer: ['see through', 'transparent'] });

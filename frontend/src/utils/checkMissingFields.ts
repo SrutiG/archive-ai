@@ -1,4 +1,5 @@
 import type { WardrobeItem } from '../App';
+import { hasSuitableGuess } from '../constants/materials';
 import { BOTTOM_LENGTHS, NECKLINES, RISES, TOP_LENGTHS } from '../constants/silhouetteGroups';
 import { getVisibleAttributes } from '../constants/wardrobeAttributeVisibility';
 
@@ -23,7 +24,7 @@ const hasMaterial = ({ category }: WardrobeItem) => getVisibleAttributes(categor
 const IS_MISSING: Array<[MissingField, (item: WardrobeItem) => boolean]> = [
   ['color', item => !item.colors?.length],
   // Few people know this without the label, so ask only when there is a guess to confirm
-  ['material', item => hasMaterial(item) && !item.fabrics?.length && Boolean(item.likelyFabrics?.length)],
+  ['material', item => hasMaterial(item) && !item.fabrics?.length && Boolean(item.likelyFabrics?.length) && hasSuitableGuess(item)],
   // Someone's clothes are mostly one size, but a bag's size says which bag it is
   ['size', item => item.category === 'Bags' && !item.measurements?.size],
   ['neckline', item => isTop(item) && lacksAll(item, NECKLINES)],

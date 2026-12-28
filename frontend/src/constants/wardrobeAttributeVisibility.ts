@@ -61,6 +61,7 @@ const BAG_ATTRIBUTES = ACCESSORY_ATTRIBUTES.filter(
 
 const JEWELRY_ATTRIBUTES: WardrobeAttributeId[] = [
   'colors',
+  'fabrics',
   'styleTags',
   'occasions',
   'brand',

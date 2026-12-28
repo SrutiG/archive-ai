@@ -242,6 +242,14 @@ describe('item details', () => {
     expect(item.silhouettes).toBeUndefined();
   });
 
+  it('does not take a cloth from the words about a piece of jewelry', async () => {
+    readsAs({});
+    const { body } = await as(request(app).post('/api/items')).send({
+      title: 'Silver Neck Cuff', category: 'Jewelry', description: 'Shows well above a chunky knit. Leather strap.',
+    });
+    expect(body.fabrics).toEqual(['leather']);
+  });
+
   it('saves how warm and how sheer an item is', async () => {
     readsAs({ warmth: 'lightweight' });
     expect(await addItem('Turtleneck', 'Thin see-through turtleneck for layering')).toMatchObject({
@@ -323,10 +331,9 @@ describe('a guess at the material', () => {
   it('is made once for each item without a material, and is not saved as its material', async () => {
     reply = guessesJeans;
     const { body } = await callAs('post', '/api/items/likely-fabrics');
-    expect(body).toEqual({ [ids.jeans]: ['cotton', 'synthetic'], [ids.mystery]: [] });
+    expect(body).toEqual({ [ids.jeans]: ['cotton', 'synthetic'], [ids.mystery]: [], [ids.ring]: [] });
     const prompt = requests[0].body.messages[1].content;
     expect(prompt).not.toContain('Wool Coat');
-    expect(prompt).not.toContain('Ring');
 
     const jeans = (await listItems()).find(item => item.id === ids.jeans)!;
     expect(jeans.likelyFabrics).toEqual(['cotton', 'synthetic']);
@@ -334,6 +341,17 @@ describe('a guess at the material', () => {
 
     expect((await callAs('post', '/api/items/likely-fabrics')).body).toEqual({});
     expect(requests).toHaveLength(1);
+  });
+
+  it('is replaced when it does not suit the item', async () => {
+    const db = await import('../database');
+    await db.updateItem(ids.jeans, { fabrics: ['denim'] });
+    await db.updateItem(ids.mystery, { fabrics: ['wool'] });
+    await db.updateItem(ids.ring, { likelyFabrics: ['synthetic'] });
+    reply = () => chatAnswer({ guesses: [{ item: 1, likelyFabrics: ['metal', 'synthetic', 'pearl'] }] });
+
+    expect((await callAs('post', '/api/items/likely-fabrics')).body).toEqual({ [ids.ring]: ['metal', 'pearl'] });
+    expect((await callAs('post', '/api/items/likely-fabrics')).body).toEqual({});
   });
 
   it('is dropped when the user is not sure', async () => {

@@ -10,7 +10,7 @@ const formatOptionLabel = (value: string): string => {
     .join(' ');
 };
 
-const buildOptions = (values: string[]) =>
+export const buildOptions = (values: string[]) =>
   values.map(value => ({
     value,
     label: formatOptionLabel(value),
@@ -81,33 +81,6 @@ export const COLOR_OPTIONS = buildOptions([
 
 /** Bags have no standard sizes, so these are the words that shops use. */
 export const BAG_SIZE_OPTIONS = ['Mini', 'Small', 'Medium', 'Large'].map(size => ({ value: size, label: size }));
-
-export const FABRIC_OPTIONS = buildOptions([
-  'cotton',
-  'canvas',
-  'linen',
-  'silk',
-  'wool',
-  'cashmere',
-  'denim',
-  'leather',
-  'suede',
-  'knit',
-  'synthetic',
-  'chiffon',
-  'satin',
-  'velvet',
-  'lace',
-  'modal',
-  'rayon',
-  'tencel',
-  'nylon',
-  'polyester',
-  'cupro',
-  'acetate',
-  'acrylic',
-  'other',
-]);
 
 export const PATTERN_OPTIONS = buildOptions([
   'solid',

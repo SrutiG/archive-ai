@@ -4,7 +4,7 @@ import type { Choice } from '../utils/appearanceChoices';
 
 interface MultiChoiceChipsProps {
   label: string;
-  hint: string;
+  hint?: string;
   choices: readonly Choice[];
   /** May hold one value that is not a choice: what the user typed under Other. */
   values: string[];
@@ -12,7 +12,7 @@ interface MultiChoiceChipsProps {
   max?: number;
   /** Adds an Other chip with a text box. */
   otherPlaceholder?: string;
-  disabled: boolean;
+  disabled?: boolean;
 }
 
 /** Any number of picks from a list. */
@@ -45,9 +45,9 @@ const MultiChoiceChips: React.FC<MultiChoiceChipsProps> = ({
   return (
     <fieldset className="ChoiceChips" disabled={disabled}>
       <legend>{label}</legend>
-      <small>{hint}</small>
+      {hint && <small>{hint}</small>}
       <div className="ChoiceChips__options">
-        {choices.map(({ value, swatch }) => {
+        {choices.map(({ value, label: choiceLabel = value, swatch }) => {
           const isPicked = picked.includes(value);
           return (
             <label key={value}>
@@ -58,7 +58,7 @@ const MultiChoiceChips: React.FC<MultiChoiceChipsProps> = ({
                 disabled={!isPicked && picked.length >= max}
               />
               {swatch && <span className="ChoiceChips__swatch" style={{ background: swatch }} />}
-              {value}
+              {choiceLabel}
             </label>
           );
         })}

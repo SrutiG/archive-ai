@@ -142,7 +142,7 @@ const COLOR_KEYWORDS: KeywordMap<WardrobeColorOption> = {
   other: [],
 };
 
-const FABRIC_KEYWORDS: KeywordMap<WardrobeFabricOption> = {
+const FABRIC_KEYWORDS: Partial<KeywordMap<WardrobeFabricOption>> = {
   cotton: ['cotton'],
   linen: ['linen'],
   silk: ['silk', 'satin', 'charmeuse'],

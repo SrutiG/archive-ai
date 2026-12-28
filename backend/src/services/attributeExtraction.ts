@@ -17,6 +17,8 @@ import {
   WARMTHS,
 } from '../domain/attributeOptions';
 import type { WardrobeItem } from '../domain';
+import { keepSuitable } from '../domain/materials';
+import { resolveSubCategory } from '../wardrobeSubcategories';
 import { withoutBlanks } from './itemAttributes';
 import { LIKELY_FABRICS_RULE } from './likelyFabrics';
 
@@ -53,7 +55,7 @@ Facts: brand, colors, fabrics, silhouettes, pattern, fit, warmth, sheerness, siz
 - Include only what the words state or the photo shows. Do not guess, not even from what the brand is known for.
 - Where the words and the photo disagree, believe the words.
 - The photo can show other clothes too. Read only the item that the title names.
-- Take fabrics only from the words, never from the photo.
+- Take fabrics only from the words, never from the photo. For jewelry, "silver" or "gold" alone is a color. It is a fabric only in words such as "sterling silver" or "14k gold".
 - Notes can name other clothes to wear the item with, as in "pairs well with leather skirts". Those words say nothing about the item.
 - brand is the maker's usual full name, such as "Maison Margiela" for "Margiela". It is null when no maker is named.
 - size is a clothing size, such as "M". For a bag it is Mini, Small, Medium or Large. shoeSize is for shoes only.
@@ -87,7 +89,8 @@ export async function extractAttributes({
   description = '',
   photoUrl,
 }: DescribedItem): Promise<ExtractedAttributes> {
-  const named = findNamedAttributes(`${title} ${description.replace(PAIRING_ADVICE, '')}`);
+  const kind = { category, subCategory: resolveSubCategory(category, undefined, title, description) };
+  const named = findNamedAttributes(`${title} ${description.replace(PAIRING_ADVICE, '')}`, kind);
   const content: ChatCompletionContentPart[] = [
     { type: 'text', text: `Item: ${title}\nCategory: ${category}\nDescription: ${description}` },
   ];
@@ -110,10 +113,10 @@ export async function extractAttributes({
   }
 }
 
-function findNamedAttributes(text: string): ExtractedAttributes {
+function findNamedAttributes(text: string, kind: Pick<WardrobeItem, 'category' | 'subCategory'>): ExtractedAttributes {
   return withoutBlanks({
     colors: findColors(text),
-    fabrics: findFabrics(text),
+    fabrics: keepSuitable(findFabrics(text), kind),
     silhouettes: findSilhouettes(text),
     pattern: findPatterns(text)[0],
     fit: findFits(text)[0],

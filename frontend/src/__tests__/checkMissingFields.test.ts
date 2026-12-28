@@ -31,6 +31,12 @@ describe('checkMissingFields', () => {
     expect(missingFor({ ...bag, likelyFabrics: ['nylon'], fabrics: ['leather'] })).toEqual([]);
   });
 
+  it('does not ask about a guess that cannot be right', () => {
+    const ring = { category: 'Jewelry', colors: ['silver'] } satisfies Partial<WardrobeItem>;
+    expect(missingFor({ ...ring, likelyFabrics: ['synthetic'] })).toEqual([]);
+    expect(missingFor({ ...ring, likelyFabrics: ['metal', 'pearl'] })).toEqual(['material']);
+  });
+
   it('leaves out items that are complete', () => {
     expect(
       missingFor({ category: 'Tops', colors: ['black'], fabrics: ['silk'], silhouettes: ['v-neck', 'cropped'] })

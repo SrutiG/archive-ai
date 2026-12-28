@@ -116,8 +116,7 @@ const MissingFieldsQuiz: React.FC<MissingFieldsQuizProps> = ({ intro, items, onI
           {question.field === 'material' ? (
             <MaterialQuestion
               key={item.id}
-              title={item.title}
-              likelyFabrics={item.likelyFabrics ?? []}
+              item={item}
               onAnswer={answerWith}
               disabled={saving}
             />
