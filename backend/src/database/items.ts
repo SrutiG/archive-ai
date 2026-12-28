@@ -15,6 +15,8 @@ const TEXT_COLUMNS = {
   fit: 'fit',
   warmth: 'warmth',
   sheerness: 'sheerness',
+  comfort: 'comfort',
+  wearableWhen: 'wearable_when',
   careNotes: 'care_notes',
 } as const;
 
@@ -27,6 +29,7 @@ const LIST_COLUMNS = {
   styleTags: 'style_tags',
   seasons: 'seasons',
   occasions: 'occasion_tags',
+  discomforts: 'discomforts',
 } as const;
 
 type ItemDetails = Partial<Omit<WardrobeItem, 'id' | 'createdAt'>>;

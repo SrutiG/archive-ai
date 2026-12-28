@@ -62,6 +62,12 @@ export const WARMTHS = ['lightweight', 'medium', 'warm'] as const;
 
 export const SHEERNESSES = ['opaque', 'semi-sheer', 'sheer'] as const;
 
+/** How long the person can wear it before it bothers them. Only they know, so no AI fills it in. */
+export const COMFORTS = ['all-day', 'few-hours', 'few-minutes'] as const;
+
+/** When a piece that is comfortable for only a few minutes may still be worn. */
+export const WEARABLE_WHENS = ['layer-under', 'special-occasion', 'asked-for'] as const;
+
 export const FORMALITIES = [
   'casual', 'smart-casual', 'business-casual', 'business-formal', 'evening', 'formal',
   'athleisure', 'other',

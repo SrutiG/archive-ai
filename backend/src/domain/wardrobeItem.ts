@@ -1,5 +1,6 @@
 import type {
   COLORS,
+  COMFORTS,
   FABRICS,
   FITS,
   FORMALITIES,
@@ -10,6 +11,7 @@ import type {
   SILHOUETTES,
   STYLE_TAGS,
   WARMTHS,
+  WEARABLE_WHENS,
 } from './attributeOptions';
 import type { WardrobeSubCategory } from '../wardrobeSubcategories';
 
@@ -20,6 +22,8 @@ export type WardrobeSilhouetteOption = (typeof SILHOUETTES)[number];
 export type WardrobeFitOption = (typeof FITS)[number];
 export type WardrobeWarmthOption = (typeof WARMTHS)[number];
 export type WardrobeSheernessOption = (typeof SHEERNESSES)[number];
+export type WardrobeComfortOption = (typeof COMFORTS)[number];
+export type WardrobeWearableWhenOption = (typeof WEARABLE_WHENS)[number];
 export type WardrobeFormalityOption = (typeof FORMALITIES)[number];
 export type WardrobeStyleTagOption = (typeof STYLE_TAGS)[number];
 export type WardrobeSeasonOption = (typeof SEASONS)[number];
@@ -101,6 +105,10 @@ export interface WardrobeItem {
   fit?: WardrobeFitOption;
   warmth?: WardrobeWarmthOption;
   sheerness?: WardrobeSheernessOption;
+  comfort?: WardrobeComfortOption;
+  /** What bothers the person about wearing it. Can end with something they typed. */
+  discomforts?: string[];
+  wearableWhen?: WardrobeWearableWhenOption;
   formalities?: WardrobeFormalityOption[];
   styleTags?: WardrobeStyleTagOption[];
   seasons?: WardrobeSeasonOption[];

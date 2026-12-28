@@ -20,6 +20,9 @@ export interface ItemFormValues {
   fit: string;
   warmth: string;
   sheerness: string;
+  comfort: string;
+  discomforts: string[];
+  wearableWhen: string;
   brand: string;
   careNotes: string;
 }
@@ -42,6 +45,9 @@ export const EMPTY_ITEM: ItemFormValues = {
   fit: '',
   warmth: '',
   sheerness: '',
+  comfort: '',
+  discomforts: [],
+  wearableWhen: '',
   brand: '',
   careNotes: '',
 };
@@ -66,6 +72,9 @@ export function toFormValues(item: Omit<WardrobeItem, 'id' | 'createdAt' | 'imag
     fit: item.fit ?? '',
     warmth: item.warmth ?? '',
     sheerness: item.sheerness ?? '',
+    comfort: item.comfort ?? '',
+    discomforts: item.discomforts ?? [],
+    wearableWhen: item.wearableWhen ?? '',
     brand: item.brand ?? '',
     careNotes: item.careNotes ?? '',
   };

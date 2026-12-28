@@ -1,5 +1,5 @@
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
-import type { OutfitComparison, OutfitFeedback, StyleRule, WardrobeItem } from '../../domain';
+import type { OutfitComparison, OutfitFeedback, StyleRule, WardrobeComfortOption, WardrobeItem, WardrobeWearableWhenOption } from '../../domain';
 import type { OutfitBrief } from './outfitGenerator';
 
 const MAX_SAVED_EXAMPLES = 15;
@@ -31,6 +31,11 @@ Every outfit:
 - Keeps lounge and sports clothes apart from delicate or dressy pieces, unless the contrast is the point.
 
 If the person says what they usually like, every outfit shows it, unless the request asks for something else. Start from pieces in their colors, styles and fit, and take the nearest piece where the wardrobe has none. Meet their comfort needs in every outfit, shoes included, whenever the wardrobe can. This holds for formal outfits too: take the most formal pieces that are comfortable for them, not more formal ones that are not. If they need flat shoes, that is the sleekest flat pair, never heels.
+
+Items can say how long they are comfortable to wear. An item that does not say is one the person has not been asked about.
+- For plans that last most of a day, such as work, travel or errands, take pieces that are comfortable all day.
+- Pieces that are comfortable for a few hours suit dinner and other short plans.
+- Leave out pieces that are comfortable for only a few minutes, except in the one case they give. "Over a layer" means that a soft top or tights go under it, in the same outfit.
 
 The person's own notes on an item, and their feedback on earlier outfits, come before your taste. Work out the reason behind each note and apply it to similar items. A note about one occasion applies to occasions like it, not to all of them.
 
@@ -75,6 +80,18 @@ function section(heading: string, lines: string[]): string {
   return written.length > 0 ? `# ${heading}\n${written.join('\n')}` : '';
 }
 
+const COMFORT_MEANINGS: Record<WardrobeComfortOption, string> = {
+  'all-day': 'all day',
+  'few-hours': 'for a few hours',
+  'few-minutes': 'for a few minutes',
+};
+
+const WEARABLE_WHEN_MEANINGS: Record<WardrobeWearableWhenOption, string> = {
+  'layer-under': 'over a layer',
+  'special-occasion': 'for a special occasion',
+  'asked-for': 'if the request names it',
+};
+
 function describeItem(item: WardrobeItem): string {
   const kind = item.subCategory && item.subCategory !== 'Other' ? item.subCategory : item.category;
   const details: Array<[string, string[] | string | undefined]> = [
@@ -91,6 +108,9 @@ function describeItem(item: WardrobeItem): string {
     ['warmth', item.warmth],
     ['see-through', item.sheerness === 'opaque' ? undefined : item.sheerness],
     ['occasion', item.occasions],
+    ['comfortable', item.comfort && COMFORT_MEANINGS[item.comfort]],
+    ['bothers them', item.discomforts],
+    ['wear it only', item.wearableWhen && WEARABLE_WHEN_MEANINGS[item.wearableWhen]],
     ['notes', item.description?.replace(/\s+/g, ' ')],
   ];
   const written = details.filter(([, value]) => value && value.length > 0);

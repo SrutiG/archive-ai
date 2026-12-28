@@ -113,6 +113,18 @@ describe('adding and editing an item', () => {
     expect(updated).toMatchObject({ title: 'Tee', category: 'Tops', colors: ['white'], fit: 'slim', description: 'Soft black tee' });
   });
 
+  it('keeps how comfortable an item is, and forgets the reasons that were sent empty', async () => {
+    const { body: item } = await call('post', '/api/items').send({ title: 'Corset', category: 'Tops', description: 'Black corset' });
+    const reasons = { comfort: 'few-minutes', discomforts: ['Digs in', 'cold zipper'], wearableWhen: 'special-occasion' };
+    await call('put', `/api/items/${item.id}`).send(reasons);
+    expect((await call('get', '/api/items')).body[0]).toMatchObject(reasons);
+
+    await call('put', `/api/items/${item.id}`).send({ comfort: 'all-day', discomforts: [], wearableWhen: '' });
+    const [saved] = (await call('get', '/api/items')).body;
+    expect(saved).toMatchObject({ comfort: 'all-day', discomforts: [] });
+    expect(saved).not.toHaveProperty('wearableWhen');
+  });
+
   it('clears the details that were sent empty', async () => {
     const { body: item } = await call('post', '/api/items').send({
       title: 'Tee', category: 'Tops', brand: 'COS', fit: 'slim', pattern: 'solid', careNotes: 'Cold wash',

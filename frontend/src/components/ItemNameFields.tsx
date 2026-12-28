@@ -40,38 +40,40 @@ const ItemNameFields: React.FC<ItemNameFieldsProps> = ({ values, onChange, disab
         />
       </div>
 
-      <div className="form-group">
-        <label htmlFor="category">Category *</label>
-        <select
-          id="category"
-          value={category}
-          onChange={event => changeCategory(event.target.value)}
-          disabled={disabled}
-          required
-        >
-          <option value="">Select a category</option>
-          {categoryOptions.map(option => (
-            <option key={option} value={option}>{option}</option>
-          ))}
-        </select>
-      </div>
-
-      {category && (
+      <div className="category-fields">
         <div className="form-group">
-          <label htmlFor="subCategory">Sub-category</label>
+          <label htmlFor="category">Category *</label>
           <select
-            id="subCategory"
-            value={subCategory}
-            onChange={event => onChange({ subCategory: event.target.value })}
+            id="category"
+            value={category}
+            onChange={event => changeCategory(event.target.value)}
             disabled={disabled}
+            required
           >
-            <option value="">Select a sub-category</option>
-            {(subcategories[category] ?? ['Other']).map(option => (
+            <option value="">Select a category</option>
+            {categoryOptions.map(option => (
               <option key={option} value={option}>{option}</option>
             ))}
           </select>
         </div>
-      )}
+
+        {category && (
+          <div className="form-group">
+            <label htmlFor="subCategory">Sub-category</label>
+            <select
+              id="subCategory"
+              value={subCategory}
+              onChange={event => onChange({ subCategory: event.target.value })}
+              disabled={disabled}
+            >
+              <option value="">Select a sub-category</option>
+              {(subcategories[category] ?? ['Other']).map(option => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
     </>
   );
 };

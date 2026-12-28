@@ -289,6 +289,10 @@ export interface WardrobeItem {
   fit?: WardrobeFitOption;
   warmth?: 'lightweight' | 'medium' | 'warm';
   sheerness?: 'opaque' | 'semi-sheer' | 'sheer';
+  comfort?: 'all-day' | 'few-hours' | 'few-minutes';
+  /** What bothers the user about wearing it. Can end with something they typed. */
+  discomforts?: string[];
+  wearableWhen?: 'layer-under' | 'special-occasion' | 'asked-for';
   formalities?: WardrobeFormalityOption[];
   styleTags?: WardrobeStyleTagOption[];
   seasons?: WardrobeSeasonOption[];

@@ -13,6 +13,9 @@ export function canBeWarm({ category, subCategory = '' }: ItemKind): boolean {
   return category === 'Shoes' || CLOTHES.includes(category);
 }
 
+/** Whether it goes on the body, so that it can feel good or bad to wear. */
+export const isWorn = ({ category }: ItemKind): boolean => category !== 'Bags';
+
 /** Boots may be lined, but nobody asks how warm a sandal is. Those are for hot days or they are not. */
 export const isOnlyForHotDaysOrNot = ({ category, subCategory }: ItemKind): boolean =>
   category === 'Shoes' && !isBoot({ category, subCategory });
