@@ -75,6 +75,34 @@ describe('reading the logs from Render', () => {
     expect(secondPage.get('startTime')).toBe('2026-01-02T00:00:00Z');
   });
 
+  describe('when Render says to slow down', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.spyOn(console, 'error').mockImplementation();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.mocked(console.error).mockRestore();
+    });
+
+    it('waits and carries on', async () => {
+      answer([{ service }]);
+      answer({}, 429);
+      answer({ logs: [{ message: 'first' }], hasMore: false, nextStartTime: '', nextEndTime: '' });
+      const reading = readServerLogs(new Date(), jest.fn());
+      await jest.advanceTimersByTimeAsync(20_000);
+      expect(await reading).toEqual(['first']);
+    });
+
+    it('gives up after more than a minute', async () => {
+      answer([{ service }]);
+      for (let attempt = 0; attempt < 5; attempt++) answer({}, 429);
+      const reading = expect(readServerLogs(new Date(), jest.fn())).rejects.toThrow('Render answered 429 for /logs');
+      await jest.advanceTimersByTimeAsync(80_000);
+      await reading;
+    });
+  });
+
   it('says when Render refuses the key', async () => {
     answer({ message: 'missing scope' }, 403);
     await expect(readServerLogs(new Date(), jest.fn())).rejects.toThrow('Render answered 403 for /services: {"message":"missing scope"}');
