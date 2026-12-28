@@ -322,6 +322,22 @@ it('tells the AI which tops are too short to tuck in', async () => {
   );
 });
 
+it('tells the AI which skirts are too long for the pants under them to show', async () => {
+  const wardrobe = [
+    item('long skirt', 'Bottoms', { subCategory: 'Skirt', silhouettes: ['a-line', 'floor-length'] }),
+    item('midi skirt', 'Bottoms', { subCategory: 'Skirt', silhouettes: ['midi'] }),
+    item('trousers', 'Bottoms', { subCategory: 'Pants', silhouettes: ['full-length'] }),
+    item('tee', 'Tops'),
+    item('boots', 'Shoes'),
+  ];
+  await styleWith({ wardrobe }, [1, 4, 5]);
+  expect(lastPrompt()).toContain(
+    '1. Item long skirt | Skirt | shape: a-line,floor-length | length: hides pants under it\n' +
+      '2. Item midi skirt | Skirt | shape: midi\n' +
+      '3. Item trousers | Pants | shape: full-length\n'
+  );
+});
+
 describe('a piece that the user only wears on its own', () => {
   const wardrobe = [
     item('corset', 'Tops', { layering: 'alone' }), item('tee', 'Tops'), item('jeans', 'Bottoms'), item('boots', 'Shoes'), item('coat', 'Outerwear'),

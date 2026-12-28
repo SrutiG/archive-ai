@@ -2,7 +2,7 @@ import type { ChatCompletionMessageParam } from 'openai/resources/chat/completio
 import type {
   OutfitComparison, OutfitFeedback, StyleRule, WardrobeComfortOption, WardrobeItem, WardrobeLayeringOption, WardrobeWearableWhenOption,
 } from '../../domain';
-import { isTooShortToTuck } from '../../domain/hemPosition';
+import { hidesPantsUnderIt, isTooShortToTuck } from '../../domain/hemPosition';
 import type { OutfitBrief } from './outfitGenerator';
 
 const MAX_SAVED_EXAMPLES = 15;
@@ -21,23 +21,24 @@ If the request gives a boldness, every outfit in the set keeps to it, and a pers
 - Surprise: each outfit starts from one idea that the person would not think of, and the idea is a different kind each time. It goes further than Bold: at least two outfits of the set change the order or length of the layers, and at least one wears a piece in another way, whenever the clothes and the weather allow it. "reason" names the idea.
 Ways to make a bold or surprising outfit, from any wardrobe. Use different ones across the set, and think of others:
 - Put together kinds of clothes that people keep apart: a blazer over overalls or a hoodie, a dressy skirt with a sweatshirt, a satin top with joggers, tailored trousers with trail shoes.
-- Change the order or the length of the layers: a skirt or dress over pants, a tee, tank, corset or camisole over a shirt or long-sleeved top, a cropped layer over a long one, a long shirt under a short sweater.
+- Change the order or the length of the layers: a mini, knee-length or midi skirt or dress over pants, a tee, tank, corset or camisole over a shirt or long-sleeved top, a cropped layer over a long one, a long shirt under a short sweater.
 - Wear a piece in another way: a button-up back to front, a cardigan buttoned up as a top, a shirt off one shoulder or tied at the waist, a scarf as a belt. Only do this where the cut, the closures and the weather allow it. Then the first tip says how to wear it.
 - Play with shape, texture, pattern or color: very wide with very fitted, a heavy knit with something fluid, two patterns, one strong color.
 These are familiar by now, so they are not an idea by themselves: a shirt or tee under a sweater or sweatshirt, a blazer with jeans or a skirt, sneakers with a skirt, a trench or long coat over anything, black boots with black pants. A plain top with plain pants and a coat is a failure at Bold and Surprise, and so is a familiar outfit with one accessory added. Warmth, comfort and casual clothes limit which pieces you can use, not how you combine them.
+The idea has to show when the outfit is worn, so check the lengths. Pants under a skirt marked "hides pants under it" are never the idea. Such a skirt needs another one, and "reason" and "tips" do not call the pants a visible layer.
 Bold never means random. Have one idea in each outfit and keep the rest quiet, so that it looks intended. Something must tie the pieces together, such as a color, a repeated shape or a clear contrast. Before you keep an outfit, picture it on the person: if a stylish friend would call it a mistake and not a choice, use another idea. Two plain pieces of the same shape and color, such as two fitted black tees, look like a mistake.
 
 Every outfit:
 - Has a top, a bottom and one pair of shoes, or no shoes if the wardrobe has none. A dress or jumpsuit counts as top and bottom. Overalls need a top under them.
 - Suits the temperature, before it looks good. Above 70°F, leave out heavy knits and coats. At 50°F and below, every outfit has outerwear over its tops, however many tops it has. That is a coat or jacket marked warm, or layers that are as warm: a lighter jacket, hoodie or rain jacket over a sweater, cardigan or sweatshirt, with a slim top under that. A thin top or tee under a light jacket is not warm enough. Not everyone owns a heavy coat or wants one every time, so use both ways when the wardrobe allows.
 - Below 55°F, has long sleeves and covered legs under the outer layer. A tank, corset or short-sleeved top is only for a cold day with a sweater, blazer or jacket over it and the coat on top. If there is no such layer to add, choose a long-sleeved top instead. Check the top of every outfit for this before you answer.
-- At 32°F and below, is warm before it is anything else. Warmth decides how many layers there are and how warm they are, over variety, formality and showing off a layer. Boldness still decides which ones: it shows in the coat, the layer under it that is seen indoors, the pants and the boots. A skirt goes over warm pants or leggings.
+- At 32°F and below, is warm before it is anything else. Warmth decides how many layers there are and how warm they are, over variety, formality and showing off a layer. Boldness still decides which ones: it shows in the coat, the layer under it that is seen indoors, the pants and the boots. A skirt goes over warm pants or leggings, or over warm tights if it is marked "hides pants under it".
   - From 32°F down to 10°F: a long-sleeved top, or a tee only if they own no such top, then a sweater, cardigan, sweatshirt or hoodie marked medium or warm over it, then a coat marked warm. Full-length pants that are not thin, and closed shoes.
   - Below 10°F: at least three layers on the upper body, then the coat. First a slim long-sleeved top that sits close to the skin, then a sweater or cardigan, then one more with long sleeves, such as a roomier sweater, a fleece, a zip-up hoodie or a jacket. Prefer pieces marked warm, then medium. Two thin tops count as one layer. Then the warmest coat that fits over all of it: a puffer first, then a heavy wool coat. A leather jacket, trench or blazer is one of the layers here, never the coat. Two layers on the legs: tights, leggings or slim joggers under the warmest pants that are wide enough. No silk, linen or thin pants. If the wardrobe has fewer warm pieces than that, wear every layer it has that fits together. The warmest boots that are safe on ice, so no stilettos or high heels, whatever the occasion.
   - Below 10°F the same coat, sweater, tights or boots may be in every outfit, because few pieces are warm enough. Vary the others.
 - Suits what the person will be doing. For errands, travel or a day on foot, take easy pieces and flat shoes that are good to walk in, and keep the dressy ones for another day.
 - Can be layered in any weather and at any boldness. Below 60°F, it is layered: a slim top, then a second top or a light jacket over it, then outerwear if it is cold enough. At most one or two outfits of the set may have a single top under a coat. From 60°F to 75°F, layer about half of the set with something light that comes off easily, such as an open shirt or a thin cardigan. Above that, only add a thin, airy piece worn open. Cardigans, zip-ups, vests and shirts worn open go over another top, even though they are listed as tops, and a slim long-sleeved top goes under a tee, a sweatshirt or a sweater. If an item says how the person layers it, that decides instead. It is only about tops with tops: outerwear can always go on top.
-- Uses each layer for a reason, and leaves something of it visible, unless it is there for warmth, such as a hem, a collar or a different sleeve length. Two collars, two hoods, two loose layers or two plain tops of the same shape fight each other. Wear two bottoms together only for a skirt over slim pants, or slim ones hidden under wide ones for warmth.
+- Uses each layer for a reason, and leaves something of it visible, unless it is there for warmth, such as a hem, a collar or a different sleeve length. Two collars, two hoods, two loose layers or two plain tops of the same shape fight each other. Wear two bottoms together only for a skirt that ends above the ankles over pants that show below it, or for slim ones hidden under wide ones for warmth.
 - Covers up sheer pieces with a layer over or under them.
 - Balances its shapes, usually with one loose piece and the rest closer to the body. Check that the shoes suit the width of the hem.
 - Has at least one point of interest, such as a belt, jewelry, texture or an unusual shape. Do not add accessories that would be hidden or compete.
@@ -129,6 +130,11 @@ function describeWhenWearable({ category, comfort, wearableWhen }: WardrobeItem)
   return when && WEARABLE_WHEN_MEANINGS[when];
 }
 
+function describeLength(item: WardrobeItem): string | undefined {
+  if (isTooShortToTuck(item)) return 'too short to tuck in';
+  return hidesPantsUnderIt(item) ? 'hides pants under it' : undefined;
+}
+
 function describeItem(item: WardrobeItem): string {
   const kind = item.subCategory && item.subCategory !== 'Other' ? item.subCategory : item.category;
   const details: Array<[string, string[] | string | undefined]> = [
@@ -137,7 +143,7 @@ function describeItem(item: WardrobeItem): string {
     ['pattern', item.pattern === 'solid' ? undefined : item.pattern],
     ['shape', item.silhouettes],
     ['fit', item.fit],
-    ['length', isTooShortToTuck(item) ? 'too short to tuck in' : undefined],
+    ['length', describeLength(item)],
     // Other sizes say what fits the person, and only a bag's says what fits in it
     ['size', item.category === 'Bags' ? item.measurements?.size : undefined],
     ['formality', item.formalities],
