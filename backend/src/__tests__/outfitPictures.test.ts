@@ -197,6 +197,7 @@ it('stops new pictures at the daily limit, and still opens saved ones', async ()
 
 it("goes by a person's own daily limit when they have one", async () => {
   process.env.OUTFIT_PICTURES_PER_DAY = '1';
+  await db.getUserData(user.id); // Makes the row
   await database.query('UPDATE user_data SET pictures_per_day = 2 WHERE user_id = $1', [user.id]);
   const [top, skirt] = [await addTop(), await addSkirt()];
   await visualize({ itemIds: [top] });
