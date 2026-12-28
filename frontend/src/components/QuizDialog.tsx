@@ -1,5 +1,5 @@
 import React from 'react';
-import './MissingFieldsButton.css';
+import './MissingFieldsQuiz.css';
 
 interface QuizDialogProps {
   label: string;

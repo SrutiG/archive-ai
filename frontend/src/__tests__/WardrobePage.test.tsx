@@ -87,7 +87,7 @@ describe('WardrobePage', () => {
   });
 
   describe('with a guess at the material', () => {
-    const dress = wardrobeItem('1', 'Black Dress', 'Dresses', { subCategory: 'Dresses', colors: ['black'] });
+    const dress = wardrobeItem('1', 'Black Dress', 'Dresses', { subCategory: 'Dresses', colors: ['black'], warmth: 'medium', formalities: ['casual'] });
     const openQuestion = async (item = dress, guess = ['cotton']) => {
       const fetchMock = stubServer({
         'GET /api/items': { body: [item] },
@@ -95,7 +95,7 @@ describe('WardrobePage', () => {
         'PUT /api/items/1': { body: {} },
       });
       renderPage();
-      await userEvent.click(await screen.findByRole('button', { name: /Fill in missing details \(1\)/ }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Answer 1 quick question' }));
       const savedAnswer = () => JSON.parse(String(fetchMock.mock.calls.find(([, options]) => options?.method === 'PUT')?.[1]?.body));
       return { savedAnswer };
     };
@@ -106,18 +106,18 @@ describe('WardrobePage', () => {
       await userEvent.type(screen.getByRole('combobox', { name: 'Materials' }), 'lin{Enter}');
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await screen.findByText('1 more complete');
       expect(savedAnswer()).toEqual({ fabrics: ['cotton', 'linen'] });
     });
 
     it('offers materials to tap for a scarf', async () => {
-      const scarf = wardrobeItem('1', 'Black Scarf', 'Accessories', { subCategory: 'Scarf', colors: ['black'] });
+      const scarf = wardrobeItem('1', 'Black Scarf', 'Accessories', { subCategory: 'Scarf', colors: ['black'], warmth: 'warm' });
       const { savedAnswer } = await openQuestion(scarf, ['wool']);
       await userEvent.click(screen.getByRole('button', { name: 'Change it' }));
       await userEvent.click(screen.getByRole('checkbox', { name: 'Fleece' }));
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await screen.findByText('1 more complete');
       expect(savedAnswer()).toEqual({ fabrics: ['wool', 'fleece'] });
     });
 
@@ -132,7 +132,7 @@ describe('WardrobePage', () => {
       await userEvent.click(screen.getByRole('checkbox', { name: 'Metal, not sure which' }));
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await screen.findByText('1 more complete');
       expect(savedAnswer()).toEqual({ fabrics: ['cord', 'beads'] });
     });
 
@@ -140,13 +140,17 @@ describe('WardrobePage', () => {
       const { savedAnswer } = await openQuestion();
       await userEvent.click(screen.getByRole('button', { name: 'Not sure' }));
 
-      await waitFor(() => expect(screen.queryByRole('button', { name: /Fill in missing details/ })).toBeNull());
+      await screen.findByText('1 more complete');
+      await userEvent.click(screen.getByRole('button', { name: 'Done for now' }));
+      expect(screen.queryByRole('button', { name: /quick question/ })).toBeNull();
       expect(savedAnswer()).toEqual({ likelyFabrics: [] });
     });
   });
 
   it('asks nothing about a new item that has everything', async () => {
-    const boots = wardrobeItem('9', 'Chelsea Boots', 'Shoes', { colors: ['black'], fabrics: ['leather'] });
+    const boots = wardrobeItem('9', 'Chelsea Boots', 'Shoes', {
+      colors: ['black'], fabrics: ['leather'], warmth: 'medium', formalities: ['casual'],
+    });
     stubServer({ 'GET /api/items': { body: [] }, 'GET /api/categories': { body: ['Shoes'] }, 'GET /api/subcategories': { body: {} }, 'POST /api/items': { body: boots } });
     renderPage();
     await screen.findByText(/No items yet/);

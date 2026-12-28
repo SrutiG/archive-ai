@@ -3,6 +3,7 @@ import { Button, Message } from '../design-system';
 import { useShopVersions } from '../hooks/useShopVersions';
 import { reportFailure } from '../utils/errorReports';
 import { preparePhoto } from '../utils/preparePhoto';
+import './PieceGrid.css';
 import { describePiece, type ShopVersion } from '../utils/shopVersions';
 
 const DIFFERENCES = ['Shorter', 'Longer', 'More cropped', 'Different color', 'Different material'];
@@ -54,7 +55,7 @@ interface VersionGridProps {
 }
 
 const VersionGrid: React.FC<VersionGridProps> = ({ versions, onChoose, disabled }) => (
-  <ul className="AddClothes__grid">
+  <ul className="PieceGrid">
     {versions.map(version => (
       <li key={version.imageUrl}>
         <button type="button" onClick={() => onChoose(version)} disabled={disabled}>

@@ -3,7 +3,7 @@ import { hasSuitableGuess } from '../constants/materials';
 import { BOTTOM_LENGTHS, NECKLINES, RISES, TOP_LENGTHS } from '../constants/silhouetteGroups';
 import { getVisibleAttributes } from '../constants/wardrobeAttributeVisibility';
 
-export type MissingField = 'color' | 'material' | 'size' | 'neckline' | 'length' | 'rise';
+export type MissingField = 'color' | 'material' | 'size' | 'neckline' | 'length' | 'rise' | 'warmth' | 'dressiness';
 
 export interface MissingFieldInfo {
   item: WardrobeItem;
@@ -31,6 +31,8 @@ const IS_MISSING: Array<[MissingField, (item: WardrobeItem) => boolean]> = [
   ['length', item => isTop(item) && !isBodysuit(item) && lacksAll(item, TOP_LENGTHS)],
   ['length', item => isBottom(item) && lacksAll(item, BOTTOM_LENGTHS)],
   ['rise', item => isBottom(item) && lacksAll(item, RISES)],
+  ['warmth', item => !item.warmth && getVisibleAttributes(item.category).includes('warmth')],
+  ['dressiness', item => !item.formalities?.length && getVisibleAttributes(item.category).includes('formalities')],
 ];
 
 export function checkMissingFields(items: WardrobeItem[]): MissingFieldInfo[] {

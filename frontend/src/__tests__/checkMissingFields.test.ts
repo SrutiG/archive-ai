@@ -16,9 +16,9 @@ const missingFor = (overrides: Partial<WardrobeItem>) =>
 
 describe('checkMissingFields', () => {
   it('asks for the fields that apply to each category', () => {
-    expect(missingFor({ category: 'Tops' })).toEqual(['color', 'neckline', 'length']);
-    expect(missingFor({ category: 'Bottoms' })).toEqual(['color', 'length', 'rise']);
-    expect(missingFor({ category: 'Shoes' })).toEqual(['color']);
+    expect(missingFor({ category: 'Tops' })).toEqual(['color', 'neckline', 'length', 'warmth', 'dressiness']);
+    expect(missingFor({ category: 'Bottoms' })).toEqual(['color', 'length', 'rise', 'warmth', 'dressiness']);
+    expect(missingFor({ category: 'Shoes' })).toEqual(['color', 'warmth', 'dressiness']);
     expect(missingFor({ category: 'Bags' })).toEqual(['color', 'size']);
     expect(missingFor({ category: 'Jewelry' })).toEqual(['color']);
   });
@@ -39,7 +39,7 @@ describe('checkMissingFields', () => {
 
   it('leaves out items that are complete', () => {
     expect(
-      missingFor({ category: 'Tops', colors: ['black'], fabrics: ['silk'], silhouettes: ['v-neck', 'cropped'] })
+      missingFor({ category: 'Tops', colors: ['black'], fabrics: ['silk'], silhouettes: ['v-neck', 'cropped'], warmth: 'lightweight', formalities: ['casual'] })
     ).toEqual([]);
     expect(
       missingFor({ category: 'Bags', colors: ['black'], fabrics: ['nylon'], measurements: { size: 'Small' } })
@@ -49,6 +49,6 @@ describe('checkMissingFields', () => {
   it('does not ask for the length of a bodysuit', () => {
     expect(
       missingFor({ title: 'Lace Bodysuit', category: 'Tops', colors: ['black'], fabrics: ['lace'] })
-    ).toEqual(['neckline']);
+    ).not.toContain('length');
   });
 });

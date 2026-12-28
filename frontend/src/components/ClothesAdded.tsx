@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { WardrobeItem } from '../App';
 import { Button } from '../design-system';
 import SeeThroughQuestion, { mayBeSeeThrough } from './SeeThroughQuestion';
+import './PieceGrid.css';
 import StockPhotoImage from './StockPhotoImage';
 
 interface ClothesAddedProps {
@@ -25,7 +26,7 @@ const ClothesAdded: React.FC<ClothesAddedProps> = ({ items, onItemUpdated, onAdd
   return (
     <div className="AddClothes">
       <h3>{items.length === 1 ? '1 piece' : `${items.length} pieces`} added to your wardrobe</h3>
-      <ul className="AddClothes__grid">
+      <ul className="PieceGrid">
         {items.map(item => (
           <li key={item.id}>
             <StockPhotoImage item={item} apiUrl={apiUrl} alt={item.title} />
