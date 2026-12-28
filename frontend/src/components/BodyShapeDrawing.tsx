@@ -1,35 +1,49 @@
 import React from 'react';
 
-/** Half the width of the figure at each point, in the units of the drawing. */
-export interface FigureWidths {
+/** Half the width of the form at each point, in the units of the drawing. */
+export interface FormWidths {
   shoulders: number;
+  bust: number;
   waist: number;
   hips: number;
 }
 
-const MIDDLE = 32;
-/** The two sides share this much, or a thin line shows between them. */
-const OVERLAP = 0.5;
+const MIDDLE = 50;
+const WAIST_Y = 60;
 
-/** One side of the figure, from the neck down to the foot and back up between the legs. */
-function side({ shoulders, waist, hips }: FigureWidths, direction: 1 | -1): string {
-  const at = (width: number, y: number) => `${MIDDLE + direction * width} ${y}`;
+/** The outline from the top of the neck, down the right side, and up the left. */
+function outline({ shoulders, bust, waist, hips }: FormWidths): string {
+  const right = (width: number, y: number) => `${MIDDLE + width} ${y}`;
+  const left = (width: number, y: number) => `${MIDDLE - width} ${y}`;
+  const hem = hips - 3;
   return [
-    `M${at(-OVERLAP, 15)} L${at(3, 15)} L${at(3, 21)}`,
-    `C${at(4, 25)} ${at(shoulders, 23)} ${at(shoulders, 31)}`,
-    `C${at(shoulders, 41)} ${at(waist, 42)} ${at(waist, 52)}`,
-    `C${at(waist, 60)} ${at(hips, 61)} ${at(hips, 71)}`,
-    `C${at(hips, 86)} ${at(hips * 0.55 + 1, 94)} ${at(hips * 0.5 + 1, 106)}`,
-    `C${at(hips * 0.5 + 1, 122)} ${at(5, 130)} ${at(5, 146)}`,
-    `L${at(1.5, 146)} L${at(0.6, 78)} L${at(-OVERLAP, 78)} Z`,
+    `M${left(6, 8)} L${right(6, 8)}`,
+    `C${right(6, 16)} ${right(9, 18)} ${right(shoulders - 3, 21)}`,
+    `C${right(shoulders + 1, 23)} ${right(bust, 30)} ${right(bust, 38)}`,
+    `C${right(bust, 47)} ${right(waist, 51)} ${right(waist, WAIST_Y)}`,
+    `C${right(waist, 69)} ${right(hips, 73)} ${right(hips, 84)}`,
+    `C${right(hips, 91)} ${right(hem + 1, 96)} ${right(hem, 100)}`,
+    `Q${MIDDLE} 105 ${left(hem, 100)}`,
+    `C${left(hem + 1, 96)} ${left(hips, 91)} ${left(hips, 84)}`,
+    `C${left(hips, 73)} ${left(waist, 69)} ${left(waist, WAIST_Y)}`,
+    `C${left(waist, 51)} ${left(bust, 47)} ${left(bust, 38)}`,
+    `C${left(bust, 30)} ${left(shoulders + 1, 23)} ${left(shoulders - 3, 21)}`,
+    `C${left(9, 18)} ${left(6, 16)} ${left(6, 8)} Z`,
   ].join(' ');
 }
 
-const BodyShapeDrawing: React.FC<{ widths: FigureWidths }> = ({ widths }) => (
-  <svg viewBox="8 0 48 148" fill="currentColor" aria-hidden="true">
-    <ellipse cx={MIDDLE} cy="8.5" rx="5.5" ry="7.5" />
-    <path d={side(widths, 1)} />
-    <path d={side(widths, -1)} />
+/** A dressmaker's form on a stand. A plain whole figure looks eerie at this size. */
+const BodyShapeDrawing: React.FC<{ widths: FormWidths }> = ({ widths }) => (
+  <svg viewBox="10 0 80 132" stroke="#5c4a3d" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M50 102 V122 M34 127 Q50 117 66 127" fill="none" stroke="#a5846a" strokeWidth="3" />
+    <path d={outline(widths)} fill="#ecdccb" />
+    <ellipse cx={MIDDLE} cy="8" rx="6" ry="2.5" fill="#b08d6e" />
+    <path
+      d={`M50 12 V102 M${MIDDLE - widths.waist} ${WAIST_Y} Q50 ${WAIST_Y + 4} ${MIDDLE + widths.waist} ${WAIST_Y}`}
+      fill="none"
+      strokeWidth="0.75"
+      strokeDasharray="2 2.5"
+    />
   </svg>
 );
 

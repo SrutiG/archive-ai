@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import BodyShapeDrawing, { type FigureWidths } from './BodyShapeDrawing';
+import BodyShapeDrawing, { type FormWidths } from './BodyShapeDrawing';
 import './ChoiceChips.css';
 import './BodyShapeQuestion.css';
 
@@ -10,34 +10,34 @@ interface BodyShape {
   name: string;
   /** This is what is saved, because it tells the AI that draws the mannequin more than the name does. */
   description: string;
-  widths: FigureWidths;
+  widths: FormWidths;
 }
 
 const BODY_SHAPES: BodyShape[] = [
   {
     name: 'Hourglass',
     description: 'Shoulders and hips about even, with a defined waist',
-    widths: { shoulders: 14.5, waist: 8.5, hips: 14.5 },
+    widths: { shoulders: 25, bust: 25, waist: 15, hips: 26 },
   },
   {
     name: 'Pear',
     description: 'Hips wider than shoulders',
-    widths: { shoulders: 11, waist: 9.5, hips: 16.5 },
+    widths: { shoulders: 20, bust: 20, waist: 17, hips: 28 },
   },
   {
     name: 'Apple',
     description: 'Fuller around the middle',
-    widths: { shoulders: 13, waist: 16.5, hips: 14.5 },
+    widths: { shoulders: 23, bust: 28, waist: 31, hips: 29 },
   },
   {
     name: 'Rectangle',
     description: 'Shoulders, waist and hips about even',
-    widths: { shoulders: 12.5, waist: 11.5, hips: 12.5 },
+    widths: { shoulders: 23, bust: 23, waist: 21, hips: 23 },
   },
   {
     name: 'Inverted triangle',
     description: 'Shoulders wider than hips',
-    widths: { shoulders: 17, waist: 11, hips: 11 },
+    widths: { shoulders: 32, bust: 29, waist: 20, hips: 20 },
   },
 ];
 
