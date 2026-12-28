@@ -9,7 +9,6 @@ interface MeasurementInputProps {
   unit: string;
   /** Whole numbers only, unless this is set. */
   allowDecimal?: boolean;
-  disabled: boolean;
 }
 
 /** A number with its unit. Keeps the text as typed, because "28." on the way to "28.5" is not the number yet. */
@@ -20,7 +19,6 @@ const MeasurementInput: React.FC<MeasurementInputProps> = ({
   onChange,
   unit,
   allowDecimal = false,
-  disabled,
 }) => {
   const toText = (number?: number) => (number === undefined ? '' : String(roundTo(number, allowDecimal ? 1 : 0)));
   const [text, setText] = useState(toText(value));
@@ -45,7 +43,6 @@ const MeasurementInput: React.FC<MeasurementInputProps> = ({
           value={text}
           onChange={event => handleChange(event.target.value)}
           onBlur={() => setText(toText(value))}
-          disabled={disabled}
         />
         <span id={`${id}-unit`}>{unit}</span>
       </div>

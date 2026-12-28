@@ -14,11 +14,10 @@ interface MoreMeasurementsProps {
   profile: UserProfile;
   onChange: (changes: Partial<UserProfile>) => void;
   unit: string;
-  disabled: boolean;
 }
 
 /** Every measurement except height and weight. Few people fill them in, so they are closed until asked for. */
-const MoreMeasurements: React.FC<MoreMeasurementsProps> = ({ profile, onChange, unit, disabled }) => (
+const MoreMeasurements: React.FC<MoreMeasurementsProps> = ({ profile, onChange, unit }) => (
   <details className="MoreMeasurements">
     <summary>
       <span>
@@ -36,7 +35,6 @@ const MoreMeasurements: React.FC<MoreMeasurementsProps> = ({ profile, onChange, 
           onChange={value => onChange({ [field]: value })}
           unit={unit}
           allowDecimal
-          disabled={disabled}
         />
       ))}
       <div className="form-group">
@@ -47,7 +45,6 @@ const MoreMeasurements: React.FC<MoreMeasurementsProps> = ({ profile, onChange, 
           value={profile.shoeSize ?? ''}
           onChange={event => onChange({ shoeSize: event.target.value })}
           placeholder="7 or 42 EU"
-          disabled={disabled}
         />
       </div>
     </div>

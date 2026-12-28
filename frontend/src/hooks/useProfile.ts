@@ -7,22 +7,22 @@ import { readJson } from '../utils/readJson';
 const withClearedFields = (profile: Partial<UserProfile>) =>
   Object.fromEntries(Object.entries(profile).map(([field, value]) => [field, value ?? null]));
 
+/** Saves the given fields and leaves the others alone. Throws an error whose message can be shown. */
+export async function saveProfile(profile: Partial<UserProfile>): Promise<void> {
+  const response = await apiPost('/api/user/profile', withClearedFields(profile));
+  if (!response.ok) {
+    const { error } = await response.json();
+    throw new Error(error || 'Failed to update profile');
+  }
+}
+
 export function useProfile() {
   const { data, isError, refetch } = useQuery({
     queryKey: ['profile'],
     queryFn: () => readJson<UserProfile>(apiGet('/api/user/profile')),
-    // The form starts from this once, so it must not start from what was saved before the last change
+    // The fields start from this once, so they must not start from what was saved before the last change
     gcTime: 0,
   });
 
-  /** Saves the given fields and leaves the others alone. Throws an error whose message can be shown. */
-  const save = async (profile: Partial<UserProfile>) => {
-    const response = await apiPost('/api/user/profile', withClearedFields(profile));
-    if (!response.ok) {
-      const { error } = await response.json();
-      throw new Error(error || 'Failed to update profile');
-    }
-  };
-
-  return { profile: data, loadFailed: isError, reload: refetch, save };
+  return { profile: data, loadFailed: isError, reload: refetch };
 }

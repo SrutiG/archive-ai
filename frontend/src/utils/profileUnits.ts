@@ -56,3 +56,12 @@ export function roundMeasurements(profile: UserProfile): UserProfile {
   }
   return rounded;
 }
+
+/** The measurements with their units. They are saved together, because a number means nothing in the wrong unit. */
+export function measurementsOf(profile: UserProfile): Partial<UserProfile> {
+  const { height, weight, waist, chest, hips, inseam, heightUnit, weightUnit, measurementsUnit } = profile;
+  return { height, weight, waist, chest, hips, inseam, heightUnit, weightUnit, measurementsUnit };
+}
+
+export const isMeasurement = (field: string): boolean =>
+  [...WHOLE_NUMBERS, ...BODY_LENGTHS].some(measurement => measurement === field);

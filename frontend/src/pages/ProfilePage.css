@@ -4,8 +4,15 @@
   padding: 3rem 2rem;
 }
 
-.ProfilePage h1 {
-  /* Using global page-header styles */
+/* The tabs draw the line under the header */
+.ProfilePage .ds-page-header {
+  margin-bottom: 0;
+  padding-bottom: 0.75rem;
+  border-bottom: none;
+}
+
+.ProfilePage [role='tabpanel'] {
+  margin-top: 2rem;
 }
 
 .loading-container {
@@ -41,23 +48,6 @@
   letter-spacing: 0.05em;
 }
 
-.profile-form {
-  padding-top: 2rem;
-  margin-top: 2rem;
-}
-
-.form-section {
-  margin-bottom: 3rem;
-}
-
-.form-section:last-of-type {
-  margin-bottom: 2rem;
-}
-
-.form-section h2 {
-  /* Using global section-heading styles */
-}
-
 .profile-grid {
   display: flex;
   flex-direction: column;
@@ -89,6 +79,22 @@ fieldset.form-group {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+.height-and-weight {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  max-width: 400px;
+}
+
+.height-and-weight .input-with-unit input {
+  min-width: 0;
+  width: 100%;
+}
+
+.CityInput__error {
+  margin-top: 0.5rem;
 }
 
 .input-with-unit {
@@ -156,24 +162,6 @@ fieldset.form-group {
   letter-spacing: 0;
 }
 
-.save-btn {
-  width: auto;
-  min-width: 200px;
-  padding: 1rem 2rem;
-  font-size: 0.75rem;
-  margin-top: 2rem;
-  border: 1px solid #000;
-  background: #000;
-  color: #fff;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.save-btn:hover:not(:disabled) {
-  background: #fff;
-  color: #000;
-}
-
 @media (max-width: 768px) {
   .ProfilePage {
     max-width: 100%;
@@ -181,20 +169,15 @@ fieldset.form-group {
     padding: 2rem 1.5rem 3rem 1.5rem;
   }
   
-  .profile-form {
-    padding-top: 1rem;
-    margin-top: 1rem;
-  }
-  
-  .form-section {
-    margin-bottom: 2rem;
-  }
-  
   .profile-grid {
     gap: 1.5rem;
   }
   
   .form-group {
+    max-width: 100%;
+  }
+  
+  .height-and-weight {
     max-width: 100%;
   }
   
@@ -215,8 +198,4 @@ fieldset.form-group {
     min-height: 200px;
   }
   
-  .save-btn {
-    width: 100%;
-    min-width: auto;
-  }
 }

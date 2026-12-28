@@ -53,6 +53,26 @@ describe('StyleRules', () => {
     expect(screen.queryByLabelText('Rule')).toBeNull();
   });
 
+  it('offers examples to start from, only until there is a rule', async () => {
+    const fetchMock = await openRules({
+      'GET /api/style-rules': { body: [] },
+      'POST /api/style-rules': { body: { id: 'r1', text: 'Never black with navy shoes' } },
+    });
+    await click('Never black with navy');
+    expect(screen.getByLabelText<HTMLInputElement>('Rule').value).toBe('Never black with navy');
+    await click('Cancel');
+    await click('Add a rule');
+    expect(screen.getByLabelText<HTMLInputElement>('Rule').value).toBe('');
+    await click('Cancel');
+
+    await click('Never black with navy');
+    await userEvent.type(screen.getByLabelText('Rule'), ' shoes');
+    await click('Save rule');
+    await screen.findByRole('button', { name: 'Edit rule: Never black with navy shoes' });
+    expect(sentRule(fetchMock, 'POST')).toEqual({ text: 'Never black with navy shoes' });
+    expect(screen.queryByText('You have no rules yet')).toBeNull();
+  });
+
   it('changes a rule and keeps the items that are still in the wardrobe', async () => {
     const changed = { ...NO_BOOTS, text: 'No boots with joggers!', neverTogether: [['1'], ['2']] };
     const fetchMock = await openRules({ 'PUT /api/style-rules/r2': { body: changed } });

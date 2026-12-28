@@ -1,28 +1,21 @@
 import React from 'react';
 import './ProfilePage.css';
 import LoadError from '../components/LoadError';
-import ProfileForm from '../components/ProfileForm';
-import StyleForm from '../components/StyleForm';
-import StyleRules from '../components/StyleRules';
+import ProfileTabs from '../components/ProfileTabs';
 import { PageHeader } from '../design-system';
-import { useProfile } from '../hooks/useProfile';
+import { saveProfile, useProfile } from '../hooks/useProfile';
 
 const ProfilePage: React.FC<{ apiUrl: string }> = ({ apiUrl }) => {
-  const { profile, loadFailed, reload, save } = useProfile();
+  const { profile, loadFailed, reload } = useProfile();
 
   return (
     <div className="ProfilePage">
-      <PageHeader
-        title="Your Profile"
-        description="Your style, measurements and coloring. Everything here is optional."
-      />
+      <PageHeader title="Your Profile" description="Everything here is optional, and saves as you go." />
       {profile ? (
-        <StyleForm saved={profile} onSave={save} />
+        <ProfileTabs saved={profile} onSave={saveProfile} apiUrl={apiUrl} />
       ) : (
         <ProfileNotLoaded loadFailed={loadFailed} onRetry={reload} />
       )}
-      <StyleRules apiUrl={apiUrl} />
-      {profile && <ProfileForm saved={profile} onSave={save} />}
     </div>
   );
 };
