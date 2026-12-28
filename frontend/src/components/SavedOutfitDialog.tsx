@@ -4,6 +4,7 @@ import { Button, Heading, Message } from '../design-system';
 import type { SavedOutfit } from '../hooks/useSavedOutfits';
 import type { OutfitPiece } from '../utils/outfitPieces';
 import { formatSavedDate } from '../utils/savedDate';
+import SavedOutfitNotes from './SavedOutfitNotes';
 import StockPhotoImage from './StockPhotoImage';
 import VisualizeOutfit from './VisualizeOutfit';
 
@@ -49,10 +50,7 @@ const SavedOutfitDialog: React.FC<SavedOutfitDialogProps> = ({ outfit, pieces, o
 
   return (
     <dialog ref={dialogRef} className="SavedOutfitDialog" aria-label="Saved outfit" onClose={handleClose}>
-      <header>
-        <Heading level={2}>{formatSavedDate(outfit.createdAt)}</Heading>
-        {outfit.prompt && <p>{outfit.prompt}</p>}
-      </header>
+      <Heading level={2}>{formatSavedDate(outfit.createdAt)}</Heading>
       <div className="SavedOutfitDialog__content">
         {outfit.pictureUrl && (
           <img
@@ -61,20 +59,23 @@ const SavedOutfitDialog: React.FC<SavedOutfitDialogProps> = ({ outfit, pieces, o
             alt="The outfit on a mannequin"
           />
         )}
-        <ul>
-          {pieces.map(({ item, title }, index) => (
-            <li key={index}>
-              <div className="SavedOutfitDialog__photo">
-                {item ? (
-                  <StockPhotoImage item={item} apiUrl={apiUrl} alt="" exampleLabel="Example" />
-                ) : (
-                  <span>No longer in your wardrobe</span>
-                )}
-              </div>
-              {title}
-            </li>
-          ))}
-        </ul>
+        <div className="SavedOutfitDialog__details">
+          <ul className="SavedOutfitDialog__pieces">
+            {pieces.map(({ item, title }, index) => (
+              <li key={index}>
+                <div className="SavedOutfitDialog__photo">
+                  {item ? (
+                    <StockPhotoImage item={item} apiUrl={apiUrl} alt="" exampleLabel="Example" />
+                  ) : (
+                    <span>No longer in your wardrobe</span>
+                  )}
+                </div>
+                {title}
+              </li>
+            ))}
+          </ul>
+          <SavedOutfitNotes outfit={outfit} />
+        </div>
       </div>
       {deleteFailed && <Message tone="error" inline>We couldn't delete this outfit. Please try again.</Message>}
       <footer>

@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import * as db from '../database';
 import type { SavedOutfit } from '../domain';
+import { parseStringList, parseText } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';
 import { computeMetricsFromWardrobeItems } from '../styleMetrics';
 import type { StyleMetrics } from '../styleMetricsTypes';
@@ -10,6 +11,8 @@ import { createPictureFinder } from './outfitPictures';
 interface OutfitToSave extends ItemReferences {
   prompt?: string;
   notes?: string;
+  justification?: unknown;
+  stylingSuggestions?: unknown;
   styleMetrics?: StyleMetrics;
 }
 
@@ -36,6 +39,8 @@ export async function saveOutfit(userId: string, request: OutfitToSave): Promise
     createdAt: new Date().toISOString(),
     prompt: request.prompt || undefined,
     notes: request.notes || undefined,
+    justification: parseText(request.justification) || undefined,
+    stylingSuggestions: parseStringList(request.stylingSuggestions),
     styleMetrics:
       styleMetrics && typeof styleMetrics === 'object' ? styleMetrics : computeMetricsFromWardrobeItems(items),
     saved: true,

@@ -7,6 +7,9 @@ export interface SavedOutfit {
   createdAt: string;
   prompt?: string; // Context/prompt used to generate this outfit
   notes?: string; // User's notes about the outfit
+  /** Why the stylist put these pieces together. Outfits saved before 2026-12-28 have neither this nor suggestions. */
+  justification?: string;
+  stylingSuggestions?: string[];
   styleMetrics?: StyleMetrics | null;
   saved: boolean;
 }

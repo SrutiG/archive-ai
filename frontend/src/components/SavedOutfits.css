@@ -96,10 +96,12 @@
 }
 
 .SavedOutfitCard__prompt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   margin-top: 0.75rem;
+  line-height: 1.4;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .SavedOutfitCard__date {

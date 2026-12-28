@@ -10,7 +10,7 @@ import { stubServer, wardrobeItem } from './fakeServer';
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
 vi.mock('../contexts/UserContext', () => ({ useUser: () => ({ currentUser: { id: 'user-1' } }) }));
 
-const OUTFIT = { items: ['Silk Blouse', 'Wool Trousers'], justification: 'Sharp and simple.', stylingSuggestions: [] };
+const OUTFIT = { items: ['Silk Blouse', 'Wool Trousers'], justification: 'Sharp and simple.', stylingSuggestions: ['Tuck in the blouse.'] };
 const GENERATED = { outfits: [OUTFIT], clicksUsed: 1, maxClicks: 10 };
 
 const baseReplies = (): Parameters<typeof stubServer>[0] => ({
@@ -96,7 +96,12 @@ describe('OutfitsPage', () => {
 
     await waitFor(() => expect(screen.queryByText('Sharp and simple.')).toBeNull());
     const saveCall = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/outfits/save'));
-    expect(JSON.parse(String(saveCall?.[1]?.body))).toMatchObject({ itemIds: ['1', '2'], prompt: 'Dinner' });
+    expect(JSON.parse(String(saveCall?.[1]?.body))).toMatchObject({
+      itemIds: ['1', '2'],
+      prompt: 'Dinner',
+      justification: 'Sharp and simple.',
+      stylingSuggestions: ['Tuck in the blouse.'],
+    });
   });
 
   it('forgets generated outfits on sign-out', async () => {
@@ -459,6 +464,21 @@ describe('OutfitsPage', () => {
       await openSaved();
 
       expect(pieceNames(await openOutfit(0))).toEqual([`Example${LONG_NAME}`, 'ExampleChelsea Boots']);
+    });
+
+    it("shows what was asked for, the user's note and the stylist's advice", async () => {
+      const replies = withSaved();
+      const advice = { justification: 'Warm and polished.', stylingSuggestions: ['Push up the sleeves.'] };
+      Object.assign(replies['GET /api/outfits/saved'].body[0], { ...advice, notes: 'Good with the belt' });
+      stubServer(replies);
+      renderPage();
+      await openSaved();
+
+      const dialog = within(await openOutfit(0));
+      dialog.getByText('Dinner');
+      dialog.getByText('Good with the belt');
+      dialog.getByText('Warm and polished.');
+      dialog.getByText('Push up the sleeves.');
     });
 
     it('says which piece was deleted since', async () => {

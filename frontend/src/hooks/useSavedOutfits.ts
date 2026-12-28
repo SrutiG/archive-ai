@@ -10,6 +10,10 @@ export interface SavedOutfit {
   itemTitles: string[];
   createdAt: string;
   prompt?: string;
+  /** What the user wrote about it. Only older outfits have this. */
+  notes?: string;
+  justification?: string;
+  stylingSuggestions?: string[];
   /** The outfit on a mannequin, if the user has visualized it. */
   pictureUrl?: string;
 }
