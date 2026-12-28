@@ -40,6 +40,8 @@ let shopVisits = 0;
 
 const as = (req: request.Test) => req.set('Authorization', `Bearer ${auth.token(user.id)}`);
 
+const smallPhoto = () => sharp({ create: { width: 40, height: 20, channels: 3, background: '#111' } }).jpeg().toBuffer();
+
 const chatAnswer = (answer: unknown, finishReason = 'stop'): Reply => ({
   body: { choices: [{ finish_reason: finishReason, message: { role: 'assistant', content: JSON.stringify(answer) } }] },
 });
@@ -72,6 +74,9 @@ beforeAll(async () => {
         shopVisits++;
         res.setHeader('content-type', 'text/html');
         return res.end('<meta property="og:image" content="/preview.jpg">');
+      }
+      if (req.url === '/photo.jpg') {
+        return void smallPhoto().then(photo => res.end(photo));
       }
       const body = raw ? JSON.parse(raw) : {};
       requests.push({ path: req.url!, body });
@@ -178,13 +183,34 @@ describe('AI failures reach the browser', () => {
     expect(res.body.aiWarning).toContain('keyword matching');
   });
 
-  it('retries without the photo when it cannot be downloaded', async () => {
-    const empty = { category: 'Tops', subCategory: null, colors: ['red'], fabrics: [], likelyFabrics: [], pattern: null, silhouettes: [], fit: null, warmth: null, sheerness: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null } };
-    reply = (_path, body) => (JSON.stringify(body).includes('image_url') ? outage : chatAnswer(empty));
-    const metadata = await itemMetadata.extractItemMetadata('Silk blouse', undefined, 'https://blocked.example/a.jpg');
-    expect(metadata.colors).toEqual(['red']);
-    expect(metadata.fabrics).toBeUndefined();
-    expect(metadata.aiWarning).toBeUndefined();
+  describe('when the AI service cannot download the photo of a product', () => {
+    const red = { category: 'Tops', subCategory: null, colors: ['red'], fabrics: [], likelyFabrics: [], pattern: null, silhouettes: [], fit: null, warmth: null, sheerness: null, formalities: [], styleTags: [], seasons: [], occasions: [], measurements: { size: null, shoeSize: null, waist: null, inseam: null, chest: null, length: null } };
+    const sentPhotos = () => requests.map(({ body }) => body.messages[1].content[1]?.image_url.url);
+    let logged: jest.SpyInstance;
+
+    beforeEach(() => {
+      logged = jest.spyOn(console, 'error').mockImplementation(() => {});
+      reply = (_path, body) => (JSON.stringify(body).includes('"url":"https:') ? outage : chatAnswer(red));
+    });
+    afterEach(() => logged.mockRestore());
+
+    it('sends our own copy, and reports no error', async () => {
+      const link = `${PHOTO_SHOP}/photo.jpg`;
+      const metadata = await itemMetadata.extractItemMetadata('Silk blouse', undefined, link);
+      expect(sentPhotos()).toEqual([link, expect.stringMatching(/^data:image\/jpeg;base64,/)]);
+      expect(metadata.colors).toEqual(['red']);
+      expect(metadata.aiWarning).toBeUndefined();
+      expect(logged).not.toHaveBeenCalled();
+    });
+
+    it('goes by the words when we cannot open it either', async () => {
+      const link = 'https://blocked.example/a.jpg';
+      const metadata = await itemMetadata.extractItemMetadata('Silk blouse', undefined, link);
+      expect(sentPhotos()).toEqual([link, undefined]);
+      expect(metadata.colors).toEqual(['red']);
+      expect(metadata.fabrics).toBeUndefined();
+      expect(metadata.aiWarning).toBeUndefined();
+    });
   });
 });
 

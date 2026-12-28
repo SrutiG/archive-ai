@@ -111,6 +111,14 @@ export function couldNotReadPhoto(error: unknown): boolean {
   return error instanceof AIServiceError && error.cause instanceof OpenAI.APIError && error.cause.status === 400;
 }
 
+/** A link that the AI service has to download itself. Photos sent as `data:` addresses do not count. */
+const hasPhotoLink = (messages: ChatCompletionMessageParam[]): boolean =>
+  messages.some(
+    ({ content }) =>
+      Array.isArray(content) &&
+      content.some(part => part.type === 'image_url' && !part.image_url.url.startsWith('data:'))
+  );
+
 /** Runs one chat request that must answer with JSON matching `schema`. Throws AIServiceError on any failure. */
 export async function requestJson<T>(
   feature: AIFeature,
@@ -149,7 +157,13 @@ export async function requestJson<T>(
     return parseJsonAnswer<T>(choice?.message?.content, choice?.finish_reason);
   } catch (error) {
     const aiError = toAIServiceError(error);
-    log.error('An AI request failed', aiError, { feature, model: config.model, ms: Date.now() - startedAt });
+    const details = { feature, model: config.model, ms: Date.now() - startedAt };
+    if (couldNotReadPhoto(aiError) && hasPhotoLink(messages)) {
+      // Every feature that sends a link carries on without the photo
+      log.warn('The AI service could not read a linked photo', aiError, details);
+    } else {
+      log.error('An AI request failed', aiError, details);
+    }
     throw aiError;
   }
 }
