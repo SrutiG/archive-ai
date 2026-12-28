@@ -4,13 +4,18 @@ import { COLOR_OPTIONS } from '../constants/wardrobeAttributes';
 import { Button, Message } from '../design-system';
 import type { useFoundItems } from '../hooks/useFoundItems';
 import type { FoundItem } from '../utils/findItems';
+import type { ShopVersion } from '../utils/shopVersions';
 import type { AutocompleteOption } from './AttributeAutocomplete';
+import VersionStrip from './VersionStrip';
 
 const labelsOf = (options: AutocompleteOption[], values: string[]) =>
   values.map(value => options.find(option => option.value === value)?.label ?? value).join(', ');
 
 /** "Medium" alone does not say medium what. */
 const WARMTH_IN_WORDS: Record<string, string> = { lightweight: 'Lightweight', medium: 'Medium warmth', warm: 'Warm' };
+
+/** Each search costs about a cent, so a long list searches for its first pieces and offers a button for the rest. */
+const MAX_SEARCHES = 10;
 
 const normalize = (title: string) => title.trim().toLowerCase();
 
@@ -19,11 +24,23 @@ interface FoundItemRowProps {
   isOwned: boolean;
   onOpen: () => void;
   onFindPhoto: () => void;
+  onChooseVersion: (version: ShopVersion) => Promise<void>;
+  /** Looks for a photo in shops without being asked. */
+  isSearchedFor: boolean;
   onRemove: () => void;
   disabled: boolean;
 }
 
-const FoundItemRow: React.FC<FoundItemRowProps> = ({ item, isOwned, onOpen, onFindPhoto, onRemove, disabled }) => {
+const FoundItemRow: React.FC<FoundItemRowProps> = ({
+  item,
+  isOwned,
+  onOpen,
+  onFindPhoto,
+  onChooseVersion,
+  isSearchedFor,
+  onRemove,
+  disabled,
+}) => {
   const { values, isMaterialGuessed } = item;
   const picture = item.photoUrl ?? item.imageUrl;
   const details = [
@@ -54,6 +71,7 @@ const FoundItemRow: React.FC<FoundItemRowProps> = ({ item, isOwned, onOpen, onFi
       <button type="button" className="FoundItemList__remove" onClick={onRemove} disabled={disabled} aria-label={`Leave out ${values.title}`}>
         ×
       </button>
+      {isSearchedFor && <VersionStrip item={item} onChoose={onChooseVersion} onMore={onFindPhoto} disabled={disabled} />}
     </li>
   );
 };
@@ -77,6 +95,10 @@ interface FoundItemListProps {
 /** Everything that was found, to skim before it is added. */
 const FoundItemList: React.FC<FoundItemListProps> = ({ found, ownedTitles, onOpen, onFindPhoto, onAddMore, onAddAll }) => {
   const { items, readingCount, problems, isAdding } = found;
+  const searchedKeys = items
+    .filter(({ values, photoUrl, imageUrl }) => values.brand && !photoUrl && !imageUrl)
+    .slice(0, MAX_SEARCHES)
+    .map(({ key }) => key);
   const owned = new Set(ownedTitles.map(normalize));
 
   return (
@@ -99,6 +121,8 @@ const FoundItemList: React.FC<FoundItemListProps> = ({ found, ownedTitles, onOpe
             isOwned={owned.has(normalize(item.values.title))}
             onOpen={() => onOpen(item.key)}
             onFindPhoto={() => onFindPhoto(item.key)}
+            onChooseVersion={version => found.fillIn(item.key, version)}
+            isSearchedFor={searchedKeys.includes(item.key)}
             onRemove={() => found.remove(item.key)}
             disabled={isAdding}
           />

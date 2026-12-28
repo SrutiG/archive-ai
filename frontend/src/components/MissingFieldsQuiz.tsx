@@ -7,7 +7,7 @@ import { Message } from '../design-system';
 import StockPhotoImage from './StockPhotoImage';
 import { reportFailure } from '../utils/errorReports';
 import { changeItem } from '../utils/saveItem';
-import './MissingFieldsButton.css';
+import QuizDialog, { QuizProgress } from './QuizDialog';
 
 const listQuestions = (items: WardrobeItem[]) =>
   checkMissingFields(items).flatMap(({ item, missingFields }) => missingFields.map(field => ({ itemId: item.id, field })));
@@ -87,50 +87,35 @@ const MissingFieldsQuiz: React.FC<MissingFieldsQuizProps> = ({ intro, items, onI
   };
 
   return (
-    <>
-      <div className="missing-fields-overlay" onClick={onClose} />
-      <div className="missing-fields-quiz" role="dialog" aria-modal="true" aria-label="Missing details">
-        <div className="missing-fields-quiz-header">
-          <button className="close-button" onClick={onClose} aria-label="Close">×</button>
-        </div>
-        <div className="missing-fields-quiz-content">
-          <div className="missing-fields-quiz-description">{intro}</div>
-          <div className="missing-fields-quiz-progress">
-            <div className="progress-bar">
-              <div className="progress-fill" style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }} />
-            </div>
-            <div className="progress-text">
-              {currentIndex + 1} of {questions.length}
-            </div>
-          </div>
-          <div className="missing-fields-quiz-item-image">
-            <StockPhotoImage item={item} apiUrl={apiUrl} />
-          </div>
-          {question.field === 'material' ? (
-            <MaterialQuestion
-              key={item.id}
-              item={item}
-              onAnswer={answerWith}
-              disabled={saving}
-            />
-          ) : (
-            <ChoiceQuestion item={item} field={question.field} onAnswer={answerWith} disabled={saving} />
-          )}
-          {saveFailed && <Message tone="error" inline className="missing-fields-quiz-error">That answer wasn't saved. Please try again.</Message>}
-          <div className="missing-fields-quiz-actions">
-            {question.field === 'material' ? (
-              <button className="skip-button" onClick={() => answerWith({ likelyFabrics: [] })} disabled={saving}>
-                Not sure
-              </button>
-            ) : (
-              <button className="skip-button" onClick={showNextQuestion} disabled={saving}>
-                Skip
-              </button>
-            )}
-          </div>
-        </div>
+    <QuizDialog label="Missing details" onClose={onClose}>
+      <div className="missing-fields-quiz-description">{intro}</div>
+      <QuizProgress step={currentIndex + 1} total={questions.length} />
+      <div className="missing-fields-quiz-item-image">
+        <StockPhotoImage item={item} apiUrl={apiUrl} />
       </div>
-    </>
+      {question.field === 'material' ? (
+        <MaterialQuestion
+          key={item.id}
+          item={item}
+          onAnswer={answerWith}
+          disabled={saving}
+        />
+      ) : (
+        <ChoiceQuestion item={item} field={question.field} onAnswer={answerWith} disabled={saving} />
+      )}
+      {saveFailed && <Message tone="error" inline className="missing-fields-quiz-error">That answer wasn't saved. Please try again.</Message>}
+      <div className="missing-fields-quiz-actions">
+        {question.field === 'material' ? (
+          <button className="skip-button" onClick={() => answerWith({ likelyFabrics: [] })} disabled={saving}>
+            Not sure
+          </button>
+        ) : (
+          <button className="skip-button" onClick={showNextQuestion} disabled={saving}>
+            Skip
+          </button>
+        )}
+      </div>
+    </QuizDialog>
   );
 };
 

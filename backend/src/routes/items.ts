@@ -4,7 +4,7 @@ import { groupByCategory } from '../domain/categories';
 import { handle } from '../http/handle';
 import { readPhoto } from '../http/photoUpload';
 import { limitText } from '../http/textLimits';
-import { aiLimiter, itemLimiter } from '../security/rateLimits';
+import { aiLimiter, foundItemsLimiter, itemLimiter } from '../security/rateLimits';
 import {
   createItem,
   createItemFromProduct,
@@ -13,6 +13,7 @@ import {
   listItems,
   updateItem,
 } from '../services/items';
+import { fillInFromVersion } from '../services/listingMatches';
 import { guessFabrics } from '../services/likelyFabrics';
 import { parseText } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';
@@ -58,6 +59,10 @@ router.post('/likely-fabrics', aiLimiter, handle('Failed to guess what your item
 
 router.put('/:id', readPhoto, limitText, handle('Failed to update item', async (req, res) => {
   res.json(await updateItem(getUserFromRequest(req), req.params.id, req.body, req.file));
+}));
+
+router.post('/:id/version', foundItemsLimiter, handle("We couldn't use that listing", async (req, res) => {
+  res.json(await fillInFromVersion(getUserFromRequest(req), req.params.id, req.body?.version ?? {}));
 }));
 
 router.delete('/:id', handle('Failed to delete item', async (req, res) => {

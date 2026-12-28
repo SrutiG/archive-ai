@@ -199,13 +199,33 @@ describe('adding clothes from photos, links and lists', () => {
       });
     });
 
+    it('searches by itself, and offers the photos right in the list', async () => {
+      const { sentItems } = openModal({
+        'POST /api/found-items/from-text': { body: { items: [{ ...boots, category: 'Tops', subCategory: 'Other' }, sweater] } },
+        'POST /api/found-items/shop-versions': { body: { versions: [tall, short] } },
+        'POST /api/found-items/from-version': { body: { items: [{ ...short, category: 'Shoes', subCategory: 'Boots' }] } },
+      });
+      await findIn('ganni boots, gray sweater');
+      const strip = within(await screen.findByRole('group', { name: 'Which Black Boots is yours?' }));
+      // A sweater without a brand could be from anywhere
+      expect(screen.getAllByText('Which one is yours?')).toHaveLength(1);
+      await userEvent.click(strip.getByRole('button', { name: 'Short boots' }));
+
+      await waitFor(() => expect(screen.queryByText('Which one is yours?')).toBeNull());
+      await click('Add all 2 pieces');
+      await waitFor(() => expect(sentItems()).toHaveLength(2));
+      expect(sentItems()).toContainEqual(
+        expect.objectContaining({ title: 'Black Boots', category: 'Shoes', subCategory: 'Boots', imageUrl: short.imageUrl })
+      );
+    });
+
     it('searches again with what is different', async () => {
       const { sentTo } = await openVersions(boots);
       await screen.findByText('Which one is yours?');
       await click('Shorter');
       await click('Search');
 
-      await screen.findByText('Which one is yours?');
+      await waitFor(() => expect(sentTo('/shop-versions')).toHaveLength(2));
       expect(sentTo('/shop-versions')[1]).toEqual({ description: 'Ganni Black Boots', difference: 'Shorter' });
     });
 

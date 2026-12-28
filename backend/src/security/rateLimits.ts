@@ -37,8 +37,8 @@ export const itemLimiter = hourlyLimit('ITEM_RATE_LIMIT_PER_HOUR', 120, byUser);
 /** Reading a photo, link or list for items. Someone adding their whole wardrobe sends many photos. */
 export const foundItemsLimiter = hourlyLimit('FOUND_ITEMS_RATE_LIMIT_PER_HOUR', 80, byUser);
 
-/** Product search, which pays for web searches. */
-export const searchLimiter = hourlyLimit('SEARCH_RATE_LIMIT_PER_HOUR', 30, byUser);
+/** Product search, which pays for web searches. Adding clothes and going through a wardrobe search once per piece. */
+export const searchLimiter = hourlyLimit('SEARCH_RATE_LIMIT_PER_HOUR', 80, byUser);
 
 /** Pictures of outfits. Most requests open a saved one, which is free. */
 export const pictureLimiter = hourlyLimit('PICTURE_RATE_LIMIT_PER_HOUR', 60, byUser);

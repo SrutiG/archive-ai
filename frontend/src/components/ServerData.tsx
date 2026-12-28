@@ -5,7 +5,8 @@ import { reportFailure } from '../utils/errorReports';
 const createClient = () =>
   new QueryClient({
     queryCache: new QueryCache({
-      onError: (error, query) => reportFailure(`Could not load ${query.queryKey.join(' ')}`, error),
+      // The rest of a key can hold what the user typed
+      onError: (error, query) => reportFailure(`Could not load ${query.queryKey[0]}`, error),
     }),
     defaultOptions: {
       queries: {
