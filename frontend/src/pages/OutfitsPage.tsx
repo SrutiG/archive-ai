@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import './OutfitsPage.css';
+import type { WardrobeItem } from '../App';
 import GeneratedOutfits from '../components/GeneratedOutfits';
 import LoadError from '../components/LoadError';
 import OutfitAdjustments from '../components/OutfitAdjustments';
 import OutfitRequestForm from '../components/OutfitRequestForm';
 import SavedOutfits from '../components/SavedOutfits';
 import { useUser } from '../contexts/UserContext';
-import { Message, PageHeader } from '../design-system';
+import { Heading, PageHeader } from '../design-system';
 import { useGeneratedOutfits } from '../hooks/useGeneratedOutfits';
 import { useOutfitRequest } from '../hooks/useOutfitRequest';
 import { useOutfitTries } from '../hooks/useOutfitTries';
@@ -25,12 +26,10 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const saved = useSavedOutfits();
   const { tries, loading: triesLoading, reload: reloadTries } = useOutfitTries();
   const generated = useGeneratedOutfits(currentUser?.id ?? '');
-  const [justSaved, setJustSaved] = useState(false);
   const [setsMade, setSetsMade] = useState(0);
   // Kept here, so that a look at the saved outfits does not lose the user's plan
   const request = useOutfitRequest(outfits => {
     generated.setGenerated(outfits);
-    setJustSaved(false);
     setSetsMade(count => count + 1);
   });
   const [searchParams] = useSearchParams();
@@ -46,17 +45,15 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
     reloadTries();
   };
 
-  const handleSaved = () => {
-    setJustSaved(true);
-    saved.reload();
-  };
-
   const renderRequestForm = () => {
     if (wardrobe.loading || triesLoading) {
       return <LoadingGenerator />;
     }
     if (wardrobe.loadFailed) {
       return <LoadError message="We couldn't load your wardrobe. Your items are safe." onRetry={wardrobe.reload} />;
+    }
+    if (!hasEnoughToCombine(wardrobe.items)) {
+      return <TooFewItems />;
     }
     return (
       <OutfitRequestForm items={wardrobe.items} request={request} tries={tries} onGenerate={handleGenerate} apiUrl={apiUrl} />
@@ -84,12 +81,11 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
       ) : (
         <>
           {renderRequestForm()}
-          {justSaved && <Message tone="success" inline className="OutfitsPage__saved">Outfit saved. <Link to="?tab=saved">See saved outfits</Link></Message>}
           <GeneratedOutfits
             generated={generated}
             items={wardrobe.items}
             setsMade={setsMade}
-            onSaved={handleSaved}
+            onSaved={saved.reload}
             apiUrl={apiUrl}
           >
             {generated.plan && (
@@ -107,6 +103,16 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
     </div>
   );
 };
+
+const hasEnoughToCombine = (items: WardrobeItem[]): boolean => new Set(items.map(({ category }) => category)).size >= 2;
+
+const TooFewItems: React.FC = () => (
+  <div className="OutfitsPage__too-few">
+    <Heading level={2}>Add a few clothes first</Heading>
+    <p>Outfits need a bit to work with. A top, a bottom and a pair of shoes is enough to start.</p>
+    <Link className="ds-button ds-button--primary ds-button--medium" to="/wardrobe">Go to your wardrobe</Link>
+  </div>
+);
 
 const LoadingGenerator: React.FC = () => (
   <div className="loading-container">

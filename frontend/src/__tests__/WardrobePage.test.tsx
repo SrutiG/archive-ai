@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import WardrobePage from '../pages/WardrobePage';
@@ -7,17 +7,6 @@ import { stubServer, wardrobeItem } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
 vi.mock('../contexts/UserContext', () => ({ useUser: () => ({ currentUser: { id: 'user-1' } }) }));
-
-// jsdom has the dialog element, but not its opening and closing
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
 
 afterEach(cleanup);
 
@@ -43,7 +32,10 @@ describe('WardrobePage', () => {
     stubServer({ 'GET /api/items': { body: [] } });
     renderPage();
 
-    await screen.findByText(/No items yet/);
+    await screen.findByText('No items yet');
+    expect(screen.queryByRole('button', { name: /^Improve your wardrobe/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Add your first pieces' }));
+    screen.getByRole('dialog', { name: 'Add clothes' });
   });
 
   it('shows the wardrobe at once when the user comes back to it', async () => {
@@ -68,7 +60,7 @@ describe('WardrobePage', () => {
     });
     renderPage();
     await screen.findByText(/No items yet/);
-    await userEvent.click(screen.getByRole('button', { name: '+ Add Item' }));
+    await userEvent.click(screen.getByRole('button', { name: '+ Add clothes' }));
     await userEvent.click(screen.getByRole('button', { name: 'Fill in a form' }));
     await userEvent.type(screen.getByLabelText('Item Title *'), 'black everlane sling bag');
     await userEvent.selectOptions(screen.getByLabelText('Category *'), await screen.findByRole('option', { name: 'Bags' }));
@@ -155,7 +147,7 @@ describe('WardrobePage', () => {
     stubServer({ 'GET /api/items': { body: [] }, 'GET /api/categories': { body: ['Shoes'] }, 'GET /api/subcategories': { body: {} }, 'POST /api/items': { body: boots } });
     renderPage();
     await screen.findByText(/No items yet/);
-    await userEvent.click(screen.getByRole('button', { name: '+ Add Item' }));
+    await userEvent.click(screen.getByRole('button', { name: '+ Add clothes' }));
     await userEvent.click(screen.getByRole('button', { name: 'Fill in a form' }));
     await userEvent.type(screen.getByLabelText('Item Title *'), 'black leather chelsea boots');
     await userEvent.selectOptions(screen.getByLabelText('Category *'), await screen.findByRole('option', { name: 'Shoes' }));
@@ -317,7 +309,7 @@ describe('WardrobePage', () => {
     it('saves how warm and how sheer an item is', async () => {
       const fetchMock = await openWardrobe({ 'PUT /api/items/1': { body: blouse } });
       await openItem('Silk Blouse');
-      await userEvent.click(screen.getByRole('button', { name: /additional attributes/ }));
+      await userEvent.click(screen.getByRole('button', { name: /More details/ }));
       const choose = async (label: string, option: string) => {
         const field = screen.getByText(label, { selector: '.attribute-group-title' }).closest('.attribute-autocomplete') as HTMLElement;
         await userEvent.click(within(field).getByRole('combobox'));

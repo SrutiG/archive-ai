@@ -3,6 +3,7 @@ import './AddItemModal.css';
 import AddClothes from './AddClothes';
 import ProductSearch, { ProductSearchResult } from './ProductSearch';
 import ItemInput from './ItemInput';
+import ModalDialog from './ModalDialog';
 import type { WardrobeItem } from '../App';
 import { apiPost } from '../utils/api';
 import CloseIcon from '@mui/icons-material/Close';
@@ -24,6 +25,8 @@ interface AddItemModalProps {
 }
 
 type AddMode = 'find' | 'search' | 'manual';
+
+const TITLES: Record<AddMode, string> = { find: 'Add clothes', search: 'Search shops', manual: 'Fill in a form' };
 
 const AddItemModal: React.FC<AddItemModalProps> = ({
   isOpen,
@@ -96,18 +99,18 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
   };
 
   return (
-    <div className="add-item-modal-overlay" onClick={requestClose}>
+    <ModalDialog label={TITLES[mode]} className="add-item-modal-overlay" onRequestClose={requestClose}>
       {loading && (
         <div className="add-item-modal-loading-overlay">
           <div className="add-item-modal-loading-spinner"></div>
           <p>Adding item to wardrobe...</p>
         </div>
       )}
-      <div className="add-item-modal-container" onClick={(e) => e.stopPropagation()}>
+      <div className="add-item-modal-container">
         {mode === 'find' && (
           <div className="add-item-modal-content">
             <div className="add-item-modal-header">
-              <h2>Add Clothes</h2>
+              <h2>{TITLES.find}</h2>
               <button className="add-item-modal-close" onClick={requestClose} aria-label="Close">
                 <CloseIcon />
               </button>
@@ -121,8 +124,8 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
                 onUnsavedChange={setHasUnsavedInput}
                 apiUrl={apiUrl}
               >
-                <button type="button" className="AddClothes__link" onClick={() => leaveFor('search')}>Search shops</button>
-                <button type="button" className="AddClothes__link" onClick={() => leaveFor('manual')}>Fill in a form</button>
+                <button type="button" className="AddClothes__link" onClick={() => leaveFor('search')}>{TITLES.search}</button>
+                <button type="button" className="AddClothes__link" onClick={() => leaveFor('manual')}>{TITLES.manual}</button>
               </AddClothes>
             </div>
           </div>
@@ -134,8 +137,8 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
               <button className="add-item-modal-back" onClick={goBack}>
                 <ArrowBackIcon /> Back
               </button>
-              <h2>Search Products</h2>
-              <button className="add-item-modal-close" onClick={requestClose}>
+              <h2>{TITLES.search}</h2>
+              <button className="add-item-modal-close" onClick={requestClose} aria-label="Close">
                 <CloseIcon />
               </button>
             </div>
@@ -152,8 +155,8 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
               <button className="add-item-modal-back" onClick={goBack}>
                 <ArrowBackIcon /> Back
               </button>
-              <h2>Add Item Manually</h2>
-              <button className="add-item-modal-close" onClick={requestClose}>
+              <h2>{TITLES.manual}</h2>
+              <button className="add-item-modal-close" onClick={requestClose} aria-label="Close">
                 <CloseIcon />
               </button>
             </div>
@@ -168,7 +171,7 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </ModalDialog>
   );
 };
 

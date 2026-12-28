@@ -81,6 +81,11 @@
   min-height: 2.75rem;
 }
 
+.GeneratedOutfitCard__details a {
+  color: #000;
+  font-size: 0.875rem;
+}
+
 @media (max-width: 760px) {
   .GeneratedOutfitCard {
     padding: 1rem;

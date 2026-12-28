@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import './GeneratedOutfitCard.css';
 import type { WardrobeItem } from '../App';
 import { Button, Heading, Message } from '../design-system';
@@ -56,15 +57,21 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
           <Button variant="secondary" onClick={() => onRate('dislike')} disabled={isSaving}>
             Dislike
           </Button>
-          <Button variant="secondary" onClick={onSave} disabled={isSaving}>
-            {isSaving ? 'Saving...' : 'Save'}
+          <Button variant={outfit.saved ? 'primary' : 'secondary'} onClick={onSave} disabled={isSaving || outfit.saved}>
+            {describeSave(isSaving, outfit.saved)}
           </Button>
         </div>
+        <div role="status">{outfit.saved && <Link to="?tab=saved">See saved outfits</Link>}</div>
         {saveError && <Message tone="error" inline>{saveError}</Message>}
       </div>
     </article>
   );
 };
+
+function describeSave(isSaving: boolean, isSaved = false): string {
+  if (isSaving) return 'Saving...';
+  return isSaved ? 'Saved' : 'Save';
+}
 
 const StylistAdvice: React.FC<{ outfit: GeneratedOutfit }> = ({ outfit: { justification, stylingSuggestions } }) => (
   <div className="GeneratedOutfitCard__advice">

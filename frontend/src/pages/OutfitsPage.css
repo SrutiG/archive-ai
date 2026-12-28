@@ -22,10 +22,6 @@
   letter-spacing: 0.05em;
 }
 
-.OutfitsPage__saved {
-  margin-bottom: 2rem;
-}
-
 .outfits-tabs {
   display: flex;
   margin-bottom: 2rem;
@@ -54,25 +50,17 @@
   letter-spacing: 0;
 }
 
-.info-message {
-  background: #fff;
-  border: 1px solid #000;
-  padding: 2rem;
+.OutfitsPage__too-few {
+  padding: 3rem 0;
   text-align: center;
-  color: #000;
 }
 
-.info-message p {
-  margin: 0.5rem 0;
-  font-size: 0.875rem;
+.OutfitsPage__too-few p {
+  margin: 1rem 0 1.5rem;
 }
 
-.current-stats {
-  font-weight: 500;
-  margin-top: 1rem !important;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: 0.75rem;
+.OutfitsPage__too-few a {
+  text-decoration: none;
 }
 
 .generated-outfits-section {

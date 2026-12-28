@@ -54,6 +54,16 @@
   text-align: center;
 }
 
+.ItemList__empty .ds-heading {
+  color: #000;
+}
+
+.ItemList__empty p {
+  margin: 0.75rem auto 0;
+  max-width: 32rem;
+  line-height: 1.5;
+}
+
 .ItemList__empty .ds-button {
   margin-top: 1rem;
 }

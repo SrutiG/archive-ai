@@ -1,0 +1,15 @@
+/* Fills the screen, so that a press outside the window inside it lands on the dialog itself */
+.ModalDialog {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border: none;
+}
+
+/* Each window draws its own */
+.ModalDialog::backdrop {
+  background: none;
+}

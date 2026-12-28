@@ -37,8 +37,8 @@ const ImproveWardrobe: React.FC<ImproveWardrobeProps> = props => {
     !suggestionOutcome && Boolean(suggestions?.kinds.length),
   ].filter(Boolean).length;
 
-  // Stays while it is open, because the last answer can show a message or a way to undo it
-  if (thingsToDo === 0 && !isOpen) {
+  // Stays while it is open, because the last answer can show a message or a way to undo it. An empty wardrobe had no answers.
+  if (thingsToDo === 0 && (!isOpen || items.length === 0)) {
     return null;
   }
 

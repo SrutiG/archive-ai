@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import SavedOutfitDialog from '../components/SavedOutfitDialog';
@@ -16,15 +16,6 @@ const renderButton = () =>
 const visualize = async () => userEvent.click(screen.getByRole('button', { name: 'Visualize' }));
 const shownPicture = async () => (await screen.findByRole<HTMLImageElement>('img', { name: /mannequin/ })).src;
 
-// jsdom has the dialog element, but not its opening and closing
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-  };
-});
 afterEach(cleanup);
 
 describe('VisualizeOutfit', () => {
