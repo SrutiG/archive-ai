@@ -1,19 +1,12 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import './OutfitRequestForm.css';
 import type { WardrobeItem } from '../App';
 import { Button, Message } from '../design-system';
 import type { useOutfitRequest } from '../hooks/useOutfitRequest';
-import type { OutfitTries } from '../hooks/useOutfitTries';
-import { BOLDNESS_CHOICES, FORMALITY_CHOICES, meaningOf, NO_HAIR_OR_MAKEUP } from '../utils/outfitPlan';
-import { precipitationAt } from '../utils/temperature';
-import ChoiceChips from './ChoiceChips';
-import ItemAutocomplete from './ItemAutocomplete';
-import OutfitComfortField from './OutfitComfortField';
+import { describeTries, type OutfitTries } from '../hooks/useOutfitTries';
+import { MAX_ANSWER_LENGTH, type OutfitPlan } from '../utils/outfitPlan';
 import PhraseButtons from './PhraseButtons';
-import TemperatureSelect from './TemperatureSelect';
-
-/** The server takes 2,000 characters for the whole plan. */
-const MAX_ANSWER_LENGTH = 850;
+import PlanQuestions from './PlanQuestions';
 
 /** Each begins a sentence, for the user to finish. */
 const OCCASION_STARTERS: Record<string, string> = {
@@ -28,86 +21,50 @@ const OCCASION_STARTERS: Record<string, string> = {
 interface OutfitRequestFormProps {
   items: WardrobeItem[];
   request: ReturnType<typeof useOutfitRequest>;
+  /** After the button that opened the form is gone, which would leave the keyboard nowhere. */
+  takesFocus: boolean;
+  /** Called at each answer. */
+  onEdit: () => void;
   tries?: OutfitTries;
   onGenerate: () => void;
   apiUrl: string;
-  /** Shown below the questions about comfort. */
+  /** Shown between the questions and the button. */
   children?: React.ReactNode;
 }
 
-const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, tries, onGenerate, apiUrl, children }) => {
-  const { plan, changePlan, selectedItems, setSelectedItems, isGenerating, error } = request;
+const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, takesFocus, onEdit, tries, onGenerate, apiUrl, children }) => {
+  const { plan, selectedItems, isGenerating, error } = request;
+  const form = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (takesFocus) form.current?.focus({ preventScroll: true });
+  }, [takesFocus]);
+
+  const changePlan = (changes: Partial<OutfitPlan>) => {
+    request.changePlan(changes);
+    onEdit();
+  };
+
+  const setSelectedItems = (picked: WardrobeItem[]) => {
+    request.setSelectedItems(picked);
+    onEdit();
+  };
 
   return (
-    <div className="OutfitRequestForm">
+    <div className="OutfitRequestForm" ref={form} tabIndex={-1}>
       <OccasionField
         occasion={plan.occasion}
         onChange={occasion => changePlan({ occasion })}
       />
-      <OutfitComfortField comfort={plan.comfort} onChange={comfort => changePlan({ comfort })} items={items} />
-      <label className="OutfitRequestForm__checkbox">
-        <input
-          type="checkbox"
-          checked={plan.noHairOrMakeup}
-          onChange={event => changePlan({ noHairOrMakeup: event.target.checked })}
-        />
-        {NO_HAIR_OR_MAKEUP}
-      </label>
+      <PlanQuestions
+        plan={plan}
+        changePlan={changePlan}
+        selectedItems={selectedItems}
+        setSelectedItems={setSelectedItems}
+        items={items}
+        apiUrl={apiUrl}
+      />
       {children}
-      <ChoiceChips
-        name="formality"
-        label="How formal?"
-        choices={FORMALITY_CHOICES}
-        value={plan.formality}
-        onChange={formality => changePlan({ formality })}
-        onClear={() => changePlan({ formality: undefined })}
-        hint={meaningOf(plan.formality, FORMALITY_CHOICES) ?? 'Whatever suits the plan'}
-        isJoined
-      />
-      <ChoiceChips
-        name="boldness"
-        label="How bold?"
-        choices={BOLDNESS_CHOICES}
-        value={plan.boldness}
-        onChange={boldness => changePlan({ boldness })}
-        onClear={() => changePlan({ boldness: undefined })}
-        hint={meaningOf(plan.boldness, BOLDNESS_CHOICES) ?? 'A mix, from easy to daring'}
-        isJoined
-      />
-      <TemperatureSelect plan={plan} onChange={changePlan} />
-      {plan.degrees !== undefined && (
-        <label className="OutfitRequestForm__checkbox">
-          <input
-            type="checkbox"
-            checked={plan.mayRainOrSnow}
-            onChange={event => changePlan({ mayRainOrSnow: event.target.checked })}
-          />
-          It might {precipitationAt(plan.degrees, plan.temperatureUnit)}
-        </label>
-      )}
-      <div className="form-group">
-        <label htmlFor="selectedItems">Start from pieces you own</label>
-        <small>Every outfit will include them. Up to 3.</small>
-        <ItemAutocomplete
-          id="selectedItems"
-          items={items}
-          selectedItems={selectedItems}
-          onItemsChange={setSelectedItems}
-          maxItems={3}
-          apiUrl={apiUrl}
-        />
-      </div>
-      <div className="form-group">
-        <label htmlFor="wishes">Anything to avoid or include?</label>
-        <textarea
-          id="wishes"
-          value={plan.wishes}
-          onChange={event => changePlan({ wishes: event.target.value })}
-          placeholder="No suede, and I want to wear a belt"
-          rows={2}
-          maxLength={MAX_ANSWER_LENGTH}
-        />
-      </div>
       <div className="OutfitRequestForm__make">
         {error && <Message tone="error">{error}</Message>}
         <GenerateButton tries={tries} isGenerating={isGenerating} onGenerate={onGenerate} />
@@ -139,7 +96,7 @@ const OccasionField: React.FC<OccasionFieldProps> = ({ occasion, onChange }) => 
         value={occasion}
         onChange={event => onChange(event.target.value)}
         placeholder="Dinner with friends at a small Italian place, then a walk"
-        rows={3}
+        rows={2}
         maxLength={MAX_ANSWER_LENGTH}
         aria-describedby="occasionHint"
       />
@@ -165,10 +122,5 @@ const GenerateButton: React.FC<GenerateButtonProps> = ({ tries, isGenerating, on
     </>
   );
 };
-
-function describeTries(remaining: number): string {
-  if (remaining === 0) return 'No tries left today. You get more tomorrow.';
-  return remaining === 1 ? '1 try left today' : `${remaining} tries left today`;
-}
 
 export default OutfitRequestForm;

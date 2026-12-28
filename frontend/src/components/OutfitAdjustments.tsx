@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import './OutfitAdjustments.css';
 import { Button, Heading, Message } from '../design-system';
-import type { OutfitTries } from '../hooks/useOutfitTries';
+import { describeTries, type OutfitTries } from '../hooks/useOutfitTries';
 import type { OutfitPlan } from '../utils/outfitPlan';
 import { planAdjustments } from '../utils/planAdjustments';
 
@@ -40,16 +40,18 @@ const OutfitAdjustments: React.FC<OutfitAdjustmentsProps> = ({ plan, tries, isGe
           </Button>
         ))}
       </div>
-      <p role="status">{describeStatus(isGenerating, isOutOfTries)}</p>
+      <p role="status">{describeStatus(isGenerating, tries)}</p>
       {/* The form shows it too, but that is off the screen from here */}
       {hasAdjusted && error && <Message tone="error">{error}</Message>}
     </section>
   );
 };
 
-function describeStatus(isGenerating: boolean, isOutOfTries: boolean): string {
+function describeStatus(isGenerating: boolean, tries?: OutfitTries): string {
   if (isGenerating) return 'Making 5 new outfits. This takes about 10 seconds.';
-  return isOutOfTries ? 'No tries left today.' : 'Pick one for 5 new outfits. It uses one of your tries.';
+  if (!tries) return 'Pick one for 5 new outfits.';
+  const left = describeTries(tries.remaining);
+  return tries.remaining === 0 ? left : `Pick one for 5 new outfits. ${left}.`;
 }
 
 export default OutfitAdjustments;

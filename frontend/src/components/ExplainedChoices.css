@@ -1,0 +1,15 @@
+.ExplainedChoices .ChoiceChips__options {
+  flex-direction: column;
+  gap: 0;
+  max-width: 600px;
+}
+
+.ExplainedChoices .ChoiceChips__options label {
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  line-height: 1.4;
+}
+
+.ExplainedChoices .ChoiceChips__options label + label {
+  border-top: none;
+}

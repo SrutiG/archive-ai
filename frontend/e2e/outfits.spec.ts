@@ -9,7 +9,9 @@ test('generates an outfit and saves it', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Outfits' }).click();
   await page.getByLabel("What's it for?").fill('Lunch in the park');
-  await page.getByText('Safe', { exact: true }).click();
+  await page.getByRole('button', { name: /How bold/ }).click();
+  await page.getByText('Safe: easy, familiar combinations').click();
+  await page.getByRole('button', { name: /the weather/ }).click();
   await page.getByLabel('Temperature').selectOption('70');
   await page.getByRole('button', { name: 'Make 5 outfits' }).click();
   await expect(page.getByText('Light on top and darker below.')).toBeVisible();
@@ -29,7 +31,7 @@ test('generates an outfit and saves it', async ({ page }) => {
   await savedOutfit.getByRole('button').click();
   const dialog = page.getByRole('dialog', { name: 'Saved outfit' });
   await expect(dialog).toContainText('Navy Wool Trousers');
-  await expect(dialog).toContainText('Lunch in the park. Safe. 70°F');
+  await expect(dialog).toContainText('Lunch in the park. Easy, familiar combinations. 70°F');
 
   await dialog.getByRole('button', { name: 'Open picture' }).click();
   const visualize = page.getByRole('dialog', { name: 'Your outfit on a mannequin' });

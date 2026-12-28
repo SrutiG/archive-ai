@@ -116,7 +116,27 @@
 
 @media (max-width: 760px) {
   .GeneratedOutfitCard {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 1.25rem;
     padding: 1rem;
+  }
+
+  /* The heading and the clothes come first, then the picture, then the rest */
+  .GeneratedOutfitCard__details {
+    display: contents;
+  }
+
+  .GeneratedOutfitCard__pieces {
+    order: 0;
+  }
+
+  .GeneratedOutfitCard > .OutfitPictureSpace {
+    order: 1;
+  }
+
+  .GeneratedOutfitCard__pieces ~ * {
+    order: 2;
   }
 
   .GeneratedOutfitCard__pieces {

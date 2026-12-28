@@ -1,8 +1,12 @@
 import React from 'react';
 import type { WardrobeItem } from '../App';
 import { useWearsShoes } from '../hooks/useWearsShoes';
-import { meaningOf, OUTFIT_COMFORT_CHOICES } from '../utils/outfitPlan';
-import ChoiceChips from './ChoiceChips';
+import { OUTFIT_COMFORT_CHOICES } from '../utils/outfitPlan';
+import ExplainedChoices from './ExplainedChoices';
+import PlanQuestion from './PlanQuestion';
+
+const QUESTION = 'How long should it stay comfortable?';
+const ANY_COMFORT = 'As long as the plan needs';
 
 /** With fewer, the same outfit would come back over and over. */
 const MIN_PIECES_OF_EACH = 3;
@@ -26,16 +30,16 @@ const OutfitComfortField: React.FC<OutfitComfortFieldProps> = ({ comfort, onChan
   const canLastAllDay = hasEnough(items.filter(item => item.comfort === 'all-day'), categories);
 
   return (
-    <ChoiceChips
-      name="outfitComfort"
-      label="How long should it stay comfortable?"
-      choices={OUTFIT_COMFORT_CHOICES.filter(({ value }) => value !== 'all-day' || canLastAllDay)}
-      value={comfort}
-      onChange={onChange}
-      onClear={() => onChange(undefined)}
-      hint={meaningOf(comfort, OUTFIT_COMFORT_CHOICES) ?? 'As long as the plan needs'}
-      isJoined
-    />
+    <PlanQuestion question={QUESTION} answer={OUTFIT_COMFORT_CHOICES.find(({ value }) => value === comfort)?.label ?? ANY_COMFORT}>
+      <ExplainedChoices
+        name="outfitComfort"
+        label={QUESTION}
+        choices={OUTFIT_COMFORT_CHOICES.filter(({ value }) => value !== 'all-day' || canLastAllDay)}
+        openChoice={ANY_COMFORT}
+        value={comfort}
+        onChange={value => onChange(value || undefined)}
+      />
+    </PlanQuestion>
   );
 };
 

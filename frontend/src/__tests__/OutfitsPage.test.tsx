@@ -38,6 +38,9 @@ const renderPage = () =>
     { wrapper: ServerData }
   );
 const openSaved = async () => userEvent.click(await screen.findByRole('link', { name: /^Saved/ }));
+/** Opens a question that is closed to one line. */
+const ask = async (question: RegExp) => userEvent.click(await screen.findByRole('button', { name: question }));
+const changePlan = async () => userEvent.click(await screen.findByRole('button', { name: 'Change the plan' }));
 const generate = async () => userEvent.click(await screen.findByRole('button', { name: 'Make 5 outfits' }));
 
 const lastRequest = (fetchMock: ReturnType<typeof stubServer>) => {
@@ -149,7 +152,8 @@ describe('OutfitsPage', () => {
 
     it('asks how long an outfit should stay comfortable, for any plan', async () => {
       const fetchMock = showWith(rated(3, 'all-day'));
-      await userEvent.click(await screen.findByLabelText('All day'));
+      await ask(/stay comfortable/);
+      await userEvent.click(screen.getByLabelText(/^All day:/));
       await userEvent.type(screen.getByLabelText("What's it for?"), 'A wedding');
       await generate();
       await screen.findByText('Sharp and simple.');
@@ -158,8 +162,9 @@ describe('OutfitsPage', () => {
 
     it('does not ask with fewer than three rated tops, bottoms and shoes', async () => {
       const fetchMock = showWith(rated(3, 'all-day').slice(1));
-      await userEvent.click(await screen.findByLabelText('No time for hair or makeup'));
-      expect(screen.queryByRole('group', { name: 'How long should it stay comfortable?' })).toBeNull();
+      await ask(/hair or makeup/);
+      await userEvent.click(screen.getByLabelText('No, it should work without'));
+      expect(screen.queryByRole('button', { name: /stay comfortable/ })).toBeNull();
       await generate();
       await screen.findByText('Sharp and simple.');
       expect(lastRequest(fetchMock)).toEqual({ prompt: 'No time for hair or makeup', selectedItemIds: [] });
@@ -167,8 +172,9 @@ describe('OutfitsPage', () => {
 
     it('does not offer all day when too few pieces last that long', async () => {
       showWith(rated(3, 'few-hours'));
-      await screen.findByLabelText('A few hours');
-      expect(screen.queryByLabelText('All day')).toBeNull();
+      await ask(/stay comfortable\? As long as the plan needs/);
+      screen.getByLabelText(/^A few hours:/);
+      expect(screen.queryByLabelText(/^All day:/)).toBeNull();
     });
 
     it.each([
@@ -208,14 +214,16 @@ describe('OutfitsPage', () => {
         },
       });
       renderPage();
-      await userEvent.click(await screen.findByLabelText('All day'));
+      await ask(/stay comfortable/);
+      await userEvent.click(screen.getByLabelText(/^All day:/));
       await userEvent.click(await screen.findByRole('button', { name: /Ready to wear · 1 saved outfit for 40°F in Oslo/ }));
       screen.getByText('Warm and lasting');
       expect(screen.queryByText('No coat')).toBeNull();
 
-      await userEvent.click(screen.getByLabelText('A few hours'));
+      await userEvent.click(screen.getByLabelText(/^A few hours:/));
       screen.getByText('With heels');
       // A temperature in the plan counts for more than today's weather
+      await ask(/the weather/);
       await userEvent.selectOptions(screen.getByLabelText('Temperature'), '70');
       expect(screen.queryByText('Warm and lasting')).toBeNull();
       screen.getByText('No coat');
@@ -232,7 +240,8 @@ describe('OutfitsPage', () => {
           'POST /api/outfits/saved/hair-and-makeup': check as { body: unknown },
         });
         renderPage();
-        await userEvent.click(await screen.findByLabelText('No time for hair or makeup'));
+        await ask(/hair or makeup/);
+        await userEvent.click(screen.getByLabelText('No, it should work without'));
         return () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/hair-and-makeup')).length;
       };
 
@@ -277,6 +286,54 @@ describe('OutfitsPage', () => {
     });
   });
 
+  describe('once there are outfits', () => {
+    const occasion = () => screen.queryByLabelText<HTMLTextAreaElement>("What's it for?");
+
+    it('folds the form to the plan, which can still be changed after coming back', async () => {
+      stubServer(baseReplies());
+      const page = renderPage();
+      await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner');
+      await generate();
+      await screen.findByText('Sharp and simple.');
+      screen.getByText('Dinner');
+      expect(occasion()).toBeNull();
+
+      page.unmount();
+      renderPage();
+      await changePlan();
+      await waitFor(() => expect(occasion()?.value).toBe('Dinner'));
+      screen.getByText('Sharp and simple.');
+    });
+
+    it('keeps the form open for someone who is writing the next plan', async () => {
+      let finish: (response: Response) => void = () => {};
+      const answer = new Promise<Response>(resolve => {
+        finish = resolve;
+      });
+      stubServer({ ...baseReplies(), 'POST /api/outfits/generate': answer });
+      renderPage();
+      await generate();
+      await userEvent.type(screen.getByLabelText("What's it for?"), 'Tomorrow');
+      finish(new Response(JSON.stringify(GENERATED)));
+
+      await screen.findByText('Sharp and simple.');
+      expect(occasion()?.value).toBe('Tomorrow');
+    });
+
+    it('keeps the form open when a new set cannot be made', async () => {
+      const replies = baseReplies();
+      stubServer(replies);
+      renderPage();
+      await generate();
+      await changePlan();
+      replies['POST /api/outfits/generate'] = { status: 503, body: { error: 'The AI is busy.' } };
+      await generate();
+
+      await screen.findByText('The AI is busy.');
+      expect(occasion()).toBeTruthy();
+    });
+  });
+
   it('forgets generated outfits on sign-out', async () => {
     stubServer(baseReplies());
     const page = renderPage();
@@ -297,27 +354,44 @@ describe('OutfitsPage', () => {
     renderPage();
     await screen.findByText('10 tries left today');
     await userEvent.type(screen.getByLabelText("What's it for?"), 'Dinner');
+    await ask(/certain piece/);
     await userEvent.type(screen.getByPlaceholderText(/Search and add items/), 'silk');
     await userEvent.click(await screen.findByText('Silk Blouse'));
 
     replies['GET /api/outfits/status'] = { body: { clicksUsed: 1, maxClicks: 10, remaining: 9 } };
     await generate();
 
-    await screen.findByText('9 tries left today');
+    await screen.findByText('Pick one for 5 new outfits. 9 tries left today.');
+    await changePlan();
     const call = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/outfits/generate'));
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ prompt: 'Dinner', selectedItemIds: ['1'] });
     expect(screen.getByLabelText<HTMLTextAreaElement>("What's it for?").value).toBe('Dinner');
+  });
+
+  it('says what each closed question means before the user answers any', async () => {
+    stubServer({ ...baseReplies(), 'GET /api/user/profile': { body: { usualBoldness: 'Balanced' } } });
+    renderPage();
+    await screen.findByRole('button', { name: 'How bold? Familiar, with one unexpected piece' });
+    screen.getByRole('button', { name: 'Time for hair or makeup? Yes, if the outfit needs it' });
+    screen.getByRole('button', { name: "What's the weather? Any temperature" });
+    screen.getByRole('button', { name: 'How formal? Whatever suits the plan' });
+    screen.getByRole('button', { name: 'Want to wear a certain piece? No, any of your clothes' });
+    screen.getByRole('button', { name: 'Anything to avoid or include? No' });
   });
 
   it('puts every answer into the request, in words', async () => {
     const fetchMock = stubServer(baseReplies());
     renderPage();
     await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner with friends.');
-    await userEvent.click(screen.getByLabelText('Formal'));
-    await userEvent.click(screen.getByLabelText('Bold'));
+    await ask(/How formal/);
+    await userEvent.click(screen.getByLabelText(/^Formal:/));
+    await ask(/How bold/);
+    await userEvent.click(screen.getByLabelText(/^Bold:/));
+    await ask(/the weather/);
     await userEvent.selectOptions(screen.getByLabelText('Temperature'), '65°F, mild');
     await userEvent.click(screen.getByLabelText('It might rain'));
-    await userEvent.type(screen.getByLabelText('Anything to avoid or include?'), 'no suede');
+    await ask(/avoid or include/);
+    await userEvent.type(screen.getByRole('textbox', { name: 'Anything to avoid or include?' }), 'no suede');
     await generate();
 
     await screen.findByText('Sharp and simple.');
@@ -330,8 +404,9 @@ describe('OutfitsPage', () => {
   it('leaves out an answer that was cleared', async () => {
     const fetchMock = stubServer(baseReplies());
     renderPage();
-    await userEvent.click(await screen.findByLabelText('Safe'));
-    await userEvent.click(screen.getByRole('button', { name: 'Clear how bold?' }));
+    await ask(/How bold/);
+    await userEvent.click(screen.getByLabelText(/^Safe:/));
+    await userEvent.click(screen.getByLabelText('A mix, from easy to daring'));
     await generate();
 
     await screen.findByText('Sharp and simple.');
@@ -351,8 +426,9 @@ describe('OutfitsPage', () => {
   it('starts with the usual boldness, which can be cleared for one request', async () => {
     const fetchMock = stubServer({ ...baseReplies(), 'GET /api/user/profile': { body: { usualBoldness: 'Safe' } } });
     renderPage();
-    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Safe').checked).toBe(true));
-    await userEvent.click(screen.getByRole('button', { name: 'Clear how bold?' }));
+    await ask(/How bold\? Easy, familiar combinations/);
+    expect(screen.getByLabelText<HTMLInputElement>(/^Safe:/).checked).toBe(true);
+    await userEvent.click(screen.getByLabelText('A mix, from easy to daring'));
     await generate();
 
     await screen.findByText('Sharp and simple.');
@@ -362,6 +438,7 @@ describe('OutfitsPage', () => {
   it('starts in the unit of the profile, and converts the temperature when the unit changes', async () => {
     stubServer({ ...baseReplies(), 'GET /api/user/profile': { body: { heightUnit: 'cm' } } });
     renderPage();
+    await ask(/the weather/);
     await screen.findByRole('option', { name: '18°C, mild' });
     await userEvent.selectOptions(screen.getByLabelText('Temperature'), '18°C, mild');
     await userEvent.click(screen.getByLabelText('°F'));
@@ -372,7 +449,8 @@ describe('OutfitsPage', () => {
   it('asks about rain or snow once there is a temperature, and tells the stylist which', async () => {
     const fetchMock = stubServer(baseReplies());
     renderPage();
-    const temperature = await screen.findByLabelText('Temperature');
+    await ask(/the weather/);
+    const temperature = screen.getByLabelText('Temperature');
     expect(screen.queryByLabelText(/It might/)).toBeNull();
 
     await userEvent.selectOptions(temperature, '65°F, mild');
@@ -381,6 +459,7 @@ describe('OutfitsPage', () => {
     expect(screen.getByLabelText<HTMLInputElement>('It might rain or snow').checked).toBe(true);
     await userEvent.selectOptions(temperature, '30°F, freezing');
     screen.getByLabelText('It might snow');
+    await ask(/What's the weather\? 30°F, freezing, might snow/);
     await generate();
 
     await screen.findByText('Sharp and simple.');
@@ -393,7 +472,8 @@ describe('OutfitsPage', () => {
   ])('covers a day of %s in both units', async (fahrenheit, celsius) => {
     stubServer(baseReplies());
     renderPage();
-    await userEvent.selectOptions(await screen.findByLabelText('Temperature'), fahrenheit);
+    await ask(/the weather/);
+    await userEvent.selectOptions(screen.getByLabelText('Temperature'), fahrenheit);
     await userEvent.click(screen.getByLabelText('°C'));
     screen.getByRole('option', { name: celsius, selected: true });
   });
@@ -406,7 +486,8 @@ describe('OutfitsPage', () => {
       const fetchMock = stubServer(replies);
       const page = renderPage();
       await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner');
-      await userEvent.type(screen.getByPlaceholderText(/Search and add items/), 'silk');
+      await ask(/certain piece/);
+    await userEvent.type(screen.getByPlaceholderText(/Search and add items/), 'silk');
       await userEvent.click(await screen.findByText('Silk Blouse'));
       await generate();
       await screen.findByText('Sharp and simple.');
@@ -421,15 +502,19 @@ describe('OutfitsPage', () => {
         prompt: 'Dinner. Boldness: bold (unusual pairings and statement pieces)',
         selectedItemIds: ['1'],
       });
+      screen.getByText('Dinner. Unusual pairings and statement pieces');
+      await changePlan();
       expect(screen.getByLabelText<HTMLTextAreaElement>("What's it for?").value).toBe('Dinner');
-      expect(screen.getByLabelText<HTMLInputElement>('Bold').checked).toBe(true);
+      screen.getByRole('button', { name: 'How bold? Unusual pairings and statement pieces' });
     });
 
     it('offers only changes that are possible', async () => {
       stubServer(baseReplies());
       renderPage();
-      await userEvent.click(await screen.findByLabelText('Safe'));
-      await userEvent.click(screen.getByLabelText('Formal'));
+      await ask(/How bold/);
+      await userEvent.click(screen.getByLabelText(/^Safe:/));
+      await ask(/How formal/);
+      await userEvent.click(screen.getByLabelText(/^Formal:/));
       await generate();
 
       const options = within(await screen.findByRole('region', { name: 'Not quite right?' })).getAllByRole('button');
@@ -439,7 +524,8 @@ describe('OutfitsPage', () => {
     it('replaces an earlier wish to dress cooler', async () => {
       const fetchMock = stubServer(baseReplies());
       renderPage();
-      await userEvent.type(await screen.findByLabelText('Anything to avoid or include?'), 'no suede');
+      await ask(/avoid or include/);
+      await userEvent.type(screen.getByRole('textbox', { name: 'Anything to avoid or include?' }), 'no suede');
       await generate();
       await adjust('Cooler');
       await waitFor(() => expect(screen.queryByRole('button', { name: 'Cooler' })).toBeNull());

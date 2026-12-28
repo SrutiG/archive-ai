@@ -21,12 +21,14 @@ const HAIR_COLORS: Choice[] = [
   { value: 'Bright color', swatch: 'linear-gradient(135deg, #e0559a, #7b5be0, #2fa8c9)' },
 ];
 
-const HAIR_TEXTURES: Choice[] = [
-  'Straight',
-  'Wavy', 'Wavy 2A', 'Wavy 2B', 'Wavy 2C',
-  'Curly', 'Curly 3A', 'Curly 3B', 'Curly 3C',
-  'Coily', 'Coily 4A', 'Coily 4B', 'Coily 4C',
-].map(value => ({ value }));
+export const HAIR_KINDS = [
+  { kind: 'Straight', types: [] },
+  { kind: 'Wavy', types: ['2A', '2B', '2C'] },
+  { kind: 'Curly', types: ['3A', '3B', '3C'] },
+  { kind: 'Coily', types: ['4A', '4B', '4C'] },
+];
+
+const HAIR_TEXTURES = HAIR_KINDS.flatMap(({ kind, types }) => [kind, ...types.map(type => `${kind} ${type}`)]);
 
 const SKIN_TONES: Choice[] = [
   { value: 'Fair', swatch: '#f6e0d0' },
@@ -48,7 +50,6 @@ export const APPEARANCE_DETAILS = [
     hint: 'Look at the veins on your wrist. Blue or purple is usually cool, green is warm, and a mix is neutral.',
   },
   { field: 'hairColor', label: 'Hair color', choices: HAIR_COLORS, hint: undefined },
-  { field: 'hairTexture', label: 'Hair texture', choices: HAIR_TEXTURES, hint: 'Pick a type such as 2C if you know yours.' },
 ] as const;
 
 /** These details used to be typed. Text that is not one of the choices starts as not picked. */
@@ -58,6 +59,9 @@ export function withoutTypedAppearance(profile: UserProfile): UserProfile {
     if (!choices.some(({ value }) => value === profile[field])) {
       known[field] = undefined;
     }
+  }
+  if (!HAIR_TEXTURES.some(texture => texture === profile.hairTexture)) {
+    known.hairTexture = undefined;
   }
   return known;
 }

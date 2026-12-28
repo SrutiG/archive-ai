@@ -1,11 +1,9 @@
 import React from 'react';
 import './GeneratedOutfitsHeader.css';
-import { Button, Heading, Text } from '../design-system';
-import { shortenPlan } from '../utils/outfitPlan';
+import { Button, Heading } from '../design-system';
 
 interface GeneratedOutfitsHeaderProps {
   count: number;
-  prompt?: string;
   /** How many of the outfits have no picture yet. */
   undrawnCount: number;
   /** New pictures the user can still make today. Undefined until that is known. */
@@ -15,16 +13,12 @@ interface GeneratedOutfitsHeaderProps {
 
 const GeneratedOutfitsHeader: React.FC<GeneratedOutfitsHeaderProps> = ({
   count,
-  prompt,
   undrawnCount,
   picturesLeft,
   onDrawAll,
 }) => (
   <header className="GeneratedOutfitsHeader">
-    <div className="GeneratedOutfitsHeader__title">
-      <Heading level={2}>{`Generated Outfits (${count})`}</Heading>
-      {prompt && <Text variant="description">{shortenPlan(prompt)}</Text>}
-    </div>
+    <Heading level={2}>{count === 1 ? '1 outfit' : `${count} outfits`}</Heading>
     {picturesLeft !== undefined && (
       <div className="GeneratedOutfitsHeader__pictures">
         {undrawnCount > 1 && picturesLeft >= undrawnCount && (

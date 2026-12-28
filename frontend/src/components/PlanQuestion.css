@@ -1,0 +1,43 @@
+.PlanQuestion + .PlanQuestion {
+  border-top: 1px solid #ddd;
+}
+
+.PlanQuestion .FoldToggle {
+  padding-block: 0.625rem;
+  line-height: 1.4;
+}
+
+.PlanQuestion .FoldToggle > :first-child {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 17rem 1fr;
+  gap: 0.125rem 1rem;
+  min-width: 0;
+}
+
+.PlanQuestion__answer {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.PlanQuestion__choices {
+  padding: 0.25rem 1rem 1.25rem;
+}
+
+/* The line above already shows the question, but screen readers need it with the choices too */
+.PlanQuestion .ExplainedChoices legend,
+.PlanQuestion__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .PlanQuestion .FoldToggle > :first-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

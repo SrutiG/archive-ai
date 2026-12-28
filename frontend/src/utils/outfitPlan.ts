@@ -1,4 +1,4 @@
-import { precipitationAt, type TemperatureUnit } from './temperature';
+import { precipitationAt, temperatureChoices, type TemperatureUnit } from './temperature';
 
 /** What an outfit is for. Every answer is optional. */
 export interface OutfitPlan {
@@ -16,6 +16,9 @@ export interface OutfitPlan {
   wishes: string;
 }
 
+/** The most that one typed answer can hold. The server takes 2,000 characters for the whole plan. */
+export const MAX_ANSWER_LENGTH = 850;
+
 export const EMPTY_PLAN: OutfitPlan = {
   noHairOrMakeup: false,
   occasion: '',
@@ -24,8 +27,10 @@ export const EMPTY_PLAN: OutfitPlan = {
   wishes: '',
 };
 
-interface PlanChoice {
+export interface PlanChoice {
   value: string;
+  /** What to show when it is not the value itself. */
+  label?: string;
   meaning: string;
 }
 
@@ -44,7 +49,7 @@ export const OUTFIT_COMFORT_CHOICES = [
 ];
 
 /** The stylist's instructions on the server use the same words. */
-export const NO_HAIR_OR_MAKEUP = 'No time for hair or makeup';
+const NO_HAIR_OR_MAKEUP = 'No time for hair or makeup';
 
 export const BOLDNESS_CHOICES: PlanChoice[] = [
   { value: 'Safe', meaning: 'Easy, familiar combinations' },
@@ -58,6 +63,13 @@ export const meaningOf = (answer: string | undefined, choices: PlanChoice[]): st
 
 const withMeaning = (answer: string, choices: PlanChoice[]): string =>
   `${answer} (${meaningOf(answer, choices)})`.toLowerCase();
+
+/** The weather as the user sees it. Undefined for any temperature. */
+export function describeWeather({ degrees, temperatureUnit, mayRainOrSnow }: OutfitPlan): string | undefined {
+  if (degrees === undefined) return undefined;
+  const label = temperatureChoices(temperatureUnit).find(choice => choice.degrees === degrees)?.label;
+  return mayRainOrSnow ? `${label}, might ${precipitationAt(degrees, temperatureUnit)}` : label;
+}
 
 /**
  * The plan in words. The AI reads this, and it is kept with saved outfits and feedback.
@@ -82,11 +94,12 @@ export function describePlan(plan: OutfitPlan): string | undefined {
 /** A described plan as the user sees it, without the explanations that are there for the AI. */
 export function shortenPlan(description: string): string {
   const explained = [
-    ...FORMALITY_CHOICES.map(({ value }) => ({ value, long: `Formality: ${withMeaning(value, FORMALITY_CHOICES)}` })),
-    ...BOLDNESS_CHOICES.map(({ value }) => ({ value, long: `Boldness: ${withMeaning(value, BOLDNESS_CHOICES)}` })),
+    ...FORMALITY_CHOICES.map(({ value }) => ({ short: value, long: `Formality: ${withMeaning(value, FORMALITY_CHOICES)}` })),
+    // Its meaning, because a name such as Balanced says too little alone
+    ...BOLDNESS_CHOICES.map(({ value, meaning }) => ({ short: meaning, long: `Boldness: ${withMeaning(value, BOLDNESS_CHOICES)}` })),
   ];
   return explained
-    .reduce((shorter, { value, long }) => shorter.replace(long, value), description)
+    .reduce((shorter, { short, long }) => shorter.replace(long, short), description)
     .replace(/Temperature: (?=-?\d)/, '');
 }
 

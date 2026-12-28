@@ -59,19 +59,18 @@
 
 @media (max-width: 760px) {
   .OutfitPictureSpace {
-    flex: 1 1 100%;
+    flex: none;
   }
 
-  /* Short, so that the clothes stay in view */
+  /* Only the button, because the clothes above it already show the outfit */
   .OutfitPictureSpace--empty {
-    flex-direction: row;
     aspect-ratio: auto;
-    padding: 1rem;
+    padding: 0;
+    background: none;
   }
 
   .OutfitPictureSpace--empty > svg {
-    flex: none;
-    height: 6rem;
+    display: none;
   }
 }
 

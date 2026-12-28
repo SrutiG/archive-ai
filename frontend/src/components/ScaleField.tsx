@@ -3,7 +3,7 @@ import type { UserProfile } from '../App';
 import ChoiceChips from './ChoiceChips';
 
 interface ScaleFieldProps {
-  field: 'usualBoldness' | 'shopSection' | 'preferredFit' | 'bodyTemperature';
+  field: 'shopSection' | 'preferredFit' | 'bodyTemperature';
   label: string;
   hint?: string;
   choices: React.ComponentProps<typeof ChoiceChips>['choices'];

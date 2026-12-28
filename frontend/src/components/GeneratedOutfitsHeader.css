@@ -8,14 +8,6 @@
   border-bottom: 1px solid #000;
 }
 
-.GeneratedOutfitsHeader__title {
-  flex: 1 1 320px;
-}
-
-.GeneratedOutfitsHeader__title p {
-  margin-top: 0.5rem;
-}
-
 .GeneratedOutfitsHeader__pictures p {
   margin: 0.5rem 0 0;
   color: #595959;

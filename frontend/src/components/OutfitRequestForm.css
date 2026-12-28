@@ -4,6 +4,7 @@
   gap: 1.75rem;
   max-width: 600px;
   margin: 2rem 0 3rem;
+  outline: none;
 }
 
 /* The .form-group rules of other pages apply here too */
@@ -70,6 +71,14 @@
   height: 1.25rem;
   margin: 0;
   accent-color: #000;
+}
+
+.OutfitRequestForm__temperature + .OutfitRequestForm__checkbox {
+  margin-top: 0.5rem;
+}
+
+.PlanQuestions {
+  border: 1px solid #000;
 }
 
 .OutfitRequestForm__tries {
