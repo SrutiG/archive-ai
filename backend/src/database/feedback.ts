@@ -60,6 +60,10 @@ export async function insertFeedback(userId: string, feedback: OutfitFeedback): 
   ]);
 }
 
+export async function updateFeedbackReason(feedbackId: string, reason: string): Promise<void> {
+  await updateRow('outfit_feedback', feedbackId, { feedback: reason });
+}
+
 export async function deleteFeedback(feedbackId: string): Promise<void> {
   await deleteRow('outfit_feedback', feedbackId);
 }

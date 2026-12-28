@@ -81,9 +81,31 @@
   min-height: 2.75rem;
 }
 
-.GeneratedOutfitCard__details a {
+.GeneratedOutfitCard__next {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+}
+
+.GeneratedOutfitCard__next:empty {
+  display: none;
+}
+
+.GeneratedOutfitCard__next > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
   color: #000;
+  font: inherit;
   font-size: 0.875rem;
+  letter-spacing: normal;
+  text-decoration: underline;
+  text-transform: none;
+  text-underline-offset: 0.25rem;
+  cursor: pointer;
 }
 
 @media (max-width: 760px) {

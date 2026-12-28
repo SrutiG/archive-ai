@@ -101,8 +101,10 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
           disabled={isGenerating}
         />
       </div>
-      <GenerateButton tries={tries} isGenerating={isGenerating} onGenerate={onGenerate} />
-      {error && <Message tone="error">{error}</Message>}
+      <div className="OutfitRequestForm__make">
+        {error && <Message tone="error">{error}</Message>}
+        <GenerateButton tries={tries} isGenerating={isGenerating} onGenerate={onGenerate} />
+      </div>
     </div>
   );
 };

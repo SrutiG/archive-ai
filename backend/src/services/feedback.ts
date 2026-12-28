@@ -3,6 +3,7 @@ import * as db from '../database';
 import type { OutfitFeedback, SavedOutfit } from '../domain';
 import { normalizeTitleKey } from '../domain/titles';
 import { summarizeFeedbackSignals, type FeedbackSignalSummary } from '../outfitFeedback';
+import { parseText } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';
 import { computeMetricsFromWardrobeItems } from '../styleMetrics';
 import { createReferenceRefresher, requireOutfitItems, type ItemReferences } from './outfitItems';
@@ -67,11 +68,26 @@ export async function saveFeedback(userId: string, request: FeedbackToSave): Pro
   return feedback;
 }
 
-export async function deleteFeedback(userId: string, feedbackId: string): Promise<void> {
+/** Adds why the user liked or disliked an outfit, once they have already said that they did. */
+export async function explainFeedback(userId: string, feedbackId: string, reason: unknown): Promise<void> {
+  const text = parseText(reason);
+  if (!text) {
+    throw new RequestError(400, 'Say what you think of the outfit.');
+  }
+  await requireOwnFeedback(userId, feedbackId);
+  await db.updateFeedbackReason(feedbackId, text);
+  await rebuildFeedbackSummary(userId, await db.getFeedback(userId));
+}
+
+async function requireOwnFeedback(userId: string, feedbackId: string): Promise<void> {
   const entries: OutfitFeedback[] = await db.getFeedback(userId);
   if (!entries.some(entry => entry.id === feedbackId)) {
     throw new RequestError(404, 'Feedback not found');
   }
+}
+
+export async function deleteFeedback(userId: string, feedbackId: string): Promise<void> {
+  await requireOwnFeedback(userId, feedbackId);
   await db.deleteFeedback(feedbackId);
   await rebuildFeedbackSummary(userId, await db.getFeedback(userId));
 }

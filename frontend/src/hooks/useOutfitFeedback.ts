@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiDelete, apiGet, apiPost } from '../utils/api';
+import { apiDelete, apiGet, apiPost, apiPut } from '../utils/api';
 import { readJson } from '../utils/readJson';
 
 export type FeedbackType = 'like' | 'dislike';
@@ -22,16 +22,28 @@ async function loadFeedback(): Promise<OutfitFeedback[]> {
   return entries.map(entry => ({ ...entry, itemIds: entry.itemIds ?? [], itemTitles: entry.itemTitles ?? [] }));
 }
 
-/** The user's likes and dislikes. `send` and `remove` throw an error whose message can be shown. */
+async function requireSaved(response: Response): Promise<void> {
+  if (!response.ok) {
+    const { error } = await response.json();
+    throw new Error(error || 'Failed to save feedback');
+  }
+}
+
+/** The user's likes and dislikes. `send`, `explain` and `remove` throw an error whose message can be shown. */
 export function useOutfitFeedback() {
   const { data, refetch } = useQuery({ queryKey: ['outfit feedback'], queryFn: loadFeedback });
 
-  const send = async (feedback: Omit<OutfitFeedback, 'id' | 'createdAt'>) => {
+  /** Returns the id of the new entry. */
+  const send = async (feedback: Omit<OutfitFeedback, 'id' | 'createdAt'>): Promise<string> => {
     const response = await apiPost('/api/outfits/feedback', feedback);
-    if (!response.ok) {
-      const { error } = await response.json();
-      throw new Error(error || 'Failed to save feedback');
-    }
+    await requireSaved(response);
+    const { id }: OutfitFeedback = await response.json();
+    await refetch();
+    return id;
+  };
+
+  const explain = async (id: string, reason: string) => {
+    await requireSaved(await apiPut(`/api/outfits/feedback/${id}`, { feedback: reason }));
     await refetch();
   };
 
@@ -43,5 +55,5 @@ export function useOutfitFeedback() {
     await refetch();
   };
 
-  return { history: data ?? NO_FEEDBACK, send, remove };
+  return { history: data ?? NO_FEEDBACK, send, explain, remove };
 }

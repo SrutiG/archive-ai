@@ -6,12 +6,16 @@ import PhraseButtons from './PhraseButtons';
 
 const QUESTIONS = {
   like: {
-    question: 'What works?',
+    title: 'You like this outfit',
+    submitLabel: 'Save',
+    label: 'What works?',
     example: 'The boots make the skirt look less formal',
     phrases: ['love the colors', 'love the shapes', 'feels like me', 'easy to wear', 'a good surprise'],
   },
   dislike: {
-    question: 'What was off?',
+    title: 'Dislike Outfit',
+    submitLabel: 'Submit Dislike',
+    label: 'What was off? (Optional)',
     example: 'The shoes feel too heavy for this skirt',
     phrases: ['too plain', 'too much', 'too casual', 'too dressy', 'too warm', 'uncomfortable', "don't go together"],
   },
@@ -36,8 +40,7 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
   const [feedbackText, setFeedbackText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const { question, example, phrases } = QUESTIONS[type];
-  const title = type === 'like' ? 'Like Outfit' : 'Dislike Outfit';
+  const { title, submitLabel, label, example, phrases } = QUESTIONS[type];
 
   if (!isOpen) return null;
 
@@ -79,7 +82,7 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
           <form onSubmit={handleSubmit}>
             <div className="form-group">
               <label htmlFor="feedback">
-                {question} (Optional)
+                {label}
               </label>
               <small id="feedbackHint">A few words are enough. Name the piece if it&apos;s about one piece.</small>
               <textarea
@@ -100,8 +103,8 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
               <Button type="button" variant="secondary" size="medium" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" size="medium">
-                Submit {type === 'like' ? 'Like' : 'Dislike'}
+              <Button type="submit" variant="primary" size="medium" disabled={type === 'like' && !feedbackText.trim()}>
+                {submitLabel}
               </Button>
             </div>
           </form>

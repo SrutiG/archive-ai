@@ -33,7 +33,7 @@ describe('FeedbackModal', () => {
 
     screen.getByText('Silk Blouse + Wool Trousers');
     await userEvent.type(screen.getByRole('textbox'), 'Great colors');
-    await userEvent.click(screen.getByRole('button', { name: 'Submit Like' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(onSubmit).toHaveBeenCalledWith('Great colors');
   });
@@ -65,7 +65,7 @@ describe('FeedbackModal', () => {
     fireEvent(screen.getByRole('textbox'), new Event('cancel', { bubbles: true }));
     expect(onClose).not.toHaveBeenCalled();
 
-    fireEvent(screen.getByRole('dialog', { name: 'Like Outfit' }), new Event('cancel', { cancelable: true }));
+    fireEvent(screen.getByRole('dialog', { name: 'You like this outfit' }), new Event('cancel', { cancelable: true }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
