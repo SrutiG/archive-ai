@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import './OutfitsPage.css';
 import type { WardrobeItem } from '../App';
+import ClearedLine from '../components/ClearedLine';
 import GeneratedOutfits from '../components/GeneratedOutfits';
 import LoadError from '../components/LoadError';
 import OutfitAdjustments from '../components/OutfitAdjustments';
@@ -53,6 +54,8 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
         onEdit={making.keepFormOpen}
         tries={tries}
         onGenerate={making.generate}
+        onClear={making.clearAll}
+        canClear={making.canClear}
         apiUrl={apiUrl}
       >
         <ReadyOutfits plan={request.plan} outfits={saved.outfits} items={wardrobe.items} onDelete={saved.remove} apiUrl={apiUrl} />
@@ -62,30 +65,26 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
 
   return (
     <div className="OutfitsPage">
-      <PageHeader
-        title="Outfits"
-        description={showSaved ? 'The outfits you kept.' : 'Tell us the plan. Everything here is optional.'}
-      />
-
-      <nav className="outfits-tabs" aria-label="Outfits">
-        <Link to="?" aria-current={showSaved ? undefined : 'page'}>
-          Create
-        </Link>
-        <Link to="?tab=saved" aria-current={showSaved ? 'page' : undefined}>
-          Saved{saved.outfits.length > 0 && ` (${saved.outfits.length})`}
-        </Link>
-      </nav>
+      <OutfitsHeader showSaved={showSaved} savedCount={saved.outfits.length} />
 
       {showSaved ? (
         <SavedOutfits {...saved} loading={saved.loading || wardrobe.loading} items={wardrobe.items} apiUrl={apiUrl} />
       ) : (
         <>
+          {making.cleared && <ClearedLine hadOutfits={making.cleared.hadOutfits} onUndo={making.undoClear} />}
           {renderRequestForm()}
           <GeneratedOutfits
             generated={generated}
             items={wardrobe.items}
             setsMade={making.setsMade}
-            planLine={making.isFormFolded && <PlanLine prompt={generated.prompt} onChange={making.reopenPlan} />}
+            planLine={making.isFormFolded && (
+              <PlanLine
+                prompt={generated.prompt}
+                onChange={making.reopenPlan}
+                onClear={making.clearAll}
+                canClear={making.canClear}
+              />
+            )}
             onSavedChange={saved.reload}
             onItemUpdated={wardrobe.replaceItem}
             apiUrl={apiUrl}
@@ -105,6 +104,23 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
     </div>
   );
 };
+
+const OutfitsHeader: React.FC<{ showSaved: boolean; savedCount: number }> = ({ showSaved, savedCount }) => (
+  <>
+    <PageHeader
+      title="Outfits"
+      description={showSaved ? 'The outfits you kept.' : 'Tell us the plan. Everything here is optional.'}
+    />
+    <nav className="outfits-tabs" aria-label="Outfits">
+      <Link to="?" aria-current={showSaved ? undefined : 'page'}>
+        Create
+      </Link>
+      <Link to="?tab=saved" aria-current={showSaved ? 'page' : undefined}>
+        Saved{savedCount > 0 && ` (${savedCount})`}
+      </Link>
+    </nav>
+  </>
+);
 
 const MissingClothes: React.FC<{ items: WardrobeItem[] }> = ({ items }) => {
   const { wearsShoes, loading } = useWearsShoes();

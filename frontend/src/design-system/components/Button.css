@@ -64,3 +64,17 @@
   font-size: var(--font-size-base);
 }
 
+/* After the sizes, because a link has no padding. As tall as a finger needs. */
+.ds-button--link {
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-black);
+  font-size: 0.875rem;
+  font-weight: inherit;
+  letter-spacing: normal;
+  text-decoration: underline;
+  text-transform: none;
+  text-underline-offset: 0.25rem;
+}

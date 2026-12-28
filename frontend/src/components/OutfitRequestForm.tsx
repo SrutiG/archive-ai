@@ -27,12 +27,15 @@ interface OutfitRequestFormProps {
   onEdit: () => void;
   tries?: OutfitTries;
   onGenerate: () => void;
+  onClear: () => void;
+  /** Whether there is anything to clear. */
+  canClear: boolean;
   apiUrl: string;
   /** Shown between the questions and the button. */
   children?: React.ReactNode;
 }
 
-const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, takesFocus, onEdit, tries, onGenerate, apiUrl, children }) => {
+const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, takesFocus, onEdit, tries, onGenerate, onClear, canClear, apiUrl, children }) => {
   const { plan, selectedItems, isGenerating, error } = request;
   const form = useRef<HTMLDivElement>(null);
 
@@ -68,6 +71,7 @@ const OutfitRequestForm: React.FC<OutfitRequestFormProps> = ({ items, request, t
       <div className="OutfitRequestForm__make">
         {error && <Message tone="error">{error}</Message>}
         <GenerateButton tries={tries} isGenerating={isGenerating} onGenerate={onGenerate} />
+        {canClear && <Button variant="link" className="OutfitRequestForm__clear" onClick={onClear}>Clear all</Button>}
       </div>
     </div>
   );

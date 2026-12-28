@@ -16,7 +16,7 @@ import type { UncomfortableAnswer } from './UncomfortablePiece';
 interface GeneratedOutfitsProps {
   generated: ReturnType<typeof useGeneratedOutfits>;
   items: WardrobeItem[];
-  /** Goes up with each new set, which is then brought into view, because the form fills the screen. */
+  /** Goes up with each new or restored set, which is then brought into view, because the form fills the screen. */
   setsMade: number;
   /** Called when an outfit was saved, or no longer is. */
   onSavedChange: () => void;

@@ -93,6 +93,18 @@
   gap: 0.75rem;
 }
 
+/* On the line of the tries, so that the bar on phones stays low */
+.OutfitRequestForm__make:has(.OutfitRequestForm__clear) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.OutfitRequestForm__make > .ds-message,
+.OutfitRequestForm__make > .ds-button--primary {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 768px) {
   /* The form is longer than a phone, and every question in it is optional */
   .OutfitRequestForm__make {

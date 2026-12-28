@@ -22,6 +22,11 @@ test('generates an outfit and saves it', async ({ page }) => {
   await page.reload();
   await expect(newPicture).toBeVisible();
 
+  await page.getByRole('button', { name: 'Clear all' }).click();
+  await expect(newPicture).toBeHidden();
+  await page.getByRole('button', { name: 'Undo clearing' }).click();
+  await expect(newPicture).toBeVisible();
+
   await page.getByRole('button', { name: 'Like and save' }).click();
   await page.getByRole('link', { name: 'Saved (1)' }).click();
 

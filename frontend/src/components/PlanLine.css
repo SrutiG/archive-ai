@@ -1,13 +1,13 @@
 .PlanLine {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 1rem;
   padding: 0.25rem 1rem;
   border: 1px solid #000;
 }
 
 .PlanLine p {
+  flex: 1;
   min-width: 0;
   margin: 0;
   padding-block: 0.5rem;
@@ -18,16 +18,4 @@
 
 .PlanLine button {
   flex: none;
-  min-height: 2.75rem;
-  padding: 0;
-  border: none;
-  background: none;
-  color: #000;
-  font: inherit;
-  font-size: 0.875rem;
-  letter-spacing: normal;
-  text-decoration: underline;
-  text-transform: none;
-  text-underline-offset: 0.25rem;
-  cursor: pointer;
 }

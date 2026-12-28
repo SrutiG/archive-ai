@@ -286,6 +286,91 @@ describe('OutfitsPage', () => {
     });
   });
 
+  describe('clearing', () => {
+    const occasion = () => screen.getByLabelText<HTMLTextAreaElement>("What's it for?").value;
+    const clearAll = async () => userEvent.click(await screen.findByRole('button', { name: 'Clear all' }));
+    const undo = async () => userEvent.click(screen.getByRole('button', { name: 'Undo clearing' }));
+
+    it('empties the form and removes the outfits, for good after leaving the page', async () => {
+      stubServer(baseReplies());
+      const page = renderPage();
+      await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner');
+      await generate();
+      await screen.findByText('Sharp and simple.');
+      await clearAll();
+
+      expect(document.activeElement?.textContent).toBe('Form and outfits cleared.');
+      expect(occasion()).toBe('');
+      expect(screen.queryByText('Sharp and simple.')).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Not quite right?' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull();
+
+      page.unmount();
+      renderPage();
+      await screen.findByRole('button', { name: 'Make 5 outfits' });
+      expect(screen.queryByText('Sharp and simple.')).toBeNull();
+    });
+
+    it('brings back the outfits and the plan', async () => {
+      stubServer(baseReplies());
+      renderPage();
+      await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner');
+      await generate();
+      await clearAll();
+      await undo();
+
+      screen.getByText('Sharp and simple.');
+      screen.getByText('Dinner');
+      expect(screen.queryByText('Form and outfits cleared.')).toBeNull();
+      await changePlan();
+      expect(occasion()).toBe('Dinner');
+    });
+
+    it('goes back to the usual answers, and brings back the others', async () => {
+      stubServer({ ...baseReplies(), 'GET /api/user/profile': { body: { usualBoldness: 'Safe' } } });
+      renderPage();
+      await ask(/How bold\? Easy/);
+      expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull();
+      await userEvent.click(screen.getByLabelText(/^Bold:/));
+      await ask(/certain piece/);
+      await userEvent.type(screen.getByPlaceholderText(/Search and add items/), 'silk');
+      await userEvent.click(await screen.findByText('Silk Blouse'));
+      await clearAll();
+
+      screen.getByText('Form cleared.');
+      screen.getByRole('button', { name: /How bold\? Easy/ });
+      screen.getByRole('button', { name: /certain piece\? No/ });
+      await undo();
+      screen.getByRole('button', { name: /How bold\? Unusual/ });
+      screen.getByRole('button', { name: /certain piece\? Silk Blouse/ });
+    });
+
+    it('can still be undone when a new set cannot be made', async () => {
+      const replies = baseReplies();
+      stubServer(replies);
+      renderPage();
+      await generate();
+      await clearAll();
+      replies['POST /api/outfits/generate'] = { status: 503, body: { error: 'The AI is busy.' } };
+      await generate();
+      await screen.findByText('The AI is busy.');
+      await undo();
+
+      screen.getByText('Sharp and simple.');
+    });
+
+    it('cannot be undone once there is a new set', async () => {
+      stubServer(baseReplies());
+      renderPage();
+      await generate();
+      await clearAll();
+      await generate();
+
+      await screen.findByText('Sharp and simple.');
+      expect(screen.queryByRole('button', { name: 'Undo clearing' })).toBeNull();
+    });
+  });
+
   it('forgets generated outfits on sign-out', async () => {
     stubServer(baseReplies());
     const page = renderPage();
