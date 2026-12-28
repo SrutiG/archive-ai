@@ -5,7 +5,7 @@ import { Button, Message } from '../design-system';
 import { reportFailure } from '../utils/errorReports';
 import { inTurns } from '../utils/inTurns';
 import { changeItem } from '../utils/saveItem';
-import StockPhotoImage from './StockPhotoImage';
+import PieceGrid from './PieceGrid';
 
 const isSeeThrough = ({ sheerness }: WardrobeItem) => sheerness === 'sheer' || sheerness === 'semi-sheer';
 
@@ -28,9 +28,6 @@ const SeeThroughQuestion: React.FC<SeeThroughQuestionProps> = ({ items, onItemUp
   const [pickedIds, setPickedIds] = useState(() => items.filter(isSeeThrough).map(({ id }) => id));
   const [isSaving, setIsSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-
-  const toggle = (id: string) =>
-    setPickedIds(current => (current.includes(id) ? current.filter(other => other !== id) : [...current, id]));
 
   const saveAnswer = async (item: WardrobeItem) => {
     const isPicked = pickedIds.includes(item.id);
@@ -58,22 +55,7 @@ const SeeThroughQuestion: React.FC<SeeThroughQuestionProps> = ({ items, onItemUp
     <div className="AddClothes">
       <h3>Which ones are see-through?</h3>
       <p>Tap any you'd need a layer under. It keeps outfits wearable.</p>
-      <ul className="AddClothes__grid">
-        {items.map(item => (
-          <li key={item.id}>
-            <button
-              type="button"
-              aria-label={item.title}
-              aria-pressed={pickedIds.includes(item.id)}
-              onClick={() => toggle(item.id)}
-              disabled={isSaving}
-            >
-              <StockPhotoImage item={item} apiUrl={apiUrl} />
-              {item.title}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <PieceGrid items={items} pickedIds={pickedIds} onChange={setPickedIds} disabled={isSaving} apiUrl={apiUrl} />
       {saveFailed && <Message tone="error" inline>Your answer wasn't saved. Please try again.</Message>}
       <button type="button" className="AddClothes__link" onClick={onAnswered} disabled={isSaving}>Skip</button>
       <div className="AddClothes__actions">

@@ -1,43 +1,11 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
 import { checkMissingFields } from '../utils/checkMissingFields';
-import { getAnswerOptions, toItemChange, type ChoiceField } from '../utils/missingFieldAnswers';
-import MaterialQuestion from './MaterialQuestion';
-import { Message } from '../design-system';
-import StockPhotoImage from './StockPhotoImage';
-import { reportFailure } from '../utils/errorReports';
-import { changeItem } from '../utils/saveItem';
+import DetailQuestion from './DetailQuestion';
 import QuizDialog, { QuizProgress } from './QuizDialog';
 
 const listQuestions = (items: WardrobeItem[]) =>
   checkMissingFields(items).flatMap(({ item, missingFields }) => missingFields.map(field => ({ itemId: item.id, field })));
-
-interface ChoiceQuestionProps {
-  item: WardrobeItem;
-  field: ChoiceField;
-  onAnswer: (change: Partial<WardrobeItem>) => void;
-  disabled: boolean;
-}
-
-const ChoiceQuestion: React.FC<ChoiceQuestionProps> = ({ item, field, onAnswer, disabled }) => (
-  <>
-    <div className="missing-fields-quiz-question">
-      What's the {field} of {item.title}?
-    </div>
-    <div className="missing-fields-quiz-options">
-      {getAnswerOptions(field, item.category).map(option => (
-        <button
-          key={option.value}
-          className="quiz-option-button"
-          onClick={() => onAnswer(toItemChange(item, field, option.value))}
-          disabled={disabled}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  </>
-);
 
 interface MissingFieldsQuizProps {
   intro: string;
@@ -52,8 +20,6 @@ const MissingFieldsQuiz: React.FC<MissingFieldsQuizProps> = ({ intro, items, onI
   // Listed once, when the quiz opens, so that answers do not shift the questions still to come
   const [questions] = useState(() => listQuestions(items));
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [saving, setSaving] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
 
   const question = questions[currentIndex];
   const item = items.find(({ id }) => id === question?.itemId);
@@ -63,7 +29,6 @@ const MissingFieldsQuiz: React.FC<MissingFieldsQuizProps> = ({ intro, items, onI
   }
 
   const showNextQuestion = () => {
-    setSaveFailed(false);
     if (currentIndex + 1 < questions.length) {
       setCurrentIndex(currentIndex + 1);
     } else {
@@ -71,50 +36,18 @@ const MissingFieldsQuiz: React.FC<MissingFieldsQuizProps> = ({ intro, items, onI
     }
   };
 
-  const answerWith = async (change: Partial<WardrobeItem>) => {
-    setSaving(true);
-    setSaveFailed(false);
-    try {
-      await changeItem(item.id, change);
-      onItemUpdated({ ...item, ...change });
-      showNextQuestion();
-    } catch (error) {
-      reportFailure('Could not save a missing detail', error);
-      setSaveFailed(true);
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <QuizDialog label="Missing details" onClose={onClose}>
       <div className="missing-fields-quiz-description">{intro}</div>
       <QuizProgress step={currentIndex + 1} total={questions.length} />
-      <div className="missing-fields-quiz-item-image">
-        <StockPhotoImage item={item} apiUrl={apiUrl} />
-      </div>
-      {question.field === 'material' ? (
-        <MaterialQuestion
-          key={item.id}
-          item={item}
-          onAnswer={answerWith}
-          disabled={saving}
-        />
-      ) : (
-        <ChoiceQuestion item={item} field={question.field} onAnswer={answerWith} disabled={saving} />
-      )}
-      {saveFailed && <Message tone="error" inline className="missing-fields-quiz-error">That answer wasn't saved. Please try again.</Message>}
-      <div className="missing-fields-quiz-actions">
-        {question.field === 'material' ? (
-          <button className="skip-button" onClick={() => answerWith({ likelyFabrics: [] })} disabled={saving}>
-            Not sure
-          </button>
-        ) : (
-          <button className="skip-button" onClick={showNextQuestion} disabled={saving}>
-            Skip
-          </button>
-        )}
-      </div>
+      <DetailQuestion
+        key={currentIndex}
+        item={item}
+        field={question.field}
+        onItemUpdated={onItemUpdated}
+        onNext={showNextQuestion}
+        apiUrl={apiUrl}
+      />
     </QuizDialog>
   );
 };

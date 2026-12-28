@@ -1,50 +1,3 @@
-.missing-fields-button {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 20px;
-  background-color: #f5f5f5;
-  color: #333;
-  border: 1px solid #ddd;
-  border-radius: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  transition: all 0.2s ease;
-}
-
-.missing-fields-button:hover {
-  background-color: #e8e8e8;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.missing-fields-button:active {
-  transform: translateY(0);
-}
-
-.missing-fields-icon {
-  font-size: 16px;
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: #000;
-  color: white;
-  border-radius: 50%;
-  font-weight: 700;
-}
-
-.missing-fields-text {
-  white-space: nowrap;
-}
-
 .missing-fields-overlay {
   position: fixed;
   top: 0;
@@ -141,7 +94,7 @@
 
 .progress-fill {
   height: 100%;
-  background-color: #4a90e2;
+  background-color: #000;
   transition: width 0.3s ease;
   border-radius: 3px;
 }
@@ -196,11 +149,11 @@
 }
 
 .quiz-option-button:hover {
-  background-color: #4a90e2;
+  background-color: #000;
   color: white;
-  border-color: #4a90e2;
+  border-color: #000;
   transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(74, 144, 226, 0.3);
+  box-shadow: none;
 }
 
 .missing-fields-quiz-error {
@@ -209,7 +162,9 @@
 
 .missing-fields-quiz-actions {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
   padding: 16px 0 24px 0;
   flex-shrink: 0;
   position: sticky;
@@ -236,13 +191,6 @@
   background-color: #f5f5f5;
 }
 
-.missing-field-highlight {
-  animation: highlightPulse 2s ease;
-  outline: 3px solid #ff6b6b;
-  outline-offset: 4px;
-  border-radius: 8px;
-}
-
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -260,15 +208,6 @@
   to {
     transform: translate(-50%, -50%);
     opacity: 1;
-  }
-}
-
-@keyframes highlightPulse {
-  0%, 100% {
-    outline-color: #ff6b6b;
-  }
-  50% {
-    outline-color: #ff5252;
   }
 }
 
@@ -293,13 +232,6 @@
   
   .missing-fields-quiz-options {
     grid-template-columns: 1fr;
-  }
-  
-  .missing-fields-button {
-    bottom: 16px;
-    right: 16px;
-    padding: 10px 16px;
-    font-size: 13px;
   }
   
   .missing-fields-quiz-question {
