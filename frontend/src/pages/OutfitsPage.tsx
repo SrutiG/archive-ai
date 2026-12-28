@@ -5,6 +5,7 @@ import GeneratedOutfits from '../components/GeneratedOutfits';
 import LoadError from '../components/LoadError';
 import OutfitAdjustments from '../components/OutfitAdjustments';
 import OutfitRequestForm from '../components/OutfitRequestForm';
+import ReadyOutfits from '../components/ReadyOutfits';
 import SavedOutfits from '../components/SavedOutfits';
 import { useUser } from '../contexts/UserContext';
 import { Heading, PageHeader } from '../design-system';
@@ -57,7 +58,9 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
       return <MissingClothes pieces={missingClothes} />;
     }
     return (
-      <OutfitRequestForm items={wardrobe.items} request={request} tries={tries} onGenerate={handleGenerate} apiUrl={apiUrl} />
+      <OutfitRequestForm items={wardrobe.items} request={request} tries={tries} onGenerate={handleGenerate} apiUrl={apiUrl}>
+        <ReadyOutfits plan={request.plan} outfits={saved.outfits} items={wardrobe.items} onDelete={saved.remove} apiUrl={apiUrl} />
+      </OutfitRequestForm>
     );
   };
 

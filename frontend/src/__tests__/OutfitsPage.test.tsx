@@ -172,6 +172,40 @@ describe('OutfitsPage', () => {
       expect(screen.queryByText(/^Comfortable /)?.textContent ?? null).toBe(expected);
     });
 
+    it('shows saved outfits that last and suit the weather, in place of making new ones', async () => {
+      const rows = [
+        ...rated(3, 'all-day'),
+        wardrobeItem('coat', 'Wool Coat', 'Outerwear', { warmth: 'warm' }),
+        wardrobeItem('heels', 'Heels', 'Shoes', { comfort: 'few-hours' }),
+      ];
+      const savedOutfit = (id: string, itemIds: string[]) => ({ id, itemIds, itemTitles: itemIds, prompt: id, createdAt: '2026-01-01T00:00:00Z' });
+      stubServer({
+        ...baseReplies(),
+        'GET /api/items': { body: rows },
+        'GET /api/weather': { body: { weather: { city: 'Oslo', feelsLike: 40 } } },
+        'GET /api/outfits/saved': {
+          body: [
+            savedOutfit('Warm and lasting', ['Tops-0', 'Bottoms-0', 'Shoes-0', 'coat']),
+            savedOutfit('No coat', ['Tops-0', 'Bottoms-0', 'Shoes-0']),
+            savedOutfit('With heels', ['Tops-0', 'Bottoms-0', 'heels', 'coat']),
+            savedOutfit('Piece is gone', ['Tops-0', 'Bottoms-0', 'Shoes-0', 'coat', 'sold']),
+          ],
+        },
+      });
+      renderPage();
+      await userEvent.click(await screen.findByLabelText('All day'));
+      await userEvent.click(await screen.findByRole('button', { name: /Ready to wear · 1 saved outfit for 40°F in Oslo/ }));
+      screen.getByText('Warm and lasting');
+      expect(screen.queryByText('No coat')).toBeNull();
+
+      await userEvent.click(screen.getByLabelText('A few hours'));
+      screen.getByText('With heels');
+      // A temperature in the plan counts for more than today's weather
+      await userEvent.selectOptions(screen.getByLabelText('Temperature'), '70');
+      expect(screen.queryByText('Warm and lasting')).toBeNull();
+      screen.getByText('No coat');
+    });
+
     it('lets the user write the next plan while outfits are being made', async () => {
       stubServer({ ...baseReplies(), 'POST /api/outfits/generate': new Promise(() => {}) });
       renderPage();

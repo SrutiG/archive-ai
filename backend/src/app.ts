@@ -17,6 +17,7 @@ import pieceSuggestionRoutes from './routes/pieceSuggestions';
 import productRoutes from './routes/products';
 import profileRoutes from './routes/profile';
 import styleRuleRoutes from './routes/styleRules';
+import weatherRoutes from './routes/weather';
 
 /** Every route here needs a signed-in user. security.test.ts checks each one. */
 export const SIGNED_IN_ROUTES: Array<[path: string, router: Router]> = [
@@ -32,6 +33,7 @@ export const SIGNED_IN_ROUTES: Array<[path: string, router: Router]> = [
   ['/api/style-rules', styleRuleRoutes],
   ['/api/user/profile', profileRoutes],
   ['/api/explore', exploreRoutes],
+  ['/api/weather', weatherRoutes],
 ];
 
 export const app = express();

@@ -166,3 +166,22 @@ describe('answers', () => {
     expect(await kindIds()).not.toEqual([]);
   });
 });
+
+describe('the weather at home', () => {
+  const weather = async () => (await call('get', '/api/weather')).body.weather;
+  const live = (city: string) => call('post', '/api/user/profile').send({ city });
+
+  it('comes from the city in the profile', async () => {
+    stubWeather(43);
+    expect(await weather()).toBeNull();
+    await live('Weatherton');
+    expect(await weather()).toEqual({ city: 'Weatherton', feelsLike: 43 });
+  });
+
+  it('is missing, without an error, when it cannot be loaded', async () => {
+    stubWeather(43);
+    await live('Stormville');
+    fetchMock.mockImplementation(async () => Response.json({}, { status: 503 }));
+    expect(await weather()).toBeNull();
+  });
+});
