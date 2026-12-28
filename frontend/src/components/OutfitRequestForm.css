@@ -54,7 +54,7 @@
   margin-bottom: 0.75rem;
 }
 
-.OutfitRequestForm__rain {
+.OutfitRequestForm__precipitation {
   display: flex;
   align-items: center;
   gap: 0.625rem;
@@ -65,7 +65,7 @@
   cursor: pointer;
 }
 
-.OutfitRequestForm__rain input {
+.OutfitRequestForm__precipitation input {
   width: 1.25rem;
   height: 1.25rem;
   margin: 0;

@@ -131,7 +131,7 @@ describe('OutfitsPage', () => {
     const fetchMock = stubServer(baseReplies());
     renderPage();
     await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner with friends.');
-    await userEvent.click(screen.getByLabelText('Dressed up'));
+    await userEvent.click(screen.getByLabelText('Formal'));
     await userEvent.click(screen.getByLabelText('Bold'));
     await userEvent.selectOptions(screen.getByLabelText('Temperature'), '65°F, mild');
     await userEvent.click(screen.getByLabelText('It might rain'));
@@ -140,7 +140,7 @@ describe('OutfitsPage', () => {
 
     await screen.findByText('Sharp and simple.');
     expect(requestedPrompt(fetchMock)).toBe(
-      'Dinner with friends. Dressiness: dressed up. Boldness: bold (unusual pairings and statement pieces). ' +
+      'Dinner with friends. Formality: formal (dressed up, like for a wedding). Boldness: bold (unusual pairings and statement pieces). ' +
         'Temperature: 65°F. It might rain. Avoid or include: no suede'
     );
   });
@@ -187,12 +187,33 @@ describe('OutfitsPage', () => {
     expect(screen.getByLabelText<HTMLSelectElement>('Temperature').value).toBe('65');
   });
 
-  it('goes down to a very cold day in both units', async () => {
+  it('asks about rain or snow once there is a temperature, and tells the stylist which', async () => {
+    const fetchMock = stubServer(baseReplies());
+    renderPage();
+    const temperature = await screen.findByLabelText('Temperature');
+    expect(screen.queryByLabelText(/It might/)).toBeNull();
+
+    await userEvent.selectOptions(temperature, '65°F, mild');
+    await userEvent.click(screen.getByLabelText('It might rain'));
+    await userEvent.selectOptions(temperature, '35°F, cold');
+    expect(screen.getByLabelText<HTMLInputElement>('It might rain or snow').checked).toBe(true);
+    await userEvent.selectOptions(temperature, '30°F, freezing');
+    screen.getByLabelText('It might snow');
+    await generate();
+
+    await screen.findByText('Sharp and simple.');
+    expect(requestedPrompt(fetchMock)).toBe('Temperature: 30°F. It might snow');
+  });
+
+  it.each([
+    ['-20°F, bitterly cold', '-28°C, bitterly cold'],
+    ['125°F, extremely hot', '52°C, extremely hot'],
+  ])('covers a day of %s in both units', async (fahrenheit, celsius) => {
     stubServer(baseReplies());
     renderPage();
-    await userEvent.selectOptions(await screen.findByLabelText('Temperature'), '-20°F, bitterly cold');
+    await userEvent.selectOptions(await screen.findByLabelText('Temperature'), fahrenheit);
     await userEvent.click(screen.getByLabelText('°C'));
-    screen.getByRole('option', { name: '-28°C, bitterly cold', selected: true });
+    screen.getByRole('option', { name: celsius, selected: true });
   });
 
   describe('adjusting a set', () => {
@@ -226,11 +247,11 @@ describe('OutfitsPage', () => {
       stubServer(baseReplies());
       renderPage();
       await userEvent.click(await screen.findByLabelText('Safe'));
-      await userEvent.click(screen.getByLabelText('Dressed up'));
+      await userEvent.click(screen.getByLabelText('Formal'));
       await generate();
 
       const options = within(await screen.findByRole('region', { name: 'Not quite right?' })).getAllByRole('button');
-      expect(options.map(option => option.textContent)).toEqual(['Bolder', 'More relaxed', 'Warmer', 'Cooler']);
+      expect(options.map(option => option.textContent)).toEqual(['Bolder', 'More casual', 'Warmer', 'Cooler']);
     });
 
     it('replaces an earlier wish to dress cooler', async () => {
