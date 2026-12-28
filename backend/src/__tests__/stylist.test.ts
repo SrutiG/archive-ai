@@ -203,13 +203,15 @@ it('tells the AI how comfortable each item is, and nothing about the ones the us
     item('joggers', 'Bottoms', { comfort: 'all-day' }),
     item('boots', 'Shoes', { comfort: 'few-hours' }),
     item('coat', 'Outerwear'),
+    item('mohair', 'Tops', { comfort: 'few-minutes' }),
   ];
   await styleWith({ wardrobe }, [1, 2, 3]);
   expect(lastPrompt()).toContain(
     '1. Item corset | Tops | comfortable: for a few minutes | bothers them: Digs in,Heavy | wear it only: for a special occasion\n' +
       '2. Item joggers | Bottoms | comfortable: all day\n' +
       '3. Item boots | Shoes | comfortable: for a few hours\n' +
-      '4. Item coat | Outerwear\n'
+      '4. Item coat | Outerwear\n' +
+      '5. Item mohair | Tops | comfortable: for a few minutes | wear it only: if the request names it\n'
   );
 });
 
