@@ -1,24 +1,34 @@
 import React, { useState } from 'react';
 import type { WardrobeFabricOption, WardrobeItem } from '../App';
-import { FABRIC_OPTIONS } from '../constants/wardrobeAttributes';
+import { getMaterialGroups } from '../constants/materials';
 import { Button } from '../design-system';
-import { MultiSelectAutocomplete } from './AttributeAutocomplete';
+import MaterialPicker from './MaterialPicker';
+
+/** Where the option's own name does not fit after "made of". */
+const SPOKEN: Record<string, string> = {
+  synthetic: 'synthetic material',
+  cord: 'cord or rope',
+  gemstone: 'gems',
+  diamond: 'diamonds',
+  crystal: 'crystals',
+  pearl: 'pearls',
+};
 
 const inWords = (fabrics: string[]) =>
   fabrics
-    .map(fabric => (fabric === 'synthetic' ? 'synthetic fibers' : fabric))
+    .map(fabric => SPOKEN[fabric] ?? fabric.replace('-', ' '))
     .join(', ')
     .replace(/, ([^,]+)$/, ' and $1');
 
 interface MaterialQuestionProps {
-  title: string;
-  likelyFabrics: WardrobeFabricOption[];
+  item: WardrobeItem;
   onAnswer: (change: Partial<WardrobeItem>) => void;
   disabled: boolean;
 }
 
 /** Asks the user to confirm a guess, because few people know what a thing is made of without its label. */
-const MaterialQuestion: React.FC<MaterialQuestionProps> = ({ title, likelyFabrics, onAnswer, disabled }) => {
+const MaterialQuestion: React.FC<MaterialQuestionProps> = ({ item, onAnswer, disabled }) => {
+  const { title, likelyFabrics = [] } = item;
   const [isChanging, setIsChanging] = useState(false);
   const [fabrics, setFabrics] = useState<string[]>(likelyFabrics);
   const save = () => onAnswer({ fabrics: fabrics as WardrobeFabricOption[] });
@@ -27,8 +37,10 @@ const MaterialQuestion: React.FC<MaterialQuestionProps> = ({ title, likelyFabric
     return (
       <>
         <div className="missing-fields-quiz-question">What is {title} made of?</div>
-        <div className="missing-fields-quiz-description">Add more than one for a blend.</div>
-        <MultiSelectAutocomplete label="Materials" options={FABRIC_OPTIONS} values={fabrics} onChange={setFabrics} />
+        <div className="missing-fields-quiz-description">
+          {getMaterialGroups(item) ? 'Tap everything you can see.' : 'Add more than one for a blend.'}
+        </div>
+        <MaterialPicker kind={item} materials={fabrics} onChange={setFabrics} />
         <Button onClick={save} disabled={disabled || fabrics.length === 0}>Save</Button>
       </>
     );

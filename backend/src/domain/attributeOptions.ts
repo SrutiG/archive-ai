@@ -12,11 +12,24 @@ export const COLORS = [
   'multicolor', 'other',
 ] as const;
 
-export const FABRICS = [
+/** What is sewn or knitted into clothes, shoes and bags. These words mean the same in any sentence. */
+export const CLOTHS = [
   'cotton', 'canvas', 'linen', 'silk', 'wool', 'cashmere', 'denim', 'leather', 'suede', 'knit', 'synthetic',
   'chiffon', 'satin', 'velvet', 'lace', 'modal', 'rayon', 'tencel', 'nylon', 'polyester', 'cupro',
-  'acetate', 'acrylic', 'other',
+  'acetate', 'acrylic', 'faux-leather', 'patent-leather', 'shearling', 'other',
 ] as const;
+
+/**
+ * What jewelry and hard accessories are made of. In a description they often mean something else, such as
+ * a silver color, pearl buttons or a rubber sole, so the keyword search leaves them out.
+ */
+export const HARD_MATERIALS = [
+  'metal', 'silver', 'gold', 'silver-plated', 'gold-plated', 'platinum', 'titanium', 'stainless-steel', 'brass',
+  'cord', 'string', 'beads', 'stone', 'gemstone', 'diamond', 'crystal', 'pearl', 'shell',
+  'enamel', 'glass', 'resin', 'wood', 'ceramic', 'plastic', 'rubber', 'straw',
+] as const;
+
+export const FABRICS = [...CLOTHS, ...HARD_MATERIALS] as const;
 
 /** The ones that say what an item is made of. "Is it made of knit?" helps nobody. */
 export const GUESSABLE_FABRICS = FABRICS.filter(fabric => fabric !== 'knit' && fabric !== 'other');

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
+import { getMaterialOptions } from '../constants/materials';
 import { getSilhouetteOptions } from '../constants/silhouettes';
 import {
   BRAND_OPTIONS,
   COLOR_OPTIONS,
-  FABRIC_OPTIONS,
   FIT_OPTIONS,
   FORMALITY_OPTIONS,
   OCCASION_OPTIONS,
@@ -30,7 +30,7 @@ const MAX_SUMMARY_PARTS = 3;
 
 const getFields = ({ category, subCategory, silhouettes }: ItemFormValues): AttributeField[] => [
   { name: 'colors', label: 'Colors', options: COLOR_OPTIONS, isList: true },
-  { name: 'fabrics', label: 'Fabrics', options: FABRIC_OPTIONS, isList: true },
+  { name: 'fabrics', label: 'Materials', options: getMaterialOptions({ category, subCategory }), isList: true },
   { name: 'pattern', label: 'Pattern', options: PATTERN_OPTIONS, isList: false },
   {
     name: 'silhouettes',
@@ -65,7 +65,7 @@ function summarize(fields: AttributeField[], values: ItemFormValues): string {
     parts.push('Care notes added');
   }
   if (parts.length === 0) {
-    return 'Optional: add colors, fabrics, seasons, fit, care notes, and more.';
+    return 'Optional: add colors, materials, seasons, fit, care notes, and more.';
   }
   const shown = parts.slice(0, MAX_SUMMARY_PARTS).join(', ');
   return parts.length > MAX_SUMMARY_PARTS ? `${shown}, …` : shown;

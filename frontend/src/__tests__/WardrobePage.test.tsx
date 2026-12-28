@@ -74,7 +74,7 @@ describe('WardrobePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add items' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Done' }));
 
-    screen.getByText('Everlane Sling Bag is probably made of nylon and synthetic fibers. Is that right?');
+    screen.getByText('Everlane Sling Bag is probably made of nylon and synthetic material. Is that right?');
     await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
     await screen.findByText("What's the size of Everlane Sling Bag?");
     await userEvent.click(screen.getByRole('button', { name: 'Small' }));
@@ -87,11 +87,11 @@ describe('WardrobePage', () => {
   });
 
   describe('with a guess at the material', () => {
-    const jeans = wardrobeItem('1', 'Black Jeans', 'Shoes', { colors: ['black'] });
-    const openQuestion = async () => {
+    const scarf = wardrobeItem('1', 'Black Scarf', 'Accessories', { subCategory: 'Scarf', colors: ['black'] });
+    const openQuestion = async (item = scarf, guess = ['cotton']) => {
       const fetchMock = stubServer({
-        'GET /api/items': { body: [jeans] },
-        'POST /api/items/likely-fabrics': { body: { 1: ['cotton'] } },
+        'GET /api/items': { body: [item] },
+        'POST /api/items/likely-fabrics': { body: { 1: guess } },
         'PUT /api/items/1': { body: {} },
       });
       renderPage();
@@ -108,6 +108,21 @@ describe('WardrobePage', () => {
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       expect(savedAnswer()).toEqual({ fabrics: ['cotton', 'linen'] });
+    });
+
+    it('asks about jewelry in words that fit jewelry', async () => {
+      const ring = wardrobeItem('1', 'Silver Ring', 'Jewelry', { colors: ['silver'], likelyFabrics: ['synthetic'] });
+      const { savedAnswer } = await openQuestion(ring, ['metal']);
+      screen.getByText('Silver Ring is probably made of metal. Is that right?');
+      await userEvent.click(screen.getByRole('button', { name: 'Change it' }));
+      expect(screen.queryByRole('checkbox', { name: 'Synthetic' })).toBeNull();
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Cord or rope' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Beads' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Metal, not sure which' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(savedAnswer()).toEqual({ fabrics: ['cord', 'beads'] });
     });
 
     it('stops asking when the user is not sure', async () => {
