@@ -37,7 +37,7 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw }: Pict
   const outfit: OutfitToDraw = {
     pieces,
     body: bodyInPicture(await getUserProfile(userId)),
-    stylingSuggestions: await db.getStylingSuggestions(userId, idsOf(pieces)),
+    ...(await db.getStylistNotes(userId, idsOf(pieces))),
   };
   const saved = await db.getOutfitPicture(userId, idsOf(pieces));
   const picture = saved && redraw !== true ? saved : await drawOnce(userId, outfit);
