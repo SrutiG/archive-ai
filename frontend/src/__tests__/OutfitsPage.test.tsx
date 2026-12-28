@@ -1072,6 +1072,21 @@ describe('OutfitsPage', () => {
       expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/api/outfits/picture'))).toBe(false);
     });
 
+    it('counts the pieces that do not fit on the card, and shows them all in the dialog', async () => {
+      const replies = withSaved();
+      const itemTitles = Array.from({ length: 11 }, (_, index) => `Piece ${index + 1}`);
+      replies['GET /api/outfits/saved'].body[0] = { id: 'a', itemTitles, createdAt: '2026-01-01' };
+      stubServer(replies);
+      renderPage();
+      await openSaved();
+
+      const dialog = await openOutfit(0);
+      expect(pieceNames(dialog)).toHaveLength(11);
+      const [card] = outfitCards();
+      expect(within(card).getAllByText('Deleted')).toHaveLength(7);
+      within(card).getByText('+4');
+    });
+
     it('offers to create outfits when none are saved', async () => {
       stubServer({ ...withSaved(), 'GET /api/outfits/saved': { body: [] } });
       renderPage();
