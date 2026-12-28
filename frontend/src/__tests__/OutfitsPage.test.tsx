@@ -409,7 +409,7 @@ describe('OutfitsPage', () => {
     stubServer({ ...baseReplies(), 'GET /api/user/profile': { body: { usualBoldness: 'Balanced' } } });
     renderPage();
     await screen.findByRole('button', { name: 'How bold? Familiar, with one unexpected piece' });
-    screen.getByRole('button', { name: "What's the weather? Any temperature" });
+    screen.getByRole('button', { name: "What's the weather? Any, no city in your profile" });
     screen.getByRole('button', { name: 'How formal? Whatever suits the plan' });
     screen.getByRole('button', { name: 'Want to wear a certain piece? No, any of your clothes' });
     screen.getByRole('button', { name: 'Anything to avoid or include? No' });
@@ -550,6 +550,28 @@ describe('OutfitsPage', () => {
       await changePlan();
       await screen.findByRole('button', { name: "What's the weather? 50°F, cool, in Oslo" });
       expect(screen.getByLabelText<HTMLTextAreaElement>("What's it for?").value).toBe('Dinner');
+    });
+
+    it('uses the weather now for an earlier plan that was made without it', async () => {
+      stubServer(baseReplies());
+      const page = renderPage();
+      await generate();
+      await screen.findByText('Sharp and simple.');
+      page.unmount();
+
+      stubServer({ ...baseReplies(), ...inOslo });
+      renderPage();
+      await changePlan();
+      await screen.findByRole('button', { name: "What's the weather? 30°F, freezing, in Oslo" });
+    });
+
+    it.each([
+      ['did not load', { city: 'Oslo' }, "Any, your weather didn't load"],
+      ['is not known without a city', {}, 'Any, no city in your profile'],
+    ])('says so when the weather %s', async (_, profile, answer) => {
+      stubServer({ ...baseReplies(), 'GET /api/user/profile': { body: profile }, 'GET /api/weather': { body: { weather: null } } });
+      renderPage();
+      await screen.findByRole('button', { name: `What's the weather? ${answer}` });
     });
   });
 

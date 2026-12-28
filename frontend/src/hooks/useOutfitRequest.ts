@@ -16,10 +16,13 @@ export function useOutfitRequest(onGenerated: (generated: GeneratedSet) => void)
 
   const changePlan = (changes: Partial<OutfitPlan>) => setAnswers(current => ({ ...current, ...changes }));
 
-  /** Fills in an earlier plan, unless the user already answered something. The weather at home may have changed since. */
+  /**
+   * Fills in an earlier plan, unless the user already answered something. The weather at home may have
+   * changed since, or could not be loaded then.
+   */
   const startFrom = (earlier: OutfitPlan) => {
     const { degrees, homeCity, temperatureUnit, ...otherAnswers } = earlier;
-    const answered = homeCity ? otherAnswers : { ...otherAnswers, degrees, homeCity, temperatureUnit };
+    const answered = homeCity || degrees === undefined ? otherAnswers : { ...otherAnswers, degrees, homeCity, temperatureUnit };
     setAnswers(current => (Object.keys(current).length > 0 ? current : answered));
   };
 
