@@ -34,10 +34,10 @@ function outline({ shoulders, bust, waist, hips }: FormWidths): string {
 
 /** A dressmaker's form on a stand. A plain whole figure looks eerie at this size. */
 const BodyShapeDrawing: React.FC<{ widths: FormWidths }> = ({ widths }) => (
-  <svg viewBox="10 0 80 132" stroke="#5c4a3d" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M50 102 V122 M34 127 Q50 117 66 127" fill="none" stroke="#a5846a" strokeWidth="3" />
-    <path d={outline(widths)} fill="#ecdccb" />
-    <ellipse cx={MIDDLE} cy="8" rx="6" ry="2.5" fill="#b08d6e" />
+  <svg viewBox="10 0 80 132" stroke="#4a4a4a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M50 102 V122 M34 127 Q50 117 66 127" fill="none" stroke="#8c8c8c" strokeWidth="3" />
+    <path d={outline(widths)} fill="#dcdcdc" />
+    <ellipse cx={MIDDLE} cy="8" rx="6" ry="2.5" fill="#9a9a9a" />
     <path
       d={`M50 12 V102 M${MIDDLE - widths.waist} ${WAIST_Y} Q50 ${WAIST_Y + 4} ${MIDDLE + widths.waist} ${WAIST_Y}`}
       fill="none"
