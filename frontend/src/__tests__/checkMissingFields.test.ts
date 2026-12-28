@@ -96,6 +96,26 @@ describe('checkMissingFields', () => {
     expect(toItemChange(pants, 'legShape', 'barrel-leg')).toEqual({ silhouettes: ['full-length', 'barrel-leg'] });
   });
 
+  it.each<Partial<WardrobeItem>>([
+    { category: 'Tops', subCategory: 'Sweaters' },
+    { category: 'Tops', subCategory: 'Button-Ups' },
+    { category: 'Outerwear', subCategory: 'Vest' },
+    { category: 'Outerwear', subCategory: 'Jacket', title: 'Merino Cardigan' },
+    { category: 'Tops', subCategory: 'Tees', sheerness: 'sheer' },
+    { category: 'Bottoms', subCategory: 'Skirt', sheerness: 'semi-sheer' },
+  ])('asks how %o is layered', kind => {
+    expect(missingFor(kind)).toContain('layering');
+    expect(missingFor({ ...kind, layering: 'alone' })).not.toContain('layering');
+  });
+
+  it.each<Partial<WardrobeItem>>([
+    { category: 'Tops', subCategory: 'Tees', sheerness: 'opaque' },
+    { category: 'Outerwear', subCategory: 'Coat' },
+    { category: 'Accessories', subCategory: 'Tights', sheerness: 'sheer' },
+  ])('does not ask how %o is layered', kind => {
+    expect(missingFor(kind)).not.toContain('layering');
+  });
+
   it('does not ask for the neckline of a strapless top', () => {
     expect(missingFor({ category: 'Tops', silhouettes: ['strapless'] })).not.toContain('neckline');
   });

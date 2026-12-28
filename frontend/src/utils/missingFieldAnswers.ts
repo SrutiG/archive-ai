@@ -2,7 +2,7 @@ import type { WardrobeColorOption, WardrobeFormalityOption, WardrobeItem, Wardro
 import type { AutocompleteOption } from '../components/AttributeAutocomplete';
 import { NECKLINES, OUTERWEAR_NECKLINES, RISES } from '../constants/silhouetteGroups';
 import { COMFORT_CHOICES } from '../constants/comfort';
-import { BAG_SIZE_OPTIONS, COLOR_OPTIONS, SILHOUETTE_OPTIONS } from '../constants/wardrobeAttributes';
+import { BAG_SIZE_OPTIONS, COLOR_OPTIONS, LAYERING_OPTIONS, SILHOUETTE_OPTIONS } from '../constants/wardrobeAttributes';
 import type { MissingField } from './checkMissingFields';
 import { getLengths, isOnlyForHotDaysOrNot } from './questionFit';
 
@@ -55,6 +55,8 @@ export function askAbout(field: ChoiceField, item: WardrobeItem): string {
       return isOnlyForHotDaysOrNot(item)
         ? `Would you wear your ${item.title} on a hot day?`
         : `When would you wear your ${item.title}?`;
+    case 'layering':
+      return `How would you layer your ${item.title}?`;
     case 'dressiness':
       return `How dressy would you call your ${item.title}?`;
     case 'legShape':
@@ -81,6 +83,7 @@ const SAME_FOR_ALL = {
   rise: pick(SILHOUETTE_OPTIONS, RISES),
   heelHeight: HEEL_OPTIONS,
   bootHeight: BOOT_OPTIONS,
+  layering: LAYERING_OPTIONS,
   dressiness: DRESSINESS_OPTIONS,
   comfort: COMFORT_CHOICES,
 };
@@ -108,6 +111,8 @@ export function toItemChange(item: WardrobeItem, field: ChoiceField, answer: str
       return { measurements: { ...item.measurements, size: answer } };
     case 'warmth':
       return { warmth: answer as WardrobeItem['warmth'] };
+    case 'layering':
+      return { layering: answer as WardrobeItem['layering'] };
     case 'dressiness':
       return { formalities: [answer as WardrobeFormalityOption] };
     case 'comfort':

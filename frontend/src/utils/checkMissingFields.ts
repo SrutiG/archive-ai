@@ -2,10 +2,10 @@ import type { WardrobeItem } from '../App';
 import { hasSuitableGuess } from '../constants/materials';
 import { BOOT_HEIGHTS, HEEL_HEIGHTS, LEG_SHAPES, NECKLINES, RISES } from '../constants/silhouetteGroups';
 import { getVisibleAttributes } from '../constants/wardrobeAttributeVisibility';
-import { canBeDressy, canBeUncomfortable, canBeWarm, canHaveHeel, getLengths, hasLegShape, hasRise, isBoot } from './questionFit';
+import { canBeDressy, canBeLayered, canBeUncomfortable, canBeWarm, canHaveHeel, getLengths, hasLegShape, hasRise, isBoot } from './questionFit';
 
 export type MissingField =
-  | 'color' | 'material' | 'size' | 'neckline' | 'length' | 'legShape' | 'rise' | 'heelHeight' | 'bootHeight' | 'warmth' | 'dressiness' | 'comfort';
+  | 'color' | 'material' | 'size' | 'neckline' | 'length' | 'legShape' | 'rise' | 'heelHeight' | 'bootHeight' | 'layering' | 'warmth' | 'dressiness' | 'comfort';
 
 export interface MissingFieldInfo {
   item: WardrobeItem;
@@ -38,6 +38,7 @@ const IS_MISSING: Array<[MissingField, (item: WardrobeItem) => boolean]> = [
   ['rise', item => hasRise(item) && lacksAll(item, RISES)],
   ['heelHeight', item => canHaveHeel(item) && lacksAll(item, HEEL_HEIGHTS)],
   ['bootHeight', item => isBoot(item) && lacksAll(item, BOOT_HEIGHTS)],
+  ['layering', item => !item.layering && canBeLayered(item)],
   ['warmth', item => !item.warmth && canBeWarm(item)],
   ['dressiness', item => !item.formalities?.length && canBeDressy(item)],
   ['comfort', item => !item.comfort && canBeUncomfortable(item)],

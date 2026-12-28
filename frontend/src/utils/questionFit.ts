@@ -23,6 +23,17 @@ export const canBeUncomfortable = canBeWarm;
 export const isOnlyForHotDaysOrNot = ({ category, subCategory }: ItemKind): boolean =>
   category === 'Shoes' && !isBoot({ category, subCategory });
 
+/** Anyone may wear these open over a tee, or under a sweater. Cardigans are saved as sweaters, and sometimes as jackets. */
+const goesWithLayers = ({ category, subCategory = '', title }: WardrobeItem): boolean =>
+  ['Sweaters', 'Button-Ups', 'Vest'].includes(subCategory) ||
+  (['Tops', 'Outerwear'].includes(category) && /cardigan/i.test(title));
+
+export const isSeeThrough = ({ sheerness }: WardrobeItem): boolean => sheerness === 'sheer' || sheerness === 'semi-sheer';
+
+/** Whether to ask how it is layered. A tee is not asked about, because everyone knows. */
+export const canBeLayered = (item: WardrobeItem): boolean =>
+  CLOTHES.includes(item.category) && (goesWithLayers(item) || isSeeThrough(item));
+
 /** Whether pieces of this kind can be casual or formal. Nobody has a formal swimsuit. */
 export const canBeDressy = ({ category }: ItemKind): boolean =>
   category === 'Shoes' || CLOTHES.includes(category);

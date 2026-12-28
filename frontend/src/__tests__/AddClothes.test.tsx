@@ -16,6 +16,8 @@ beforeEach(() => {
   URL.createObjectURL = vi.fn(() => 'blob:picture');
   vi.stubGlobal('Image', FakeImage);
 });
+// jsdom has no scrollIntoView
+Element.prototype.scrollIntoView = vi.fn();
 afterEach(cleanup);
 
 const sweater = { title: 'Gray Sweater', category: 'Tops', colors: ['gray'], likelyFabrics: ['wool'], warmth: 'warm' };
@@ -151,7 +153,7 @@ describe('adding clothes from photos, links and lists', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('asks once which of the new pieces are see-through', async () => {
+  it('asks once which of the new pieces are see-through, and how those are layered', async () => {
     const { onClose, onItemUpdated, fetchMock } = openModal({
       'POST /api/found-items/from-text': { body: { items: [sweater] } },
       'POST /api/items': { body: wardrobeItem('1', 'White Blouse', 'Tops', { sheerness: 'opaque' }) },
@@ -162,11 +164,15 @@ describe('adding clothes from photos, links and lists', () => {
     await screen.findByText('Which ones are see-through?');
     await click('White Blouse');
     await click('Save 1 as see-through');
+    await screen.findByText('Which would you wear over another piece?');
+    await click('White Blouse');
+    await click('Just this one');
+    await click('None of these');
 
     await screen.findByText('1 piece added to your wardrobe');
     const answers = fetchMock.mock.calls.filter(([, options]) => options?.method === 'PUT').map(([, options]) => options?.body);
-    expect(answers).toEqual(['{"sheerness":"sheer"}']);
-    expect(onItemUpdated).toHaveBeenCalledWith(expect.objectContaining({ id: '1', sheerness: 'sheer' }));
+    expect(answers).toEqual(['{"sheerness":"sheer"}', '{"layering":"over"}']);
+    expect(onItemUpdated).toHaveBeenLastCalledWith(expect.objectContaining({ id: '1', sheerness: 'sheer', layering: 'over' }));
     await click('Done');
     expect(onClose).toHaveBeenCalledTimes(1);
   });

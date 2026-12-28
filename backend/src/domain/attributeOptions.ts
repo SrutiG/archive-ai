@@ -62,6 +62,12 @@ export const WARMTHS = ['lightweight', 'medium', 'warm'] as const;
 
 export const SHEERNESSES = ['opaque', 'semi-sheer', 'sheer'] as const;
 
+/**
+ * How the person wears it with other clothes: over another piece, under one, or both. Coats go on top anyway, so
+ * they do not count. Only the person knows, so no AI fills it in.
+ */
+export const LAYERINGS = ['over', 'under', 'both', 'alone'] as const;
+
 /** How long the person can wear it before it bothers them. Only they know, so no AI fills it in. */
 export const COMFORTS = ['all-day', 'few-hours', 'few-minutes'] as const;
 

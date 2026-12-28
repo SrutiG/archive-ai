@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { WardrobeItem } from '../App';
 import { Button } from '../design-system';
+import { canBeLayered } from '../utils/questionFit';
 import SeeThroughQuestion, { mayBeSeeThrough } from './SeeThroughQuestion';
 import './PieceGrid.css';
+import SortQuestion from './SortQuestion';
 import StockPhotoImage from './StockPhotoImage';
 
 interface ClothesAddedProps {
@@ -14,13 +16,37 @@ interface ClothesAddedProps {
   apiUrl: string;
 }
 
-/** The end of adding clothes: one question about them all, and then what to do next. */
+/** The end of adding clothes: a question or two about them all, and then what to do next. */
 const ClothesAdded: React.FC<ClothesAddedProps> = ({ items, onItemUpdated, onAddMore, onDone, apiUrl }) => {
-  const itemsToAsk = items.filter(mayBeSeeThrough);
-  const [isAsking, setIsAsking] = useState(itemsToAsk.length > 0);
+  const [pieces, setPieces] = useState(items);
+  const maybeSeeThrough = pieces.filter(mayBeSeeThrough);
+  const [isAskingSeeThrough, setIsAskingSeeThrough] = useState(maybeSeeThrough.length > 0);
+  // Sheer pieces are layered too, so this waits for the answer to the first question
+  const layered = pieces.filter(canBeLayered);
+  const [isAskingLayering, setIsAskingLayering] = useState(true);
 
-  if (isAsking) {
-    return <SeeThroughQuestion items={itemsToAsk} onItemUpdated={onItemUpdated} onAnswered={() => setIsAsking(false)} apiUrl={apiUrl} />;
+  const update = (updated: WardrobeItem) => {
+    setPieces(current => current.map(piece => (piece.id === updated.id ? updated : piece)));
+    onItemUpdated(updated);
+  };
+
+  if (isAskingSeeThrough) {
+    return (
+      <SeeThroughQuestion
+        items={maybeSeeThrough}
+        onItemUpdated={update}
+        onAnswered={() => setIsAskingSeeThrough(false)}
+        apiUrl={apiUrl}
+      />
+    );
+  }
+
+  if (isAskingLayering && layered.length > 0) {
+    return (
+      <div className="AddClothes">
+        <SortQuestion field="layering" items={layered} onItemUpdated={update} onNext={() => setIsAskingLayering(false)} apiUrl={apiUrl} />
+      </div>
+    );
   }
 
   return (

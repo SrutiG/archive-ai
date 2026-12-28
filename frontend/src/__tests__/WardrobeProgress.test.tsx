@@ -9,6 +9,8 @@ import { stubServer, wardrobeItem } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
 
+// jsdom has no scrollIntoView
+Element.prototype.scrollIntoView = vi.fn();
 afterEach(cleanup);
 
 const KNOWN = { warmth: 'medium', formalities: ['casual'], comfort: 'all-day' };
@@ -106,6 +108,26 @@ describe('WardrobeProgress', () => {
     await screen.findByText('4 more complete');
     expect(Object.fromEntries(saved())).toEqual({
       Parka: { warmth: 'warm' }, Sundress: { warmth: 'lightweight' }, Jeans: { warmth: 'medium' }, Loafers: { warmth: 'medium' },
+    });
+  });
+
+  it('tells how pieces are layered from two picks, and a piece can be in both', async () => {
+    const pieces = ['Cardigan', 'Shirt', 'Turtleneck', 'Hoodie'].map(title =>
+      wardrobeItem(title, title, 'Tops', { ...KNOWN, subCategory: 'Sweaters', colors: ['black'], silhouettes: ['v-neck', 'cropped'] })
+    );
+    const { saved } = await openRound(pieces);
+    screen.getByText('Which would you wear over another piece?');
+    await choose('Cardigan');
+    await choose('Shirt');
+    await choose('These 2');
+    screen.getByText('And which under another piece?');
+    await choose('Shirt');
+    await choose('Turtleneck');
+    await choose('These 2');
+
+    await screen.findByText('4 more complete');
+    expect(Object.fromEntries(saved())).toEqual({
+      Cardigan: { layering: 'over' }, Shirt: { layering: 'both' }, Turtleneck: { layering: 'under' }, Hoodie: { layering: 'alone' },
     });
   });
 
