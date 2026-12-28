@@ -254,8 +254,22 @@ describe('ProfilePage', () => {
   it('leaves typed details from before unpicked', async () => {
     const fetchMock = await openProfile('Attributes', { 'GET /api/user/profile': { body: { ...SAVED, hairTexture: 'Curly - 2C' } } });
     expect(screen.queryByText('Curly - 2C')).toBeNull();
-    await pick('Wavy 2C');
-    await expectSaved(fetchMock, { hairTexture: 'Wavy 2C' });
+    await pick('Wavy');
+    await expectSaved(fetchMock, { hairTexture: 'Wavy' });
+  });
+
+  it('asks for the type of hair only after its texture, and keeps the texture when the type is cleared', async () => {
+    const fetchMock = await openProfile('Attributes', { 'GET /api/user/profile': { body: { ...SAVED, hairTexture: 'Wavy 2C' } } });
+    expect(isPicked('Wavy')).toBe(true);
+    expect(isPicked('2C')).toBe(true);
+    await pick('Straight');
+    expect(screen.queryByRole('group', { name: 'Which type?' })).toBeNull();
+    await pick('Curly');
+    await pick('3B');
+    await expectSavedAmongOthers(fetchMock, { hairTexture: 'Curly 3B' });
+    await userEvent.click(screen.getByRole('button', { name: 'Clear which type?' }));
+    expect(isPicked('Curly')).toBe(true);
+    expect(isPicked('3B')).toBe(false);
   });
 
   it('saves the city once it is typed, and says next to it when it is refused', async () => {
