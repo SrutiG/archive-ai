@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import './CategoryRow.css';
 import './ItemList.css';
 import { Heading } from '../design-system';
@@ -15,6 +15,16 @@ interface CategoryRowProps {
 /** The newest pieces or outfits of a category, in one row that scrolls sideways. */
 const CategoryRow: React.FC<CategoryRowProps> = ({ category, cards, onSeeAll }) => {
   const hiddenCount = cards.length - MAX_SHOWN;
+  const rowRef = useRef<HTMLDivElement>(null);
+  const newestKey = cards[0]?.key;
+
+  // When a card is added in front, the browser stays at the old first card, which hides the new one
+  useLayoutEffect(() => {
+    if (rowRef.current) {
+      rowRef.current.scrollLeft = 0;
+    }
+  }, [newestKey]);
+
   return (
     <section className="CategoryRow" aria-label={category}>
       <div className="CategoryRow__header">
@@ -25,7 +35,7 @@ const CategoryRow: React.FC<CategoryRowProps> = ({ category, cards, onSeeAll }) 
           </button>
         )}
       </div>
-      <div className="CategoryRow__items">
+      <div className="CategoryRow__items" ref={rowRef}>
         {cards.slice(0, MAX_SHOWN)}
         {hiddenCount > 0 && (
           <button type="button" className="CategoryRow__more" onClick={onSeeAll}>
