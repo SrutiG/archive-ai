@@ -16,6 +16,7 @@ const PHOTO_BUCKET = 'wardrobe-photos';
 const PHOTO_LINK_SECONDS = 24 * 60 * 60;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_STORED_PHOTO_BYTES = 20 * 1024 * 1024;
+const SAVE_AGAIN_AFTER_MS = 500;
 
 const PUBLIC_PREFIX = `${SUPABASE_URL?.replace(/\/+$/, '')}/storage/v1/object/public/${STORAGE_BUCKET}/`;
 
@@ -138,12 +139,25 @@ export async function createPhotoBucket(): Promise<void> {
   }
 }
 
+/** Tries twice, because the storage service sometimes drops a request, and an outfit picture is paid for by then. */
 export async function savePrivatePhoto(photo: Buffer, fileName: string, contentType: string): Promise<void> {
-  const { error } = await getSupabaseClient().storage.from(PHOTO_BUCKET).upload(fileName, photo, { contentType });
+  // The dropped request may still have saved the photo, so the second one must be allowed to replace it.
+  const save = () =>
+    getSupabaseClient().storage.from(PHOTO_BUCKET).upload(fileName, photo, { contentType, upsert: true });
+
+  let { error } = await save();
+  if (error && !isRefusal(error)) {
+    log.warn('Saving a photo again after the storage service failed', error);
+    await new Promise(resolve => setTimeout(resolve, SAVE_AGAIN_AFTER_MS));
+    ({ error } = await save());
+  }
   if (error) {
     throw error;
   }
 }
+
+/** True when the storage service answered that the request itself is wrong. A lost connection has no status. */
+const isRefusal = ({ status }: { status?: number }): boolean => status !== undefined && status < 500;
 
 /** Links that open private photos for a day, by file name. A file that is missing gets no link. */
 export async function signPrivatePhotos(fileNames: string[]): Promise<Map<string, string>> {
