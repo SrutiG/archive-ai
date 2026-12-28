@@ -63,15 +63,16 @@ describe('WardrobePage', () => {
     const bag = wardrobeItem('9', 'Everlane Sling Bag', 'Bags', { colors: ['black'], likelyFabrics: ['nylon', 'synthetic'] });
     const fetchMock = stubServer({
       'GET /api/items': { body: [] },
-      'POST /api/found-items/from-text': { body: { items: [bag] } }, 'POST /api/items': { body: bag },
+      'GET /api/categories': { body: ['Bags'] }, 'GET /api/subcategories': { body: {} }, 'POST /api/items': { body: bag },
       'PUT /api/items/9': { body: {} },
     });
     renderPage();
     await screen.findByText(/No items yet/);
     await userEvent.click(screen.getByRole('button', { name: '+ Add Item' }));
-    await userEvent.type(screen.getByRole('textbox'), 'black everlane sling bag');
-    await userEvent.click(screen.getByRole('button', { name: 'Find my pieces' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Add 1 piece' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fill in a form' }));
+    await userEvent.type(screen.getByLabelText('Item Title *'), 'black everlane sling bag');
+    await userEvent.selectOptions(screen.getByLabelText('Category *'), await screen.findByRole('option', { name: 'Bags' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add Item' }));
 
     await screen.findByText('Everlane Sling Bag is probably made of nylon and synthetic material. Is that right?');
     await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
@@ -135,13 +136,14 @@ describe('WardrobePage', () => {
 
   it('asks nothing about a new item that has everything', async () => {
     const boots = wardrobeItem('9', 'Chelsea Boots', 'Shoes', { colors: ['black'], fabrics: ['leather'] });
-    stubServer({ 'GET /api/items': { body: [] }, 'POST /api/found-items/from-text': { body: { items: [boots] } }, 'POST /api/items': { body: boots } });
+    stubServer({ 'GET /api/items': { body: [] }, 'GET /api/categories': { body: ['Shoes'] }, 'GET /api/subcategories': { body: {} }, 'POST /api/items': { body: boots } });
     renderPage();
     await screen.findByText(/No items yet/);
     await userEvent.click(screen.getByRole('button', { name: '+ Add Item' }));
-    await userEvent.type(screen.getByRole('textbox'), 'black leather chelsea boots');
-    await userEvent.click(screen.getByRole('button', { name: 'Find my pieces' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Add 1 piece' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fill in a form' }));
+    await userEvent.type(screen.getByLabelText('Item Title *'), 'black leather chelsea boots');
+    await userEvent.selectOptions(screen.getByLabelText('Category *'), await screen.findByRole('option', { name: 'Shoes' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add Item' }));
 
     await screen.findByRole('button', { name: 'Edit Chelsea Boots' });
     expect(screen.queryByRole('dialog')).toBeNull();

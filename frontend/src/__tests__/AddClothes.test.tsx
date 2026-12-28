@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import AddItemModal from '../components/AddItemModal';
 import ServerData from '../components/ServerData';
 import { preparePhoto } from '../utils/preparePhoto';
@@ -28,9 +29,20 @@ const openModal = (replies: Parameters<typeof stubServer>[0]) => {
   });
   const onClose = vi.fn();
   const onItemsAdded = vi.fn();
+  const onItemUpdated = vi.fn();
   render(
-    <AddItemModal isOpen onClose={onClose} onItemsAdded={onItemsAdded} ownedTitles={['white sneakers']} loading={false} setLoading={vi.fn()} />,
-    { wrapper: ServerData }
+    <AddItemModal
+      isOpen
+      onClose={onClose}
+      onItemsAdded={vi.fn()}
+      onFoundItemsAdded={onItemsAdded}
+      onItemUpdated={onItemUpdated}
+      apiUrl="http://api.test"
+      ownedTitles={['white sneakers']}
+      loading={false}
+      setLoading={vi.fn()}
+    />,
+    { wrapper: ({ children }) => <MemoryRouter><ServerData>{children}</ServerData></MemoryRouter> }
   );
   const sentItems = () =>
     fetchMock.mock.calls
@@ -38,7 +50,7 @@ const openModal = (replies: Parameters<typeof stubServer>[0]) => {
       .map(([, options]) => Object.fromEntries((options!.body as FormData).entries()));
   const sentTo = (path: string) =>
     fetchMock.mock.calls.filter(([url]) => url.endsWith(path)).map(([, options]) => JSON.parse(String(options?.body)));
-  return { onClose, onItemsAdded, sentItems, sentTo };
+  return { onClose, onItemsAdded, onItemUpdated, fetchMock, sentItems, sentTo };
 };
 
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
@@ -49,7 +61,7 @@ const findIn = async (text: string) => {
 
 describe('adding clothes from photos, links and lists', () => {
   it('reads links and the rest of the text apart, and adds everything at once', async () => {
-    const { onClose, onItemsAdded, sentItems, sentTo } = openModal({
+    const { onItemsAdded, sentItems, sentTo } = openModal({
       'POST /api/found-items/from-text': { body: { items: [sweater] } },
       'POST /api/found-items/from-link': { body: { items: [sneakers] } },
     });
@@ -64,7 +76,7 @@ describe('adding clothes from photos, links and lists', () => {
     within(owned.closest('li')!).getByText('White Sneakers');
 
     await click('Add all 2 pieces');
-    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onItemsAdded).toHaveBeenCalledTimes(1));
     expect(onItemsAdded.mock.calls[0][0]).toHaveLength(2);
     // Blanks are sent, or the server would pay to look for the details again
     expect(sentItems()).toContainEqual(expect.objectContaining({ title: 'Gray Sweater', fabrics: '["wool"]', brand: '', seasons: '[]' }));
@@ -121,5 +133,38 @@ describe('adding clothes from photos, links and lists', () => {
     screen.getByRole('button', { name: 'Add 1 piece' });
     expect(onItemsAdded).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('asks once which of the new pieces are see-through', async () => {
+    const { onClose, onItemUpdated, fetchMock } = openModal({
+      'POST /api/found-items/from-text': { body: { items: [sweater] } },
+      'POST /api/items': { body: wardrobeItem('1', 'White Blouse', 'Tops', { sheerness: 'opaque' }) },
+      'PUT /api/items/1': { body: {} },
+    });
+    await findIn('white blouse');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add 1 piece' }));
+    await screen.findByText('Which ones are see-through?');
+    await click('White Blouse');
+    await click('Save 1 as see-through');
+
+    await screen.findByText('1 piece added to your wardrobe');
+    const answers = fetchMock.mock.calls.filter(([, options]) => options?.method === 'PUT').map(([, options]) => options?.body);
+    expect(answers).toEqual(['{"sheerness":"sheer"}']);
+    expect(onItemUpdated).toHaveBeenCalledWith(expect.objectContaining({ id: '1', sheerness: 'sheer' }));
+    await click('Done');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not ask whether shoes are see-through', async () => {
+    openModal({
+      'POST /api/found-items/from-text': { body: { items: [sneakers] } },
+      'POST /api/items': { body: wardrobeItem('1', 'White Sneakers', 'Shoes') },
+    });
+    await findIn('white sneakers');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add 1 piece' }));
+
+    await screen.findByText('1 piece added to your wardrobe');
+    await click('Add more');
+    screen.getByText('Show us what you own');
   });
 });
