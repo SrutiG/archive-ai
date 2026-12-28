@@ -6,7 +6,7 @@ import { aiLimiter, pictureLimiter } from '../security/rateLimits';
 import { deleteFeedback, explainFeedback, listFeedback, saveFeedback } from '../services/feedback';
 import { generateOutfitsForUser } from '../services/outfitGeneration';
 import { getOutfitPicture, listOutfitPictures } from '../services/outfitPictures';
-import { getClicksUsed, MAX_CLICKS_PER_DAY } from '../services/outfitQuota';
+import { getOutfitQuota } from '../services/outfitQuota';
 import { deleteSavedOutfit, listSavedOutfits, saveOutfit } from '../services/savedOutfits';
 
 const router = express.Router();
@@ -16,8 +16,8 @@ router.post('/generate', aiLimiter, limitText, handle('Failed to generate outfit
 }));
 
 router.get('/status', handle('Failed to fetch outfit status', async (req, res) => {
-  const clicksUsed = await getClicksUsed(getUserFromRequest(req));
-  res.json({ clicksUsed, maxClicks: MAX_CLICKS_PER_DAY, remaining: MAX_CLICKS_PER_DAY - clicksUsed });
+  const { clicksUsed, maxClicks } = await getOutfitQuota(getUserFromRequest(req));
+  res.json({ clicksUsed, maxClicks, remaining: Math.max(0, maxClicks - clicksUsed) });
 }));
 
 router.post('/picture', pictureLimiter, handle('Failed to visualize the outfit', async (req, res) => {

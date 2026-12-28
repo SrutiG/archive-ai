@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import request from 'supertest';
 import * as db from '../database';
+import { database } from '../database/connection';
 import { app } from '../app';
 import { queueAIResponse, resetFakeAI } from './fakeOpenAI';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
@@ -244,6 +245,20 @@ describe('outfits', () => {
 
     await db.updateUserData(user.id, 10, 'Thu Jan 01 2026');
     expect((await call('get', '/api/outfits/status')).body).toEqual({ clicksUsed: 0, maxClicks: 10, remaining: 10 });
+  });
+
+  it("goes by a person's own daily limit when they have one", async () => {
+    await db.getUserData(user.id); // Makes the row
+    await database.query('UPDATE user_data SET outfit_generations_per_day = 12 WHERE user_id = $1', [user.id]);
+    await db.updateUserData(user.id, 11, new Date().toDateString());
+    expect((await call('get', '/api/outfits/status')).body).toEqual({ clicksUsed: 11, maxClicks: 12, remaining: 1 });
+    // Past the limit check, the empty wardrobe is what stops it
+    expect((await call('post', '/api/outfits/generate').send({})).status).toBe(400);
+
+    await db.updateUserData(user.id, 12, new Date().toDateString());
+    const response = await call('post', '/api/outfits/generate').send({});
+    expect(response.status).toBe(429);
+    expect(response.body).toMatchObject({ clicksUsed: 12, maxClicks: 12 });
   });
 
   it('does not use up a click when the AI fails', async () => {

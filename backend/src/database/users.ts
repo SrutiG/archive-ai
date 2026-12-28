@@ -15,6 +15,8 @@ export interface OutfitUsageRow {
   suggestions_dismissed_at: string | null;
   /** This person's own limit on new outfit pictures, set by hand in the database. Null is the usual limit. */
   pictures_per_day: number | null;
+  /** This person's own limit on outfit generations, set by hand in the database. Null is the usual limit. */
+  outfit_generations_per_day: number | null;
 }
 
 const today = () => new Date().toDateString();
