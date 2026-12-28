@@ -322,6 +322,12 @@ describe('a listing that the owner picked', () => {
     expect((await pick(itemId, { ...LISTING, productUrl: 'javascript:alert(1)' })).body.productUrl).toBe(LISTING.productUrl);
   });
 
+  it('replaces a photo that the shop may have taken down', async () => {
+    const itemId = await addItem('Everlane Trench', { imageUrl: 'https://everlane.example/gone.jpg' });
+    queueAIResponse(DETAILS);
+    expect((await pick(itemId, LISTING)).body.imageUrl).toBe(PHOTO);
+  });
+
   it('can be unlinked in the edit form', async () => {
     const itemId = await addItem('Everlane Trench', { productUrl: LISTING.productUrl });
     const edit = (form: object) => request(app).put(`/api/items/${itemId}`).set('Authorization', `Bearer ${auth.token(user.id)}`).send(form);

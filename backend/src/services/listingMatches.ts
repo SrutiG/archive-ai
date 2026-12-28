@@ -10,7 +10,7 @@ import { getOwnItem } from './items';
 import { isSureMatch } from './listingCheck';
 import { countListingSearch } from './paidCallQuota';
 import { keepShopPhoto } from './photoLoading';
-import { externalImageUrl, hasWorkingPhoto, withPhotoLinks } from './photos';
+import { deletePhoto, externalImageUrl, hasWorkingPhoto, withPhotoLinks } from './photos';
 import { findExactListing } from './productSearch/webSearch';
 
 /** Few enough to stay well below the limit on requests to the AI service. */
@@ -132,12 +132,15 @@ export async function fillInFromVersion(userId: string, itemId: string, version:
   }
   const missing = {
     ...missingDetails(item, { listing: { title, imageUrl }, details: withoutBlanks(pickListed(details)) }),
-    // The page of the listing they just picked, also when the item had another one
+    // They just picked this photo and page, also when the item had others. Its own photo may no longer open.
+    imageUrl,
     ...withoutBlanks({ productUrl, description: isUndescribed(item) ? description : undefined }),
   };
   // The item's name alone did not tell what kind of piece it is, so its category was a guess too
   const isKindUnknown = !item.subCategory || item.subCategory === 'Other';
-  return fillIn(userId, itemId, isKindUnknown ? { ...missing, category, subCategory } : missing);
+  const updated = await fillIn(userId, itemId, isKindUnknown ? { ...missing, category, subCategory } : missing);
+  await deletePhoto(item.imageUrl);
+  return updated;
 }
 
 /** Quick entry repeats the title when the user said nothing more. */

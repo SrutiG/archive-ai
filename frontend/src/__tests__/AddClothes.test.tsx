@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import AddItemModal from '../components/AddItemModal';
 import ServerData from '../components/ServerData';
 import { preparePhoto } from '../utils/preparePhoto';
-import { stubServer, wardrobeItem } from './fakeServer';
+import { FakeImage, stubServer, wardrobeItem } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
 // jsdom cannot open pictures
@@ -14,6 +14,7 @@ vi.mock('../utils/preparePhoto', () => ({ preparePhoto: vi.fn() }));
 beforeEach(() => {
   vi.mocked(preparePhoto).mockImplementation(async (original, area) => new File(['x'], area ? 'part.jpg' : original.name));
   URL.createObjectURL = vi.fn(() => 'blob:picture');
+  vi.stubGlobal('Image', FakeImage);
 });
 afterEach(cleanup);
 

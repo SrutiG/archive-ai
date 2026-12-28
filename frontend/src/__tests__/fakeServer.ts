@@ -24,3 +24,14 @@ export const wardrobeItem = (id: string, title: string, category: string, detail
   createdAt: '2026-01-01T00:00:00Z',
   ...details,
 });
+
+/** jsdom does not download pictures. This says that every one arrived, except those with "gone" in their address. */
+export class FakeImage {
+  width = 100;
+  height = 100;
+  onload?: () => void;
+  onerror?: () => void;
+  set src(url: string) {
+    queueMicrotask(() => (url.includes('gone') ? this.onerror?.() : this.onload?.()));
+  }
+}

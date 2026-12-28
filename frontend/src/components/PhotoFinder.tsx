@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
 import { Button, Message } from '../design-system';
+import { useItemsWithoutPhoto } from '../hooks/useItemsWithoutPhoto';
 import { useShopVersions } from '../hooks/useShopVersions';
 import { describeFilled, listFilled } from '../utils/filledDetails';
 import { changeItem } from '../utils/saveItem';
@@ -8,8 +9,6 @@ import { describePiece, savePhoto, saveVersion } from '../utils/shopVersions';
 import './AddClothes.css';
 import QuizDialog, { QuizProgress } from './QuizDialog';
 import ShopVersions from './ShopVersions';
-
-export const lacksPhoto = ({ imageUrl }: WardrobeItem) => !imageUrl?.startsWith('http');
 
 interface PhotoFinderProps {
   items: WardrobeItem[];
@@ -22,7 +21,7 @@ const PhotoFinder: React.FC<PhotoFinderProps> = ({ items, onItemUpdated }) => {
   const [queue, setQueue] = useState<string[] | null>(null);
   const [position, setPosition] = useState(0);
   const [filledText, setFilledText] = useState<string | null>(null);
-  const withoutPhoto = items.filter(lacksPhoto).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const withoutPhoto = useItemsWithoutPhoto(items).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const current = items.find(({ id }) => id === queue?.[position]);
   const next = items.find(({ id }) => id === queue?.[position + 1]);
   // Searched for while the user looks at this one, so that they do not have to wait
@@ -41,7 +40,8 @@ const PhotoFinder: React.FC<PhotoFinderProps> = ({ items, onItemUpdated }) => {
   const save = async (before: WardrobeItem, saving: Promise<WardrobeItem>) => {
     const after = await saving;
     onItemUpdated(after);
-    setFilledText(describeFilled(listFilled(before, after), after.title));
+    // A photo that no longer opened counts as none
+    setFilledText(describeFilled(listFilled({ ...before, imageUrl: '' }, after), after.title));
     goOn();
   };
   const filledMessage = filledText && <Message tone="success" inline>{filledText}</Message>;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { doesPhotoOpen } from '../utils/photoLoading';
 
 export type ItemPhoto = ReturnType<typeof useItemPhoto>;
 
@@ -12,18 +13,17 @@ export function useItemPhoto(savedUrl?: string) {
 
   const isNew = file !== null || shopPhotoUrl !== null;
 
-  // Some saved links are broken, or lead to a 1x1 placeholder, so a saved photo is shown only once it has loaded
+  // Some saved links are broken, so a saved photo is shown only once it is known to open
   useEffect(() => {
     if (!savedUrl) return;
-    const image = new Image();
-    image.onload = () => {
-      if (image.width > 1 && image.height > 1) {
+    let isCurrent = true;
+    void doesPhotoOpen(savedUrl).then(doesOpen => {
+      if (isCurrent && doesOpen) {
         setSavedPreview(savedUrl);
       }
-    };
-    image.src = savedUrl;
+    });
     return () => {
-      image.onload = null;
+      isCurrent = false;
       setSavedPreview(null);
     };
   }, [savedUrl]);
