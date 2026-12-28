@@ -4,6 +4,7 @@ import { reportFailure } from '../utils/errorReports';
 import { findItems, type FoundItem, type Source } from '../utils/findItems';
 import { inTurns } from '../utils/inTurns';
 import { addFoundItem } from '../utils/saveItem';
+import { fillInFromListing, readVersion, type ShopVersion } from '../utils/shopVersions';
 
 const nameOf = (source: Source) => {
   if (source.kind === 'photo') return source.photo.name;
@@ -43,6 +44,12 @@ export function useFoundItems() {
   const replace = (changed: FoundItem) =>
     setItems(current => current.map(item => (item.key === changed.key ? changed : item)));
 
+  /** Throws when the listing cannot be read. */
+  const fillIn = async (key: string, version: ShopVersion) => {
+    const listed = await readVersion(version);
+    setItems(current => current.map(item => (item.key === key ? fillInFromListing(item, listed) : item)));
+  };
+
   const remove = (key: string) => setItems(current => current.filter(item => item.key !== key));
 
   /** Returns the items that were added. Any others stay in the list, so that the user can try again. */
@@ -63,5 +70,5 @@ export function useFoundItems() {
     return added;
   };
 
-  return { items, readingCount, problems, isAdding, find, replace, remove, addAll };
+  return { items, readingCount, problems, isAdding, find, replace, fillIn, remove, addAll };
 }

@@ -286,3 +286,30 @@ it('forgets a listing when its item is deleted', async () => {
   await call('delete', `/api/items/${itemId}`);
   expect(await openMatches()).toEqual([]);
 });
+
+describe('a listing that the owner picked', () => {
+  const pick = (itemId: string, version: object, as = user) => call('post', `/api/items/${itemId}/version`, as).send({ version });
+
+  it('fills in the photo and what is missing, and corrects a guessed category', async () => {
+    const itemId = await addItem('Everlane Trench', { category: 'Bottoms', subCategory: 'Other', colors: ['black'] });
+    queueAIResponse(DETAILS);
+    const { status, body } = await pick(itemId, LISTING);
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      title: 'Everlane Trench', category: 'Outerwear', imageUrl: PHOTO, colors: ['black'], fabrics: ['cotton'], brand: 'Everlane',
+    });
+  });
+
+  it('keeps a category that the owner knows', async () => {
+    const itemId = await addItem('Everlane Trench', { category: 'Bottoms', subCategory: 'Skirt' });
+    queueAIResponse(DETAILS);
+    expect((await pick(itemId, LISTING)).body).toMatchObject({ category: 'Bottoms', subCategory: 'Skirt' });
+  });
+
+  it('refuses a listing without a photo, and someone else\'s item', async () => {
+    const itemId = await addItem('Everlane Trench');
+    queueAIResponse(DETAILS);
+    expect((await pick(itemId, { ...LISTING, imageUrl: undefined })).status).toBe(400);
+    expect((await pick(itemId, LISTING, other)).status).toBe(404);
+  });
+});

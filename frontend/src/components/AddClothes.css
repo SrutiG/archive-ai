@@ -197,8 +197,9 @@
   list-style: none;
 }
 
-.FoundItemList li {
+.FoundItemList > li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   border-top: 1px solid #e0e0e0;
 }
@@ -319,4 +320,45 @@
     max-height: none;
     border-radius: 0;
   }
+}
+
+.VersionStrip {
+  flex-basis: 100%;
+  padding-top: 0.5rem;
+  min-width: 0;
+  padding-bottom: 0.875rem;
+}
+
+.VersionStrip ul {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.VersionStrip button {
+  width: 6rem;
+  height: 6rem;
+  padding: 0;
+  border: 1px solid #000;
+  background: #fff;
+  color: #000;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.VersionStrip img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.PhotoFinder {
+  margin-bottom: 2rem;
 }

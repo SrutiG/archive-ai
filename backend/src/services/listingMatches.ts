@@ -1,7 +1,8 @@
 import { AIServiceError } from '../aiClient';
 import * as db from '../database';
-import type { FoundListing, ListedDetails, WardrobeItem } from '../domain';
+import type { FoundListing, ListedDetails, ProductListing, WardrobeItem } from '../domain';
 import { RequestError } from '../shared/requestError';
+import { describeProduct } from './foundItems';
 import { withoutBlanks } from './itemAttributes';
 import { extractItemMetadata } from './itemMetadata';
 import { getOwnItem } from './items';
@@ -74,15 +75,18 @@ async function findListing(item: WardrobeItem): Promise<FoundListing | null> {
   if (metadata.aiWarning) {
     throw new AIServiceError('unavailable');
   }
-  const { colors, fabrics, pattern, silhouettes, fit, warmth, sheerness, formalities, styleTags, seasons, occasions } = metadata;
   return {
     listing: { title: listing.title, brand: listing.brand, imageUrl, productUrl: listing.productUrl },
-    details: withoutBlanks({
-      brand: listing.brand as WardrobeItem['brand'], colors, fabrics, pattern, silhouettes, fit,
-      warmth, sheerness, formalities, styleTags, seasons, occasions,
-    }),
+    details: withoutBlanks(pickListed({ ...metadata, brand: listing.brand as WardrobeItem['brand'] })),
   };
 }
+
+/** Leaves out what a listing cannot know about the user's own piece, such as its size. */
+const pickListed = ({
+  brand, colors, fabrics, pattern, silhouettes, fit, warmth, sheerness, formalities, styleTags, seasons, occasions,
+}: ListedDetails): ListedDetails => ({
+  brand, colors, fabrics, pattern, silhouettes, fit, warmth, sheerness, formalities, styleTags, seasons, occasions,
+});
 
 function describeItem({ title, brand, category, colors, fabrics, measurements, description }: WardrobeItem): string {
   return [
@@ -115,12 +119,27 @@ export async function answerMatch(
   }
 
   const missing = isMatch ? missingDetails(item, match) : {};
-  if (missing.imageUrl) {
-    missing.imageUrl = await keepShopPhoto(missing.imageUrl);
+  return { item: await fillIn(userId, itemId, missing), filled: Object.keys(missing) };
+}
+
+/** Fills in what an item is missing from the listing that its owner picked. */
+export async function fillInFromVersion(userId: string, itemId: string, version: ProductListing): Promise<WardrobeItem> {
+  const item = await getOwnItem(userId, itemId);
+  const { title, category, subCategory, imageUrl, ...details } = await describeProduct(version);
+  if (!imageUrl) {
+    throw new RequestError(400, 'That listing has no photo.');
   }
-  await db.updateItem(itemId, missing);
+  const missing = missingDetails(item, { listing: { title, imageUrl, productUrl: version.productUrl }, details: withoutBlanks(pickListed(details)) });
+  // The item's name alone did not tell what kind of piece it is, so its category was a guess too
+  const isKindUnknown = !item.subCategory || item.subCategory === 'Other';
+  return fillIn(userId, itemId, isKindUnknown ? { ...missing, category, subCategory } : missing);
+}
+
+async function fillIn(userId: string, itemId: string, missing: Partial<WardrobeItem>): Promise<WardrobeItem> {
+  const imageUrl = missing.imageUrl && (await keepShopPhoto(missing.imageUrl));
+  await db.updateItem(itemId, imageUrl ? { ...missing, imageUrl } : missing);
   const [updated] = await withPhotoLinks([await getOwnItem(userId, itemId)]);
-  return { item: updated, filled: Object.keys(missing) };
+  return updated;
 }
 
 function missingDetails(item: WardrobeItem, { listing, details }: FoundListing): Partial<WardrobeItem> {

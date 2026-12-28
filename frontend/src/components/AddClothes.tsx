@@ -6,8 +6,8 @@ import './AddClothes.css';
 import ClothesSources from './ClothesSources';
 import ClothesAdded from './ClothesAdded';
 import FoundItemDetails from './FoundItemDetails';
+import FoundItemPhoto from './FoundItemPhoto';
 import FoundItemList from './FoundItemList';
-import ShopVersions from './ShopVersions';
 
 interface AddClothesProps {
   /** The titles in the user's wardrobe, to point out what they may be adding twice. */
@@ -52,6 +52,8 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
     setIsFindingPhoto(forPhoto);
   };
 
+  const closeItem = () => setOpenKey(null);
+
   const startAgain = () => {
     setAddedItems([]);
     setIsListOpen(false);
@@ -63,16 +65,7 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
   }
 
   if (openItem && isFindingPhoto) {
-    return (
-      <ShopVersions
-        item={openItem}
-        onChange={changed => {
-          found.replace(changed);
-          setOpenKey(null);
-        }}
-        onBack={() => setOpenKey(null)}
-      />
-    );
+    return <FoundItemPhoto item={openItem} found={found} onBack={closeItem} />;
   }
 
   if (openItem) {
@@ -81,10 +74,10 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
         item={openItem}
         onSave={values => {
           found.replace({ ...openItem, values, isMaterialGuessed: false });
-          setOpenKey(null);
+          closeItem();
         }}
         onRemove={() => found.remove(openItem.key)}
-        onBack={() => setOpenKey(null)}
+        onBack={closeItem}
       />
     );
   }
