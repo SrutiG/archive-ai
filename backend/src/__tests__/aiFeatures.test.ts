@@ -452,6 +452,33 @@ describe('a guess at the material', () => {
   });
 });
 
+describe('the hair and makeup check of saved outfits', () => {
+  it('asks about each outfit once, and keeps the answers', async () => {
+    const save = async (title: string) => {
+      const { body: item } = await as(request(app).post('/api/items')).send({ title, category: 'Dresses' });
+      return (await as(request(app).post('/api/outfits/save')).send({ itemIds: [item.id] })).body.id;
+    };
+    reply = () => outage;
+    const [hoodie, slip] = [await save('Hoodie Dress'), await save('Slip Dress')];
+    requests = [];
+    reply = (_path, body: { messages: Array<{ content: string }> }) => {
+      const lines = body.messages[1].content.split('\n');
+      return chatAnswer({ outfits: lines.map(line => ({ outfit: parseInt(line, 10), worksWithoutHairOrMakeup: line.includes('Hoodie') })) });
+    };
+    const check = async () => (await as(request(app).post('/api/outfits/saved/hair-and-makeup'))).body;
+
+    expect(await check()).toEqual({ [hoodie]: true, [slip]: false });
+    const { body: saved } = await as(request(app).get('/api/outfits/saved'));
+    expect(saved).toEqual([
+      expect.objectContaining({ id: slip, worksWithoutHairOrMakeup: false }),
+      expect.objectContaining({ id: hoodie, worksWithoutHairOrMakeup: true }),
+    ]);
+
+    expect(await check()).toEqual({});
+    expect(requests).toHaveLength(1);
+  });
+});
+
 describe('product search', () => {
   it('keeps only links the search returned and finds photos', async () => {
     reply = () =>

@@ -17,12 +17,18 @@ interface ReadyOutfitsProps {
   apiUrl: string;
 }
 
-/** Saved outfits that stay comfortable for as long as the plan needs, for when there is no time to make new ones. */
+/** Saved outfits that fit how the user feels today, for when there is no time to make new ones. */
 const ReadyOutfits: React.FC<ReadyOutfitsProps> = ({ plan, outfits, items, onDelete, apiUrl }) => {
-  const { ready, temperatureLabel } = useReadyOutfits(plan, outfits, items);
+  const { ready, temperatureLabel, isChecking, checkFailed } = useReadyOutfits(plan, outfits, items);
   const [isOpen, setIsOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
+  if (isChecking) {
+    return <p className="ReadyOutfits__status" role="status">Checking which saved outfits work without hair or makeup...</p>;
+  }
+  if (checkFailed) {
+    return <p className="ReadyOutfits__status" role="status">We couldn&apos;t check your saved outfits. You can still make new ones.</p>;
+  }
   if (ready.length === 0) {
     return null;
   }

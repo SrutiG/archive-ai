@@ -103,6 +103,7 @@ const TABLES: Record<string, Columns> = {
     justification: 'TEXT',
     styling_suggestions: 'TEXT',
     style_metrics: 'JSONB',
+    works_without_hair_or_makeup: 'BOOLEAN',
     saved: 'BOOLEAN NOT NULL DEFAULT FALSE',
     created_at: 'TEXT NOT NULL',
   },

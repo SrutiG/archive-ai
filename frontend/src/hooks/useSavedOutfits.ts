@@ -14,6 +14,8 @@ export interface SavedOutfit {
   notes?: string;
   justification?: string;
   stylingSuggestions?: string[];
+  /** Missing until the server has checked it. */
+  worksWithoutHairOrMakeup?: boolean;
   /** The outfit on a mannequin, if the user has visualized it. */
   pictureUrl?: string;
 }
