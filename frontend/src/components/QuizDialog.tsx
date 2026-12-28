@@ -3,18 +3,20 @@ import './MissingFieldsQuiz.css';
 
 interface QuizDialogProps {
   label: string;
+  /** Which question is shown. A new one starts at its top. */
+  step?: number;
   onClose: () => void;
   children: React.ReactNode;
 }
 
-const QuizDialog: React.FC<QuizDialogProps> = ({ label, onClose, children }) => (
+const QuizDialog: React.FC<QuizDialogProps> = ({ label, step, onClose, children }) => (
   <>
     <div className="missing-fields-overlay" onClick={onClose} />
     <div className="missing-fields-quiz" role="dialog" aria-modal="true" aria-label={label}>
       <div className="missing-fields-quiz-header">
         <button className="close-button" onClick={onClose} aria-label="Close">×</button>
       </div>
-      <div className="missing-fields-quiz-content">{children}</div>
+      <div key={step} className="missing-fields-quiz-content">{children}</div>
     </div>
   </>
 );

@@ -115,7 +115,8 @@
   gap: 0.25rem 1.5rem;
 }
 
-.AddClothes__link {
+.AddClothes__link,
+.PhotoFinder__skip {
   align-self: flex-start;
   min-height: 2.75rem;
   padding: 0;
@@ -320,4 +321,8 @@
 
 .PhotoFinder {
   margin-bottom: 2rem;
+}
+
+.PhotoFinder__skip {
+  align-self: center;
 }

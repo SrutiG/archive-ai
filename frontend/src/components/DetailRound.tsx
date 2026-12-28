@@ -66,7 +66,7 @@ const DetailRound: React.FC<DetailRoundProps> = ({ items, questions, onItemUpdat
   };
 
   return (
-    <QuizDialog label="Missing details" onClose={onClose}>
+    <QuizDialog label="Missing details" step={currentIndex} onClose={onClose}>
       <QuizProgress step={currentIndex + 1} total={questions.length} />
       {question.kind === 'warmth' ? (
         <WarmthQuestion

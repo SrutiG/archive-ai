@@ -57,7 +57,7 @@ const PhotoFinder: React.FC<PhotoFinderProps> = ({ items, onItemUpdated }) => {
       </Button>
       {!current && filledMessage}
       {queue && current && (
-        <QuizDialog label="Find photos" onClose={() => setQueue(null)}>
+        <QuizDialog label="Find photos" step={position} onClose={() => setQueue(null)}>
           <QuizProgress step={position + 1} total={queue.length} />
           {filledMessage}
           <div className="AddClothes">
@@ -71,7 +71,9 @@ const PhotoFinder: React.FC<PhotoFinderProps> = ({ items, onItemUpdated }) => {
               onChoose={version => save(current, saveVersion(current.id, version))}
               onPhoto={photo => save(current, savePhoto(current.id, photo))}
             />
-            <button type="button" className="AddClothes__link" onClick={skip}>Skip this one</button>
+          </div>
+          <div className="missing-fields-quiz-actions">
+            <button type="button" className="PhotoFinder__skip" onClick={skip}>Skip this one</button>
           </div>
         </QuizDialog>
       )}
