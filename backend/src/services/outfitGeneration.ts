@@ -1,7 +1,7 @@
 import * as db from '../database';
 import type { WardrobeItem } from '../domain';
 import { ignoreComfort, OUTFIT_COMFORTS, staysComfortable } from '../domain/comfort';
-import { findColdGaps, hasLayersForCold } from '../domain/coldWeather';
+import { findColdGaps, hasLayersForCold, isFreezing } from '../domain/coldWeather';
 import { canBeWornTogether, findMissingParts, includesShoes } from '../domain/outfitChecks';
 import { describeTastePicks, wearsShoes } from '../domain/userProfile';
 import { RequestError } from '../shared/requestError';
@@ -9,6 +9,8 @@ import { appGenerator, type OutfitBrief, type OutfitSet } from './outfitGenerato
 import { MAX_CLICKS_PER_DAY, recordClick, requireClicksLeft } from './outfitQuota';
 
 const RECENT_OUTFITS = 20;
+/** A wardrobe without winter clothes lacks everything, and a long list reads as a reproach. */
+const MAX_GAPS_NAMED = 3;
 
 type Taste = Omit<OutfitBrief, 'wardrobe' | 'prompt' | 'selectedItems'>;
 
@@ -49,14 +51,14 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
 /** Says so when the clothes are not enough for the weather, because the outfits alone look as if they were. */
 function warnAboutCold({ outfits, fahrenheit }: OutfitSet, ownedItems: WardrobeItem[]): string | undefined {
   if (fahrenheit === null) return undefined;
-  const gaps = findColdGaps(ownedItems, fahrenheit);
+  const gaps = findColdGaps(ownedItems, fahrenheit).slice(0, MAX_GAPS_NAMED);
   const areTooLight = outfits.some(({ items }) => !hasLayersForCold(items, fahrenheit));
   if (gaps.length === 0 && !areTooLight) return undefined;
   return [
     'These may not keep you warm in this weather.',
-    areTooLight && 'They need more layers than we could find in your wardrobe.',
-    gaps.length > 0 && `Your wardrobe has no ${new Intl.ListFormat('en-US', { type: 'disjunction' }).format(gaps)}. If you own any, add them.`,
-    'Keep your time outside short.',
+    areTooLight && 'They have fewer layers than it calls for.',
+    gaps.length > 0 && `Your wardrobe has no ${new Intl.ListFormat('en-US', { type: 'disjunction' }).format(gaps)}. Add any that you own.`,
+    isFreezing(fahrenheit) && 'Keep your time outside short.',
   ].filter(Boolean).join(' ');
 }
 

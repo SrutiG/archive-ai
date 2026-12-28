@@ -177,8 +177,17 @@ describe('AI failures reach the browser', () => {
     expect(ok.body.warning).toBeUndefined();
   });
 
-  it('outfits for bitter cold come with what the wardrobe lacks, and only then', async () => {
-    const wardrobe = [
+  describe('outfits for the cold', () => {
+    /** Owns only this wardrobe, and wears all of it at once. */
+    const warningAt = async (fahrenheit: number, wardrobe: Array<{ title: string; category: string; subCategory?: string; warmth?: string }>) => {
+      const { body: earlierItems } = await as(request(app).get('/api/items'));
+      for (const { id } of earlierItems) await as(request(app).delete(`/api/items/${id}`));
+      for (const item of wardrobe) await as(request(app).post('/api/items')).send(item);
+      reply = () => chatAnswer({ fahrenheit, outfits: [{ items: wardrobe.map((_, index) => index + 1), reason: 'Warm', tips: [] }] });
+      const { body } = await as(request(app).post('/api/outfits/generate')).send({});
+      return body.warning;
+    };
+    const WINTER = [
       { title: 'Wool Sweater', category: 'Tops', warmth: 'warm' },
       { title: 'Wool Trousers', category: 'Bottoms', warmth: 'medium' },
       { title: 'Lined Boots', category: 'Shoes', subCategory: 'Boots', warmth: 'warm' },
@@ -187,19 +196,37 @@ describe('AI failures reach the browser', () => {
       { title: 'Wool Beanie', category: 'Accessories', subCategory: 'Beanie', warmth: 'warm' },
       { title: 'Thin Gloves', category: 'Accessories', subCategory: 'Gloves', warmth: 'medium' },
     ];
-    for (const item of wardrobe) await as(request(app).post('/api/items')).send(item);
-    const warningAt = async (fahrenheit: number) => {
-      const { body: owned } = await as(request(app).get('/api/items'));
-      const numberOf = (title: string) => owned.findIndex((item: { title: string }) => item.title === title) + 1;
-      const items = ['Wool Sweater', 'Wool Trousers', 'Lined Boots', 'Long Puffer'].map(numberOf);
-      reply = () => chatAnswer({ fahrenheit, outfits: [{ items, reason: 'Warm', tips: [] }] });
-      return (await as(request(app).post('/api/outfits/generate')).send({})).body.warning;
-    };
+    const SUMMER = [
+      { title: 'Linen Tee', category: 'Tops', warmth: 'lightweight' },
+      { title: 'Linen Shirt', category: 'Tops', warmth: 'lightweight' },
+      { title: 'Linen Pants', category: 'Bottoms', warmth: 'lightweight' },
+      { title: 'Canvas Sneakers', category: 'Shoes', subCategory: 'Sneakers', warmth: 'lightweight' },
+      { title: 'Thin Jacket', category: 'Outerwear', warmth: 'lightweight' },
+      { title: 'Cotton Tee', category: 'Tops', subCategory: 'Tees' },
+    ];
 
-    const warning = await warningAt(-20);
-    expect(warning).toContain('Your wardrobe has no insulated gloves or thermal leggings for under your pants.');
-    expect(warning).toContain('They need more layers than we could find');
-    expect(await warningAt(40)).toBeUndefined();
+    it('name what a winter wardrobe still lacks in bitter cold', async () => {
+      expect(await warningAt(-20, WINTER)).toBe(
+        'These may not keep you warm in this weather. They have fewer layers than it calls for. ' +
+          'Your wardrobe has no insulated gloves or thermal leggings for under your pants. Add any that you own. Keep your time outside short.'
+      );
+    });
+
+    it('need no warning in a winter wardrobe when it is only cold', async () => {
+      expect(await warningAt(40, WINTER)).toBeUndefined();
+    });
+
+    it.each([
+      [-20, 'no warm coat, warm sweater, or warm boots.'],
+      [20, 'no warm coat or warm sweater.'],
+      [45, 'no warm sweater.'],
+    ])('warn about summer clothes at %s°F, however many layers they have', async (fahrenheit, missing) => {
+      expect(await warningAt(fahrenheit, SUMMER)).toContain(missing);
+    });
+
+    it('need no warning in summer clothes when it is mild', async () => {
+      expect(await warningAt(70, SUMMER)).toBeUndefined();
+    });
   });
 
   it('still saves a single item, with a warning', async () => {

@@ -2,44 +2,64 @@ import { HAT_TYPES } from './hats';
 import type { WardrobeItem } from './wardrobeItem';
 
 /** In °F. The stylist's instructions name the same temperatures. */
+const COLD = 50;
 const FREEZING = 32;
 const BITTERLY_COLD_BELOW = 10;
 
 const LAYER_CATEGORIES = ['Tops', 'Dresses', 'Outerwear'];
 
+export const isFreezing = (fahrenheit: number): boolean => fahrenheit <= FREEZING;
+
 /** Layers on the upper body, the coat included. */
 function layersNeeded(fahrenheit: number): number {
   if (fahrenheit < BITTERLY_COLD_BELOW) return 4;
-  return fahrenheit <= FREEZING ? 3 : 0;
+  return isFreezing(fahrenheit) ? 3 : 0;
 }
 
 /** Whether an outfit has enough layers on the upper body for freezing weather. Says nothing about milder days. */
 export const hasLayersForCold = (items: WardrobeItem[], fahrenheit: number): boolean =>
   items.filter(({ category }) => LAYER_CATEGORIES.includes(category)).length >= layersNeeded(fahrenheit);
 
-/** What bitter cold calls for, and which items count as it. */
-const COLD_ESSENTIALS: Array<{ name: string; category: string; subCategories?: string[] }> = [
-  { name: 'warm coat', category: 'Outerwear' },
-  { name: 'warm sweater', category: 'Tops' },
-  { name: 'warm boots', category: 'Shoes', subCategories: ['Boots'] },
-  { name: 'insulated gloves', category: 'Accessories', subCategories: ['Gloves'] },
-  { name: 'warm scarf', category: 'Accessories', subCategories: ['Scarf'] },
-  { name: 'warm hat', category: 'Accessories', subCategories: [...HAT_TYPES, 'Beanie', 'Headband', 'Earmuffs'] },
-];
-const THERMAL_LEGGINGS = 'thermal leggings for under your pants';
+interface ColdEssential {
+  name: string;
+  /** Whether an item counts as one. */
+  isMetBy: (item: WardrobeItem) => boolean;
+}
 
 /** An item without a warmth counts as warm, so that the user is not told they lack something they own. */
 const mayBeWarm = ({ warmth }: WardrobeItem): boolean => !warmth || warmth === 'warm';
 
-/** What a wardrobe lacks for bitter cold. Empty in any other weather. */
-export function findColdGaps(wardrobe: WardrobeItem[], fahrenheit: number): string[] {
-  if (fahrenheit >= BITTERLY_COLD_BELOW) return [];
-  const warmItems = wardrobe.filter(mayBeWarm);
-  const missing = COLD_ESSENTIALS.filter(
-    ({ category, subCategories }) =>
-      !warmItems.some(item => item.category === category && (!subCategories || subCategories.includes(item.subCategory ?? '')))
-  ).map(({ name }) => name);
-  // Saved as bottoms or as accessories, depending on who added them
-  const hasThermalLeggings = warmItems.some(({ subCategory }) => subCategory === 'Leggings' || subCategory === 'Tights');
-  return hasThermalLeggings ? missing : [...missing, THERMAL_LEGGINGS];
+const isAtLeastMedium = (warmth: WardrobeItem['warmth']): boolean => warmth === 'medium' || warmth === 'warm';
+
+const isAccessory = (item: WardrobeItem, types: string[]): boolean =>
+  item.category === 'Accessories' && types.includes(item.subCategory ?? '');
+
+/** A hoodie or a fleece does the same, so it counts too. */
+const WARM_LAYER: ColdEssential = {
+  name: 'warm sweater',
+  isMetBy: ({ category, subCategory, warmth }) =>
+    category === 'Outerwear' || subCategory === 'Sweaters' ? warmth !== 'lightweight' : category === 'Tops' && isAtLeastMedium(warmth),
+};
+const WARM_COAT: ColdEssential = { name: 'warm coat', isMetBy: item => item.category === 'Outerwear' && mayBeWarm(item) };
+/** The most important first. */
+const FOR_BITTER_COLD: ColdEssential[] = [
+  { name: 'warm boots', isMetBy: item => item.subCategory === 'Boots' && mayBeWarm(item) },
+  { name: 'insulated gloves', isMetBy: item => isAccessory(item, ['Gloves']) && mayBeWarm(item) },
+  // Most tights and leggings are thin, so only one marked warm counts
+  {
+    name: 'thermal leggings for under your pants',
+    isMetBy: ({ subCategory, warmth }) => (subCategory === 'Leggings' || subCategory === 'Tights') && warmth === 'warm',
+  },
+  { name: 'warm hat', isMetBy: item => isAccessory(item, [...HAT_TYPES, 'Beanie', 'Headband', 'Earmuffs']) && mayBeWarm(item) },
+  { name: 'warm scarf', isMetBy: item => isAccessory(item, ['Scarf']) && mayBeWarm(item) },
+];
+
+function essentialsFor(fahrenheit: number): ColdEssential[] {
+  if (fahrenheit < BITTERLY_COLD_BELOW) return [WARM_COAT, WARM_LAYER, ...FOR_BITTER_COLD];
+  if (isFreezing(fahrenheit)) return [WARM_COAT, WARM_LAYER];
+  return fahrenheit <= COLD ? [WARM_LAYER] : [];
 }
+
+/** What a wardrobe lacks for the cold, the most important first. Empty in mild weather. */
+export const findColdGaps = (wardrobe: WardrobeItem[], fahrenheit: number): string[] =>
+  essentialsFor(fahrenheit).filter(({ isMetBy }) => !wardrobe.some(isMetBy)).map(({ name }) => name);
