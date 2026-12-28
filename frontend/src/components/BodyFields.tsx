@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ProfileFieldsProps } from '../utils/profileFields';
 import { inUnits, measurementsOf, unitSystemOf } from '../utils/profileUnits';
+import BodyShapeQuestion from './BodyShapeQuestion';
 import ChoiceChips from './ChoiceChips';
 import FeetAndInchesInput from './FeetAndInchesInput';
 import MeasurementInput from './MeasurementInput';
@@ -43,6 +44,7 @@ const BodyFields: React.FC<ProfileFieldsProps> = ({ profile, onChange }) => {
           unit={isMetric ? 'kg' : 'lb'}
         />
       </div>
+      <BodyShapeQuestion value={profile.bodyShape} onChange={bodyShape => onChange({ bodyShape })} />
       <MoreMeasurements profile={profile} onChange={onChange} unit={isMetric ? 'cm' : 'in'} />
     </div>
   );

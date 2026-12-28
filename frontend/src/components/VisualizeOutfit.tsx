@@ -42,7 +42,7 @@ const VisualizeOutfit: React.FC<VisualizeOutfitProps> = ({ itemIds, apiUrl, hasP
               <p>{describeSources(picture.drawnFromPhotos)}</p>
             </>
           )}
-          {picture?.isOutdated && <p>We have newer details or photos of these items than this picture shows.</p>}
+          {picture?.isOutdated && <p>Your items or your body details have changed since this picture was drawn.</p>}
         </div>
         <footer>
           {picture?.isOutdated && <Button size="small" onClick={redraw}>Update picture</Button>}

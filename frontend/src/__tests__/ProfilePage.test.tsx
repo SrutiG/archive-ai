@@ -98,6 +98,20 @@ describe('ProfilePage', () => {
     });
   });
 
+  it('saves a body shape from the list, or in the user\'s own words', async () => {
+    const fetchMock = await openProfile('Body', { 'GET /api/user/profile': { body: { ...SAVED, bodyShape: 'long legs' } } });
+    const ownWords = 'Which is closest to your shape? Something else';
+    expect(field(ownWords).value).toBe('long legs');
+
+    await pick('Hips wider than shoulders');
+    expect(screen.queryByLabelText(ownWords)).toBeNull();
+    await expectSaved(fetchMock, { bodyShape: 'Hips wider than shoulders' });
+
+    await pick('Something else');
+    await userEvent.type(field(ownWords), 'short waist');
+    await expectSaved(fetchMock, { bodyShape: 'short waist' });
+  });
+
   it('saves only what changed, once for changes made together', async () => {
     const fetchMock = await openProfile('Attributes');
     expect(isPicked('Black')).toBe(true);

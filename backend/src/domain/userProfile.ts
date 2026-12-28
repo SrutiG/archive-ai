@@ -13,6 +13,7 @@ export interface UserProfile {
   favoriteColors?: string[];
   comfortNeeds?: string[];
   bodyTemperature?: string; // Runs cold, average or hot
+  bodyShape?: string; // One of the profile's choices, or something they typed
   // Additional measurements
   waist?: number;
   chest?: number;

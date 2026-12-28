@@ -303,6 +303,8 @@ export interface UserProfile {
   weight?: number;
   heightUnit?: 'inches' | 'cm';
   weightUnit?: 'lbs' | 'kg';
+  /** One of BODY_SHAPES, or something they typed. */
+  bodyShape?: string;
   stylePreferences?: string;
   brands?: string[]; // Array of favorite brands
   usualBoldness?: string;

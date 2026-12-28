@@ -7,6 +7,7 @@ interface ProfileRow {
   weight: number | null;
   height_unit: UserProfile['heightUnit'] | null;
   weight_unit: UserProfile['weightUnit'] | null;
+  body_shape: string | null;
   style_preferences: string | null;
   favorite_brands: string | null;
   usual_boldness: string | null;
@@ -42,6 +43,7 @@ export async function getProfile(userId: string): Promise<UserProfile | null> {
     weight: row.weight ?? undefined,
     heightUnit: row.height_unit ?? undefined,
     weightUnit: row.weight_unit ?? undefined,
+    bodyShape: row.body_shape ?? undefined,
     stylePreferences: row.style_preferences ?? undefined,
     brands: readOptionalList(row.favorite_brands),
     usualBoldness: row.usual_boldness ?? undefined,
@@ -72,6 +74,7 @@ export async function upsertProfile(userId: string, profile: UserProfile): Promi
     weight: profile.weight,
     height_unit: profile.heightUnit,
     weight_unit: profile.weightUnit,
+    body_shape: profile.bodyShape,
     style_preferences: profile.stylePreferences,
     favorite_brands: toJson(profile.brands),
     usual_boldness: profile.usualBoldness,
