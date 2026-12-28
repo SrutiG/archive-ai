@@ -9,8 +9,8 @@ import AddItemModal from '../components/AddItemModal';
 import ListingMatches from '../components/ListingMatches';
 import LoadError from '../components/LoadError';
 import PhotoFinder from '../components/PhotoFinder';
-import MissingFieldsButton from '../components/MissingFieldsButton';
 import MissingFieldsQuiz from '../components/MissingFieldsQuiz';
+import WardrobeProgress from '../components/WardrobeProgress';
 
 interface WardrobePageProps {
   apiUrl: string;
@@ -62,6 +62,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
       ) : (
         <>
           <ListingMatches items={items} onItemUpdated={replaceItem} />
+          <WardrobeProgress items={items} onItemUpdated={replaceItem} apiUrl={apiUrl} />
           <PhotoFinder items={items} onItemUpdated={replaceItem} />
           <ItemList 
             items={items} 
@@ -90,14 +91,6 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
           items={newItems}
           onItemUpdated={replaceItem}
           onClose={() => setNewItemIds([])}
-          apiUrl={apiUrl}
-        />
-      )}
-      
-      {!itemsLoading && !loadFailed && !showAddItemModal && (
-        <MissingFieldsButton
-          items={items}
-          onItemUpdated={replaceItem}
           apiUrl={apiUrl}
         />
       )}
