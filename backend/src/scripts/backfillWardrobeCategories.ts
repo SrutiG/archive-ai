@@ -149,24 +149,6 @@ const CATEGORY_RULES: CategoryRule[] = [
     priority: 58
   },
   {
-    category: 'Activewear',
-    keywords: [
-      'sports bra',
-      'running',
-      'track',
-      'athletic',
-      'workout',
-      'training',
-      'gym',
-      'yoga',
-      'performance',
-      'compression',
-      'sweat-wicking',
-      'dri-fit'
-    ],
-    priority: 55
-  },
-  {
     category: 'Underwear',
     keywords: [
       'lingerie',

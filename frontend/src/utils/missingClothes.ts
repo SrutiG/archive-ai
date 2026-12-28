@@ -5,8 +5,6 @@ const COVERED_BY_CATEGORY: Record<string, string[]> = {
   Bottoms: ['a bottom'],
   Dresses: ['a top', 'a bottom'],
   Swimwear: ['a top', 'a bottom'],
-  // Can be either, and the server checks which before it makes anything
-  Activewear: ['a top', 'a bottom'],
   Shoes: ['a pair of shoes'],
 };
 

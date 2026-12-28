@@ -7,7 +7,6 @@ export const CATEGORIES = [
   'Accessories',
   'Bags',
   'Jewelry',
-  'Activewear',
   'Underwear & Sleepwear',
   'Swimwear',
 ] as const;

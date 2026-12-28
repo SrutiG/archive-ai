@@ -76,9 +76,9 @@ const CATEGORY_SUBCATEGORY_DEFINITIONS: Record<string, SubcategoryDefinition[]> 
     { name: 'Overalls', keywords: ['overall', 'dungaree'] },
     { name: 'Jeans', keywords: ['jean', 'denim'] },
     { name: 'Pants', keywords: ['pant', 'trouser', 'slack', 'chino'] },
-    { name: 'Skirt', keywords: ['skirt'] },
+    { name: 'Skirt', keywords: ['skirt', 'skort'] },
     { name: 'Shorts', keywords: ['short', 'shorts'] },
-    { name: 'Leggings', keywords: ['legging'] },
+    { name: 'Leggings', keywords: ['legging', 'running tight'] },
     { name: 'Joggers', keywords: ['jogger', 'sweatpant'] },
     DEFAULT_OTHER,
   ],
@@ -144,15 +144,6 @@ const CATEGORY_SUBCATEGORY_DEFINITIONS: Record<string, SubcategoryDefinition[]> 
   ],
   Swimwear: [
     { name: 'Swimwear', keywords: ['swim', 'bikini', 'swimsuit', 'one-piece', 'one piece', 'tankini', 'rashguard', 'rash guard', 'boardshort', 'board short', 'trunks'] },
-    DEFAULT_OTHER,
-  ],
-  // An outfit needs to know which of these are bottoms. "Short" is missing, because sleeves are short too.
-  Activewear: [
-    { name: 'Leggings', keywords: ['legging', 'running tight'] },
-    { name: 'Joggers', keywords: ['jogger', 'sweatpant'] },
-    { name: 'Shorts', keywords: ['shorts'] },
-    { name: 'Skirt', keywords: ['skirt', 'skort'] },
-    { name: 'Pants', keywords: ['pant'] },
     DEFAULT_OTHER,
   ],
   Outerwear: [

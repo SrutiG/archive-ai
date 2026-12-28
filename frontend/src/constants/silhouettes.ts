@@ -55,7 +55,6 @@ const SILHOUETTES_BY_CATEGORY: Record<string, string[]> = {
   Boots: [...HEEL_HEIGHTS, 'platform', ...BOOT_HEIGHTS],
   'Underwear & Sleepwear': ['bodycon', 'fit-and-flare', 'column', ...STRAPS, ...SLEEVES],
   Swimwear: ['bodycon', ...STRAPS, ...SLEEVES],
-  Activewear: [...LEG_SHAPES, 'bodycon', 'fit-and-flare', 'cropped', 'column', ...STRAPS, ...SLEEVES],
   default: [
     'a-line', 'column', 'fit-and-flare', 'cocoon', 'trapeze', 'bodycon', ...LEG_SHAPES, 'cropped', ...SLEEVES,
     ...STRAPS, 'peplum', 'asymmetrical-hem', 'v-neck', 'boat-neck', 'mock-neck', 'turtleneck', 'crew-neck',

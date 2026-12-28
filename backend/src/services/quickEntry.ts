@@ -17,7 +17,7 @@ const LISTED_ITEMS = z.object({
 
 const INSTRUCTIONS = `You are a wardrobe assistant. The user will share a free-form stream of consciousness describing clothing or accessory items they own. Extract each distinct item:
 - "title": human-friendly title in Title Case, ideally 3-8 words. Start with the brand if the user names one.
-- "category": the category that fits best.
+- "category": the category that fits best. Gym and lounge clothes go by what they are, such as Tops or Bottoms.
 - "description": one or two short sentences (max 250 characters) that keep every detail the user gave about the item: brand, color, material, size, shape, fit, style and where they wear it. Add nothing that they did not say.
 A suit is separate items: its jacket, its trousers or skirt, and its vest if they name one.
 If no items are found, return an empty list.`;

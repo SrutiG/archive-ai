@@ -9,7 +9,7 @@ export interface OutfitPiece {
 }
 
 /** The order people get dressed in, roughly. Anything else comes after these. */
-const CATEGORY_ORDER = ['Outerwear', 'Tops', 'Activewear', 'Dresses', 'Bottoms', 'Shoes', 'Bags', 'Jewelry'];
+const CATEGORY_ORDER = ['Outerwear', 'Tops', 'Dresses', 'Bottoms', 'Shoes', 'Bags', 'Jewelry'];
 
 const position = ({ item }: OutfitPiece): number => {
   const index = item ? CATEGORY_ORDER.indexOf(item.category) : -1;

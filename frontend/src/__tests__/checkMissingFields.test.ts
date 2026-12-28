@@ -40,7 +40,7 @@ describe('checkMissingFields', () => {
     expect(missingFor({ category: 'Accessories', subCategory })).toContain('warmth');
   });
 
-  it.each(['Swimwear', 'Underwear & Sleepwear', 'Activewear'])('does not ask how dressy %s is', category => {
+  it.each(['Swimwear', 'Underwear & Sleepwear'])('does not ask how dressy %s is', category => {
     expect(missingFor({ category })).not.toContain('dressiness');
   });
 

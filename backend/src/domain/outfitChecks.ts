@@ -11,13 +11,8 @@ const PARTS_BY_CATEGORY: Record<string, OutfitPart[]> = {
   Bags: ['bag'],
 };
 
-const ACTIVEWEAR_BOTTOMS = ['Pants', 'Shorts', 'Leggings', 'Joggers', 'Skirt'];
-
 /** The parts of an outfit that an item covers. Outerwear covers none, because it goes over a top. */
 function partsOf(item: WardrobeItem): OutfitPart[] {
-  if (item.category === 'Activewear') {
-    return ACTIVEWEAR_BOTTOMS.includes(item.subCategory ?? '') ? ['bottom'] : ['top'];
-  }
   return PARTS_BY_CATEGORY[item.category] ?? ['other'];
 }
 

@@ -75,7 +75,6 @@ export const getPlaceholderImage = (category: string): string => {
     'Accessories': '/static/placeholder-women-accessories-jewelry-necklace-pendant.png',
     'Jewelry': '/static/placeholder-women-accessories-jewelry-necklace-pendant.png',
     'Bags': '/static/placeholder-women-accessories-bag.png',
-    'Activewear': '/static/placeholder-women-tops-short-sleeve-crop.png', // Using tops as fallback
     'Underwear': '/static/placeholder-women-tops-short-sleeve-crop.png', // Using tops as fallback
     'Underwear & Sleepwear': '/static/placeholder-women-tops-short-sleeve-crop.png',
     'Swimwear': '/static/placeholder-women-tops-short-sleeve-crop.png',

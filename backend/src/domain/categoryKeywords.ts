@@ -11,7 +11,7 @@ const findCategories = optionFinder(CATEGORIES, {
     'sweatshirt', 'bodysuit',
   ]),
   Bottoms: [
-    ...withPlurals(['pant', 'trouser', 'jean', 'skirt', 'legging', 'jogger', 'sweatpant', 'culotte', 'overall']),
+    ...withPlurals(['pant', 'trouser', 'jean', 'skirt', 'skort', 'legging', 'jogger', 'sweatpant', 'culotte', 'overall']),
     'shorts', 'palazzos',
   ],
   Dresses: withPlurals(['dress', 'gown', 'jumpsuit', 'romper']),
@@ -40,7 +40,6 @@ const findCategories = optionFinder(CATEGORIES, {
     'underwear', 'panties', 'lingerie', 'sleepwear',
   ],
   Swimwear: withPlurals(['swimsuit', 'bikini', 'bathing suit']),
-  Activewear: ['athletic', 'sportswear', 'gym wear', 'workout'],
 });
 
 /** Reads the category from a product's name. The last word counts most: a shirt dress is a dress. */

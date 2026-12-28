@@ -79,14 +79,6 @@ const TYPES: Record<string, { usual: string } & Record<string, string>> = {
     Watch: 'classic wristwatch',
     Tie: 'rolled necktie',
   },
-  Activewear: {
-    usual: 'plain athletic T-shirt',
-    Leggings: 'leggings',
-    Joggers: 'cuffed jogger pants',
-    Shorts: 'athletic shorts',
-    Skirt: 'pleated tennis skirt',
-    Pants: 'straight-leg track pants',
-  },
   'Underwear & Sleepwear': { usual: 'folded cotton pajama set' },
   Swimwear: { usual: 'one-piece swimsuit laid flat' },
 };
