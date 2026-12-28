@@ -125,7 +125,7 @@ describe('adding an item by hand', () => {
   it('says so when it cannot use the camera', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await openForm();
-    await click(/Take Photo/);
+    await click('Use camera');
     await screen.findByText('Could not access camera. Please check permissions.');
   });
 });
@@ -142,7 +142,7 @@ it('turns the camera off when the form is left', async () => {
     { wrapper: ServerData }
   );
   await userEvent.click(screen.getByText('Fill in a form instead'));
-  await click(/Take Photo/);
+  await click('Use camera');
   await screen.findByRole('button', { name: 'Loading...' });
   expect(stop).not.toHaveBeenCalled();
 
@@ -316,9 +316,19 @@ describe('editing an item', () => {
     const { save, onUnsavedChange } = await openForm();
     await choosePhoto('new.png');
     await waitFor(() => expect(preview()?.src).toMatch(/^data:/));
-    screen.getByRole('button', { name: 'Remove New Photo' });
+    screen.getByRole('button', { name: 'Undo' });
     expect(onUnsavedChange).toHaveBeenLastCalledWith(true);
     expect(((await save()) as { photo?: File }).photo?.name).toBe('new.png');
+  });
+
+  it('goes back to the saved photo', async () => {
+    const { onUnsavedChange } = await openForm();
+    const saved = (await screen.findByAltText<HTMLImageElement>('Preview')).src;
+    await choosePhoto('new.png');
+    await waitFor(() => expect(preview()?.src).toMatch(/^data:/));
+    await click('Undo');
+    expect(preview()?.src).toBe(saved);
+    expect(onUnsavedChange).toHaveBeenLastCalledWith(false);
   });
 
   it('says why a change was not saved', async () => {
@@ -406,7 +416,7 @@ describe('editing an item', () => {
   it('removes the photo', async () => {
     const { save, onUnsavedChange } = await openForm();
     await screen.findByAltText('Preview');
-    await click('Remove Photo');
+    await click('Remove');
     expect(preview()).toBeNull();
     expect(onUnsavedChange).toHaveBeenLastCalledWith(true);
     expect(await save()).toMatchObject({ removePhoto: 'true' });

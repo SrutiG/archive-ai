@@ -110,12 +110,6 @@
   border-color: #000;
 }
 
-.photo-options {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-}
-
 .camera-container {
   margin-top: 1rem;
   border: 1px solid #000;
@@ -170,21 +164,6 @@
 .capture-btn:hover {
   background: #fff;
   color: #000;
-}
-
-.preview-container {
-  margin-top: 1rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-}
-
-.preview-image {
-  max-width: 200px;
-  max-height: 200px;
-  object-fit: cover;
-  border: 1px solid #000;
 }
 
 .btn {

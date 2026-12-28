@@ -55,32 +55,6 @@
   padding: 0;
 }
 
-/* Beside the buttons, so that the name is still in view below it */
-.ItemDialog .ItemPhotoField__choices {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.ItemDialog .preview-container {
-  order: -1;
-  flex-shrink: 0;
-  margin: 0;
-  gap: 0.5rem;
-}
-
-.ItemDialog .preview-image {
-  width: 140px;
-  height: 140px;
-}
-
-.ItemDialog .photo-options {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.5rem;
-  margin: 0;
-}
-
 /* Stays in view while the fields scroll under it */
 .ItemDialog .form-actions {
   position: sticky;
