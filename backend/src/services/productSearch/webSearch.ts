@@ -167,7 +167,9 @@ const FOUND_PRODUCTS = objectSchema({
   ),
 });
 
-const PRODUCT_RULES = `- Every product must be a single product page at a retailer, brand or resale site. Leave out category pages, articles, forums and social media.
+/** Image results only come back when a search asks for photos, and most shops block us from reading a photo off their page. */
+const PRODUCT_RULES = `- Make your first search an image search: write "photos" in the query. Prefer products that have an image result, and use the page the image comes from as productUrl.
+- Every product must be a single product page at a retailer, brand or resale site. Leave out category pages, articles, forums and social media.
 - Copy productUrl exactly from the search results. Never guess or build a URL.
 - Copy imageUrl exactly from an image result that shows the same product, otherwise use null.
 - description is one sentence covering color, material and fit. Use null for anything the results do not state.

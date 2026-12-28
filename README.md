@@ -67,7 +67,7 @@ These limits keep costs down. All are optional:
 | `AI_RATE_LIMIT_PER_HOUR` | 30 | Outfits, Explore, pasted lists and shop links, per user |
 | `ITEM_RATE_LIMIT_PER_HOUR` | 120 | Items added one at a time, per user |
 | `FOUND_ITEMS_RATE_LIMIT_PER_HOUR` | 80 | Photos, links and lists read for items, per user |
-| `SEARCH_RATE_LIMIT_PER_HOUR` | 30 | Product searches, per user |
+| `SEARCH_RATE_LIMIT_PER_HOUR` | 80 | Product searches, per user |
 | `PICTURE_RATE_LIMIT_PER_HOUR` | 60 | Pictures of outfits opened or made, per user |
 | `OUTFIT_PICTURES_PER_DAY` | 10 | New pictures of outfits, per user and UTC day |
 | `EXAMPLE_PHOTOS_PER_DAY` | 80 | Pictures made for clothes without a photo |

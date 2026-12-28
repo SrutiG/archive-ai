@@ -8,6 +8,7 @@ import { useLikelyFabrics } from '../hooks/useLikelyFabrics';
 import AddItemModal from '../components/AddItemModal';
 import ListingMatches from '../components/ListingMatches';
 import LoadError from '../components/LoadError';
+import PhotoFinder from '../components/PhotoFinder';
 import MissingFieldsButton from '../components/MissingFieldsButton';
 import MissingFieldsQuiz from '../components/MissingFieldsQuiz';
 
@@ -61,6 +62,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
       ) : (
         <>
           <ListingMatches items={items} onItemUpdated={replaceItem} />
+          <PhotoFinder items={items} onItemUpdated={replaceItem} />
           <ItemList 
             items={items} 
             onItemDeleted={removeItem}

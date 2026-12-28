@@ -1,29 +1,23 @@
-import { useCallback, useRef, useState } from 'react';
-import { reportFailure } from '../utils/errorReports';
-import { findShopVersions, type ShopVersion } from '../utils/shopVersions';
+import { useQuery } from '@tanstack/react-query';
+import { findShopVersions } from '../utils/shopVersions';
 
-/** Shop listings that could be the user's piece. A new search replaces the last one. */
-export function useShopVersions() {
-  const [versions, setVersions] = useState<ShopVersion[] | null>(null);
-  const [isSearching, setIsSearching] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const latestSearch = useRef(0);
+const HOUR_MS = 60 * 60 * 1000;
 
-  const search = useCallback(async (description: string, difference = '') => {
-    const thisSearch = ++latestSearch.current;
-    setIsSearching(true);
-    setError(null);
-    try {
-      const found = await findShopVersions(description, difference);
-      if (thisSearch === latestSearch.current) setVersions(found);
-    } catch (failure) {
-      if (thisSearch !== latestSearch.current) return;
-      reportFailure('Could not search the shops for a piece', failure);
-      setError("We couldn't search the shops. Please try again.");
-    } finally {
-      if (thisSearch === latestSearch.current) setIsSearching(false);
-    }
-  }, []);
+interface ShopSearch {
+  description: string;
+  /** What the versions shown so far had wrong. */
+  difference?: string;
+  enabled: boolean;
+}
 
-  return { versions, isSearching, error, search };
+/** Shop listings that could be the user's piece. Each search costs money, so its answer is kept. */
+export function useShopVersions({ description, difference = '', enabled }: ShopSearch) {
+  const { data: versions, isFetching, isError } = useQuery({
+    queryKey: ['shop versions', description, difference],
+    queryFn: () => findShopVersions(description, difference),
+    enabled,
+    staleTime: HOUR_MS,
+    gcTime: HOUR_MS,
+  });
+  return { versions, isSearching: isFetching, searchFailed: isError };
 }
