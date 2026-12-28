@@ -1,6 +1,7 @@
 import React from 'react';
 import { Heading } from '../design-system';
 import type { SavedOutfit } from '../hooks/useSavedOutfits';
+import { shortenPlan } from '../utils/outfitPlan';
 
 /** What the user asked for and wrote, and what the stylist said about the outfit. Older outfits have only some of these. */
 const SavedOutfitNotes: React.FC<{ outfit: SavedOutfit }> = ({ outfit }) => {
@@ -11,7 +12,7 @@ const SavedOutfitNotes: React.FC<{ outfit: SavedOutfit }> = ({ outfit }) => {
       {prompt && (
         <section>
           <Heading level={4}>What you asked for</Heading>
-          <p>{prompt}</p>
+          <p>{shortenPlan(prompt)}</p>
         </section>
       )}
       {notes && (

@@ -64,6 +64,11 @@ const BodyShapeQuestion: React.FC<BodyShapeQuestionProps> = ({ value, onChange }
   return (
     <fieldset className="ChoiceChips BodyShapeQuestion">
       <legend>{QUESTION}</legend>
+      {(value || isTyping) && (
+        <button type="button" className="ChoiceChips__clear" onClick={() => pick(undefined)} aria-label="Clear body shape">
+            Clear
+        </button>
+      )}
       <small>
         Optional. Visualize uses it with your height and weight, and sends them to OpenAI to draw the mannequin.
       </small>
@@ -79,11 +84,6 @@ const BodyShapeQuestion: React.FC<BodyShapeQuestionProps> = ({ value, onChange }
           <input type="radio" name="bodyShape" checked={isTyping} onChange={describeIt} />
           {SOMETHING_ELSE} <small>Describe it yourself</small>
         </label>
-        {(value || isTyping) && (
-          <button type="button" onClick={() => pick(undefined)} aria-label="Clear body shape">
-            Clear
-          </button>
-        )}
       </div>
       {isTyping && (
         <input

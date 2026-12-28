@@ -1,6 +1,7 @@
 import React from 'react';
 import './GeneratedOutfitsHeader.css';
 import { Button, Heading, Text } from '../design-system';
+import { shortenPlan } from '../utils/outfitPlan';
 
 interface GeneratedOutfitsHeaderProps {
   count: number;
@@ -22,7 +23,7 @@ const GeneratedOutfitsHeader: React.FC<GeneratedOutfitsHeaderProps> = ({
   <header className="GeneratedOutfitsHeader">
     <div className="GeneratedOutfitsHeader__title">
       <Heading level={2}>{`Generated Outfits (${count})`}</Heading>
-      {prompt && <Text variant="description">{prompt}</Text>}
+      {prompt && <Text variant="description">{shortenPlan(prompt)}</Text>}
     </div>
     {picturesLeft !== undefined && (
       <div className="GeneratedOutfitsHeader__pictures">

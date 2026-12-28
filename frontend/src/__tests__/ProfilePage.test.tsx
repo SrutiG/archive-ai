@@ -222,7 +222,7 @@ describe('ProfilePage', () => {
 
   it('converts every measurement to metric', async () => {
     const fetchMock = await openProfile('Body', { 'GET /api/user/profile': { body: { ...SAVED, weight: 131, weightUnit: 'lbs' } } });
-    await pick('Centimeters and kilograms');
+    await pick('Centimeters and kilos');
     expect(field('Height').value).toBe('168');
     expect(field('Weight').value).toBe('59');
     expect(field('Waist').value).toBe('72.4');
@@ -233,8 +233,8 @@ describe('ProfilePage', () => {
 
   it('gets the same numbers back after looking at the other units', async () => {
     await openProfile('Body', { 'GET /api/user/profile': { body: { ...SAVED, weight: 131, weightUnit: 'lbs' } } });
-    await pick('Centimeters and kilograms');
-    await pick('Feet, inches and pounds');
+    await pick('Centimeters and kilos');
+    await pick('Feet and pounds');
     expect(heightInFeet()).toBe('5 ft 6 in');
     expect(field('Weight').value).toBe('131');
     expect(field('Waist').value).toBe('28.5');
@@ -244,7 +244,7 @@ describe('ProfilePage', () => {
     const fetchMock = await openProfile('Body', {
       'GET /api/user/profile': { body: { height: 170, heightUnit: 'cm', waist: 30, measurementsUnit: 'inches' } },
     });
-    expect(isPicked('Centimeters and kilograms')).toBe(true);
+    expect(isPicked('Centimeters and kilos')).toBe(true);
     expect(field('Height').value).toBe('170');
     expect(field('Waist').value).toBe('76.2');
     await userEvent.type(field('Hips'), '90');

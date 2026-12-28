@@ -113,7 +113,7 @@ describe('OutfitsPage', () => {
     ['a pair of shoes', ['Tops', 'Bottoms']],
     ['a pair of shoes', ['Dresses']],
     ['a top and a bottom', ['Shoes', 'Bags']],
-    ['a top and a bottom and a pair of shoes', []],
+    ['a top, a bottom and a pair of shoes', []],
   ])('asks for %s when the wardrobe has only %j', async (missing, categories) => {
     const items = categories.map((category, index) => wardrobeItem(`${index}`, category, category));
     stubServer({ ...baseReplies(), 'GET /api/items': { body: items } });
@@ -517,10 +517,10 @@ describe('OutfitsPage', () => {
       await like();
 
       await screen.findByText('Liked and saved');
-      await userEvent.click(await screen.findByRole('button', { name: /Feedback History \(1\)/ }));
+      await userEvent.click(await screen.findByRole('button', { name: /Your likes and dislikes · 1/ }));
       screen.getByText('Silk Blouse + Lost Hat');
       screen.getByText('"So good"');
-      screen.getByText('Context: Dinner');
+      screen.getByText('You asked for: Dinner');
       const call = fetchMock.mock.calls.find(([url, options]) => url.endsWith('/feedback') && options?.method === 'POST');
       expect(JSON.parse(String(call?.[1]?.body))).toEqual({
         itemIds: ['1', '2'],
@@ -675,7 +675,7 @@ describe('OutfitsPage', () => {
         'DELETE /api/outfits/feedback/f1': { status: 500, body: {} },
       });
       renderPage();
-      await userEvent.click(await screen.findByRole('button', { name: /Feedback History/ }));
+      await userEvent.click(await screen.findByRole('button', { name: /Your likes and dislikes/ }));
       await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
       expect((await screen.findByRole('alert')).textContent).toContain("couldn't delete this feedback");
@@ -690,11 +690,11 @@ describe('OutfitsPage', () => {
       };
       stubServer(replies);
       renderPage();
-      await userEvent.click(await screen.findByRole('button', { name: /Feedback History/ }));
+      await userEvent.click(await screen.findByRole('button', { name: /Your likes and dislikes/ }));
       replies['GET /api/outfits/feedback'] = { body: [] };
       await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
-      await waitFor(() => expect(screen.queryByRole('button', { name: /Feedback History/ })).toBeNull());
+      await waitFor(() => expect(screen.queryByRole('button', { name: /Your likes and dislikes/ })).toBeNull());
     });
   });
 
@@ -955,7 +955,7 @@ describe('OutfitsPage', () => {
       it('goes by the formality that was asked for before the clothes', async () => {
         const prompt = 'Dinner. Formality: formal (dressed up, like for a wedding). Temperature: 50°F';
         await openWith([...OUTFITS, savedOutfit('asked', ['Tee', 'Joggers', 'Sneakers'], { prompt })]);
-        row('Dressed up').getByText(prompt);
+        row('Dressed up').getByText('Dinner. Formal. 50°F');
       });
 
       it('keeps outfits apart when nothing says how dressy they are', async () => {

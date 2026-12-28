@@ -326,3 +326,9 @@
 .PhotoFinder__skip {
   align-self: center;
 }
+
+.PhotoFinder p {
+  margin: 0.75rem 0 0;
+  color: #666;
+  font-size: 0.875rem;
+}

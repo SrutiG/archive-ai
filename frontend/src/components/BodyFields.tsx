@@ -7,8 +7,10 @@ import FeetAndInchesInput from './FeetAndInchesInput';
 import MeasurementInput from './MeasurementInput';
 import MoreMeasurements from './MoreMeasurements';
 
-const US_UNITS = 'Feet, inches and pounds';
-const METRIC_UNITS = 'Centimeters and kilograms';
+const UNIT_CHOICES = [
+  { value: 'us', label: 'Feet and pounds' },
+  { value: 'metric', label: 'Centimeters and kilos' },
+];
 
 const BodyFields: React.FC<ProfileFieldsProps> = ({ profile, onChange }) => {
   const isMetric = unitSystemOf(profile) === 'metric';
@@ -18,9 +20,10 @@ const BodyFields: React.FC<ProfileFieldsProps> = ({ profile, onChange }) => {
       <ChoiceChips
         name="units"
         label="Units"
-        choices={[{ value: US_UNITS }, { value: METRIC_UNITS }]}
-        value={isMetric ? METRIC_UNITS : US_UNITS}
-        onChange={choice => onChange(measurementsOf(inUnits(profile, choice === METRIC_UNITS ? 'metric' : 'us')))}
+        choices={UNIT_CHOICES}
+        value={isMetric ? 'metric' : 'us'}
+        onChange={units => onChange(measurementsOf(inUnits(profile, units === 'metric' ? 'metric' : 'us')))}
+        isJoined
       />
       <div className="height-and-weight">
         {isMetric ? (

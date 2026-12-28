@@ -8,7 +8,7 @@ import SuggestedKindChoices from './SuggestedKindChoices';
 const headingFor = ({ reason, city }: Suggestions): string => {
   if (reason === 'cold') return `It's cold in ${city}`;
   if (reason === 'hot') return `It's hot in ${city}`;
-  return 'Did we miss anything?';
+  return 'Do you own any of these?';
 };
 
 interface SuggestionCardProps {

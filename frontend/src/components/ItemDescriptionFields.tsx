@@ -20,8 +20,8 @@ const ItemDescriptionFields: React.FC<ItemDescriptionFieldsProps> = ({ values, o
         id="description"
         value={values.description}
         onChange={event => onChange({ description: event.target.value })}
-        placeholder="Describe the item (color, style, fabric, etc.) - this helps with outfit generation"
-        rows={3}
+        placeholder="Anything else to know, like how it fits or what you wear it with"
+        rows={2}
         disabled={disabled}
       />
     </div>

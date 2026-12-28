@@ -55,6 +55,7 @@ const PhotoFinder: React.FC<PhotoFinderProps> = ({ items, onItemUpdated }) => {
       <Button variant="secondary" onClick={start}>
         Find photos of {withoutPhoto.length === 1 ? '1 piece' : `${withoutPhoto.length} pieces`}
       </Button>
+      {!current && <p>We look for the real thing in shops, to replace the example photos.</p>}
       {!current && filledMessage}
       {queue && current && (
         <QuizDialog label="Find photos" step={position} onClose={() => setQueue(null)}>

@@ -60,7 +60,7 @@ const withMeaning = (answer: string, choices: PlanChoice[]): string =>
   `${answer} (${meaningOf(answer, choices)})`.toLowerCase();
 
 /**
- * The plan in words. The AI reads this, and the user sees it with saved outfits and feedback.
+ * The plan in words. The AI reads this, and it is kept with saved outfits and feedback.
  * Undefined if nothing was answered.
  */
 export function describePlan(plan: OutfitPlan): string | undefined {
@@ -77,6 +77,17 @@ export function describePlan(plan: OutfitPlan): string | undefined {
     wishes && `Avoid or include: ${wishes}`,
   ];
   return answers.filter(Boolean).join('. ') || undefined;
+}
+
+/** A described plan as the user sees it, without the explanations that are there for the AI. */
+export function shortenPlan(description: string): string {
+  const explained = [
+    ...FORMALITY_CHOICES.map(({ value }) => ({ value, long: `Formality: ${withMeaning(value, FORMALITY_CHOICES)}` })),
+    ...BOLDNESS_CHOICES.map(({ value }) => ({ value, long: `Boldness: ${withMeaning(value, BOLDNESS_CHOICES)}` })),
+  ];
+  return explained
+    .reduce((shorter, { value, long }) => shorter.replace(long, value), description)
+    .replace(/Temperature: (?=-?\d)/, '');
 }
 
 /** The formality that a described plan asks for, if any. */

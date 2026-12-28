@@ -4,6 +4,7 @@ import type { WardrobeItem } from '../App';
 import { useReadyOutfits } from '../hooks/useReadyOutfits';
 import type { SavedOutfit } from '../hooks/useSavedOutfits';
 import type { OutfitPlan } from '../utils/outfitPlan';
+import FoldToggle from './FoldToggle';
 import SavedOutfitCard from './SavedOutfitCard';
 import SavedOutfitDialog from './SavedOutfitDialog';
 
@@ -36,13 +37,10 @@ const ReadyOutfits: React.FC<ReadyOutfitsProps> = ({ plan, outfits, items, onDel
   const opened = ready.find(({ outfit }) => outfit.id === openId);
   return (
     <section className="ReadyOutfits" aria-label="Ready to wear">
-      <button type="button" className="ReadyOutfits__toggle" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
-        <span>
-          <strong>Ready to wear</strong> · {ready.length} saved {ready.length === 1 ? 'outfit' : 'outfits'}
-          {temperatureLabel && ` for ${temperatureLabel}`}
-        </span>
-        <span aria-hidden="true">{isOpen ? '−' : '+'}</span>
-      </button>
+      <FoldToggle isOpen={isOpen} onToggle={() => setIsOpen(!isOpen)}>
+        <strong>Ready to wear</strong> · {ready.length} saved {ready.length === 1 ? 'outfit' : 'outfits'}
+        {temperatureLabel && ` for ${temperatureLabel}`}
+      </FoldToggle>
       {isOpen && (
         <div className="ReadyOutfits__grid">
           {ready.slice(0, MAX_SHOWN).map(({ outfit, pieces }) => (

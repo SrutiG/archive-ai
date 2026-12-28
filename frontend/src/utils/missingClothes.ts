@@ -14,3 +14,7 @@ export function findMissingClothes(items: WardrobeItem[], wearsShoes: boolean): 
   const needed = wearsShoes ? ['a top', 'a bottom', 'a pair of shoes'] : ['a top', 'a bottom'];
   return needed.filter(piece => !covered.has(piece));
 }
+
+/** "a top, a bottom and a pair of shoes" */
+export const listPieces = (pieces: string[]): string =>
+  [pieces.slice(0, -1).join(', '), ...pieces.slice(-1)].filter(Boolean).join(' and ');
