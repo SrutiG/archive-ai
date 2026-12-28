@@ -2,67 +2,135 @@ import React, { useState } from 'react';
 import CollectionsOutlinedIcon from '@mui/icons-material/CollectionsOutlined';
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined';
 import { Button } from '../design-system';
+import './TabBar.css';
 import { readSources, type Source } from '../utils/findItems';
 
 const MAX_TEXT_LENGTH = 2_000;
 
-interface ClothesSourcesProps {
+const TABS = ['Photos', 'Shop links', 'Type a list'] as const;
+
+export interface OtherWaysToAdd {
+  onSearchShops: () => void;
+  onFillInForm: () => void;
+}
+
+interface ClothesSourcesProps extends OtherWaysToAdd {
   onFind: (sources: Source[]) => void;
   onTyping: (isTyping: boolean) => void;
   children: React.ReactNode;
 }
 
 /** Where to find the user's clothes: photos, shop links or a typed list. */
-const ClothesSources: React.FC<ClothesSourcesProps> = ({ onFind, onTyping, children }) => {
-  const [text, setText] = useState('');
-  const sources = readSources(text);
+const ClothesSources: React.FC<ClothesSourcesProps> = ({ onFind, onTyping, onSearchShops, onFillInForm, children }) => {
+  const [openTab, setOpenTab] = useState<(typeof TABS)[number]>('Photos');
+  const [links, setLinks] = useState('');
+  const [list, setList] = useState('');
+  // What was typed under another tab is read too, so that nothing gets lost
+  const sources = [...readSources(links), ...readSources(list)];
 
-  const type = (typed: string) => {
-    setText(typed);
-    onTyping(typed.trim() !== '');
+  const typeLinks = (typed: string) => {
+    setLinks(typed);
+    onTyping((typed + list).trim() !== '');
   };
 
-  const choosePhotos = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const typeList = (typed: string) => {
+    setList(typed);
+    onTyping((links + typed).trim() !== '');
+  };
+
+  const findButton = (
+    <Button onClick={() => onFind(sources)} disabled={sources.length === 0}>
+      Find my pieces
+    </Button>
+  );
+
+  return (
+    <div className="AddClothes">
+      <div className="TabBar" role="group" aria-label="How to add clothes">
+        {TABS.map(tab => (
+          <button key={tab} type="button" aria-pressed={tab === openTab} onClick={() => setOpenTab(tab)}>
+            {tab}
+          </button>
+        ))}
+      </div>
+      <div className="AddClothes__tabs">
+        <div hidden={openTab !== 'Photos'}>
+          <PhotoButtons onChoose={photos => onFind([...photos.map(photo => ({ kind: 'photo' as const, photo })), ...sources])} />
+          <p>One photo can hold several pieces, like a rail or clothes laid on a bed.</p>
+        </div>
+        <div hidden={openTab !== 'Shop links'}>
+          <SourceText
+            label="Paste one link or several"
+            placeholder="https://www.everlane.com/products/..."
+            value={links}
+            onType={typeLinks}
+          />
+          <p>We take the photo, brand and materials from the shop's page.</p>
+          {findButton}
+          <button type="button" className="AddClothes__link" onClick={onSearchShops}>No link? Search shops</button>
+        </div>
+        <div hidden={openTab !== 'Type a list'}>
+          <SourceText
+            label="One piece on each line"
+            placeholder={'Black ankle boots, Everlane\nCream cable cardigan\nWhite linen shirt'}
+            value={list}
+            onType={typeList}
+          />
+          <p>Add the brand if you know it, so we can look for the photo.</p>
+          {findButton}
+        </div>
+      </div>
+      <div className="AddClothes__others">
+        <p>You check every piece before it is added.</p>
+        {children}
+        <button type="button" className="AddClothes__link" onClick={onFillInForm}>Fill in a form instead</button>
+      </div>
+    </div>
+  );
+};
+
+const PhotoButtons: React.FC<{ onChoose: (photos: File[]) => void }> = ({ onChoose }) => {
+  const choose = (event: React.ChangeEvent<HTMLInputElement>) => {
     const photos = [...(event.target.files ?? [])];
     if (photos.length > 0) {
-      // A list that was already typed is read along with the photos
-      onFind([...photos.map(photo => ({ kind: 'photo' as const, photo })), ...sources]);
+      onChoose(photos);
     }
   };
 
   return (
-    <div className="AddClothes">
-      <h3>Show us what you own</h3>
-      <p>Photos, links or a list. Add one piece or thirty, and we'll fill in the details.</p>
-      <div className="AddClothes__photos">
-        <label className="AddClothes__take">
-          <input type="file" accept="image/*" capture="environment" onChange={choosePhotos} />
-          <PhotoCameraOutlinedIcon />
-          Take a photo
-        </label>
-        <label>
-          <input type="file" accept="image/*" multiple onChange={choosePhotos} />
-          <CollectionsOutlinedIcon />
-          Choose photos
-        </label>
-      </div>
-      <p>One photo can hold several pieces, like a rail or clothes on a bed.</p>
-      <label className="AddClothes__list">
-        Or type a list, or paste links
-        <textarea
-          value={text}
-          onChange={event => type(event.target.value)}
-          maxLength={MAX_TEXT_LENGTH}
-          rows={4}
-          placeholder="Cream cable cardigan, white linen shirt, black tee, tan trench from Everlane, black ankle boots"
-        />
+    <div className="AddClothes__photos">
+      <label className="AddClothes__take">
+        <input type="file" accept="image/*" capture="environment" onChange={choose} />
+        <PhotoCameraOutlinedIcon />
+        Take a photo
       </label>
-      <Button onClick={() => onFind(sources)} disabled={sources.length === 0}>
-        Find my pieces
-      </Button>
-      <div className="AddClothes__others">{children}</div>
+      <label>
+        <input type="file" accept="image/*" multiple onChange={choose} />
+        <CollectionsOutlinedIcon />
+        Choose photos
+      </label>
     </div>
   );
 };
+
+interface SourceTextProps {
+  label: string;
+  placeholder: string;
+  value: string;
+  onType: (typed: string) => void;
+}
+
+const SourceText: React.FC<SourceTextProps> = ({ label, placeholder, value, onType }) => (
+  <label className="AddClothes__list">
+    {label}
+    <textarea
+      value={value}
+      onChange={event => onType(event.target.value)}
+      maxLength={MAX_TEXT_LENGTH}
+      rows={4}
+      placeholder={placeholder}
+    />
+  </label>
+);
 
 export default ClothesSources;

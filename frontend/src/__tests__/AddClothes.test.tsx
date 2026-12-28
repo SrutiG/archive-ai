@@ -56,7 +56,8 @@ const openModal = (replies: Parameters<typeof stubServer>[0]) => {
 
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 const findIn = async (text: string) => {
-  await userEvent.type(screen.getByRole('textbox'), text);
+  await click('Type a list');
+  await userEvent.type(screen.getByLabelText('One piece on each line'), text);
   await click('Find my pieces');
 };
 
@@ -82,6 +83,20 @@ describe('adding clothes from photos, links and lists', () => {
     // Blanks are sent, or the server would pay to look for the details again
     expect(sentItems()).toContainEqual(expect.objectContaining({ title: 'Gray Sweater', fabrics: '["wool"]', brand: '', seasons: '[]' }));
     expect(sentItems()).toContainEqual(expect.objectContaining({ title: 'White Sneakers', imageUrl: 'https://shop.test/a.jpg' }));
+  });
+
+  it('also finds what was typed under another tab', async () => {
+    const { sentTo } = openModal({
+      'POST /api/found-items/from-text': { body: { items: [sweater] } },
+      'POST /api/found-items/from-link': { body: { items: [sneakers] } },
+    });
+    await click('Shop links');
+    await userEvent.type(screen.getByLabelText('Paste one link or several'), 'https://shop.test/a');
+    await findIn('gray sweater');
+
+    await screen.findByText('We found 2 pieces');
+    expect(sentTo('/from-link')).toEqual([{ url: 'https://shop.test/a' }]);
+    expect(sentTo('/from-text')).toEqual([{ text: 'gray sweater' }]);
   });
 
   it('gives each piece on a photo its own picture', async () => {
@@ -166,7 +181,7 @@ describe('adding clothes from photos, links and lists', () => {
 
     await screen.findByText('1 piece added to your wardrobe');
     await click('Add more');
-    screen.getByText('Show us what you own');
+    screen.getByLabelText('Choose photos');
   });
 
   describe('finding a photo of a piece', () => {

@@ -61,7 +61,7 @@ describe('WardrobePage', () => {
     renderPage();
     await screen.findByText(/No items yet/);
     await userEvent.click(screen.getByRole('button', { name: '+ Add clothes' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Fill in a form' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fill in a form instead' }));
     await userEvent.type(screen.getByLabelText('Item Title *'), 'black everlane sling bag');
     await userEvent.selectOptions(screen.getByLabelText('Category *'), await screen.findByRole('option', { name: 'Bags' }));
     await userEvent.click(screen.getByRole('button', { name: 'Add Item' }));
@@ -148,7 +148,7 @@ describe('WardrobePage', () => {
     renderPage();
     await screen.findByText(/No items yet/);
     await userEvent.click(screen.getByRole('button', { name: '+ Add clothes' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Fill in a form' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fill in a form instead' }));
     await userEvent.type(screen.getByLabelText('Item Title *'), 'black leather chelsea boots');
     await userEvent.selectOptions(screen.getByLabelText('Category *'), await screen.findByRole('option', { name: 'Shoes' }));
     await userEvent.click(screen.getByRole('button', { name: 'Add Item' }));

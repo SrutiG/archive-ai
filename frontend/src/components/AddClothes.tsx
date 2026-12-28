@@ -3,13 +3,13 @@ import type { WardrobeItem } from '../App';
 import { useFoundItems } from '../hooks/useFoundItems';
 import type { Source } from '../utils/findItems';
 import './AddClothes.css';
-import ClothesSources from './ClothesSources';
+import ClothesSources, { type OtherWaysToAdd } from './ClothesSources';
 import ClothesAdded from './ClothesAdded';
 import FoundItemDetails from './FoundItemDetails';
 import FoundItemPhoto from './FoundItemPhoto';
 import FoundItemList from './FoundItemList';
 
-interface AddClothesProps {
+interface AddClothesProps extends OtherWaysToAdd {
   /** The titles in the user's wardrobe, to point out what they may be adding twice. */
   ownedTitles: string[];
   onItemsAdded: (items: WardrobeItem[]) => void;
@@ -17,12 +17,10 @@ interface AddClothesProps {
   onDone: () => void;
   onUnsavedChange: (hasUnsaved: boolean) => void;
   apiUrl: string;
-  /** Other ways to add an item, shown under the first screen. */
-  children: React.ReactNode;
 }
 
 /** Finds clothes in photos, links and lists, lets the user check and add them, and asks one question about them all. */
-const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onItemUpdated, onDone, onUnsavedChange, apiUrl, children }) => {
+const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onItemUpdated, onDone, onUnsavedChange, apiUrl, ...otherWays }) => {
   const found = useFoundItems();
   const [isListOpen, setIsListOpen] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -96,13 +94,12 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
   }
 
   return (
-    <ClothesSources onFind={find} onTyping={isTyping => onUnsavedChange(isTyping || hasFound)}>
+    <ClothesSources onFind={find} onTyping={isTyping => onUnsavedChange(isTyping || hasFound)} {...otherWays}>
       {hasFound && (
         <button type="button" className="AddClothes__link" onClick={() => setIsListOpen(true)}>
           Back to the pieces we found
         </button>
       )}
-      {children}
     </ClothesSources>
   );
 };

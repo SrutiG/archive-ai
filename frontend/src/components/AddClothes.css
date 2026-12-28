@@ -21,6 +21,43 @@
   line-height: 1.5;
 }
 
+.AddClothes .TabBar {
+  position: static;
+  gap: 0;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+.AddClothes .TabBar button {
+  flex: 1;
+}
+
+/* The tabs share one place, as tall as the tallest, so that nothing moves when another is opened */
+.AddClothes__tabs {
+  display: grid;
+}
+
+.AddClothes__tabs > div {
+  display: flex;
+  flex-direction: column;
+  grid-area: 1 / 1;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.AddClothes__tabs > [hidden] {
+  visibility: hidden;
+}
+
+/* Buttons change slowly, and would still show for a moment in the next tab */
+.AddClothes__tabs > [hidden] * {
+  transition: none;
+}
+
+.AddClothes__tabs .AddClothes__link {
+  align-self: center;
+}
+
 .AddClothes__photos {
   display: flex;
   gap: 0.625rem;
@@ -113,6 +150,13 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.25rem 1.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.AddClothes__others p {
+  flex-basis: 100%;
+  text-align: center;
 }
 
 .AddClothes__link,

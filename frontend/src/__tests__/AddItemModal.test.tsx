@@ -26,7 +26,7 @@ describe('AddItemModal', () => {
   it('keeps a started item when the user decides not to discard it', async () => {
     stubServer({ 'GET /api/categories': { body: ['Tops'] }, 'GET /api/subcategories': { body: {} } });
     const { confirm, onClose, clickOutside } = openModal();
-    await userEvent.click(screen.getByText('Fill in a form'));
+    await userEvent.click(screen.getByText('Fill in a form instead'));
     await userEvent.type(screen.getByLabelText('Item Title *'), 'Silk Blouse');
 
     await clickOutside();
@@ -39,6 +39,7 @@ describe('AddItemModal', () => {
 
   it('closes when the user agrees to discard', async () => {
     const { onClose, clickOutside } = openModal(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Type a list' }));
     await userEvent.type(screen.getByRole('textbox'), 'gray sweater');
 
     await clickOutside();
@@ -63,7 +64,8 @@ describe('AddItemModal', () => {
       'POST /api/items/from-product': { status: 500, body: { error: 'Not added' } },
     });
     const { onClose } = openModal();
-    await userEvent.click(screen.getByText('Search shops'));
+    await userEvent.click(screen.getByRole('button', { name: 'Shop links' }));
+    await userEvent.click(screen.getByText('No link? Search shops'));
     await userEvent.type(screen.getByRole('textbox'), 'turtleneck{Enter}');
     await userEvent.click(await screen.findByText('Ribbed Turtleneck'));
 
