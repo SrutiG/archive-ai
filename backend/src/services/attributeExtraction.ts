@@ -51,7 +51,7 @@ const ITEM_ATTRIBUTES = z.object({
 
 const INSTRUCTIONS = `You are a wardrobe assistant. Read the attributes of one clothing item from its title and description, and from its photo if there is one.
 
-Facts: brand, colors, fabrics, silhouettes, pattern, fit, warmth, sheerness, size, shoeSize.
+Facts: brand, colors, fabrics, silhouettes, pattern, fit, size, shoeSize.
 - Include only what the words state or the photo shows. Do not guess, not even from what the brand is known for.
 - Where the words and the photo disagree, believe the words.
 - The photo can show other clothes too. Read only the item that the title names.
@@ -61,14 +61,15 @@ Facts: brand, colors, fabrics, silhouettes, pattern, fit, warmth, sheerness, siz
 - size is a clothing size, such as "M". For a bag it is Mini, Small, Medium or Large. shoeSize is for shoes only.
 - Use the most specific option: "olive" is olive, not green, and "cream" is cream, not white.
 - silhouettes covers each part that applies: sleeves or straps, neckline, length, rise and leg shape. "sleeveless" goes with the kind of strap when that is known.
-- warmth is how warm it is to wear, such as a "heavy winter coat". A "light gray" item is not lightweight.
 - "Mock neck" is mock-neck, not turtleneck.
 - Use an empty array or null for anything that is neither stated nor shown.
 
 Guess: likelyFabrics. ${LIKELY_FABRICS_RULE} Look at the photo too. Use an empty array when fabrics is not empty.
 
-Judgments: formalities, styleTags, seasons, occasions.
-- Choose every option that clearly suits this kind of item in its material and style.
+Judgments: warmth, sheerness, formalities, styleTags, seasons, occasions.
+- warmth is how warm this kind of item usually is to wear, in its material: a wool sweater is warm, trousers and jeans are medium, a linen shirt is lightweight. A "light gray" item is not lightweight. It is null for jewelry, bags, belts and sunglasses.
+- sheerness is whether skin shows through. Knits, denim, wool and dark clothes are opaque. It is null for shoes, jewelry, bags and accessories, and for clothes that could be either, such as linen, lace, silk or white shirts.
+- For the others, choose every option that clearly suits this kind of item in its material and style.
 - Use an empty array when there is too little to judge.`;
 
 /** Such as "Pairs well with leather skirts", up to the end of the sentence. */

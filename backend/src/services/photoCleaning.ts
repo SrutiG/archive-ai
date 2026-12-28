@@ -49,6 +49,58 @@ export async function cleanPhoto(original: Buffer): Promise<CleanPhoto> {
   }
 }
 
+/** A part of a photo, in shares of its width and height, so that it fits any size of the same photo. */
+export interface PhotoArea {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Turns an area of the photo's square copy into one of the photo itself. */
+export async function fromSquare({ bytes }: Pick<CleanPhoto, 'bytes'>, area: PhotoArea): Promise<PhotoArea> {
+  const { width, height } = await sharp(bytes).metadata();
+  const longest = Math.max(width, height);
+  const across = longest / width;
+  const down = longest / height;
+  const left = Math.min(1, area.left * across);
+  const top = Math.min(1, area.top * down);
+  return {
+    left,
+    top,
+    width: Math.min(1 - left, area.width * across),
+    height: Math.min(1 - top, area.height * down),
+  };
+}
+
+export async function cropPhoto({ bytes }: Pick<CleanPhoto, 'bytes'>, area: PhotoArea): Promise<Buffer> {
+  const photo = sharp(bytes);
+  const { width, height } = await photo.metadata();
+  const left = Math.floor(area.left * width);
+  const top = Math.floor(area.top * height);
+  return photo
+    .extract({
+      left,
+      top,
+      width: Math.max(1, Math.min(width - left, Math.round(area.width * width))),
+      height: Math.max(1, Math.min(height - top, Math.round(area.height * height))),
+    })
+    .toBuffer();
+}
+
+/**
+ * A copy for the AI to point at things in. It measures places along the longer side of a photo, so the
+ * shorter side is filled up with white, to the right or below.
+ */
+export async function toSquareAIPhoto({ bytes }: Pick<CleanPhoto, 'bytes'>): Promise<string> {
+  const square = await sharp(bytes, { limitInputPixels: MAX_PIXELS })
+    .resize({ width: MAX_SIDE_FOR_AI, height: MAX_SIDE_FOR_AI, fit: 'contain', position: 'left top', background: 'white' })
+    .flatten({ background: 'white' })
+    .jpeg()
+    .toBuffer();
+  return `data:image/jpeg;base64,${square.toString('base64')}`;
+}
+
 /** A small copy for the AI to look at, as a `data:` address. */
 export async function toAIPhoto({ bytes }: Pick<CleanPhoto, 'bytes'>): Promise<string> {
   const small = await sharp(bytes, { limitInputPixels: MAX_PIXELS })
