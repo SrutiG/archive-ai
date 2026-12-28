@@ -118,7 +118,7 @@ describe('suggested pieces', () => {
 
   it('asks a plain question when the weather is not the reason, and shows nothing when nothing is missing', async () => {
     await openWardrobe({ 'GET /api/piece-suggestions': { body: { reason: 'extras', kinds: COLD.kinds } } });
-    await screen.findByRole('heading', { name: 'Did we miss anything?' });
+    await screen.findByRole('heading', { name: 'Do you own any of these?' });
     expect(screen.queryByText(/Weather by/)).toBeNull();
     cleanup();
 

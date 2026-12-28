@@ -3,7 +3,9 @@
   border: none;
 }
 
+/* Floats, so that Clear fits beside it and the chips do not move when it appears */
 .ChoiceChips legend {
+  float: left;
   margin-bottom: 0.5rem;
   font-size: 0.75rem;
   font-weight: 500;
@@ -16,6 +18,11 @@
   margin-bottom: 0.75rem;
   color: #666;
   font-size: 0.75rem;
+}
+
+.ChoiceChips > small,
+.ChoiceChips__options {
+  clear: both;
 }
 
 .ChoiceChips__options {
@@ -63,14 +70,19 @@
   border-radius: 50%;
 }
 
-.ChoiceChips__options button {
-  padding: 0.625rem 0.5rem;
+/* The padding makes it easier to tap, and the margin keeps it from pushing the chips down */
+.ChoiceChips__clear {
+  float: left;
+  margin: -0.5rem 0 -0.5rem 0.25rem;
+  padding: 0.5rem;
   border: none;
   background: none;
   color: #000;
   font-family: inherit;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
+  letter-spacing: normal;
   text-decoration: underline;
+  text-transform: none;
   cursor: pointer;
 }
 
@@ -89,12 +101,6 @@
 
 .ChoiceChips--joined .ChoiceChips__options label + label {
   border-left: none;
-}
-
-.ChoiceChips--joined .ChoiceChips__options button {
-  flex: 0 0 100%;
-  padding-left: 0;
-  text-align: left;
 }
 
 .ChoiceChips__options label:has(input:disabled:not(:checked)) {

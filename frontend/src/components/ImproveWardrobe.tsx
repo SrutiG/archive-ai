@@ -5,6 +5,7 @@ import { useItemsWithoutPhoto } from '../hooks/useItemsWithoutPhoto';
 import { useListingMatches } from '../hooks/useListingMatches';
 import { usePieceSuggestions } from '../hooks/usePieceSuggestions';
 import { checkMissingFields } from '../utils/checkMissingFields';
+import FoldToggle from './FoldToggle';
 import ListingMatches from './ListingMatches';
 import PhotoFinder from './PhotoFinder';
 import PieceSuggestions from './PieceSuggestions';
@@ -45,12 +46,9 @@ const ImproveWardrobe: React.FC<ImproveWardrobeProps> = props => {
   const summary = thingsToDo === 1 ? '1 quick thing' : `${thingsToDo} quick things`;
   return (
     <section className="ImproveWardrobe" aria-label="Improve your wardrobe" hidden={isHidden}>
-      <button type="button" className="ImproveWardrobe__toggle" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
-        <span>
-          <strong>Improve your wardrobe</strong> · {thingsToDo === 0 ? 'all done' : summary}
-        </span>
-        <span aria-hidden="true">{isOpen ? '−' : '+'}</span>
-      </button>
+      <FoldToggle isOpen={isOpen} onToggle={() => setIsOpen(!isOpen)}>
+        <strong>Improve your wardrobe</strong> · {thingsToDo === 0 ? 'all done' : summary}
+      </FoldToggle>
       {/* Hidden instead of removed, so that closing it does not lose a way to undo */}
       <div className="ImproveWardrobe__prompts" hidden={!isOpen}>
         <ListingMatches items={items} onItemUpdated={onItemUpdated} />

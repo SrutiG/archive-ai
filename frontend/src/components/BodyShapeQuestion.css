@@ -24,7 +24,3 @@
 .BodyShapeQuestion .ChoiceChips__options .BodyShapeQuestion__ownWords {
   justify-content: center;
 }
-
-.BodyShapeQuestion .ChoiceChips__options button {
-  justify-self: start;
-}

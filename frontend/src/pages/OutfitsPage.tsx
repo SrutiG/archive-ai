@@ -16,7 +16,7 @@ import { useOutfitTries } from '../hooks/useOutfitTries';
 import { useSavedOutfits } from '../hooks/useSavedOutfits';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
 import { useWearsShoes } from '../hooks/useWearsShoes';
-import { findMissingClothes } from '../utils/missingClothes';
+import { findMissingClothes, listPieces } from '../utils/missingClothes';
 import type { OutfitPlan } from '../utils/outfitPlan';
 
 interface OutfitsPageProps {
@@ -118,7 +118,7 @@ const MissingClothes: React.FC<{ items: WardrobeItem[] }> = ({ items }) => {
 
   return (
     <div className="OutfitsPage__missing">
-      <Heading level={2}>Add {findMissingClothes(items, wearsShoes).join(' and ')} first</Heading>
+      <Heading level={2}>Add {listPieces(findMissingClothes(items, wearsShoes))} first</Heading>
       <p>
         An outfit needs {wearsShoes ? 'a top, a bottom and a pair of shoes' : 'a top and a bottom'}. A dress counts as both a
         top and a bottom.

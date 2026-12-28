@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
-import { Button, Message, SectionHeader } from '../design-system';
+import { Button, Message } from '../design-system';
 import type { OutfitFeedback } from '../hooks/useOutfitFeedback';
 import { formatTitleForDisplay } from '../utils/itemTitles';
+import { shortenPlan } from '../utils/outfitPlan';
+import FoldToggle from './FoldToggle';
 
 interface FeedbackHistoryProps {
   history: OutfitFeedback[];
@@ -40,38 +42,35 @@ const FeedbackHistory: React.FC<FeedbackHistoryProps> = ({ history, items, onDel
 
   return (
     <div className="feedback-section">
-      <button className="feedback-toggle-btn" onClick={() => setIsOpen(!isOpen)}>
-        {isOpen ? '▼' : '▶'} Feedback History ({history.length})
-      </button>
+      <FoldToggle isOpen={isOpen} onToggle={() => setIsOpen(!isOpen)}>
+        <strong>Your likes and dislikes</strong> · {history.length}
+      </FoldToggle>
 
       {isOpen && (
-        <div className="feedback-list">
-          <SectionHeader title="Your Feedback" />
-          <div className="feedback-items">
-            {history.map(entry => (
-              <div key={entry.id} className={`feedback-item ${entry.type}`}>
-                <div className="feedback-header">
-                  <span className={`feedback-type ${entry.type}`}>{entry.type === 'like' ? '✓ Liked' : '✗ Disliked'}</span>
-                  <span className="feedback-date">{new Date(entry.createdAt).toLocaleDateString()}</span>
-                  <Button variant="secondary" size="small" onClick={() => handleDelete(entry.id)} className="delete-feedback-btn">
-                    Delete
-                  </Button>
-                </div>
-                {entry.id === notDeletedId && (
-                  <Message tone="error" inline className="feedback-delete-error">
-                    We couldn't delete this feedback. Please try again.
-                  </Message>
-                )}
-                <div className="feedback-outfit">{currentTitles(entry, items).join(' + ')}</div>
-                {entry.feedback && <div className="feedback-text">"{entry.feedback}"</div>}
-                {entry.prompt && (
-                  <div className="feedback-prompt">
-                    <small>Context: {entry.prompt}</small>
-                  </div>
-                )}
+        <div className="feedback-items">
+          {history.map(entry => (
+            <div key={entry.id} className={`feedback-item ${entry.type}`}>
+              <div className="feedback-header">
+                <span className={`feedback-type ${entry.type}`}>{entry.type === 'like' ? '✓ Liked' : '✗ Disliked'}</span>
+                <span className="feedback-date">{new Date(entry.createdAt).toLocaleDateString()}</span>
+                <Button variant="secondary" size="small" onClick={() => handleDelete(entry.id)} className="delete-feedback-btn">
+                  Delete
+                </Button>
               </div>
-            ))}
-          </div>
+              {entry.id === notDeletedId && (
+                <Message tone="error" inline className="feedback-delete-error">
+                  We couldn't delete this feedback. Please try again.
+                </Message>
+              )}
+              <div className="feedback-outfit">{currentTitles(entry, items).join(' + ')}</div>
+              {entry.feedback && <div className="feedback-text">"{entry.feedback}"</div>}
+              {entry.prompt && (
+                <div className="feedback-prompt">
+                  <small>You asked for: {shortenPlan(entry.prompt)}</small>
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       )}
     </div>

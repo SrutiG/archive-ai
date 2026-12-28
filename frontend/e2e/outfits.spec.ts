@@ -29,7 +29,7 @@ test('generates an outfit and saves it', async ({ page }) => {
   await savedOutfit.getByRole('button').click();
   const dialog = page.getByRole('dialog', { name: 'Saved outfit' });
   await expect(dialog).toContainText('Navy Wool Trousers');
-  await expect(dialog).toContainText('Lunch in the park. Boldness: safe (easy, familiar combinations). Temperature: 70°F');
+  await expect(dialog).toContainText('Lunch in the park. Safe. 70°F');
 
   await dialog.getByRole('button', { name: 'Open picture' }).click();
   const visualize = page.getByRole('dialog', { name: 'Your outfit on a mannequin' });

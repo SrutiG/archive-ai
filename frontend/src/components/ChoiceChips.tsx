@@ -20,6 +20,11 @@ interface ChoiceChipsProps {
 const ChoiceChips: React.FC<ChoiceChipsProps> = ({ name, label, choices, value, onChange, onClear, hint, isJoined, disabled }) => (
   <fieldset className={isJoined ? 'ChoiceChips ChoiceChips--joined' : 'ChoiceChips'} disabled={disabled}>
     <legend>{label}</legend>
+    {onClear && value && (
+      <button type="button" className="ChoiceChips__clear" onClick={onClear} aria-label={`Clear ${label.toLowerCase()}`}>
+        Clear
+      </button>
+    )}
     {hint && <small>{hint}</small>}
     <div className="ChoiceChips__options">
       {choices.map(choice => (
@@ -34,11 +39,6 @@ const ChoiceChips: React.FC<ChoiceChipsProps> = ({ name, label, choices, value, 
           {choice.label ?? choice.value}
         </label>
       ))}
-      {onClear && value && (
-        <button type="button" onClick={onClear} aria-label={`Clear ${label.toLowerCase()}`}>
-          Clear
-        </button>
-      )}
     </div>
   </fieldset>
 );

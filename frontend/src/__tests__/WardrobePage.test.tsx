@@ -332,13 +332,13 @@ describe('WardrobePage', () => {
       await openWardrobe();
       await openItem('Silk Blouse');
       await userEvent.type(screen.getByLabelText('Item Title *'), ' II');
-      await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0]);
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
       expect(confirm).toHaveBeenCalledTimes(1);
       screen.getByRole('dialog');
 
       await userEvent.type(screen.getByLabelText('Item Title *'), '{Backspace}{Backspace}{Backspace}');
-      await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0]);
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
       expect(confirm).toHaveBeenCalledTimes(1);
       expect(screen.queryByRole('dialog')).toBeNull();

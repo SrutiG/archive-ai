@@ -2,6 +2,7 @@ import React from 'react';
 import type { SavedOutfit } from '../hooks/useSavedOutfits';
 import { formatSavedDate } from '../utils/savedDate';
 import type { OutfitPiece } from '../utils/outfitPieces';
+import { shortenPlan } from '../utils/outfitPlan';
 import StockPhotoImage from './StockPhotoImage';
 
 interface SavedOutfitCardProps {
@@ -32,7 +33,7 @@ const SavedOutfitCard: React.FC<SavedOutfitCardProps> = ({ outfit, pieces, onOpe
           )
         )}
       </span>
-      {outfit.prompt && <span className="SavedOutfitCard__prompt">{outfit.prompt}</span>}
+      {outfit.prompt && <span className="SavedOutfitCard__prompt">{shortenPlan(outfit.prompt)}</span>}
       <span className="SavedOutfitCard__date">{formatSavedDate(outfit.createdAt)}</span>
     </button>
   </article>

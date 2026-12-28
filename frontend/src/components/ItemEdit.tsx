@@ -53,12 +53,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
 
   return (
     <div className="ItemInput">
-      <div className="edit-header">
-        <SectionHeader title="Edit Item" />
-        <Button variant="secondary" size="medium" onClick={onCancel} disabled={loading}>
-          Cancel
-        </Button>
-      </div>
+      <SectionHeader title="Edit Item" />
       <form onSubmit={handleSubmit}>
         <ItemNameFields values={values} onChange={change} disabled={loading} />
         {isWorn(values) && <ComfortField values={values} onChange={change} disabled={loading} />}

@@ -75,7 +75,7 @@ describe('adding an item by hand', () => {
     await userEvent.selectOptions(field('Category *'), 'Tops');
     await userEvent.selectOptions(field('Sub-category'), 'Tees');
     await userEvent.type(field('Description'), 'Soft and light');
-    await userEvent.type(measurement('Size (e.g., S, M, L, XL)'), '8');
+    await userEvent.type(measurement('Size'), '8');
     await userEvent.type(measurement('Chest (inches)'), '38');
     await choosePhoto('blouse.png');
     await waitFor(() => expect(preview()?.src).toMatch(/^data:/));
@@ -198,7 +198,7 @@ describe('editing an item', () => {
 
     it('asks nothing about the size, warmth or sheerness of sunglasses', async () => {
       await openDetails('Cat Eye Sunglasses', 'Accessories', 'Sunglasses');
-      expect(screen.queryByText('Measurements (Optional)')).toBeNull();
+      expect(screen.queryByText('Size')).toBeNull();
       expect([shown('Warmth'), shown('Sheerness'), shown('Formalities')]).toEqual([false, false, true]);
     });
 
@@ -210,7 +210,7 @@ describe('editing an item', () => {
     it('asks for a shoe size, and not for a clothing size', async () => {
       await openDetails('Chelsea Boots', 'Shoes', 'Boots');
       screen.getByText(/^Shoe Size/);
-      expect(screen.queryByText('Size (e.g., S, M, L, XL)')).toBeNull();
+      expect(screen.queryByText('Size')).toBeNull();
     });
 
     it('offers the heel and height of boots', async () => {
@@ -331,7 +331,7 @@ describe('editing an item', () => {
   it('clears what the user empties', async () => {
     const { save } = await openForm();
     await userEvent.clear(field('Description'));
-    await userEvent.clear(measurement('Size (e.g., S, M, L, XL)'));
+    await userEvent.clear(measurement('Size'));
     await userEvent.clear(measurement('Chest (inches)'));
     await click(/More details/);
     await click('Clear Brand');

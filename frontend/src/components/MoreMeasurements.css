@@ -27,7 +27,8 @@
   text-transform: none;
 }
 
-.MoreMeasurements .profile-grid {
+.MoreMeasurements .profile-grid,
+.MoreMeasurements .measurements-grid {
   padding: 0.5rem 0.75rem 0.75rem;
 }
 
