@@ -18,7 +18,10 @@ beforeEach(() => {
 });
 // jsdom has no scrollIntoView
 Element.prototype.scrollIntoView = vi.fn();
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const sweater = { title: 'Gray Sweater', category: 'Tops', colors: ['gray'], likelyFabrics: ['wool'], warmth: 'warm' };
 const sneakers = { title: 'White Sneakers', category: 'Shoes', imageUrl: 'https://shop.test/a.jpg' };
@@ -117,6 +120,20 @@ describe('adding clothes from photos, links and lists', () => {
     await waitFor(() => expect(sentItems()).toHaveLength(1));
     expect((sentItems()[0].photo as File).name).toBe('part.jpg');
     expect(sentItems()[0].photoArea).toBeUndefined();
+  });
+
+  it('shows what one photo can hold until the user has added pieces from one', async () => {
+    openModal({
+      'POST /api/found-items/from-photo': { body: { items: [sneakers] } },
+      'POST /api/items': { body: wardrobeItem('1', 'White Sneakers', 'Shoes') },
+    });
+    screen.getByText('One photo, many pieces');
+    await userEvent.upload(screen.getByLabelText('Choose photos'), new File(['x'], 'rail.jpg', { type: 'image/jpeg' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add 1 piece' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Add more' }));
+    expect(screen.queryByText('One photo, many pieces')).toBeNull();
+    screen.getByText(/One photo can hold several pieces/);
   });
 
   it('lets the user correct a piece and leave another out', async () => {

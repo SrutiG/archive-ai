@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { WardrobeItem } from '../App';
 import { useFoundItems } from '../hooks/useFoundItems';
 import type { Source } from '../utils/findItems';
+import { retirePhotoExample } from '../utils/photoExample';
 import './AddClothes.css';
 import ClothesSources, { type OtherWaysToAdd } from './ClothesSources';
 import ClothesAdded from './ClothesAdded';
@@ -39,8 +40,10 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
   };
 
   const addAll = async () => {
+    const hasPhotos = found.items.some(({ photo }) => photo);
     const added = await found.addAll();
     if (added.length === 0) return;
+    if (hasPhotos) retirePhotoExample();
     onItemsAdded(added);
     setAddedItems(current => [...current, ...added]);
   };

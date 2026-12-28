@@ -19,7 +19,7 @@ describe('WardrobePage', () => {
     renderPage();
 
     await screen.findByText(/Your items are safe/);
-    expect(screen.queryByText(/No items yet/)).toBeNull();
+    expect(screen.queryByText(/Start with one photo/)).toBeNull();
 
     replies['GET /api/items'] = { body: [wardrobeItem('1', 'Silk Blouse', 'Tops')] };
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -32,7 +32,7 @@ describe('WardrobePage', () => {
     stubServer({ 'GET /api/items': { body: [] } });
     renderPage();
 
-    await screen.findByText('No items yet');
+    await screen.findByText('Start with one photo');
     expect(screen.queryByRole('button', { name: /^Improve your wardrobe/ })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Add your first pieces' }));
     screen.getByRole('dialog', { name: 'Add clothes' });
@@ -59,7 +59,7 @@ describe('WardrobePage', () => {
       'PUT /api/items/9': { body: {} },
     });
     renderPage();
-    await screen.findByText(/No items yet/);
+    await screen.findByText(/Start with one photo/);
     await userEvent.click(screen.getByRole('button', { name: '+ Add clothes' }));
     await userEvent.click(screen.getByRole('button', { name: 'Fill in a form instead' }));
     await userEvent.type(screen.getByLabelText('Item Title *'), 'black everlane sling bag');
@@ -146,7 +146,7 @@ describe('WardrobePage', () => {
     });
     stubServer({ 'GET /api/items': { body: [] }, 'GET /api/categories': { body: ['Shoes'] }, 'GET /api/subcategories': { body: {} }, 'POST /api/items': { body: boots } });
     renderPage();
-    await screen.findByText(/No items yet/);
+    await screen.findByText(/Start with one photo/);
     await userEvent.click(screen.getByRole('button', { name: '+ Add clothes' }));
     await userEvent.click(screen.getByRole('button', { name: 'Fill in a form instead' }));
     await userEvent.type(screen.getByLabelText('Item Title *'), 'black leather chelsea boots');
