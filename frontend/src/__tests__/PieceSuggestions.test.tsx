@@ -46,13 +46,18 @@ const openWardrobe = async (replies: Parameters<typeof stubServer>[0] = {}) => {
 };
 const card = () => screen.findByRole('region', { name: 'Suggestions' });
 const click = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
+const openCard = () => click('Tap what I own');
 const callsTo = (fetchMock: ReturnType<typeof stubServer>, method: string, path: string) =>
   fetchMock.mock.calls.filter(([url, options]) => (options?.method ?? 'GET') === method && String(url).endsWith(path));
 
 describe('suggested pieces', () => {
   it('adds what the user taps, with its details, and can undo it', async () => {
     const fetchMock = await openWardrobe();
-    within(await card()).getByRole('heading', { name: "It's cold in Portland" });
+    const suggestions = within(await card());
+    suggestions.getByRole('heading', { name: "It's cold in Portland" });
+    suggestions.getByText('Scarves, gloves');
+    expect(suggestions.queryByRole('button', { name: 'Black wool' })).toBeNull();
+    await openCard();
 
     await click('Black wool');
     await click('Add 1 piece');
@@ -72,6 +77,7 @@ describe('suggested pieces', () => {
 
   it('adds a piece that the user describes', async () => {
     const fetchMock = await openWardrobe({ 'POST /api/found-items/from-text': { body: { items: [scarf] } } });
+    await openCard();
     await userEvent.click(within(await screen.findByRole('group', { name: 'Scarves' })).getByRole('button', { name: 'Something else' }));
     await userEvent.type(screen.getByLabelText('Describe it in a few words'), 'long with fringe');
     await click('Add 1 piece');
@@ -82,6 +88,7 @@ describe('suggested pieces', () => {
 
   it('names what could not be added', async () => {
     await openWardrobe({ 'POST /api/items': { status: 500, body: { error: 'no' } } });
+    await openCard();
     await click('Black wool');
     await click('Add 1 piece');
     expect((await screen.findByRole('alert')).textContent).toMatch(/couldn't add Black Wool Scarf/);
@@ -90,6 +97,7 @@ describe('suggested pieces', () => {
 
   it('remembers what the user does not own, and can undo it', async () => {
     const fetchMock = await openWardrobe();
+    await openCard();
     await click("Don't own any Gloves");
     expect(screen.queryByRole('button', { name: 'Black leather' })).toBeNull();
     expect(callsTo(fetchMock, 'PUT', '/not-owned/gloves')).toHaveLength(1);

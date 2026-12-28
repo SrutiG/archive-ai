@@ -21,8 +21,16 @@ interface SuggestionCardProps {
   onDone: (added: WardrobeItem[]) => void;
 }
 
+/** "Earrings, sunglasses, belts" */
+const listKinds = (kinds: SuggestedKind[]): string => {
+  const names = kinds.map(({ name }) => name).join(', ');
+  return names.charAt(0) + names.slice(1).toLowerCase();
+};
+
+/** Starts closed, because the wardrobe is below it. */
 const SuggestionCard: React.FC<SuggestionCardProps> = ({ suggestions, onNotOwned, onDismiss, onItemsAdded, onDone }) => {
   const [answers, setAnswers] = useState<Record<string, KindAnswer>>({});
+  const [isOpen, setIsOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,8 +75,8 @@ const SuggestionCard: React.FC<SuggestionCardProps> = ({ suggestions, onNotOwned
         ×
       </button>
       <h2>{headingFor(suggestions)}</h2>
-      <p>Tap what you own, and we'll add it.</p>
-      {suggestions.kinds.map(kind => (
+      <p>{isOpen ? "Tap what you own, and we'll add it." : listKinds(suggestions.kinds)}</p>
+      {isOpen && suggestions.kinds.map(kind => (
         <SuggestedKindChoices
           key={kind.id}
           kind={kind}
@@ -79,9 +87,15 @@ const SuggestionCard: React.FC<SuggestionCardProps> = ({ suggestions, onNotOwned
         />
       ))}
       {error && <Message tone="error" inline>{error}</Message>}
-      <Button variant="primary" size="medium" onClick={handleAdd} disabled={adding || picks.length === 0}>
-        {adding ? 'Adding...' : `Add ${picks.length === 0 ? 'to my wardrobe' : countPieces(picks.length)}`}
-      </Button>
+      {isOpen ? (
+        <Button variant="primary" size="medium" onClick={handleAdd} disabled={adding || picks.length === 0}>
+          {adding ? 'Adding...' : `Add ${picks.length === 0 ? 'to my wardrobe' : countPieces(picks.length)}`}
+        </Button>
+      ) : (
+        <Button variant="secondary" size="medium" onClick={() => setIsOpen(true)} className="SuggestionCard__open">
+          Tap what I own
+        </Button>
+      )}
       {suggestions.city && (
         <small>
           Weather by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a>
