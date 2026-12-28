@@ -55,7 +55,6 @@ describe('checkMissingFields', () => {
     const sandals = { title: 'Cork Sandals', category: 'Shoes', subCategory: 'Sandals' };
     expect(askAbout('warmth', item(sandals))).toBe('Would you wear your Cork Sandals on a hot day?');
     expect(labels(sandals)).toEqual(['Yes', 'No']);
-    expect(labels({ category: 'Shoes', subCategory: 'Boots' })).toEqual(['Hot days', 'Mild days', 'Cold days']);
   });
 
   it('asks how high boots and heels are, and not sneakers', () => {
@@ -107,7 +106,6 @@ describe('checkMissingFields', () => {
     { category: 'Outerwear', subCategory: 'Vest' },
     { category: 'Outerwear', subCategory: 'Jacket', title: 'Merino Cardigan' },
     { category: 'Tops', subCategory: 'Tees', sheerness: 'sheer' },
-    { category: 'Bottoms', subCategory: 'Skirt', sheerness: 'semi-sheer' },
   ])('asks how %o is layered', kind => {
     expect(missingFor(kind)).toContain('layering');
     expect(missingFor({ ...kind, layering: 'alone' })).not.toContain('layering');
@@ -116,6 +114,7 @@ describe('checkMissingFields', () => {
   it.each<Partial<WardrobeItem>>([
     { category: 'Tops', subCategory: 'Tees', sheerness: 'opaque' },
     { category: 'Outerwear', subCategory: 'Coat' },
+    { category: 'Bottoms', subCategory: 'Skirt', sheerness: 'semi-sheer' },
     { category: 'Accessories', subCategory: 'Tights', sheerness: 'sheer' },
   ])('does not ask how %o is layered', kind => {
     expect(missingFor(kind)).not.toContain('layering');

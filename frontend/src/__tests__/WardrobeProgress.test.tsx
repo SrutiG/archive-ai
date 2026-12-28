@@ -47,14 +47,16 @@ describe('WardrobeProgress', () => {
     screen.getByText("What's the color of Silver Ring?");
     await choose('Silver');
     await screen.findByText('When would you wear your Ankle Boots?');
-    await choose('Cold days');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Mild days' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Cold days' }));
+    await choose('Save');
     await screen.findByText("What's the color of Wool Coat?");
     await choose('Black');
 
     await screen.findByText('2 more complete');
     expect(saved()).toEqual([
       ['ring', { colors: ['silver'] }],
-      ['boots', { warmth: 'warm' }],
+      ['boots', { warmth: 'medium', seasons: ['spring', 'fall', 'winter'] }],
       ['coat', { colors: ['black'] }],
     ]);
     await choose('Keep going');
@@ -92,22 +94,24 @@ describe('WardrobeProgress', () => {
     });
   });
 
-  it('tells how warm many pieces are from two picks', async () => {
+  it('tells how warm many pieces are from two picks, and a piece can be in both', async () => {
     const pieces = ['Parka', 'Sundress', 'Jeans', 'Loafers'].map(title =>
       wardrobeItem(title, title, 'Shoes', { ...KNOWN, colors: ['black'], warmth: undefined })
     );
     const { saved } = await openRound(pieces);
     screen.getByText('Which would you wear in the snow?');
     await choose('Parka');
-    await choose('Just this one');
+    await choose('Loafers');
+    await choose('These 2');
     screen.getByText('And which are for hot days?');
-    expect(screen.queryByRole('button', { name: 'Parka' })).toBeNull();
     await choose('Sundress');
-    await choose('Just this one');
+    await choose('Loafers');
+    await choose('These 2');
 
     await screen.findByText('4 more complete');
     expect(Object.fromEntries(saved())).toEqual({
-      Parka: { warmth: 'warm' }, Sundress: { warmth: 'lightweight' }, Jeans: { warmth: 'medium' }, Loafers: { warmth: 'medium' },
+      Parka: { warmth: 'warm' }, Sundress: { warmth: 'lightweight' }, Jeans: { warmth: 'medium' },
+      Loafers: { warmth: 'lightweight', seasons: ['all-season'] },
     });
   });
 
@@ -116,11 +120,11 @@ describe('WardrobeProgress', () => {
       wardrobeItem(title, title, 'Tops', { ...KNOWN, subCategory: 'Sweaters', colors: ['black'], silhouettes: ['v-neck', 'cropped'] })
     );
     const { saved } = await openRound(pieces);
-    screen.getByText('Which would you wear over another piece?');
+    screen.getByText('Which would you wear over another top?');
     await choose('Cardigan');
     await choose('Shirt');
     await choose('These 2');
-    screen.getByText('And which under another piece?');
+    screen.getByText('And which under another top?');
     await choose('Shirt');
     await choose('Turtleneck');
     await choose('These 2');

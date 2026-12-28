@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
-import { Message } from '../design-system';
+import { Button, Message } from '../design-system';
 import type { MissingField } from '../utils/checkMissingFields';
 import { reportFailure } from '../utils/errorReports';
 import { askAbout, getAnswerOptions, toItemChange, type ChoiceField } from '../utils/missingFieldAnswers';
+import { isOnlyForHotDaysOrNot } from '../utils/questionFit';
 import { changeItem } from '../utils/saveItem';
+import { toWeatherChange, WEATHERS } from '../utils/wornInWeather';
 import MaterialQuestion from './MaterialQuestion';
+import MultiChoiceChips from './MultiChoiceChips';
 import StockPhotoImage from './StockPhotoImage';
 
 interface ChoiceQuestionProps {
@@ -46,6 +49,8 @@ interface DetailQuestionProps {
 const DetailQuestion: React.FC<DetailQuestionProps> = ({ item, field, onItemUpdated, onNext, apiUrl }) => {
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [pickedWeathers, setPickedWeathers] = useState<string[]>([]);
+  const asksForWeathers = field === 'warmth' && !isOnlyForHotDaysOrNot(item);
 
   const answerWith = async (change: Partial<WardrobeItem>) => {
     setSaving(true);
@@ -66,13 +71,23 @@ const DetailQuestion: React.FC<DetailQuestionProps> = ({ item, field, onItemUpda
       <div className="missing-fields-quiz-item-image">
         <StockPhotoImage item={item} apiUrl={apiUrl} />
       </div>
-      {field === 'material' ? (
-        <MaterialQuestion item={item} onAnswer={answerWith} disabled={saving} />
-      ) : (
+      {field === 'material' && <MaterialQuestion item={item} onAnswer={answerWith} disabled={saving} />}
+      {asksForWeathers && (
+        <>
+          <div className="missing-fields-quiz-question">When would you wear your {item.title}?</div>
+          <MultiChoiceChips label="Pick all that fit" choices={WEATHERS} values={pickedWeathers} onChange={setPickedWeathers} disabled={saving} />
+        </>
+      )}
+      {field !== 'material' && !asksForWeathers && (
         <ChoiceQuestion item={item} field={field} onAnswer={answerWith} disabled={saving} />
       )}
       {saveFailed && <Message tone="error" inline className="missing-fields-quiz-error">That answer wasn't saved. Please try again.</Message>}
       <div className="missing-fields-quiz-actions">
+        {asksForWeathers && (
+          <Button onClick={() => answerWith(toWeatherChange(pickedWeathers))} disabled={saving || pickedWeathers.length === 0}>
+            Save
+          </Button>
+        )}
         {field === 'material' ? (
           <button className="skip-button" onClick={() => answerWith({ likelyFabrics: [] })} disabled={saving}>
             Not sure
