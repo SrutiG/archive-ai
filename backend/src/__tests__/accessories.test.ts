@@ -11,8 +11,14 @@ it.each([
   ['Long Plaid Scarf', 'Scarf'],
   ['Brown Leather Gloves', 'Gloves'],
   ['Red Mittens', 'Gloves'],
-  ['Baseball Cap', 'Hat'],
-  ['Straw Hats', 'Hat'],
+  ["Atlanta Dream Women's Baseball Cap", 'Baseball Cap'],
+  ['Black Trucker Hat', 'Baseball Cap'],
+  ['Tweed Newsboy Cap', 'Flat Cap'],
+  ['Red Beret', 'Beret'],
+  ['Straw Hats', 'Sun Hat'],
+  ['Wide-Brim Wool Fedora', 'Hat'],
+  ['Black Hat', 'Hat'],
+  ['Knit Cap', 'Beanie'],
   ['Tortoise Hair Clip', 'Hair Accessory'],
 ])('files "%s" under %s, which the forms offer', (title, type) => {
   expect(typeOf(title)).toBe(type);
@@ -28,7 +34,7 @@ it('does not see a hat in words such as "that"', () => {
   expect(typeOf('Key Ring', 'One that I take everywhere')).toBe('Other');
 });
 
-it.each(['Beanie', 'Headband', 'Earmuffs', 'Scarf', 'Gloves'] as const)('offers soft materials for %s, and no gems', subCategory => {
+it.each(['Beanie', 'Headband', 'Earmuffs', 'Baseball Cap', 'Hat', 'Scarf', 'Gloves'] as const)('offers soft materials for %s, and no gems', subCategory => {
   const kind = { category: 'Accessories', subCategory };
   expect(keepSuitable(['wool', 'fleece', 'faux-fur', 'diamond'], kind)).toEqual(['wool', 'fleece', 'faux-fur']);
 });

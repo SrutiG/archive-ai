@@ -1,3 +1,4 @@
+import { HAT_TYPES } from './hats';
 import type { ItemKind } from '../utils/questionFit';
 
 const TOP = [
@@ -64,7 +65,7 @@ const DISCOMFORTS: Record<string, string[]> = {
   Beanie: HEADWEAR,
   Headband: HEADWEAR,
   Earmuffs: HEADWEAR,
-  Hat: HEADWEAR,
+  ...Object.fromEntries(HAT_TYPES.map(type => [type, HEADWEAR])),
   Sunglasses: ['Pinches my nose', 'Squeezes my head', 'Slides down', 'Heavy'],
   'Hair Accessory': ['Pulls my hair', 'Digs in', 'Slips out', 'Heavy'],
 };

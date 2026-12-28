@@ -1,11 +1,12 @@
 import type { WardrobeItem } from '../App';
+import { HAT_TYPES, WARM_OR_NOT_HATS } from '../constants/hats';
 import { BOTTOM_LENGTHS, PANTS_LENGTHS, SKIRT_LENGTHS, TOP_LENGTHS } from '../constants/silhouetteGroups';
 
 export type ItemKind = Pick<WardrobeItem, 'category' | 'subCategory'>;
 
 const CLOTHES = ['Tops', 'Bottoms', 'Dresses', 'Dresses & One-Pieces', 'Outerwear'];
 /** Leaves out "Other", which holds jewelry that was saved as an accessory. */
-const WARM_OR_NOT_ACCESSORIES = ['Beanie', 'Earmuffs', 'Headband', 'Hat', 'Scarf', 'Gloves', 'Tights', 'Socks'];
+const WARM_OR_NOT_ACCESSORIES = ['Beanie', 'Earmuffs', 'Headband', ...WARM_OR_NOT_HATS, 'Scarf', 'Gloves', 'Tights', 'Socks'];
 
 /** Whether pieces of this kind can be warmer or cooler, so that it is worth asking. */
 export function canBeWarm({ category, subCategory = '' }: ItemKind): boolean {
@@ -16,8 +17,8 @@ export function canBeWarm({ category, subCategory = '' }: ItemKind): boolean {
 /** Whether it goes on the body, so that it can feel good or bad to wear. */
 export const isWorn = ({ category }: ItemKind): boolean => category !== 'Bags';
 
-/** Whether to ask how long it is comfortable. The same kinds touch enough skin as keep someone warm, so not a ring or a belt. */
-export const canBeUncomfortable = canBeWarm;
+/** Whether to ask how long it is comfortable. Leaves out what is hardly felt, such as a ring or a belt. */
+export const canBeUncomfortable = (item: ItemKind): boolean => canBeWarm(item) || HAT_TYPES.includes(item.subCategory ?? '');
 
 /** Boots may be lined, but nobody asks how warm a sandal is. Those are for hot days or they are not. */
 export const isOnlyForHotDaysOrNot = ({ category, subCategory }: ItemKind): boolean =>

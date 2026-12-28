@@ -31,6 +31,11 @@ export type WardrobeSubCategory =
   | 'Beanie'
   | 'Headband'
   | 'Earmuffs'
+  | 'Baseball Cap'
+  | 'Bucket Hat'
+  | 'Sun Hat'
+  | 'Beret'
+  | 'Flat Cap'
   | 'Hat'
   | 'Scarf'
   | 'Gloves'
@@ -116,7 +121,13 @@ const CATEGORY_SUBCATEGORY_DEFINITIONS: Record<string, SubcategoryDefinition[]> 
     { name: 'Beanie', keywords: ['beanie', 'toque', 'knit cap', 'skull cap'] },
     { name: 'Headband', keywords: ['headband', 'head band', 'ear warmer'] },
     { name: 'Earmuffs', keywords: ['earmuff', 'ear muff'] },
-    { name: 'Hat', keywords: ['hat', 'fedora', 'beret', 'cap', 'bucket'] },
+    { name: 'Bucket Hat', keywords: ['bucket'] },
+    { name: 'Sun Hat', keywords: ['sun hat', 'sunhat', 'straw hat', 'floppy hat', 'wide-brim hat', 'wide brim hat'] },
+    { name: 'Beret', keywords: ['beret'] },
+    // Before the baseball cap, which gets every other cap
+    { name: 'Flat Cap', keywords: ['flat cap', 'newsboy', 'baker boy'] },
+    { name: 'Baseball Cap', keywords: ['cap', 'baseball hat', 'trucker hat', 'dad hat', 'snapback', 'visor'] },
+    { name: 'Hat', keywords: ['hat', 'fedora'] },
     { name: 'Scarf', keywords: ['scarf', 'shawl', 'wrap'] },
     { name: 'Gloves', keywords: ['glove', 'mittens', 'mitten'] },
     { name: 'Tights', keywords: ['tight', 'hosiery'] },

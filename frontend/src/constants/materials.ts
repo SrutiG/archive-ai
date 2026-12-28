@@ -1,6 +1,7 @@
 import type { WardrobeFabricOption, WardrobeItem } from '../App';
 import type { AutocompleteOption } from '../components/AttributeAutocomplete';
 import { buildOptions } from './wardrobeAttributes';
+import { HAT_TYPES } from './hats';
 
 /** Materials to pick from at a glance, under a heading when there are several groups. */
 export interface MaterialGroup {
@@ -60,7 +61,7 @@ const BY_ACCESSORY: Record<string, MaterialGroup[]> = {
   Beanie: SOFT_ACCESSORIES,
   Headband: SOFT_ACCESSORIES,
   Earmuffs: SOFT_ACCESSORIES,
-  Hat: SOFT_ACCESSORIES,
+  ...Object.fromEntries(HAT_TYPES.map(type => [type, SOFT_ACCESSORIES])),
   Scarf: SOFT_ACCESSORIES,
   Gloves: SOFT_ACCESSORIES,
   Tie: SOFT_ACCESSORIES,
