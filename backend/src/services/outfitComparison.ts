@@ -93,7 +93,7 @@ export async function answerPastRequest(
 ): Promise<string[][]> {
   const taste = await loadTaste(userId);
   const isAboutAnotherRequest = (outfit: { prompt?: string }) => outfit.prompt?.trim() !== prompt;
-  const outfits = await OUTFIT_GENERATORS[strategy].makeOutfits({
+  const { outfits } = await OUTFIT_GENERATORS[strategy].makeOutfits({
     ...taste,
     savedOutfits: taste.savedOutfits.filter(isAboutAnotherRequest),
     feedback: taste.feedback.filter(isAboutAnotherRequest),

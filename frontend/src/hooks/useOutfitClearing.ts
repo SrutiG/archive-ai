@@ -10,7 +10,7 @@ interface ClearedPlan {
 /** Empties the form and removes the outfits in one go. Both can come back until the next set, because a set uses one of the day's tries. */
 export function useOutfitClearing(
   request: ReturnType<typeof useOutfitRequest>,
-  { outfits, prompt, plan, selectedItemIds, setGenerated }: ReturnType<typeof useGeneratedOutfits>
+  { outfits, warning, prompt, plan, selectedItemIds, setGenerated }: ReturnType<typeof useGeneratedOutfits>
 ) {
   const [cleared, setCleared] = useState<ClearedPlan | null>(null);
   const hasOutfits = outfits.length > 0;
@@ -22,7 +22,7 @@ export function useOutfitClearing(
       hadOutfits: hasOutfits,
       restore: () => {
         restoreRequest();
-        if (hasOutfits) setGenerated({ outfits, prompt, plan, selectedItemIds });
+        if (hasOutfits) setGenerated({ outfits, warning, prompt, plan, selectedItemIds });
         setCleared(null);
       },
     });

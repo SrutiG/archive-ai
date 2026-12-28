@@ -43,11 +43,11 @@ export function useOutfitRequest(onGenerated: (generated: GeneratedSet) => void)
     try {
       const prompt = describePlan(requested);
       const response = await apiPost('/api/outfits/generate', { prompt, selectedItemIds, comfort: requested.comfort });
-      const answer: { outfits: GeneratedOutfit[]; error?: string } = await response.json();
+      const answer: { outfits: GeneratedOutfit[]; warning?: string; error?: string } = await response.json();
       if (!response.ok) {
         throw new Error(answer.error || 'Failed to generate outfits');
       }
-      onGenerated({ outfits: answer.outfits, prompt, plan: requested, selectedItemIds });
+      onGenerated({ outfits: answer.outfits, warning: answer.warning, prompt, plan: requested, selectedItemIds });
       return true;
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Failed to generate outfits');

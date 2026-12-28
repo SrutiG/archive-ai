@@ -72,6 +72,19 @@ describe('OutfitsPage', () => {
     await screen.findByText('Sharp and simple.');
   });
 
+  it('says when the clothes are not warm enough for the weather, also after clearing is undone', async () => {
+    const warning = 'These may not keep you warm in this weather.';
+    stubServer({ ...baseReplies(), 'POST /api/outfits/generate': { body: { ...GENERATED, warning } } });
+    renderPage();
+    await generate();
+    await screen.findByText(warning);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(screen.queryByText(warning)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Undo/ }));
+    await screen.findByText(warning);
+  });
+
   it('shows outfits that finished while the user was on another page', async () => {
     let finish: (response: Response) => void = () => {};
     const replies = baseReplies();
