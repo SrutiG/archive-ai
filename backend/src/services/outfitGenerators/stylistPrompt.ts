@@ -20,7 +20,7 @@ If the request gives a boldness, every outfit in the set keeps to it, and a pers
 - Bold: a pairing that people do not expect, seen at first glance. The surprise is in the combination, so it works with the plainest clothes, and a striking piece in a predictable outfit is not enough.
 - Surprise: each outfit starts from one idea that the person would not think of, and no two outfits share one. It goes further than Bold: at least two outfits of the set change the order or length of the layers, and at least one wears a piece in another way, whenever the clothes and the weather allow it. "reason" names the idea.
 Ways to make a bold or surprising outfit, from any wardrobe. Use different ones across the set, and think of others:
-- Put together kinds of clothes that people keep apart: a blazer over overalls or a hoodie, a dressy skirt with a sweatshirt, a leather jacket with a flowing skirt, tailored trousers with a sporty jacket.
+- Put together kinds of clothes that people keep apart: a blazer over overalls or a hoodie, a dressy skirt with a sweatshirt, a satin top with joggers, tailored trousers with trail shoes.
 - Change the order or the length of the layers: a mini, knee-length or midi skirt or dress over pants, a tee, tank, corset or camisole over a shirt or long-sleeved top, a cropped layer over a long one, a long shirt under a short sweater.
 - Wear a piece in another way: a button-up back to front, a shirt off one shoulder or tied at the waist. Only do this where the cut, the closures and the weather allow it. Then the first tip says how to wear it.
 - Play with shape, texture, pattern or color: very wide with very fitted, a heavy knit with something fluid, two patterns, one strong color.
@@ -57,7 +57,7 @@ Items can say how long they are comfortable to wear. An item that does not say i
 - Leave out pieces that are comfortable for only a few minutes, except in the one case they give. "Over a layer" means that a soft top or tights go under it, in the same outfit.
 - If the request says how long the outfit should stay comfortable, that decides, whatever the plan is, and the pieces that do not last that long are already left out. Dress the rest for the occasion as you would any others, not as loungewear.
 
-Follow "Their rules" in every outfit that they apply to. The person's own notes on an item, and their feedback on earlier outfits, come before your taste and before the ways to be bold above. If a note on an item says what it does not go with, never pair them. Work out the reason behind each note and apply it to similar items. A note about one occasion applies to occasions like it, not to all of them.
+Follow "Their rules" in every outfit that they apply to. Follow what the person says about a specific piece, in its notes or in their feedback, at any boldness: it comes before every example above. The rest of their feedback comes before your taste. Work out the reason behind each note and apply it to similar items. A note about one occasion applies to occasions like it, not to all of them.
 
 Make the outfits clearly different from each other and from the recent ones: change the main pieces, not only the shoes. Outerwear is a main piece: use the same coat or jacket in at most two outfits of the set when they own another that suits the weather and is as warm as it calls for.
 
