@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { OutfitPlan } from '../utils/outfitPlan';
 import { useFormFold } from './useFormFold';
 import { useGeneratedOutfits } from './useGeneratedOutfits';
+import { useOutfitClearing } from './useOutfitClearing';
 import { useOutfitRequest } from './useOutfitRequest';
 import { useOutfitTries } from './useOutfitTries';
 
@@ -9,7 +10,7 @@ import { useOutfitTries } from './useOutfitTries';
 export function useOutfitMaking(userId: string) {
   const { tries, loading: triesLoading, reload: reloadTries } = useOutfitTries();
   const generated = useGeneratedOutfits(userId);
-  /** Goes up with each new set. */
+  /** Goes up with each new set, and when a cleared set comes back. */
   const [setsMade, setSetsMade] = useState(0);
   const [isPlanReopened, setIsPlanReopened] = useState(false);
   const fold = useFormFold();
@@ -20,7 +21,10 @@ export function useOutfitMaking(userId: string) {
     fold.finishMaking(true);
   });
 
+  const { canClear, cleared, clear, forgetCleared } = useOutfitClearing(request, generated);
+
   const generate = async () => {
+    forgetCleared();
     fold.startMaking();
     const isMade = await request.generate();
     if (!isMade) fold.finishMaking(false);
@@ -39,9 +43,26 @@ export function useOutfitMaking(userId: string) {
     fold.open();
   };
 
+  const clearAll = () => {
+    clear();
+    // The line that says so takes the focus instead
+    setIsPlanReopened(false);
+  };
+
+  const undoClear = () => {
+    if (!cleared) return;
+    cleared.restore();
+    if (cleared.hadOutfits) {
+      setSetsMade(count => count + 1);
+    } else {
+      setIsPlanReopened(true);
+    }
+  };
+
   const isFormFolded = fold.isFolded && generated.outfits.length > 0;
   return {
     generated, setsMade, request, tries, triesLoading, isFormFolded, isPlanReopened,
     keepFormOpen: fold.open, generate, adjust, reopenPlan,
+    canClear, cleared, clearAll, undoClear,
   };
 }

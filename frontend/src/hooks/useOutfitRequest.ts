@@ -23,6 +23,17 @@ export function useOutfitRequest(onGenerated: (generated: GeneratedSet) => void)
     setAnswers(current => (Object.keys(current).length > 0 ? current : answered));
   };
 
+  /** Goes back to the defaults. Returns a way to bring the answers back. */
+  const clear = () => {
+    setAnswers({});
+    setSelectedItems([]);
+    setError(null);
+    return () => {
+      setAnswers(answers);
+      setSelectedItems(selectedItems);
+    };
+  };
+
   const makeOutfits = async (requested: OutfitPlan, selectedItemIds: string[]): Promise<boolean> => {
     setIsGenerating(true);
     setError(null);
@@ -58,5 +69,9 @@ export function useOutfitRequest(onGenerated: (generated: GeneratedSet) => void)
     await makeOutfits(changedPlan, selectedItemIds);
   };
 
-  return { plan, changePlan, startFrom, selectedItems, setSelectedItems, isGenerating, error, generate, regenerate };
+  const hasAnswers = Object.keys(answers).length > 0 || selectedItems.length > 0;
+  return {
+    plan, changePlan, startFrom, selectedItems, setSelectedItems, hasAnswers, clear,
+    isGenerating, error, generate, regenerate,
+  };
 }
