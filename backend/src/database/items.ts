@@ -15,6 +15,7 @@ const TEXT_COLUMNS = {
   fit: 'fit',
   warmth: 'warmth',
   sheerness: 'sheerness',
+  layering: 'layering',
   comfort: 'comfort',
   wearableWhen: 'wearable_when',
   careNotes: 'care_notes',

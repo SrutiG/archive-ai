@@ -125,6 +125,12 @@ describe('adding and editing an item', () => {
     expect(saved).not.toHaveProperty('wearableWhen');
   });
 
+  it('keeps how an item is layered', async () => {
+    const { body: item } = await call('post', '/api/items').send({ title: 'Cardigan', category: 'Tops', description: 'Gray cardigan' });
+    await call('put', `/api/items/${item.id}`).send({ layering: 'over' });
+    expect((await call('get', '/api/items')).body[0]).toMatchObject({ layering: 'over' });
+  });
+
   it('clears the details that were sent empty', async () => {
     const { body: item } = await call('post', '/api/items').send({
       title: 'Tee', category: 'Tops', brand: 'COS', fit: 'slim', pattern: 'solid', careNotes: 'Cold wash',

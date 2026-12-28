@@ -6,6 +6,7 @@ import {
   COLOR_OPTIONS,
   FIT_OPTIONS,
   FORMALITY_OPTIONS,
+  LAYERING_OPTIONS,
   OCCASION_OPTIONS,
   PATTERN_OPTIONS,
   SEASON_OPTIONS,
@@ -19,7 +20,7 @@ import type { ItemFormValues } from '../utils/itemForm';
 import { MultiSelectAutocomplete, SingleSelectAutocomplete, type AutocompleteOption } from './AttributeAutocomplete';
 
 type ListField = 'colors' | 'fabrics' | 'silhouettes' | 'formalities' | 'styleTags' | 'seasons' | 'occasions';
-type ChoiceField = 'pattern' | 'fit' | 'warmth' | 'sheerness' | 'brand';
+type ChoiceField = 'pattern' | 'fit' | 'warmth' | 'sheerness' | 'layering' | 'brand';
 
 type AttributeField = { label: string; options: AutocompleteOption[] } & (
   | { name: ListField; isList: true }
@@ -41,6 +42,7 @@ const getFields = ({ category, subCategory, silhouettes }: ItemFormValues): Attr
   { name: 'fit', label: 'Fit', options: FIT_OPTIONS, isList: false },
   { name: 'warmth', label: 'Warmth', options: WARMTH_OPTIONS, isList: false },
   { name: 'sheerness', label: 'Sheerness', options: SHEERNESS_OPTIONS, isList: false },
+  { name: 'layering', label: 'Layering', options: LAYERING_OPTIONS, isList: false },
   { name: 'formalities', label: 'Formalities', options: FORMALITY_OPTIONS, isList: true },
   { name: 'styleTags', label: 'Style Tags', options: STYLE_TAG_OPTIONS, isList: true },
   { name: 'seasons', label: 'Seasons', options: SEASON_OPTIONS, isList: true },

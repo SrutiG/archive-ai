@@ -70,6 +70,7 @@ const TABLES: Record<string, Columns> = {
     fit: 'TEXT',
     warmth: 'TEXT',
     sheerness: 'TEXT',
+    layering: 'TEXT',
     comfort: 'TEXT',
     discomforts: 'TEXT',
     wearable_when: 'TEXT',

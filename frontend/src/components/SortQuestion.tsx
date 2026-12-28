@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { WardrobeItem } from '../App';
 import { Button, Message } from '../design-system';
 import { SORT_QUESTIONS, type SortField } from '../constants/sortQuestions';
@@ -29,13 +29,22 @@ const SortQuestion: React.FC<SortQuestionProps> = ({ field, items, onItemUpdated
   const [isAskingSecond, setIsAskingSecond] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const notInFirst = asked.filter(({ id }) => !firstIds.includes(id));
+  const question = useRef<HTMLDivElement>(null);
 
-  const { first, second, rest, restHint } = SORT_QUESTIONS[field];
+  const { first, second, both, rest, hint, secondHint } = SORT_QUESTIONS[field];
+  const leftForSecond = both ? asked : asked.filter(({ id }) => !firstIds.includes(id));
   const valueFor = ({ id }: WardrobeItem) => {
+    if (both && firstIds.includes(id) && secondIds.includes(id)) return both;
     if (firstIds.includes(id)) return first.value;
     return secondIds.includes(id) ? second.value : rest;
   };
+
+  // The second question may show the same pieces, so nobody would see that it changed after scrolling down
+  useEffect(() => {
+    if (isAskingSecond) {
+      question.current?.scrollIntoView({ block: 'center' });
+    }
+  }, [isAskingSecond]);
 
   const save = async () => {
     setSaving(true);
@@ -55,22 +64,23 @@ const SortQuestion: React.FC<SortQuestionProps> = ({ field, items, onItemUpdated
   };
 
   const goOn = () => {
-    if (isAskingSecond || notInFirst.length === 0) {
+    if (isAskingSecond || leftForSecond.length === 0) {
       void save();
     } else {
       setIsAskingSecond(true);
     }
   };
 
+  const shownHint = isAskingSecond ? secondHint : hint;
   const pickedIds = isAskingSecond ? secondIds : firstIds;
   return (
     <>
-      <div className="missing-fields-quiz-question">
+      <div ref={question} className="missing-fields-quiz-question">
         {isAskingSecond ? second.question : first.question}
       </div>
-      {isAskingSecond && restHint && <div className="missing-fields-quiz-description">{restHint}</div>}
+      {shownHint && <div className="missing-fields-quiz-description">{shownHint}</div>}
       <PieceGrid
-        items={isAskingSecond ? notInFirst : asked}
+        items={isAskingSecond ? leftForSecond : asked}
         pickedIds={pickedIds}
         onChange={isAskingSecond ? setSecondIds : setFirstIds}
         disabled={saving}

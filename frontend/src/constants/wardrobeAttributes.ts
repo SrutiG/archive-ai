@@ -167,6 +167,13 @@ export const WARMTH_OPTIONS = buildOptions(['lightweight', 'medium', 'warm']);
 
 export const SHEERNESS_OPTIONS = buildOptions(['opaque', 'semi-sheer', 'sheer']);
 
+export const LAYERING_OPTIONS = [
+  { value: 'over', label: 'Over another piece' },
+  { value: 'under', label: 'Under another piece' },
+  { value: 'both', label: 'Over or under' },
+  { value: 'alone', label: 'Just on its own' },
+];
+
 export const FORMALITY_OPTIONS = buildOptions([
   'casual',
   'smart-casual',

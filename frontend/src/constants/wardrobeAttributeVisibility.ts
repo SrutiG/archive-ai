@@ -8,6 +8,7 @@ export type WardrobeAttributeId =
   | 'fit'
   | 'warmth'
   | 'sheerness'
+  | 'layering'
   | 'formalities'
   | 'styleTags'
   | 'seasons'
@@ -23,6 +24,7 @@ const APPAREL_WITH_SILHOUETTE: WardrobeAttributeId[] = [
   'fit',
   'warmth',
   'sheerness',
+  'layering',
   'formalities',
   'styleTags',
   'seasons',
@@ -63,7 +65,7 @@ const JEWELRY_ATTRIBUTES = ACCESSORY_ATTRIBUTES.filter(
   attribute => attribute !== 'pattern' && attribute !== 'seasons'
 );
 
-const SLEEPWEAR_ATTRIBUTES = APPAREL_WITH_SILHOUETTE.filter(attribute => attribute !== 'formalities');
+const SLEEPWEAR_ATTRIBUTES = APPAREL_WITH_SILHOUETTE.filter(attribute => attribute !== 'formalities' && attribute !== 'layering');
 const SWIMWEAR_ATTRIBUTES = SLEEPWEAR_ATTRIBUTES.filter(
   attribute => attribute !== 'warmth' && attribute !== 'sheerness'
 );

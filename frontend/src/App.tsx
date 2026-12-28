@@ -290,6 +290,8 @@ export interface WardrobeItem {
   fit?: WardrobeFitOption;
   warmth?: 'lightweight' | 'medium' | 'warm';
   sheerness?: 'opaque' | 'semi-sheer' | 'sheer';
+  /** Whether it goes over or under other pieces. Coats go on top anyway, so they do not count. */
+  layering?: 'over' | 'under' | 'both' | 'alone';
   comfort?: 'all-day' | 'few-hours' | 'few-minutes';
   /** What bothers the user about wearing it. Can end with something they typed. */
   discomforts?: string[];

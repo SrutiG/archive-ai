@@ -4,10 +4,9 @@ import { getVisibleAttributes } from '../constants/wardrobeAttributeVisibility';
 import { Button, Message } from '../design-system';
 import { reportFailure } from '../utils/errorReports';
 import { inTurns } from '../utils/inTurns';
+import { isSeeThrough } from '../utils/questionFit';
 import { changeItem } from '../utils/saveItem';
 import PieceGrid from './PieceGrid';
-
-const isSeeThrough = ({ sheerness }: WardrobeItem) => sheerness === 'sheer' || sheerness === 'semi-sheer';
 
 /** Leaves out coats, warm knits, belts, hats, underwear and swimwear, where the answer is plain or does not matter. */
 export const mayBeSeeThrough = ({ category, subCategory, warmth }: WardrobeItem) =>
