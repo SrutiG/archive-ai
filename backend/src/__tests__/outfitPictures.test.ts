@@ -469,6 +469,23 @@ describe("the stylist's suggestions", () => {
     expect(promptSent().includes('meet and overlap on the chest')).toBe(isClosed);
   });
 
+  const visualizeWorn = async (itemId: string, how: string) => {
+    await db.insertShownOutfits(user.id, [{ itemIds: [itemId], stylingSuggestions: [], worn: [{ itemId, how }] }]);
+    await visualize({ itemIds: [itemId] });
+  };
+
+  it('take a coat that is tied at the waist off the shoulders', async () => {
+    const coat = await addItem('Wool coat', 'Outerwear', { colors: ['black'], fabrics: ['wool'] });
+    await visualizeWorn(coat, 'Tie it around your waist by its sleeves');
+    expect(promptSent()).toContain('Nothing of it is on the shoulders');
+  });
+
+  it('do not keep the bib of overalls on the chest when it is folded down', async () => {
+    const overalls = await addItem('Gray overalls', 'Bottoms', { subCategory: 'Overalls', colors: ['gray'], fit: 'relaxed' });
+    await visualizeWorn(overalls, 'Fold the bib down over your hips');
+    expect(promptSent()).not.toContain('covers the chest');
+  });
+
   it('offer a new picture when they change', async () => {
     const itemIds = [await addTop(), await addSkirt()];
     await visualize({ itemIds });

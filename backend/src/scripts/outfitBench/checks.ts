@@ -36,6 +36,10 @@ const HOT_ABOVE = 70;
 
 const isOuterwear = ({ category }: WardrobeItem): boolean => category === 'Outerwear';
 const isTop = ({ category }: WardrobeItem): boolean => category === 'Tops';
+const isLoungePants = (item: WardrobeItem): boolean =>
+  isPants(item) && Boolean(item.formalities?.includes('athleisure')) && !item.formalities?.includes('smart-casual');
+const isTooDressyForLoungePants = ({ category, subCategory, fabrics }: WardrobeItem): boolean =>
+  subCategory === 'Skirt' || subCategory === 'Blazer' || (category === 'Tops' && Boolean(fabrics?.includes('silk')));
 const coversLegs = ({ category, subCategory, silhouettes }: WardrobeItem): boolean =>
   (category === 'Bottoms' || category === 'Dresses') &&
   subCategory !== 'Shorts' &&
@@ -89,6 +93,12 @@ export const OUTFIT_CHECKS: Check<CheckedOutfit>[] = [
     problem: 'a skort over pants',
     mustNeverHappen: true,
     isBrokenBy: ({ items }, { selectedItems }) => layersSkortOverPants(items) && !layersSkortOverPants(selectedItems),
+  },
+  {
+    problem: 'joggers or lounge pants with a skirt, a blazer or silk',
+    // Under a long skirt they are there for warmth
+    appliesTo: context => !isFrozen(context),
+    isBrokenBy: ({ items }) => items.some(isLoungePants) && items.some(isTooDressyForLoungePants),
   },
   {
     problem: 'two pairs of pants when it is not freezing',

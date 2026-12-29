@@ -77,9 +77,12 @@ function kindNote({ category, subCategory, title }: WardrobeItem): string | unde
 
 /** What the picture gets wrong without being told. */
 function notesOn(item: WardrobeItem, outfit: OutfitToDraw): string[] {
+  const how = howWorn(item, outfit);
   // Pinned up or tied at the waist, a piece does not end where it usually does
-  const length = howWorn(item, outfit) ? undefined : lengthNote(item, outfit.body);
-  return [kindNote(item), length, wornNote(item, outfit)].filter(note => note !== undefined);
+  const length = how ? undefined : lengthNote(item, outfit.body);
+  // The note on overalls puts the bib on the chest
+  const kind = how && /\bbib\b/i.test(how) ? undefined : kindNote(item);
+  return [kind, length, wornNote(item, outfit)].filter(note => note !== undefined);
 }
 
 const typeOf = (item: WardrobeItem): string => [item.category, item.subCategory].filter(saysSomething).join(', ');
@@ -172,7 +175,12 @@ const howWorn = ({ id }: WardrobeItem, { worn = [] }: OutfitToDraw): string | un
 /** On the piece itself, because a photo otherwise wins over what the stylist says about the outfit. */
 function wornNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined {
   const how = howWorn(item, outfit);
-  return how && `On this mannequin it is worn like this, and not the way its photo or type suggests: ${asSentence(how)} ${TOP_BUTTONS_ONLY.test(how) ? ONE_OPENING_BELOW : ''}It may cover other pieces.`;
+  if (!how) return undefined;
+  const notes = [
+    TOP_BUTTONS_ONLY.test(how) && ONE_OPENING_BELOW,
+    item.category === 'Outerwear' && TIED_BY_SLEEVES.test(how) && HANGS_FROM_THE_WAIST,
+  ].filter(Boolean);
+  return `On this mannequin it is worn like this, and not the way its photo or type suggests: ${asSentence(how)} ${notes.join('')}It may cover other pieces.`;
 }
 
 const TOP_BUTTONS_ONLY = /\b(fasten|button|close)( up)?( only)?( the)? (top|first|upper)\b|\b(top|first|upper) \w+ buttons (done|fastened|closed)\b/i;
@@ -181,6 +189,13 @@ const TOP_BUTTONS_ONLY = /\b(fasten|button|close)( up)?( only)?( the)? (top|firs
 const ONE_OPENING_BELOW =
   'Its two front edges meet and overlap on the chest, where it is buttoned, and only below that they part in an ' +
   'upside-down V down to the hem. ';
+
+const TIED_BY_SLEEVES = /\b(tie|tied)\b.*\bsleeves\b.*\bwaist\b|\b(tie|tied)\b.*\bwaist\b.*\bsleeves\b/i;
+
+/** Otherwise the AI draws a coat on the shoulders and ties it at the waist as well. */
+const HANGS_FROM_THE_WAIST =
+  'It is not put on: its empty sleeves are the knot, and all of it hangs down from the waist. Nothing of it is on the ' +
+  'shoulders, arms or chest, where only the other pieces are seen. ';
 
 const BACK_TO_FRONT = /\bback[- ]to[- ]front\b|\bbackwards?\b|\breversed (shirt|button|cardigan)/i;
 

@@ -15,15 +15,16 @@ const item = (id: string, category: string, details: Partial<WardrobeItem> = {})
 const TEE = item('tee', 'Tops');
 const CARDIGAN = item('cardigan', 'Tops', { title: 'Black Cardigan', subCategory: 'Sweaters' });
 const LONG_SKIRT = item('skirt', 'Bottoms', { subCategory: 'Skirt', silhouettes: ['maxi'] });
-const JOGGERS = item('joggers', 'Bottoms', { silhouettes: ['tapered-leg', 'full-length'] });
+const JOGGERS = item('joggers', 'Bottoms', { subCategory: 'Joggers', silhouettes: ['tapered-leg', 'full-length'] });
+const NARROW_PANTS = item('narrow pants', 'Bottoms', { silhouettes: ['tapered-leg', 'full-length'] });
 const WIDE_PANTS = item('wide pants', 'Bottoms', { silhouettes: ['wide-leg', 'full-length'] });
 const WOOL_SCARF = item('scarf', 'Accessories', { subCategory: 'Scarf', warmth: 'warm' });
 const BOOTS = item('boots', 'Shoes');
-const WARDROBE = [TEE, CARDIGAN, LONG_SKIRT, JOGGERS, WIDE_PANTS, WOOL_SCARF, BOOTS];
+const WARDROBE = [TEE, CARDIGAN, LONG_SKIRT, JOGGERS, WIDE_PANTS, WOOL_SCARF, BOOTS, NARROW_PANTS];
 
 const waysFor = (wardrobe: WardrobeItem[], prompt?: string, selectedItems: WardrobeItem[] = []) =>
   pickWaysToWear({ wardrobe, selectedItems, prompt }, 20);
-const piecesFor = (...request: Parameters<typeof waysFor>) => new Set(waysFor(...request).flatMap(({ items }) => items.map(({ id }) => id)));
+const piecesFor = (...request: Parameters<typeof waysFor>) => new Set(waysFor(...request).flatMap(({ pieces }) => pieces.map(({ item: { id } }) => id)));
 
 describe('picking other ways to wear the pieces someone owns', () => {
   it('finds none in a wardrobe without a piece that allows it', () => {
@@ -44,27 +45,79 @@ describe('picking other ways to wear the pieces someone owns', () => {
   });
 
   it('pins a long skirt up over narrow pants only', () => {
-    const [pinned] = waysFor([LONG_SKIRT, JOGGERS, WIDE_PANTS]);
-    expect(pinned.over).toEqual([JOGGERS]);
+    const [pinned] = waysFor([LONG_SKIRT, NARROW_PANTS, WIDE_PANTS]);
+    expect(pinned.pieces).toEqual([{ item: LONG_SKIRT, goesWith: [NARROW_PANTS] }]);
     expect(waysFor([LONG_SKIRT, WIDE_PANTS])).toEqual([]);
+  });
+
+  it('never takes joggers in place of narrow pants', () => {
+    expect(waysFor([LONG_SKIRT, JOGGERS])).toEqual([]);
+    const meshSkirt = item('mesh', 'Bottoms', { subCategory: 'Skirt', silhouettes: ['maxi'], sheerness: 'sheer' });
+    expect(waysFor([meshSkirt, JOGGERS])).toEqual([]);
+    expect(waysFor([meshSkirt, NARROW_PANTS])).toHaveLength(1);
   });
 
   it('puts a corset or a tee over a shirt, and a short skirt that is not a skort over pants', () => {
     const shirt = item('shirt', 'Tops', { subCategory: 'Button-Ups', silhouettes: ['long-sleeve'] });
     const corset = item('corset', 'Tops', { title: 'Black Corset' });
     const tee = item('graphic tee', 'Tops', { subCategory: 'Tees' });
-    const overShirt = waysFor([shirt, corset, tee]).filter(({ over }) => over.includes(shirt));
-    expect(overShirt.flatMap(({ items }) => items)).toEqual(expect.arrayContaining([corset, tee]));
+    const overShirt = waysFor([shirt, corset, tee]).flatMap(({ pieces }) => pieces).filter(({ goesWith }) => goesWith.includes(shirt));
+    expect(overShirt.map(({ item }) => item)).toEqual(expect.arrayContaining([corset, tee]));
 
     const mini = item('mini skirt', 'Bottoms', { subCategory: 'Skirt', silhouettes: ['mini'] });
-    expect(waysFor([mini, WIDE_PANTS])).toEqual([expect.objectContaining({ items: [mini], over: [WIDE_PANTS] })]);
+    expect(waysFor([mini, WIDE_PANTS])).toEqual([expect.objectContaining({ pieces: [{ item: mini, goesWith: [WIDE_PANTS] }] })]);
+    expect(waysFor([mini, JOGGERS])).toEqual([]);
     expect(waysFor([{ ...mini, description: 'A pleated skort' }, WIDE_PANTS])).toEqual([]);
+  });
+
+  it('ties a light coat at the waist over pants that are not wide, and only when it is not needed for warmth', () => {
+    const trench = item('trench', 'Outerwear', { subCategory: 'Trench', warmth: 'medium', silhouettes: ['long'] });
+    expect(waysFor([trench, NARROW_PANTS], 'Temperature: 65°F')).toMatchObject([{ pieces: [{ item: trench, goesWith: [NARROW_PANTS] }] }]);
+    expect(waysFor([trench, NARROW_PANTS], 'Temperature: 45°F')).toEqual([]);
+    expect(waysFor([trench, WIDE_PANTS], 'Temperature: 65°F')).toEqual([]);
+  });
+
+  it('tucks wide pants into tall laced boots only', () => {
+    const laced = item('laced', 'Shoes', { title: 'Black Combat Boots', subCategory: 'Boots', silhouettes: ['mid-calf'] });
+    const canvasPants = item('canvas pants', 'Bottoms', { subCategory: 'Pants', silhouettes: ['wide-leg'] });
+    expect(waysFor([canvasPants, laced])).toMatchObject([{ pieces: [{ item: canvasPants, goesWith: [laced] }] }]);
+    expect(waysFor([canvasPants, { ...laced, title: 'Black Chelsea Boots' }])).toEqual([]);
+  });
+
+  it('knots a silk scarf as a necktie only under a shirt collar', () => {
+    const scarf = item('silk scarf', 'Accessories', { subCategory: 'Scarf', fabrics: ['silk'], warmth: 'lightweight' });
+    const shirt = item('shirt', 'Tops', { subCategory: 'Button-Ups', silhouettes: ['collared'] });
+    const necktie = expect.objectContaining({ how: expect.stringContaining('necktie') });
+    expect(waysFor([scarf, shirt])).toContainEqual(necktie);
+    expect(waysFor([scarf, TEE])).not.toContainEqual(necktie);
   });
 
   it('crosses belts only for someone who owns two', () => {
     const belts = ['thin', 'wide'].map(id => item(id, 'Accessories', { subCategory: 'Belt' }));
     expect(waysFor(belts)).toHaveLength(1);
     expect(waysFor(belts.slice(1))).toEqual([]);
+  });
+
+  it('puts a jacket over a blazer only when the jacket is the shorter one', () => {
+    const blazer = item('blazer', 'Outerwear', { subCategory: 'Blazer', colors: ['purple'], fabrics: ['leather'], silhouettes: ['hip-length', 'lapel'] });
+    const jacket = (length: 'cropped' | 'hip-length') =>
+      item('jacket', 'Outerwear', { subCategory: 'Jacket', colors: ['black'], silhouettes: [length] });
+    expect(waysFor([blazer, jacket('cropped')])).toMatchObject([{ isCombination: true, pieces: [{ goesWith: [blazer] }] }]);
+    expect(waysFor([blazer, jacket('hip-length')])).toEqual([]);
+  });
+
+  it('repeats a color at both ends only when the shoes have a shade of it', () => {
+    const top = item('top', 'Tops', { colors: ['eggplant'] });
+    const shoes = (color: 'purple' | 'black') => item('shoes', 'Shoes', { colors: [color] });
+    expect(waysFor([top, shoes('purple')])).toMatchObject([{ isCombination: true }]);
+    expect(waysFor([top, shoes('black')])).toEqual([]);
+  });
+
+  it('keeps at least half for other ways to wear a piece when there are enough', () => {
+    const twoDarks = [item('dark top', 'Tops', { colors: ['navy'] }), item('dark pants', 'Bottoms', { colors: ['burgundy'] })];
+    const belts = ['thin', 'wide'].map(id => item(id, 'Accessories', { subCategory: 'Belt' }));
+    const ways = pickWaysToWear({ wardrobe: [...WARDROBE, ...belts, ...twoDarks], selectedItems: [], prompt: 'Temperature: 40°F' }, 2);
+    expect(ways.filter(({ isCombination }) => isCombination)).toHaveLength(1);
   });
 
   it('leaves out pieces that hurt after a few minutes, are worn alone, or cannot go with what the user picked', () => {

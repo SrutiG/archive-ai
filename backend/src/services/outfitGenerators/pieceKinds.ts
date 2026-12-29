@@ -1,0 +1,61 @@
+import type { WardrobeFabricOption, WardrobeItem, WardrobeSilhouetteOption } from '../../domain';
+
+export interface Idea {
+  how: string;
+  /** The temperatures that it suits, in °F. */
+  from?: number;
+  to?: number;
+  suits: (item: WardrobeItem) => boolean;
+  /** One, unless the idea needs more pieces of the same kind. */
+  piecesNeeded?: number;
+  /** Set when it only looks right with some pieces. */
+  goesWith?: (other: WardrobeItem, item: WardrobeItem) => boolean;
+}
+
+export const DELICATE: WardrobeFabricOption[] = ['silk', 'satin', 'chiffon', 'lace', 'acetate', 'leather', 'suede'];
+export const SHINY: WardrobeFabricOption[] = ['silk', 'satin', 'acetate', 'leather', 'faux-leather', 'patent-leather'];
+export const FUZZY: WardrobeFabricOption[] = ['velvet', 'fleece', 'shearling', 'faux-fur'];
+export const BELOW_THE_KNEE: WardrobeSilhouetteOption[] = ['midi', 'tea-length', '7/8-length', 'ankle-length', 'maxi', 'floor-length', 'full-length'];
+export const TO_THE_HIP_OR_LONGER: WardrobeSilhouetteOption[] = ['hip-length', 'mid-thigh', 'long'];
+export const TO_THE_WAIST: WardrobeSilhouetteOption[] = ['cropped', 'waist-length'];
+export const LONG_COAT: WardrobeSilhouetteOption[] = ['knee-length', 'long', ...BELOW_THE_KNEE];
+
+export const hasShape = ({ silhouettes }: WardrobeItem, ...shapes: WardrobeSilhouetteOption[]): boolean =>
+  shapes.some(shape => silhouettes?.includes(shape));
+export const hasFabric = ({ fabrics }: WardrobeItem, choices: WardrobeFabricOption[]): boolean => choices.some(fabric => fabrics?.includes(fabric));
+export const isDelicate = (item: WardrobeItem): boolean => hasFabric(item, DELICATE);
+/** Wool can be fuzzy or smooth, so its words decide. */
+export const isFuzzy = (item: WardrobeItem): boolean =>
+  hasFabric(item, FUZZY) || /mohair|angora|fuzzy|fluffy|brushed/i.test(`${item.title} ${item.description ?? ''}`);
+export const isSheer = ({ sheerness }: WardrobeItem): boolean => sheerness === 'sheer' || sheerness === 'semi-sheer';
+export const isRoomy = ({ fit }: WardrobeItem): boolean => fit === 'relaxed' || fit === 'oversized';
+export const isBlack = ({ colors }: WardrobeItem): boolean => colors?.[0] === 'black';
+/** Black over black hides where one piece ends and the other starts. */
+export const standsOutFrom = ({ colors }: WardrobeItem, other: WardrobeItem): boolean => colors?.[0] !== other.colors?.[0];
+
+export const isTop = ({ category }: WardrobeItem): boolean => category === 'Tops';
+// "alone" pieces are left out of the ideas that need another top
+export const isShirt = (item: WardrobeItem): boolean =>
+  isTop(item) && item.layering !== 'alone' && (item.subCategory === 'Button-Ups' || hasShape(item, 'collared'));
+export const isFittedTop = (item: WardrobeItem): boolean =>
+  isTop(item) && item.layering !== 'alone' && item.layering !== 'under' && /\b(corset|bustier|cami(sole)?|tank)\b/i.test(item.title);
+export const isTee = (item: WardrobeItem): boolean =>
+  isTop(item) && item.subCategory === 'Tees' && item.layering !== 'alone' && item.layering !== 'under' && !hasShape(item, 'long-sleeve');
+export const isKnit = (item: WardrobeItem): boolean => item.subCategory === 'Sweaters' && item.layering !== 'alone';
+export const isCardigan = (item: WardrobeItem): boolean => isKnit(item) && /cardigan/i.test(item.title);
+export const isSlimTop = (item: WardrobeItem): boolean => isTop(item) && ['second-skin', 'slim', 'tailored'].includes(item.fit ?? '');
+export const isBlazer = ({ subCategory }: WardrobeItem): boolean => subCategory === 'Blazer';
+/** Joggers and leggings are often someone's only narrow pants. Under a skirt or a blazer they look like a stand-in for them. */
+export const isSportswear = ({ subCategory, formalities }: WardrobeItem): boolean =>
+  subCategory === 'Joggers' || subCategory === 'Leggings' || Boolean(formalities?.includes('athleisure'));
+export const isNarrowPants = (item: WardrobeItem): boolean =>
+  item.category === 'Bottoms' &&
+  !isSportswear(item) &&
+  hasShape(item, 'straight-leg', 'tapered-leg', 'skinny-leg') &&
+  !hasShape(item, 'wide-leg', 'mini');
+export const isDressyShorts = (item: WardrobeItem): boolean => item.subCategory === 'Shorts' && !isSportswear(item);
+export const isScarf = ({ subCategory, title }: WardrobeItem): boolean => subCategory === 'Scarf' && !/infinity|snood/i.test(title);
+
+export const isSilkScarf = (item: WardrobeItem): boolean => isScarf(item) && Boolean(item.fabrics?.includes('silk'));
+export const isLongSheerSkirt = (item: WardrobeItem): boolean =>
+  item.subCategory === 'Skirt' && isSheer(item) && hasShape(item, ...BELOW_THE_KNEE);
