@@ -97,10 +97,14 @@ describe('picking other ways to wear the pieces someone owns', () => {
 
     it('tells from the clothes that they saw a combination', () => {
       const sheerSkirt = item('mesh', 'Bottoms', { subCategory: 'Skirt', silhouettes: ['maxi'], sheerness: 'sheer' });
-      const last = (itemIds: string[]) =>
-        pickWaysToWear({ ...after([{ itemIds, worn: [] }]), wardrobe: [...wardrobe, sheerSkirt] }, 40).at(-1)?.name;
-      expect(last(['mesh', 'narrow pants'])).toBe('a see-through skirt over shorts or trousers');
-      expect(last(['mesh', 'wide pants'])).not.toBe('a see-through skirt over shorts or trousers');
+      const NAME_OF_COMBINATION = 'a see-through skirt over shorts or trousers';
+      const isStillBold = (itemIds: string[]) =>
+        pickWaysToWear(
+          { ...after(Array.from({ length: 3 }, () => ({ itemIds, worn: [] }))), wardrobe: [...wardrobe, sheerSkirt], boldness: 'bold' },
+          40
+        ).find(({ name }) => name === NAME_OF_COMBINATION)?.isBoldEnough;
+      expect(isStillBold(['mesh', 'narrow pants'])).toBe(false);
+      expect(isStillBold(['mesh', 'wide pants'])).toBe(true);
     });
 
     it('takes a piece that was not worn in another way lately, when there is one', () => {
@@ -115,16 +119,26 @@ describe('picking other ways to wear the pieces someone owns', () => {
     });
   });
 
-  it('puts ideas as bold as asked first, never offers a bolder one, and adds much milder ones only to fill a set', () => {
-    const wardrobe = [CARDIGAN, WIDE_PANTS, ...['thin', 'wide'].map(id => item(id, 'Accessories', { subCategory: 'Belt' }))];
-    const levelsFor = (boldness: IdeaBoldness, count: number) =>
-      pickWaysToWear({ wardrobe, selectedItems: [], seenOutfits: [], onlyLikesBlack: false, boldness }, count).map(({ name }) => [
-        ...new Set(OTHER_WAYS.filter(way => way.name === name).map(way => way.boldness)),
-      ]);
-    expect(levelsFor('balanced', 40).flat()).toEqual(['balanced']);
-    expect(levelsFor('surprise', 1).flat()).toContain('surprise');
-    expect(levelsFor('surprise', 2).flat()).not.toContain('balanced');
-    expect(levelsFor('surprise', 40).flat()).toContain('balanced');
+  describe('by boldness', () => {
+    const belts = ['thin', 'wide'].map(id => item(id, 'Accessories', { subCategory: 'Belt' }));
+    const silkScarf = item('silk scarf', 'Accessories', { subCategory: 'Scarf', fabrics: ['silk'], warmth: 'lightweight' });
+    const blazer = item('blazer', 'Outerwear', { subCategory: 'Blazer', silhouettes: ['lapel'] });
+    const levelsFor = (boldness: IdeaBoldness, count: number, seenOutfits: SeenOutfit[] = []) =>
+      pickWaysToWear({ wardrobe: [CARDIGAN, ...belts, silkScarf, blazer], selectedItems: [], seenOutfits, onlyLikesBlack: false, boldness }, count).flatMap(
+        ({ name }) => [...new Set(OTHER_WAYS.filter(way => way.name === name).map(way => way.boldness))]
+      );
+
+    it('puts ideas as bold as asked first, and never offers a bolder one', () => {
+      expect(new Set(levelsFor('balanced', 40))).toEqual(new Set(['balanced']));
+      expect(levelsFor('surprise', 1)).toContain('surprise');
+    });
+
+    it('has some mild ideas in a surprise set, but at most a third while there are enough bolder ones', () => {
+      const boldOnesSeen: SeenOutfit[] = [{ itemIds: [], worn: ['diagonally', 'back to front'].map(how => ({ itemId: 'x', how })) }];
+      const mildInEachSet = Array.from({ length: 30 }, () => levelsFor('surprise', 3, boldOnesSeen).filter(level => level === 'balanced').length);
+      expect(Math.max(...mildInEachSet)).toBe(1);
+      expect(levelsFor('surprise', 40)).toContain('balanced');
+    });
   });
 
   it.each(OTHER_WAYS.map(way => [way.how, way] as const))('recognizes "%s" when it was shown', (how, way) => {

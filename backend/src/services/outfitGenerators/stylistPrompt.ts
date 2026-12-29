@@ -20,7 +20,7 @@ If the request gives a boldness, every outfit in the set keeps to it, and a pers
 - Safe: pieces that anyone would wear together, in colors that clearly go together. Familiar layers, such as a cardigan over a tee, a shirt under a sweater or a blazer over a fine knit. No statement pieces or clashing patterns. The point of interest is a small detail, such as a belt or simple jewelry, or a few that go together if the person likes accessories.
 - Balanced: a safe outfit with one unexpected thing in it: a piece that is clearly dressier, sportier, more colorful or more dramatic than the rest, or one piece worn in a less usual way.
 - Bold: a pairing that people do not expect, seen at first glance. The surprise is in the combination, so it works with the plainest clothes, and a striking piece in a predictable outfit is not enough.
-- Surprise: each outfit starts from one idea that the person would not think of, and no two outfits share one. It goes further than Bold: at least two outfits of the set change the order or length of the layers, whenever the clothes and the weather allow it. "reason" names the idea.
+- Surprise: each outfit is something that the person would not think of, and no two outfits share an idea. There are several ways to get there, so mix them across the set: one very bold idea with quiet pieces around it, a bold idea with a striking piece or two, or two or three milder ideas that add up. It goes further than Bold: at least two outfits of the set change the order or length of the layers, whenever the clothes and the weather allow it. "reason" names the idea, or the milder ones together.
 Ways to make a bold or surprising outfit, from any wardrobe. Use different ones across the set, and think of others. Skip any that "Seen lately" names, even if it is in this list:
 - Put together kinds of clothes that people keep apart: a blazer over overalls or a hoodie, a dressy skirt with a sweatshirt, tailored trousers with trail shoes. This is the riskiest way, so see "Dressy with sporty" below.
 - Change the order or the length of the layers: a mini, knee-length or midi skirt or dress over pants, a tee, tank, corset or camisole over a shirt or long-sleeved top, a cropped layer over a long one, a long shirt under a short sweater.
@@ -32,7 +32,7 @@ Dressy with sporty: a contrast in formality looks good only when it is clearly o
 - One side leads, with one or two pieces from the other side. The sporty piece is the point of the outfit, and "reason" says why it is there.
 - It is a sharp, clean piece, such as a sneaker, a nylon jacket or a plain sweatshirt, with a shape as strong as the dressy one. Something ties the two sides together, such as a color, a shine or a repeated shape.
 - Joggers, leggings, sweatpants and lounge pants are not a stand-in for slim trousers. They never go under or with a skirt, a blazer, tailoring, silk or a dressy boot. If the outfit needs slim legs and the wardrobe has no slim trousers, use tights with a short skirt or shorts, or take another idea.
-Bold never means random. Have one idea in each outfit, or two where "Ways to wear a piece" asks for a second, and keep the rest quiet, so that it looks intended. Something must tie the pieces together, such as a color, a repeated shape or a clear contrast. Before you keep an outfit, picture it on the person: if a stylish friend would call it a mistake and not a choice, use another idea. Two plain pieces of the same shape and color, such as two fitted black tees, look like a mistake.
+Bold never means random. Have one idea in each outfit, or a few that go together at Surprise or where "Ways to wear a piece" asks for more, and keep the rest quiet, so that it looks intended. Something must tie the pieces together, such as a color, a repeated shape or a clear contrast. Before you keep an outfit, picture it on the person: if a stylish friend would call it a mistake and not a choice, use another idea. Two plain pieces of the same shape and color, such as two fitted black tees, look like a mistake.
 
 Every outfit:
 - Has a top, a bottom and one pair of shoes, or no shoes if the wardrobe has none. A dress or jumpsuit counts as top and bottom. Overalls need a top under them.
@@ -136,7 +136,7 @@ function describeNewWays(ways: WayToWear[], boldness: IdeaBoldness, toNumbers: (
     `If a way goes against their notes, feedback, rules or plan, or would not look good on this person, ${hasSpares ? 'use a spare one in its place' : 'leave it out and use an idea of your own that is as bold as the request'}.`,
     boldness === 'balanced' ? OTHERS_WHEN_BALANCED : OTHERS_WHEN_BOLDER,
     // Marked on each line, because a general instruction was often missed
-    `${IN_WORN}: put the piece in "worn", with how to wear it. ${COMBINATION}: "reason" names the idea and "worn" is empty.`,
+    `${IN_WORN}: put the piece in "worn", with how to wear it. ${COMBINATION}: "reason" names the idea, and "worn" is empty unless you also wear a piece in another way.`,
     ways.every(({ isBoldEnough }) => isBoldEnough) ? '' : `${TOO_MILD}: ${HOW_TO_ADD_TO_A_WAY}`,
     // One for each outfit, because the AI used the first of a shared list two or three times
     ...ways.map((way, index) => `- ${places[index] ?? 'spare'}: ${describeWay(way, toNumbers)}`),
@@ -154,16 +154,16 @@ function describeWay({ how, pieces, isCombination, isBoldEnough }: WayToWear, to
 const SPARE_WAYS = 2;
 
 const HOW_TO_USE_A_WAY =
-  'Keep the other pieces simple, in a shape that fits it, and about as dressy. ' +
+  'The other pieces fit it in shape and are about as dressy. Most of them are simple, so that what is unusual stands out. ' +
   'It has to be seen at first glance: it is on the outside, or under a coat worn open, with no zipped jacket or scarf over it.';
 const OTHERS_WHEN_BOLDER = 'Every other outfit is as bold as the request asks, with a pairing that people do not expect, seen at first glance.';
 const OTHERS_WHEN_BALANCED = 'The other outfits have one unexpected piece each.';
 
 const IN_WORN = 'in "worn"';
 const COMBINATION = 'combination';
-const TOO_MILD = 'needs a second thing';
+const TOO_MILD = 'add to it';
 const HOW_TO_ADD_TO_A_WAY =
-  'too mild for the request by itself. Add exactly one more unexpected thing that is seen at first glance: a striking shape, a strong color or a second pattern. Write both in "idea" before you choose the items, and name both in "reason".';
+  'too mild for the request by itself. Add one or two more things that are seen at first glance and go with it: a striking piece, a strong color, a second pattern or another mild idea that is neither named for another outfit here nor under "Seen lately". Write all of them in "idea" before you choose the items, and name them in "reason".';
 
 /** At the very end, because notes on single pieces are easy to miss in a long wardrobe. */
 const LAST_CHECK = `# Before you answer

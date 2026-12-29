@@ -36,14 +36,19 @@ const PIECES_NAMED = 3;
 const USUAL_FAHRENHEIT = 60;
 /** About eight sets. Seeing the same idea in every few sets makes it stale. */
 const OUTFITS_BEFORE_AN_IDEA_IS_FRESH = 40;
+/** About three sets. Sooner than that, something else is better. */
+const OUTFITS_BEFORE_AN_IDEA_RETURNS = 15;
 /** What was a surprise the first time is not one the fourth time. */
 const TIMES_UNTIL_FAMILIAR = 3;
+/** Enough to add variety, and few enough that a surprise set stays surprising. */
+const SHARE_MUCH_MILDER = 1 / 3;
 const FROM_MILD_TO_BOLD: IdeaBoldness[] = ['balanced', 'bold', 'surprise'];
 
 /**
  * Up to `count` ideas that this wardrobe and the weather allow, none bolder than asked. Those that the person has not
- * seen for longest come first, then those as bold as asked. The AI does not look for them by itself: asked to wear a
- * piece in another way, it did so in none of 134 outfits.
+ * seen for longest come first, then those as bold as asked. Much milder ones are limited, and the AI is told to add
+ * something to them. It does not look for ideas by itself: asked to wear a piece in another way, it did so in none of
+ * 134 outfits.
  */
 export function pickWaysToWear(occasion: Occasion, count: number): WayToWear[] {
   const howFarBelow = ({ boldness }: Idea) => FROM_MILD_TO_BOLD.indexOf(occasion.boldness) - FROM_MILD_TO_BOLD.indexOf(boldness);
@@ -51,11 +56,11 @@ export function pickWaysToWear(occasion: Occasion, count: number): WayToWear[] {
     const pieces = howFarBelow(idea) >= 0 ? findPieces(idea, occasion) : [];
     return pieces.length > 0 ? [{ idea, pieces }] : [];
   });
-  const oneStepMilder = possible.filter(({ idea }) => howFarBelow(idea) <= 1);
-  const choices = (oneStepMilder.length >= count ? oneStepMilder : possible).map(({ idea, pieces }) => {
+  const choices = possible.map(({ idea, pieces }) => {
     const sightings = findSightings(idea, occasion);
     const isFamiliar = sightings.length >= TIMES_UNTIL_FAMILIAR;
     return {
+      isMuchMilder: howFarBelow(idea) > 1,
       outfitsSince: Math.min(sightings[0] ?? Infinity, OUTFITS_BEFORE_AN_IDEA_IS_FRESH),
       way: {
         name: idea.name,
@@ -68,8 +73,20 @@ export function pickWaysToWear(occasion: Occasion, count: number): WayToWear[] {
   });
   const ranked = shuffle(choices)
     .toSorted((a, b) => b.outfitsSince - a.outfitsSince || Number(b.way.isBoldEnough) - Number(a.way.isBoldEnough))
+    .filter(({ way: { name } }, index, all) => all.findIndex(({ way }) => way.name === name) === index);
+  const muchMilder = ranked.filter(({ isMuchMilder }) => isMuchMilder);
+  const bolder = ranked.filter(({ isMuchMilder }) => !isMuchMilder);
+  const rested = bolder.filter(({ outfitsSince }) => outfitsSince >= OUTFITS_BEFORE_AN_IDEA_RETURNS);
+  const muchMilderWanted = Math.max(
+    Math.round(count * SHARE_MUCH_MILDER),
+    // In the cold there are few bold ideas, and a mild one that they have not seen beats the same bold one again
+    Math.min(Math.floor(count / 2), count - rested.length),
+    count - bolder.length
+  );
+  return ranked
+    .filter(choice => !choice.isMuchMilder || muchMilder.indexOf(choice) < muchMilderWanted)
+    .slice(0, count)
     .map(({ way }) => way);
-  return ranked.filter(({ name }, index) => ranked.findIndex(other => other.name === name) === index).slice(0, count);
 }
 
 /** The other ways to wear a piece that suit the weather and that they saw lately, whichever piece it was. */
