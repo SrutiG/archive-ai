@@ -66,7 +66,9 @@ export abstract class OutfitGenerator {
 
     if (shown.length < OUTFITS_SHOWN) {
       const more = await this.suggestMore({ ...brief, styleRules }, outfits, OUTFITS_SHOWN - shown.length);
-      shown = chooseOutfits([...outfits, ...more], { ...brief, styleRules }, fahrenheit);
+      const suggested = [...outfits, ...more];
+      shown = chooseOutfits(suggested, { ...brief, styleRules }, fahrenheit);
+      shown = addFamiliarOutfits(shown, { outfits: suggested, fahrenheit }, { ...brief, styleRules });
     }
     if (shown.length === 0) {
       throw new AIServiceError('bad_response', 'The AI did not return any complete outfits. Please try again.');
@@ -93,8 +95,7 @@ export abstract class OutfitGenerator {
 
 /** The outfits to show, best first. A small wardrobe runs out of new outfits and of layers, so repeats and lighter ones come last. */
 function chooseOutfits(suggested: GeneratedOutfit[], brief: OutfitBrief, fahrenheit: number | null): GeneratedOutfit[] {
-  const itemById = new Map(brief.wardrobe.map(item => [item.id, item]));
-  const seen = brief.recentOutfits.map(ids => ids.flatMap(id => itemById.get(id) ?? []));
+  const seen = findOutfits(brief.recentOutfits, brief.wardrobe);
   const accepted: GeneratedOutfit[] = [];
   const repeats: GeneratedOutfit[] = [];
   for (const outfit of suggested.filter(({ items }) => meetsBrief(items, brief))) {
@@ -106,11 +107,37 @@ function chooseOutfits(suggested: GeneratedOutfit[], brief: OutfitBrief, fahrenh
     (isNew ? accepted : repeats).push(outfit);
   }
 
-  const isWarmEnough = ({ items }: GeneratedOutfit) => fahrenheit === null || hasLayersForCold(items, fahrenheit);
+  const isWarm = (outfit: GeneratedOutfit) => isWarmEnough(outfit, fahrenheit);
   // A repeat is better than freezing, and both are better than nothing
-  const best = [accepted.filter(isWarmEnough), repeats.filter(isWarmEnough), accepted, repeats].find(({ length }) => length > 0);
+  const best = [accepted.filter(isWarm), repeats.filter(isWarm), accepted, repeats].find(({ length }) => length > 0);
   return (best ?? []).slice(0, OUTFITS_SHOWN);
 }
+
+/**
+ * Fills up a set with outfits that look like a recent one but change at least one piece of clothing, and are not one
+ * that the person disliked. Few pieces may suit
+ * the weather and the plan, and then a set of only new outfits has two or three.
+ */
+function addFamiliarOutfits(shown: GeneratedOutfit[], { outfits, fahrenheit }: OutfitSet, brief: OutfitBrief): GeneratedOutfit[] {
+  const disliked = brief.feedback.filter(({ type }) => type === 'dislike').map(({ itemIds }) => itemIds);
+  const avoided = findOutfits([...brief.recentOutfits, ...disliked], brief.wardrobe);
+  const filled = [...shown];
+  for (const outfit of outfits.filter(({ items }) => meetsBrief(items, brief))) {
+    const isTooClose =
+      avoided.some(other => hasSameClothes(outfit.items, other, brief.selectedItems)) ||
+      filled.some(other => isRepeat(outfit.items, other.items, brief.selectedItems));
+    if (!isTooClose && isWarmEnough(outfit, fahrenheit)) filled.push(outfit);
+  }
+  return filled.slice(0, OUTFITS_SHOWN);
+}
+
+function findOutfits(itemIds: string[][], wardrobe: WardrobeItem[]): WardrobeItem[][] {
+  const itemById = new Map(wardrobe.map(item => [item.id, item]));
+  return itemIds.map(ids => ids.flatMap(id => itemById.get(id) ?? []));
+}
+
+const isWarmEnough = ({ items }: GeneratedOutfit, fahrenheit: number | null): boolean =>
+  fahrenheit === null || hasLayersForCold(items, fahrenheit);
 
 /** Whether a person can wear the outfit, and it has what they picked and nothing that they ruled out. */
 function meetsBrief(items: WardrobeItem[], { wardrobe, selectedItems, styleRules }: OutfitBrief): boolean {
