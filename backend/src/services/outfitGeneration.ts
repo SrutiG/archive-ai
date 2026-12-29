@@ -16,7 +16,7 @@ const SMALL_WARDROBE = 25;
 
 type Taste = Omit<OutfitBrief, 'wardrobe' | 'prompt' | 'selectedItems'>;
 
-interface OutfitRequest {
+export interface OutfitRequest {
   prompt?: string;
   selectedItemIds?: unknown;
   comfort?: unknown;
@@ -24,17 +24,9 @@ interface OutfitRequest {
 
 export async function generateOutfitsForUser(userId: string, request: OutfitRequest) {
   const { clicksUsed, maxClicks } = await requireClicksLeft(userId);
-  const [allItems, profile] = await Promise.all([db.getItemsByUser(userId), db.getProfile(userId)]);
   const { prompt } = request;
-  const needsShoes = wearsShoes(profile ?? {});
-  const wardrobe = chooseByComfort(needsShoes ? allItems : leaveOutShoes(allItems, request), request);
-  const selectedItems = findSelectedItems(wardrobe, request);
-  requireCompleteOutfit(wardrobe, needsShoes);
-  if (!canBeWornTogether(selectedItems)) {
-    throw new RequestError(400, 'Choose at most one pair of shoes, one bag, one hat, one scarf and one pair of gloves.');
-  }
-
-  const { outfits, fahrenheit } = await appGenerator.makeOutfits({ ...(await loadTaste(userId)), wardrobe, prompt, selectedItems });
+  const allItems = await db.getItemsByUser(userId);
+  const { outfits, fahrenheit } = await appGenerator.makeOutfits(await prepareBrief(userId, allItems, request));
   const shown = outfits.map(({ items, worn, reason, tips }) => ({
     itemIds: items.map(item => item.id),
     worn,
@@ -54,6 +46,19 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
     clicksUsed,
     maxClicks,
   };
+}
+
+/** What a generator gets for this request. Leaves out the clothes that the request or the person rules out. */
+export async function prepareBrief(userId: string, allItems: WardrobeItem[], request: OutfitRequest): Promise<OutfitBrief> {
+  const [profile, taste] = await Promise.all([db.getProfile(userId), loadTaste(userId)]);
+  const needsShoes = wearsShoes(profile ?? {});
+  const wardrobe = chooseByComfort(needsShoes ? allItems : leaveOutShoes(allItems, request), request);
+  const selectedItems = findSelectedItems(wardrobe, request);
+  requireCompleteOutfit(wardrobe, needsShoes);
+  if (!canBeWornTogether(selectedItems)) {
+    throw new RequestError(400, 'Choose at most one pair of shoes, one bag, one hat, one scarf and one pair of gloves.');
+  }
+  return { ...taste, wardrobe, prompt: request.prompt, selectedItems };
 }
 
 function explainFewOutfits(count: number, ownedItems: WardrobeItem[]): string | undefined {

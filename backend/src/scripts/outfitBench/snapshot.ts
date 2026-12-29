@@ -1,12 +1,13 @@
 import fs from 'fs';
 import path from 'path';
 import * as db from '../../database';
-import type { WardrobeItem } from '../../domain';
+import type { OutfitFeedback, WardrobeItem } from '../../domain';
+import { hasSameClothes } from '../../domain/outfitChecks';
 import { insertRows } from '../../database/rows';
 import type { Taste } from './grader';
 
-/** Database rows by table, without the user's id. */
-type Snapshot = Record<string, Array<Record<string, unknown>>>;
+/** Database rows by table, without the user's id. Null for a table where the user has none. */
+type Snapshot = Record<string, Array<Record<string, unknown>> | null>;
 
 export const BENCH_USER = 'bench-user';
 
@@ -19,7 +20,7 @@ export async function loadSnapshot(folder: string): Promise<void> {
   await db.initializeSchema();
   await db.createUser(BENCH_USER, 'Bench', new Date().toISOString());
   for (const [table, rows] of Object.entries(snapshot)) {
-    for (const row of rows) {
+    for (const row of rows ?? []) {
       await insertRows(table, [{ ...row, user_id: BENCH_USER }]);
     }
   }
@@ -35,3 +36,14 @@ export const loadTaste = async (): Promise<Taste> => ({
 /** Leaves out items that the user has deleted since. */
 export const findItems = (ids: string[], wardrobe: WardrobeItem[]): WardrobeItem[] =>
   ids.flatMap(id => wardrobe.find(item => item.id === id) ?? []);
+
+/** The outfits that they turned down, with the clothes they still own. Not the ones they liked for another plan. */
+export function findDisliked(feedback: OutfitFeedback[], wardrobe: WardrobeItem[]): WardrobeItem[][] {
+  const rated = (rating: OutfitFeedback['type']) =>
+    feedback
+      .filter(({ type }) => type === rating)
+      .map(({ itemIds }) => findItems(itemIds, wardrobe))
+      .filter(items => items.length > 0);
+  const liked = rated('like');
+  return rated('dislike').filter(items => !liked.some(other => hasSameClothes(items, other)));
+}

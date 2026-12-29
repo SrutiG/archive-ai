@@ -94,3 +94,4 @@ Lint cannot judge a name. Read your whole diff once as a reviewer who has not se
 - Before you restructure code with no tests, write tests that pass on the old code, and keep them unchanged.
 - Fix the code, not the test. Never skip a test to get a pass.
 - No real API calls. Queue AI answers with `fakeOpenAI.ts`.
+- Before you change what the stylist is told or how outfits are chosen, run the outfit regression test by hand, because it makes real calls. See `backend/src/scripts/outfitBench/README.md`.

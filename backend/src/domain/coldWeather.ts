@@ -2,9 +2,9 @@ import { HAT_TYPES } from './hats';
 import type { WardrobeItem } from './wardrobeItem';
 
 /** In °F. The stylist's instructions name the same temperatures. */
-const COLD = 50;
+export const COLD = 50;
 const FREEZING = 32;
-const BITTERLY_COLD_BELOW = 10;
+export const BITTERLY_COLD_BELOW = 10;
 
 const LAYER_CATEGORIES = ['Tops', 'Dresses', 'Outerwear'];
 
