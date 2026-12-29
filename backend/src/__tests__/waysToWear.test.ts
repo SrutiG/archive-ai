@@ -65,9 +65,9 @@ describe('picking other ways to wear the pieces someone owns', () => {
 
 describe('other ways to wear a piece in a set of outfits', () => {
   const HEADING = '# Ways to wear a piece';
-  const makeOutfits = (prompt: string) => {
+  const makeOutfits = (prompt: string, recentOutfits: string[][] = []) => {
     const brief: OutfitBrief = {
-      wardrobe: WARDROBE, prompt, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [],
+      wardrobe: WARDROBE, prompt, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits,
     };
     return OUTFIT_GENERATORS.stylist.makeOutfits(brief);
   };
@@ -103,6 +103,18 @@ describe('other ways to wear a piece in a set of outfits', () => {
     queueAIResponse({ outfits: [outfit] });
     await makeOutfits(prompt);
     expect(prompts()[0]).not.toContain(HEADING);
+  });
+
+  it('make an outfit new when most of its clothes were shown lately, but not when all of them were', async () => {
+    const worn = [{ item: 2, how: 'Wear it back to front' }];
+    const backToFront = { ...outfit, items: [1, 2, 4, 7], worn };
+    queueAIResponse({ outfits: [backToFront, { ...outfit, items: [1, 3, 7] }] });
+    const almostTheSame = await makeOutfits('Boldness: Bold', [['cardigan', 'joggers', 'boots']]);
+    expect(almostTheSame.outfits[0].worn).toHaveLength(1);
+
+    queueAIResponse({ outfits: [backToFront, { ...outfit, items: [1, 3, 7] }] });
+    const theSame = await makeOutfits('Boldness: Bold', [['tee', 'cardigan', 'joggers', 'boots']]);
+    expect(theSame.outfits.map(({ worn: ways }) => ways)).toEqual([[]]);
   });
 
   it('are shown first in the tips, and the piece is in the outfit even when the AI leaves it out of the items', async () => {

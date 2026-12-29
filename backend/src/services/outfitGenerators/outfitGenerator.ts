@@ -3,7 +3,7 @@ import {
   breaksRule, type OutfitComparison, type OutfitFeedback, type SavedOutfit, type StyleRule, type WardrobeItem, type WornPiece,
 } from '../../domain';
 import { hasLayersForCold } from '../../domain/coldWeather';
-import { includesShoes, isRepeat, isWearable, layersPieceWornAlone } from '../../domain/outfitChecks';
+import { hasSameClothes, includesShoes, isRepeat, isWearable, layersPieceWornAlone } from '../../domain/outfitChecks';
 import { log } from '../../shared/log';
 
 /** Everything a generator may use to make outfits for one person. */
@@ -98,7 +98,11 @@ function chooseOutfits(suggested: GeneratedOutfit[], brief: OutfitBrief, fahrenh
   const accepted: GeneratedOutfit[] = [];
   const repeats: GeneratedOutfit[] = [];
   for (const outfit of suggested.filter(({ items }) => meetsBrief(items, brief))) {
-    const isNew = ![...seen, ...accepted.map(other => other.items)].some(other => isRepeat(outfit.items, other, brief.selectedItems));
+    // A piece worn in another way makes familiar clothes look new, but not the very same ones again
+    const looksLikeRecent = outfit.worn.length > 0 ? hasSameClothes : isRepeat;
+    const isNew =
+      !seen.some(other => looksLikeRecent(outfit.items, other, brief.selectedItems)) &&
+      !accepted.some(other => isRepeat(outfit.items, other.items, brief.selectedItems));
     (isNew ? accepted : repeats).push(outfit);
   }
 
