@@ -137,6 +137,15 @@ describe('checks on the AI\'s outfits', () => {
     expect(styled).toEqual([['dress', 'heels']]);
   });
 
+  it('drops a skort over pants, unless the user picked both', async () => {
+    const skort = item('skirt', 'Bottoms', { subCategory: 'Skirt', description: 'A pleated skort' });
+    const wardrobe = WARDROBE.map(piece => (piece.id === 'skirt' ? skort : piece));
+    const overJeans = [TEE, SKIRT, JEANS, BOOTS];
+    expect(await styleWith({ wardrobe }, overJeans, [DRESS, HEELS])).toEqual([['dress', 'heels']]);
+    const picked = wardrobe.filter(({ id }) => id === 'skirt' || id === 'jeans');
+    expect(await styleWith({ wardrobe, selectedItems: picked }, overJeans)).toHaveLength(1);
+  });
+
   it('drops outfits without the items the user selected', async () => {
     const styled = await styleWith({ selectedItems: [WARDROBE[SKIRT - 1]] }, [TEE, JEANS, BOOTS], [TEE, SKIRT, BOOTS]);
     expect(styled).toEqual([['tee', 'skirt', 'boots']]);

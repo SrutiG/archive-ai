@@ -3,7 +3,7 @@ import {
   breaksRule, type OutfitComparison, type OutfitFeedback, type SavedOutfit, type StyleRule, type WardrobeItem, type WornPiece,
 } from '../../domain';
 import { hasLayersForCold } from '../../domain/coldWeather';
-import { hasSameClothes, includesShoes, isRepeat, isWearable, layersPieceWornAlone } from '../../domain/outfitChecks';
+import { hasSameClothes, includesShoes, isRepeat, isWearable, layersPieceWornAlone, layersSkortOverPants } from '../../domain/outfitChecks';
 import { log } from '../../shared/log';
 
 /** Everything a generator may use to make outfits for one person. */
@@ -144,5 +144,6 @@ function meetsBrief(items: WardrobeItem[], { wardrobe, selectedItems, styleRules
   // The wardrobe has no shoes when the person does not wear them
   if (!isWearable(items, includesShoes(wardrobe)) || !selectedItems.every(item => items.includes(item))) return false;
   if (styleRules.some(rule => breaksRule(items, rule))) return false;
+  if (layersSkortOverPants(items) && !layersSkortOverPants(selectedItems)) return false;
   return !layersPieceWornAlone(items) || layersPieceWornAlone(selectedItems);
 }
