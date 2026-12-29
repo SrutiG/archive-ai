@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import type { WornPiece } from '../domain';
+import type { SeenOutfit, WornPiece } from '../domain';
 import { database } from './connection';
 import { insertRows, readJson, readList, toJson } from './rows';
 
@@ -14,22 +14,13 @@ interface ShownOutfit extends StylistNotes {
   itemIds: string[];
 }
 
-/** Item ids of the outfits that the user was shown last, newest first. */
-export async function getRecentlyShownOutfits(userId: string, limit: number): Promise<string[][]> {
-  const rows = await database.query<{ item_ids: string }>(
-    'SELECT item_ids FROM shown_outfits WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2',
+/** The outfits that the user was shown last, newest first. */
+export async function getSeenOutfits(userId: string, limit: number): Promise<SeenOutfit[]> {
+  const rows = await database.query<{ item_ids: string; worn: string | null }>(
+    'SELECT item_ids, worn FROM shown_outfits WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2',
     [userId, limit]
   );
-  return rows.map(row => readList(row.item_ids));
-}
-
-/** For each of the last `limit` outfits that the user was shown, latest first: the pieces worn in another way. */
-export async function getShownWays(userId: string, limit: number): Promise<WornPiece[][]> {
-  const rows = await database.query<{ worn: string | null }>(
-    'SELECT worn FROM shown_outfits WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2',
-    [userId, limit]
-  );
-  return rows.map(row => readJson<WornPiece[]>(row.worn) ?? []);
+  return rows.map(row => ({ itemIds: readList(row.item_ids), worn: readJson<WornPiece[]>(row.worn) ?? [] }));
 }
 
 export async function insertShownOutfits(userId: string, outfits: ShownOutfit[], prompt?: string): Promise<void> {

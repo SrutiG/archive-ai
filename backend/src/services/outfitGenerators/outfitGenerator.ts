@@ -1,6 +1,6 @@
 import { AIServiceError } from '../../aiClient';
 import {
-  breaksRule, type OutfitComparison, type OutfitFeedback, type SavedOutfit, type StyleRule, type WardrobeItem, type WornPiece,
+  breaksRule, type OutfitComparison, type OutfitFeedback, type SavedOutfit, type SeenOutfit, type StyleRule, type WardrobeItem, type WornPiece,
 } from '../../domain';
 import { hasLayersForCold } from '../../domain/coldWeather';
 import { hasSameClothes, includesShoes, isRepeat, isWearable, layersPieceWornAlone, layersSkortOverPants } from '../../domain/outfitChecks';
@@ -24,8 +24,8 @@ export interface OutfitBrief {
   comparisons: OutfitComparison[];
   /** Item ids of outfits the user saw lately, newest first. */
   recentOutfits: string[][];
-  /** For each outfit that the user saw, newest first: the pieces worn in another way than usual, such as back to front. */
-  shownWays: WornPiece[][];
+  /** Newest first, and many more of them, to tell which ideas have become familiar. */
+  seenOutfits: SeenOutfit[];
 }
 
 export interface GeneratedOutfit {

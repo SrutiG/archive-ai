@@ -4,6 +4,8 @@ import type { WardrobeFabricOption, WardrobeItem, WardrobeSilhouetteOption } fro
 export type IdeaBoldness = 'balanced' | 'bold' | 'surprise';
 
 export interface Idea {
+  /** Ideas that look alike have the same one, and count as one idea when someone has seen them. */
+  name: string;
   how: string;
   /**
    * How it looks from across a room, by itself and with plain pieces around it. A styling trick is balanced, a layer or

@@ -85,14 +85,13 @@ function warnAboutCold({ outfits, fahrenheit }: OutfitSet, ownedItems: WardrobeI
 
 /** What the user has said and seen, which a generator learns from. */
 export async function loadTaste(userId: string): Promise<Taste> {
-  const [profile, styleRules, savedOutfits, feedback, comparisons, recentOutfits, shownWays] = await Promise.all([
+  const [profile, styleRules, savedOutfits, feedback, comparisons, seenOutfits] = await Promise.all([
     db.getProfile(userId),
     db.getStyleRules(userId),
     db.getSavedOutfits(userId),
     db.getFeedback(userId),
     db.getOutfitComparisons(userId),
-    db.getRecentlyShownOutfits(userId, RECENT_OUTFITS),
-    db.getShownWays(userId, OUTFITS_REMEMBERED),
+    db.getSeenOutfits(userId, OUTFITS_REMEMBERED),
   ]);
   return {
     stylePreferences: profile?.stylePreferences,
@@ -102,8 +101,8 @@ export async function loadTaste(userId: string): Promise<Taste> {
     savedOutfits,
     feedback,
     comparisons,
-    recentOutfits,
-    shownWays,
+    recentOutfits: seenOutfits.slice(0, RECENT_OUTFITS).map(({ itemIds }) => itemIds),
+    seenOutfits,
   };
 }
 

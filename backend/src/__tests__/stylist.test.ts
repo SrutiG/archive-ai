@@ -44,7 +44,7 @@ const style = async (...outfits: number[][]) => styleWith({}, ...outfits);
 const styleWith = async (details: Partial<OutfitBrief>, ...outfits: number[][]) => {
   queueAIResponse(answer(...outfits));
   const styled = await OUTFIT_GENERATORS.stylist.makeOutfits({
-    wardrobe: WARDROBE, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [], shownWays: [], onlyLikesBlack: false, ...details,
+    wardrobe: WARDROBE, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [], seenOutfits: [], onlyLikesBlack: false, ...details,
   });
   return styled.outfits.map(outfit => outfit.items.map(({ id }) => id));
 };
@@ -190,7 +190,7 @@ describe('layers in the cold', () => {
   const countAt = async (fahrenheit: number | null, ...outfits: number[][]) => {
     queueAIResponse({ fahrenheit, ...answer(...outfits) });
     const { outfits: shown } = await OUTFIT_GENERATORS.stylist.makeOutfits({
-      wardrobe: layered, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [], shownWays: [], onlyLikesBlack: false,
+      wardrobe: layered, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [], seenOutfits: [], onlyLikesBlack: false,
     });
     return shown.map(({ items }) => items.filter(({ category }) => ['Tops', 'Outerwear'].includes(category)).length);
   };
@@ -586,7 +586,7 @@ describe('comparing two models', () => {
     expect(response.body.outfits).toEqual([
       { items: expect.arrayContaining(['Item tee', 'Item jeans', 'Item boots']), worn: [], justification: 'It works.', stylingSuggestions: [] },
     ]);
-    expect(await db.getRecentlyShownOutfits(user.id, 5)).toEqual([[own('tee'), own('jeans'), own('boots')]]);
+    expect(await db.getSeenOutfits(user.id, 5)).toEqual([{ itemIds: [own('tee'), own('jeans'), own('boots')], worn: [] }]);
   });
 
   it('remembers the pieces they saw worn in another way, outfit by outfit and latest first', async () => {
@@ -598,8 +598,9 @@ describe('comparing two models', () => {
     await show([]);
     await new Promise(resolve => setTimeout(resolve, 5));
     await show(backToFront('newer'));
-    expect(await db.getShownWays(user.id, 5)).toEqual([backToFront('newer'), [], backToFront('older')]);
-    expect(await db.getShownWays(user.id, 1)).toEqual([backToFront('newer')]);
+    const wornIn = async (limit: number) => (await db.getSeenOutfits(user.id, limit)).map(({ worn }) => worn);
+    expect(await wornIn(5)).toEqual([backToFront('newer'), [], backToFront('older')]);
+    expect(await wornIn(1)).toEqual([backToFront('newer')]);
   });
 
   it('builds the outfits around the selected items', async () => {
