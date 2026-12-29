@@ -1,12 +1,9 @@
-import type { WardrobeItem } from '../../domain';
 import { isPants, isSkort } from '../../domain/outfitChecks';
 import {
   type Idea, BELOW_THE_KNEE, TO_THE_HIP_OR_LONGER, hasFabric, hasShape, isBlazer, isCardigan, isDelicate, isFittedTop,
   isKnit, isLongSheerSkirt, isNarrowPants, isRoomy, isScarf, isSheer, isShirt, isSilkScarf, isSlimTop, isSportswear,
-  isTee, isTop, standsOutFrom,
+  isTee, isTop, reaches, standsOutFrom,
 } from './pieceKinds';
-
-const isCuff = ({ category, title }: WardrobeItem): boolean => category === 'Jewelry' && /\bcuffs?\b/i.test(title) && !/\bear/i.test(title);
 
 /** Each wears a piece in a way that it was not made for. */
 export const OTHER_WAYS: Idea[] = [
@@ -14,7 +11,7 @@ export const OTHER_WAYS: Idea[] = [
     how: 'as a headscarf, knotted at the nape, with no hat',
     from: 33,
     to: 80,
-    suits: item => isScarf(item) && item.warmth !== 'warm',
+    suits: item => isScarf(item) && item.warmth !== 'warm' && reaches(item, 70),
   },
   {
     how: 'over the coat, across the front of the neck with both ends thrown behind like a cape',
@@ -22,9 +19,9 @@ export const OTHER_WAYS: Idea[] = [
     suits: item => isScarf(item) && item.warmth !== 'lightweight',
   },
   {
-    how: 'as a wide sash at the waist, over a shirt or dress',
+    how: 'as a wide sash at the waist, over a shirt or dress, only if it is long enough to tie there',
     from: 33,
-    suits: item => isScarf(item) && item.warmth === 'lightweight',
+    suits: item => isScarf(item) && item.warmth === 'lightweight' && reaches(item, 110),
   },
   {
     how: 'only the top three buttons fastened and the ones below undone, so that it opens in an upside-down V over a high waist, with a slim top under it if it is sheer',
@@ -122,7 +119,7 @@ export const OTHER_WAYS: Idea[] = [
     goesWith: (top, lace) => isSlimTop(top) && top.layering !== 'alone' && !isSheer(top) && hasShape(top, 'long-sleeve') && standsOutFrom(top, lace),
   },
   {
-    how: 'unbuttoned halfway and pushed back off both shoulders, over the fitted tank or corset',
+    how: 'unbuttoned halfway and pushed back off both shoulders, with the lower buttons fastened so that it stays up, over the fitted tank or corset',
     from: 68,
     suits: item => isShirt(item) && isRoomy(item) && !hasShape(item, 'cropped'),
     goesWith: (tank, shirt) => isSlimTop(tank) && tank.subCategory === 'Tanks & Camis' && !isSheer(tank) && standsOutFrom(tank, shirt),
@@ -138,14 +135,14 @@ export const OTHER_WAYS: Idea[] = [
     how: 'folded and tied at the back as a bandeau over the slim top, under an open jacket or blazer',
     from: 45,
     to: 80,
-    suits: isSilkScarf,
+    suits: item => isSilkScarf(item) && reaches(item, 110),
     goesWith: top => isSlimTop(top) && top.layering !== 'alone' && !isShirt(top),
   },
   {
     how: 'folded into a long strip and knotted under the shirt collar as a loose necktie',
     from: 40,
     to: 75,
-    suits: isSilkScarf,
+    suits: item => isSilkScarf(item) && reaches(item, 90),
     goesWith: shirt => isShirt(shirt) && hasShape(shirt, 'collared'),
   },
   {
@@ -161,10 +158,10 @@ export const OTHER_WAYS: Idea[] = [
   },
   {
     how: 'tied around the waist by its sleeves, so that it hangs open like a long overskirt over the pants',
-    // Warm enough to go without the coat
+    // Warm enough to go without the coat. Sleeves of a roomy one are too bulky to tie
     from: 58,
     to: 75,
-    suits: item => (item.subCategory === 'Trench' || item.subCategory === 'Coat') && item.warmth !== 'warm' && !isDelicate(item),
+    suits: item => (item.subCategory === 'Trench' || item.subCategory === 'Coat') && item.warmth !== 'warm' && !isRoomy(item) && !isDelicate(item),
     goesWith: item => isPants(item) && !isSportswear(item) && !hasShape(item, 'wide-leg'),
   },
   {
@@ -179,14 +176,5 @@ export const OTHER_WAYS: Idea[] = [
     to: 70,
     suits: item => item.subCategory === 'Pants' && hasShape(item, 'wide-leg') && !isSportswear(item) && !isDelicate(item),
     goesWith: boots => boots.subCategory === 'Boots' && hasShape(boots, 'mid-calf', 'knee-high') && /combat|lace\b|lace-?up/i.test(boots.title),
-  },
-  {
-    how: 'on top of the fabric: a wrist cuff around the sleeve, or a neck cuff around the high collar',
-    // Below this, a coat hides it
-    from: 55,
-    to: 75,
-    suits: isCuff,
-    goesWith: (top, cuff) =>
-      isSlimTop(top) && !isSheer(top) && (/neck/i.test(cuff.title) ? hasShape(top, 'turtleneck', 'mock-neck') : hasShape(top, 'long-sleeve')),
   },
 ];

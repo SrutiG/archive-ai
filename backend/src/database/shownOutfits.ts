@@ -23,6 +23,16 @@ export async function getRecentlyShownOutfits(userId: string, limit: number): Pr
   return rows.map(row => readList(row.item_ids));
 }
 
+/** Ids of the items that the user was shown worn in another way in their last `limit` outfits, latest first. */
+export async function getRecentlyWornAnotherWay(userId: string, limit: number): Promise<string[]> {
+  const rows = await database.query<{ worn: string | null }>(
+    'SELECT worn FROM shown_outfits WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2',
+    [userId, limit]
+  );
+  const itemIds = rows.flatMap(row => readJson<WornPiece[]>(row.worn) ?? []).map(({ itemId }) => itemId);
+  return [...new Set(itemIds)];
+}
+
 export async function insertShownOutfits(userId: string, outfits: ShownOutfit[], prompt?: string): Promise<void> {
   const createdAt = new Date().toISOString();
   await insertRows(

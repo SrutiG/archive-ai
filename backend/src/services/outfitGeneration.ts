@@ -3,12 +3,14 @@ import type { WardrobeItem } from '../domain';
 import { ignoreComfort, OUTFIT_COMFORTS, staysComfortable } from '../domain/comfort';
 import { findColdGaps, hasLayersForCold, isFreezing } from '../domain/coldWeather';
 import { canBeWornTogether, clothesIn, findMissingParts, includesShoes } from '../domain/outfitChecks';
-import { describeTastePicks, wearsShoes } from '../domain/userProfile';
+import { describeTastePicks, onlyLikesBlack, wearsShoes } from '../domain/userProfile';
 import { RequestError } from '../shared/requestError';
 import { appGenerator, OUTFITS_SHOWN, type OutfitBrief, type OutfitSet } from './outfitGenerators';
 import { recordClick, requireClicksLeft } from './outfitQuota';
 
 const RECENT_OUTFITS = 20;
+/** About eight sets. Seeing the same idea in every few sets makes it stale. */
+const OUTFITS_BEFORE_AN_IDEA_RETURNS = 40;
 /** A wardrobe without winter clothes lacks everything, and a long list reads as a reproach. */
 const MAX_GAPS_NAMED = 3;
 /** With fewer clothes than this, adding some is the surest way to get more outfits. */
@@ -83,22 +85,25 @@ function warnAboutCold({ outfits, fahrenheit }: OutfitSet, ownedItems: WardrobeI
 
 /** What the user has said and seen, which a generator learns from. */
 export async function loadTaste(userId: string): Promise<Taste> {
-  const [profile, styleRules, savedOutfits, feedback, comparisons, recentOutfits] = await Promise.all([
+  const [profile, styleRules, savedOutfits, feedback, comparisons, recentOutfits, recentlyWornAnotherWay] = await Promise.all([
     db.getProfile(userId),
     db.getStyleRules(userId),
     db.getSavedOutfits(userId),
     db.getFeedback(userId),
     db.getOutfitComparisons(userId),
     db.getRecentlyShownOutfits(userId, RECENT_OUTFITS),
+    db.getRecentlyWornAnotherWay(userId, OUTFITS_BEFORE_AN_IDEA_RETURNS),
   ]);
   return {
     stylePreferences: profile?.stylePreferences,
     tastePicks: describeTastePicks(profile ?? {}),
+    onlyLikesBlack: onlyLikesBlack(profile ?? {}),
     styleRules,
     savedOutfits,
     feedback,
     comparisons,
     recentOutfits,
+    recentlyWornAnotherWay,
   };
 }
 

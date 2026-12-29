@@ -123,8 +123,16 @@ function describeWaysToWear(request: OutfitBrief, toNumbers: (itemIds: string[])
   return section('Ways to wear a piece', [
     `${task}${useBoth} ${HOW_TO_CHOOSE_A_WAY}`,
     ...(otherWays.length > 0 ? ['Worn in another way, so put the piece in "worn":', ...describe(otherWays)] : []),
+    ...describeResting(request, ways, toNumbers),
     ...(combinations.length > 0 ? ['Combined in a new way, so "reason" names the idea and "worn" is empty:', ...describe(combinations)] : []),
   ]);
+}
+
+/** Otherwise the AI finds the same idea again by itself. */
+function describeResting({ recentlyWornAnotherWay }: OutfitBrief, ways: WayToWear[], toNumbers: (itemIds: string[]) => string): string[] {
+  const offered = ways.filter(({ isCombination }) => !isCombination).flatMap(({ pieces }) => pieces.map(({ item }) => item.id));
+  const resting = toNumbers(recentlyWornAnotherWay.filter(id => !offered.includes(id)));
+  return resting ? [`Seen in another way lately, so these are worn the usual way this time: ${resting}`] : [];
 }
 
 function describeWay({ how, pieces }: WayToWear, toNumbers: (itemIds: string[]) => string): string {

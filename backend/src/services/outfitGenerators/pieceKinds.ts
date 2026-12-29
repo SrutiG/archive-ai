@@ -5,6 +5,8 @@ export interface Idea {
   /** The temperatures that it suits, in °F. */
   from?: number;
   to?: number;
+  /** Left out for a person who only likes to wear black. */
+  isColorful?: boolean;
   suits: (item: WardrobeItem) => boolean;
   /** One, unless the idea needs more pieces of the same kind. */
   piecesNeeded?: number;
@@ -55,6 +57,12 @@ export const isNarrowPants = (item: WardrobeItem): boolean =>
   !hasShape(item, 'wide-leg', 'mini');
 export const isDressyShorts = (item: WardrobeItem): boolean => item.subCategory === 'Shorts' && !isSportswear(item);
 export const isScarf = ({ subCategory, title }: WardrobeItem): boolean => subCategory === 'Scarf' && !/infinity|snood/i.test(title);
+
+/** Whether a scarf is long enough from corner to corner. True when its description does not give a size. */
+export function reaches({ description = '' }: WardrobeItem, centimeters: number): boolean {
+  const [, width, length] = /(\d+)\s*(?:cm)?\s*[x×]\s*(\d+)\s*cm/i.exec(description) ?? [];
+  return !width || Math.hypot(Number(width), Number(length)) >= centimeters;
+}
 
 export const isSilkScarf = (item: WardrobeItem): boolean => isScarf(item) && Boolean(item.fabrics?.includes('silk'));
 export const isLongSheerSkirt = (item: WardrobeItem): boolean =>

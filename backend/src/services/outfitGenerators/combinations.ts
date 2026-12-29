@@ -35,6 +35,7 @@ export const COMBINATIONS: Idea[] = [
   },
   {
     how: 'two different dark colors side by side in place of black, with black shoes',
+    isColorful: true,
     suits: item => (isTop(item) || item.category === 'Outerwear') && isDark(item),
     goesWith: (bottom, item) => bottom.category === 'Bottoms' && isDark(bottom) && standsOutFrom(bottom, item),
   },
