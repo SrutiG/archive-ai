@@ -7,6 +7,13 @@ export interface WornPiece {
   how: string;
 }
 
+/** What the user saw of an earlier outfit. */
+export interface SeenOutfit {
+  itemIds: string[];
+  /** The pieces worn in another way than usual, such as back to front. */
+  worn: WornPiece[];
+}
+
 export interface SavedOutfit {
   id: string;
   itemIds: string[];

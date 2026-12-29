@@ -1,7 +1,9 @@
 import * as db from '../database';
-import type { WardrobeItem } from '../domain';
+import type { SeenOutfit, WardrobeItem } from '../domain';
 import { OUTFIT_GENERATORS, type OutfitBrief } from '../services/outfitGenerators';
-import { pickWaysToWear } from '../services/outfitGenerators/waysToWear';
+import { OTHER_WAYS } from '../services/outfitGenerators/otherWays';
+import type { IdeaBoldness } from '../services/outfitGenerators/pieceKinds';
+import { nameWaysSeenLately, pickWaysToWear, type Occasion } from '../services/outfitGenerators/waysToWear';
 import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
 
 const item = (id: string, category: string, details: Partial<WardrobeItem> = {}): WardrobeItem => ({
@@ -23,7 +25,7 @@ const BOOTS = item('boots', 'Shoes');
 const WARDROBE = [TEE, CARDIGAN, LONG_SKIRT, JOGGERS, WIDE_PANTS, WOOL_SCARF, BOOTS, NARROW_PANTS];
 
 const waysFor = (wardrobe: WardrobeItem[], prompt?: string, selectedItems: WardrobeItem[] = []) =>
-  pickWaysToWear({ wardrobe, selectedItems, prompt, recentlyWornAnotherWay: [], onlyLikesBlack: false }, 20);
+  pickWaysToWear({ wardrobe, selectedItems, prompt, seenOutfits: [], onlyLikesBlack: false, boldness: 'surprise' }, 40);
 const piecesFor = (...request: Parameters<typeof waysFor>) => new Set(waysFor(...request).flatMap(({ pieces }) => pieces.map(({ item: { id } }) => id)));
 
 describe('picking other ways to wear the pieces someone owns', () => {
@@ -32,7 +34,7 @@ describe('picking other ways to wear the pieces someone owns', () => {
   });
 
   it('gives no more ideas than asked for', () => {
-    expect(pickWaysToWear({ wardrobe: WARDROBE, selectedItems: [], recentlyWornAnotherWay: [], onlyLikesBlack: false }, 1)).toHaveLength(1);
+    expect(pickWaysToWear({ wardrobe: WARDROBE, selectedItems: [], seenOutfits: [], onlyLikesBlack: false, boldness: 'surprise' }, 1)).toHaveLength(1);
   });
 
   it.each([
@@ -61,8 +63,9 @@ describe('picking other ways to wear the pieces someone owns', () => {
     const shirt = item('shirt', 'Tops', { subCategory: 'Button-Ups', silhouettes: ['long-sleeve'] });
     const corset = item('corset', 'Tops', { title: 'Black Corset' });
     const tee = item('graphic tee', 'Tops', { subCategory: 'Tees' });
-    const overShirt = waysFor([shirt, corset, tee]).flatMap(({ pieces }) => pieces).filter(({ goesWith }) => goesWith.includes(shirt));
-    expect(overShirt.map(({ item }) => item)).toEqual(expect.arrayContaining([corset, tee]));
+    for (const top of [corset, tee]) {
+      expect(waysFor([shirt, top]).flatMap(({ pieces }) => pieces)).toContainEqual({ item: top, goesWith: [shirt] });
+    }
 
     const mini = item('mini skirt', 'Bottoms', { subCategory: 'Skirt', silhouettes: ['mini'] });
     expect(waysFor([mini, WIDE_PANTS])).toEqual([expect.objectContaining({ pieces: [{ item: mini, goesWith: [WIDE_PANTS] }] })]);
@@ -70,14 +73,87 @@ describe('picking other ways to wear the pieces someone owns', () => {
     expect(waysFor([{ ...mini, description: 'A pleated skort' }, WIDE_PANTS])).toEqual([]);
   });
 
-  it('lets a piece rest that they lately saw worn in another way, and brings back the longest rested when too little is left', () => {
-    const shirt = item('shirt', 'Tops', { subCategory: 'Button-Ups', fit: 'relaxed' });
-    const piecesAfter = (wardrobe: WardrobeItem[], recentlyWornAnotherWay: string[]) =>
-      new Set(pickWaysToWear({ wardrobe, selectedItems: [], recentlyWornAnotherWay, onlyLikesBlack: false }, 20).flatMap(({ pieces }) => pieces.map(({ item: { id } }) => id)));
+  describe('after the person has seen an idea', () => {
+    const shirt = item('shirt', 'Tops', { subCategory: 'Button-Ups', fit: 'relaxed', silhouettes: ['long-sleeve', 'hip-length'] });
+    const wardrobe = [shirt, CARDIGAN, WIDE_PANTS, NARROW_PANTS, LONG_SKIRT];
+    const PLAIN: SeenOutfit = { itemIds: [], worn: [] };
+    const BACK_TO_FRONT: SeenOutfit = { itemIds: ['another shirt'], worn: [{ itemId: 'another shirt', how: 'Wear it back-to-front' }] };
+    const NAME = 'a shirt or cardigan back to front';
+    const after = (seenOutfits: SeenOutfit[]): Occasion => ({ wardrobe, selectedItems: [], seenOutfits, onlyLikesBlack: false, boldness: 'surprise' });
+    const namesAfter = (seenOutfits: SeenOutfit[]) => pickWaysToWear(after(seenOutfits), 40).map(({ name }) => name);
 
-    expect(piecesAfter([shirt, CARDIGAN], ['cardigan'])).toEqual(new Set(['shirt']));
-    expect(piecesAfter([CARDIGAN, LONG_SKIRT, NARROW_PANTS], ['cardigan', 'skirt'])).toEqual(new Set(['skirt', 'cardigan']));
-    expect(piecesAfter([shirt, CARDIGAN], ['cardigan', 'shirt'])).toEqual(new Set(['shirt']));
+    it('offers it last, for any piece, and names it as seen lately', () => {
+      expect(namesAfter([BACK_TO_FRONT]).at(-1)).toBe(NAME);
+      expect(nameWaysSeenLately(after([BACK_TO_FRONT]))).toEqual([NAME]);
+      expect(nameWaysSeenLately(after([...Array.from({ length: 40 }, () => PLAIN), BACK_TO_FRONT]))).toEqual([]);
+    });
+
+    it('asks for something more once they saw it three times', () => {
+      const isBoldEnough = (seenOutfits: SeenOutfit[]) => pickWaysToWear(after(seenOutfits), 40).find(({ name }) => name === NAME)?.isBoldEnough;
+      const longAgo = Array.from({ length: 50 }, () => PLAIN);
+      expect(isBoldEnough([...longAgo, BACK_TO_FRONT, BACK_TO_FRONT])).toBe(true);
+      expect(isBoldEnough([...longAgo, BACK_TO_FRONT, BACK_TO_FRONT, BACK_TO_FRONT])).toBe(false);
+    });
+
+    it('tells from the clothes that they saw a combination', () => {
+      const sheerSkirt = item('mesh', 'Bottoms', { subCategory: 'Skirt', silhouettes: ['maxi'], sheerness: 'sheer' });
+      const NAME_OF_COMBINATION = 'a see-through skirt over shorts or trousers';
+      const isStillBold = (itemIds: string[]) =>
+        pickWaysToWear(
+          { ...after(Array.from({ length: 3 }, () => ({ itemIds, worn: [] }))), wardrobe: [...wardrobe, sheerSkirt], boldness: 'bold' },
+          40
+        ).find(({ name }) => name === NAME_OF_COMBINATION)?.isBoldEnough;
+      expect(isStillBold(['mesh', 'narrow pants'])).toBe(false);
+      expect(isStillBold(['mesh', 'wide pants'])).toBe(true);
+    });
+
+    it('takes a piece that was not worn in another way lately, when there is one', () => {
+      const worn = [{ itemId: 'shirt', how: 'Gathered' }];
+      const others = ['second', 'third', 'fourth'].map(id => ({ ...shirt, id }));
+      const ways = pickWaysToWear({ ...after([{ itemIds: ['shirt'], worn }]), wardrobe: [shirt, ...others] }, 40);
+      expect(ways.flatMap(({ pieces }) => pieces.map(({ item: { id } }) => id))).not.toContain('shirt');
+    });
+
+    it('is offered only once in a set', () => {
+      expect(namesAfter([]).filter(name => name === NAME)).toHaveLength(1);
+    });
+  });
+
+  describe('by boldness', () => {
+    const belts = ['thin', 'wide'].map(id => item(id, 'Accessories', { subCategory: 'Belt' }));
+    const silkScarf = item('silk scarf', 'Accessories', { subCategory: 'Scarf', fabrics: ['silk'], warmth: 'lightweight' });
+    const blazer = item('blazer', 'Outerwear', { subCategory: 'Blazer', silhouettes: ['lapel'] });
+    const levelsFor = (boldness: IdeaBoldness, count: number, seenOutfits: SeenOutfit[] = []) =>
+      pickWaysToWear({ wardrobe: [CARDIGAN, ...belts, silkScarf, blazer], selectedItems: [], seenOutfits, onlyLikesBlack: false, boldness }, count).flatMap(
+        ({ name }) => [...new Set(OTHER_WAYS.filter(way => way.name === name).map(way => way.boldness))]
+      );
+
+    it('puts ideas as bold as asked first, and never offers a bolder one', () => {
+      expect(new Set(levelsFor('balanced', 40))).toEqual(new Set(['balanced']));
+      expect(levelsFor('surprise', 1)).toContain('surprise');
+    });
+
+    it('has some mild ideas in a surprise set, but at most a third while there are enough bolder ones', () => {
+      const boldOnesSeen: SeenOutfit[] = [{ itemIds: [], worn: ['diagonally', 'back to front'].map(how => ({ itemId: 'x', how })) }];
+      const mildInEachSet = Array.from({ length: 30 }, () => levelsFor('surprise', 3, boldOnesSeen).filter(level => level === 'balanced').length);
+      expect(Math.max(...mildInEachSet)).toBe(1);
+      expect(levelsFor('surprise', 40)).toContain('balanced');
+    });
+  });
+
+  it.each(OTHER_WAYS.map(way => [way.how, way] as const))('recognizes "%s" when it was shown', (how, way) => {
+    expect(OTHER_WAYS.filter(({ seenAs }) => seenAs.test(how)).map(({ seenAs }) => seenAs)).toContain(way.seenAs);
+    const mistakenFor = OTHER_WAYS.filter(({ name, seenAs }) => name !== way.name && seenAs.test(how));
+    expect(mistakenFor.map(other => other.how)).toEqual([]);
+  });
+
+  it.each([
+    ['Wear it back-to-front over the slim top.', 'back to front'],
+    ['Drape it over the coat’s shoulders and knot its sleeves in front', 'over the shoulders'],
+    ['Wear it over the white button-up, leaving the collar and sleeves visible.', 'over a shirt'],
+    ['Wear it on top of the ribbed long-sleeve top, like a lace vest.', 'like a vest'],
+  ])('recognizes it in the words of the AI: "%s"', (shown, idea) => {
+    expect(OTHER_WAYS.filter(({ seenAs }) => seenAs.test(shown)).map(({ how }) => how)).toContainEqual(expect.stringContaining(idea));
   });
 
   it('ties a scarf only where it is long enough to go around', () => {
@@ -133,16 +209,9 @@ describe('picking other ways to wear the pieces someone owns', () => {
 
   it('leaves two dark colors out for a person who only likes to wear black', () => {
     const wardrobe = [item('dark top', 'Tops', { colors: ['eggplant'] }), item('dark skirt', 'Bottoms', { colors: ['navy'] })];
-    const waysOf = (onlyLikesBlack: boolean) => pickWaysToWear({ wardrobe, selectedItems: [], recentlyWornAnotherWay: [], onlyLikesBlack }, 20);
+    const waysOf = (onlyLikesBlack: boolean) => pickWaysToWear({ wardrobe, selectedItems: [], seenOutfits: [], onlyLikesBlack, boldness: 'surprise' }, 40);
     expect(waysOf(false)).toHaveLength(1);
     expect(waysOf(true)).toEqual([]);
-  });
-
-  it('keeps at least half for other ways to wear a piece when there are enough', () => {
-    const twoDarks = [item('dark top', 'Tops', { colors: ['navy'] }), item('dark pants', 'Bottoms', { colors: ['burgundy'] })];
-    const belts = ['thin', 'wide'].map(id => item(id, 'Accessories', { subCategory: 'Belt' }));
-    const ways = pickWaysToWear({ wardrobe: [...WARDROBE, ...belts, ...twoDarks], selectedItems: [], prompt: 'Temperature: 40°F', recentlyWornAnotherWay: [], onlyLikesBlack: false }, 2);
-    expect(ways.filter(({ isCombination }) => isCombination)).toHaveLength(1);
   });
 
   it('leaves out pieces that hurt after a few minutes, are worn alone, or cannot go with what the user picked', () => {
@@ -157,7 +226,7 @@ describe('other ways to wear a piece in a set of outfits', () => {
   const HEADING = '# Ways to wear a piece';
   const makeOutfits = (prompt: string, recentOutfits: string[][] = []) => {
     const brief: OutfitBrief = {
-      wardrobe: WARDROBE, prompt, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits, recentlyWornAnotherWay: [], onlyLikesBlack: false,
+      wardrobe: WARDROBE, prompt, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits, seenOutfits: [], onlyLikesBlack: false,
     };
     return OUTFIT_GENERATORS.stylist.makeOutfits(brief);
   };
