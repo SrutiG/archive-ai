@@ -1,5 +1,5 @@
 import type { WardrobeColorOption, WardrobeFabricOption, WardrobeItem, WardrobeSilhouetteOption } from '../../domain';
-import { canBeWornTogether, layersPieceWornAlone } from '../../domain/outfitChecks';
+import { canBeWornTogether, isPants, isSkort, layersPieceWornAlone } from '../../domain/outfitChecks';
 
 /** An idea for an outfit, and the pieces of this wardrobe that could show it. */
 export interface WayToWear {
@@ -65,6 +65,10 @@ const isTop = ({ category }: WardrobeItem): boolean => category === 'Tops';
 // "alone" pieces are left out of the ideas that need another top
 const isShirt = (item: WardrobeItem): boolean =>
   isTop(item) && item.layering !== 'alone' && (item.subCategory === 'Button-Ups' || hasShape(item, 'collared'));
+const isFittedTop = (item: WardrobeItem): boolean =>
+  isTop(item) && item.layering !== 'alone' && item.layering !== 'under' && /\b(corset|bustier|cami(sole)?|tank)\b/i.test(item.title);
+const isTee = (item: WardrobeItem): boolean =>
+  isTop(item) && item.subCategory === 'Tees' && item.layering !== 'alone' && item.layering !== 'under' && !hasShape(item, 'long-sleeve');
 const isKnit = (item: WardrobeItem): boolean => item.subCategory === 'Sweaters' && item.layering !== 'alone';
 const isCardigan = (item: WardrobeItem): boolean => isKnit(item) && /cardigan/i.test(item.title);
 const isSlimTop = (item: WardrobeItem): boolean => isTop(item) && ['second-skin', 'slim', 'tailored'].includes(item.fit ?? '');
@@ -147,6 +151,27 @@ const OTHER_WAYS: Idea[] = [
     goesWith: isNarrowPants,
   },
   {
+    how: 'over a shirt, whose collar and sleeves show',
+    from: 45,
+    to: 85,
+    suits: isFittedTop,
+    goesWith: isShirt,
+  },
+  {
+    how: 'over a long-sleeved shirt, whose collar, cuffs and hem show',
+    from: 45,
+    to: 75,
+    suits: isTee,
+    goesWith: item => isShirt(item) && hasShape(item, 'long-sleeve'),
+  },
+  {
+    how: 'as an extra layer over pants, which show below it',
+    from: 10,
+    to: 70,
+    suits: item => item.subCategory === 'Skirt' && hasShape(item, 'mini', 'mid-thigh', 'knee-length') && !isSkort(item),
+    goesWith: item => isPants(item) && !isSportswear(item) && !hasShape(item, 'mini'),
+  },
+  {
     how: 'two of them crossed over each other at the waist, over a closed coat or knit that has no belt of its own',
     to: 60,
     suits: item => item.subCategory === 'Belt',
@@ -219,14 +244,6 @@ const COMBINATIONS: Idea[] = [
     to: 65,
     suits: item => /\b(balloon|puff|bishop)/i.test(item.title) || (item.category === 'Outerwear' && item.fit === 'oversized'),
     goesWith: boots => boots.category === 'Shoes' && hasShape(boots, 'knee-high', 'over-the-knee'),
-  },
-  {
-    how: 'the tiny top over the long shirt, with the collar, sleeves and hem of the shirt all left out',
-    from: 50,
-    to: 75,
-    suits: item => isSlimTop(item) && hasShape(item, 'cropped') && hasShape(item, 'short-sleeve', 'sleeveless') && !isShirt(item) && !isSheer(item),
-    goesWith: (shirt, item) =>
-      isShirt(shirt) && isSlimTop(shirt) && hasShape(shirt, ...TO_THE_HIP_OR_LONGER) && !isDelicate(shirt) && standsOutFrom(shirt, item),
   },
   {
     how: 'the short jacket open over the longer blazer, so that the lapels and hem of the blazer show',

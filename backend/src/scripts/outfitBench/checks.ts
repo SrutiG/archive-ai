@@ -2,7 +2,7 @@ import { breaksRule, type StyleRule, type WardrobeItem } from '../../domain';
 import { BITTERLY_COLD_BELOW, COLD, hasLayersForCold, isFreezing } from '../../domain/coldWeather';
 import { staysComfortable } from '../../domain/comfort';
 import { hidesPantsUnderIt } from '../../domain/hemPosition';
-import { canBeWornTogether, findMissingParts, hasSameClothes, includesShoes, isRepeat, layersPieceWornAlone } from '../../domain/outfitChecks';
+import { canBeWornTogether, findMissingParts, hasSameClothes, includesShoes, isPants, isRepeat, layersPieceWornAlone, layersSkortOverPants } from '../../domain/outfitChecks';
 import type { GeneratedOutfit } from '../../services/outfitGenerators';
 import type { Expectations } from './testRequests';
 
@@ -36,10 +36,6 @@ const HOT_ABOVE = 70;
 
 const isOuterwear = ({ category }: WardrobeItem): boolean => category === 'Outerwear';
 const isTop = ({ category }: WardrobeItem): boolean => category === 'Tops';
-const isSkort = ({ title, description }: WardrobeItem): boolean => /\bskort/i.test(`${title} ${description ?? ''}`);
-/** Leggings go under anything. */
-const isPants = ({ category, subCategory }: WardrobeItem): boolean =>
-  category === 'Bottoms' && subCategory !== 'Skirt' && subCategory !== 'Leggings';
 const isLoungePants = (item: WardrobeItem): boolean =>
   isPants(item) && Boolean(item.formalities?.includes('athleisure')) && !item.formalities?.includes('smart-casual');
 const isTooDressyForLoungePants = ({ category, subCategory, fabrics }: WardrobeItem): boolean =>
@@ -93,7 +89,11 @@ export const OUTFIT_CHECKS: Check<CheckedOutfit>[] = [
     isBrokenBy: ({ items, worn }) =>
       items.some(isPants) && items.some(item => hidesPantsUnderIt(item) && !worn.some(({ itemId }) => itemId === item.id)),
   },
-  { problem: 'a skort over pants', isBrokenBy: ({ items }) => items.some(isPants) && items.some(isSkort) },
+  {
+    problem: 'a skort over pants',
+    mustNeverHappen: true,
+    isBrokenBy: ({ items }, { selectedItems }) => layersSkortOverPants(items) && !layersSkortOverPants(selectedItems),
+  },
   {
     problem: 'joggers or lounge pants with a skirt, a blazer or silk',
     // Under a long skirt they are there for warmth

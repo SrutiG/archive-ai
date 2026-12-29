@@ -50,6 +50,15 @@ export function layersPieceWornAlone(items: WardrobeItem[]): boolean {
   return tops.length > 1 && tops.some(item => item.layering === 'alone');
 }
 
+/** Leggings do not count, because they go under anything. */
+export const isPants = ({ category, subCategory }: WardrobeItem): boolean =>
+  category === 'Bottoms' && subCategory !== 'Skirt' && subCategory !== 'Leggings';
+
+export const isSkort = ({ title, description }: WardrobeItem): boolean => /\bskort/i.test(`${title} ${description ?? ''}`);
+
+/** A skort has shorts built in, so it does not fit over pants. */
+export const layersSkortOverPants = (items: WardrobeItem[]): boolean => items.some(isPants) && items.some(isSkort);
+
 const ACCESSORY_CATEGORIES = ['Accessories', 'Bags', 'Jewelry'];
 
 /** From this share of clothes in common, one outfit looks like a repeat of the other. */
