@@ -4,7 +4,7 @@ import * as db from '../../database';
 import type { OutfitFeedback, WardrobeItem } from '../../domain';
 import { hasSameClothes } from '../../domain/outfitChecks';
 import { insertRows } from '../../database/rows';
-import type { Taste } from './grader';
+import type { Judgment, PersonalStyle } from './grader';
 
 /** Database rows by table, without the user's id. Null for a table where the user has none. */
 type Snapshot = Record<string, Array<Record<string, unknown>> | null>;
@@ -26,15 +26,37 @@ export async function loadSnapshot(folder: string): Promise<void> {
   }
 }
 
+/** Judgments from outside the app, such as from a round where they said if an outfit is wrong for anyone. See README.md. */
+const EXTRA_JUDGMENTS = 'judgments.json';
+type SavedJudgment = Omit<Judgment, 'items'> & { itemIds: string[] };
+/** An outfit that has lost more pieces than this is no longer the one that they judged. */
+const MAX_PIECES_LOST = 1;
+
 /** Everything the grader may read about the user in the snapshot. */
-export const loadTaste = async (): Promise<Taste> => ({
-  stylePreferences: (await db.getProfile(BENCH_USER))?.stylePreferences,
-  feedback: await db.getFeedback(BENCH_USER),
-  comparisons: await db.getOutfitComparisons(BENCH_USER),
-});
+export async function loadPersonalStyle(folder: string): Promise<PersonalStyle> {
+  const wardrobe = await db.getItemsByUser(BENCH_USER);
+  const feedback = await db.getFeedback(BENCH_USER);
+  const ratings = feedback.map(({ prompt, itemIds, outfit, type, feedback: reason }): SavedJudgment => ({
+    prompt,
+    // Old feedback only points to the saved outfit
+    itemIds: itemIds.length > 0 ? itemIds : outfit?.itemIds ?? [],
+    verdict: type === 'like' ? 'pass' : 'fail',
+    reason,
+  }));
+  const file = path.join(folder, EXTRA_JUDGMENTS);
+  const extra: SavedJudgment[] = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
+  return {
+    stylePreferences: (await db.getProfile(BENCH_USER))?.stylePreferences,
+    styleRules: (await db.getStyleRules(BENCH_USER)).map(({ text }) => text),
+    judgments: [...ratings, ...extra].flatMap(({ itemIds, ...judgment }) => {
+      const items = findItems(itemIds, wardrobe);
+      return items.length > 0 && items.length >= itemIds.length - MAX_PIECES_LOST ? [{ ...judgment, items }] : [];
+    }),
+  };
+}
 
 /** Leaves out items that the user has deleted since. */
-export const findItems = (ids: string[], wardrobe: WardrobeItem[]): WardrobeItem[] =>
+const findItems = (ids: string[], wardrobe: WardrobeItem[]): WardrobeItem[] =>
   ids.flatMap(id => wardrobe.find(item => item.id === id) ?? []);
 
 /** The outfits that they turned down, with the clothes they still own. Not the ones they liked for another plan. */

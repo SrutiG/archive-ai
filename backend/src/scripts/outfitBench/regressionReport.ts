@@ -6,7 +6,13 @@ export interface RegressionAnswer {
   problems: string[];
   /** Why there are no outfits. */
   failure?: string;
-  outfits: Array<{ titles: string[]; worn: string[]; problems: string[] }>;
+  outfits: Array<{
+    titles: string[];
+    worn: string[];
+    problems: string[];
+    /** Why the graders turned it down. */
+    critiques: string[];
+  }>;
 }
 
 export interface RegressionRun {
@@ -74,7 +80,7 @@ const share = ({ failed, checked }: CheckCount): string => `${failed} of ${check
 function describeAnswer({ prompt, problems, failure, outfits }: RegressionAnswer): string {
   const lines = outfits.map(outfit => {
     const notes = [...outfit.worn, ...outfit.problems.map(problem => `**${problem}**`)];
-    return `- ${outfit.titles.join(' + ')}${notes.length > 0 ? ` (${notes.join('; ')})` : ''}`;
+    return `- ${outfit.titles.join(' + ')}${notes.length > 0 ? ` (${notes.join('; ')})` : ''}${outfit.critiques.map(critique => `\n  - ${critique}`).join('')}`;
   });
   const heading = [`## ${prompt}`, failure, problems.length > 0 && `**${problems.join('; ')}**`].filter(Boolean).join('\n\n');
   return `${heading}\n\n${lines.join('\n') || 'No outfits.'}`;
