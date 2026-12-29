@@ -2,7 +2,7 @@
 import * as db from '../../database';
 import { describeAgreement, splitJudgments } from './agreement';
 import { dollarsSpent } from './dollarsSpent';
-import { gradeForAnyone, gradeForPerson } from './grader';
+import { gradeOutfit, QUESTIONS } from './grader';
 import { mapInParallel } from './mapInParallel';
 import { loadPersonalStyle, loadSnapshot } from './snapshot';
 
@@ -19,24 +19,21 @@ async function main() {
     const others = judgments.filter(judgment => !group.includes(judgment));
     return group.map(judgment => ({ judgment, others }));
   });
-  const graded = await mapInParallel(cases, async ({ judgment, others }) => {
-    const [forAnyone, forPerson] = await Promise.all([
-      gradeForAnyone(judgment),
-      gradeForPerson({ ...style, judgments: others }, judgment),
-    ]);
-    return { judgment, forAnyone: forAnyone.verdict, forPerson: forPerson.verdict, critiques: [forAnyone, forPerson] };
-  });
+  const graded = await mapInParallel(cases, async ({ judgment, others }) => (
+    { judgment, grades: await gradeOutfit({ ...style, judgments: others }, judgment) }
+  ));
   // Each paid call is counted there
   await db.closeDatabase();
 
-  for (const { judgment, critiques } of graded) {
-    const [forAnyone, forPerson] = critiques;
+  for (const { judgment, grades } of graded) {
     console.log([
       `\n${judgment.items.map(({ title }) => title).join(' + ')}`,
       `For: ${judgment.prompt ?? '-'}`,
-      `They said ${judgment.verdict}${judgment.wrongForAnyone ? ' for anyone' : ''}: ${judgment.reason ?? '-'}`,
-      `Anyone: ${forAnyone.verdict}. ${forAnyone.critique}`,
-      `Their style: ${forPerson.verdict}. ${forPerson.critique}`,
+      `They said ${judgment.verdict}: ${judgment.reason ?? '-'}`,
+      `Problems they named: ${judgment.problems?.map(question => QUESTIONS[question]).join(', ') ?? 'not asked'}`,
+      `Grader on what is wrong for anyone: ${grades.anyone.verdict}. ${grades.anyone.critique}`,
+      `Grader on their style: ${grades.person.verdict}. ${grades.person.critique}`,
+      `Grader on the brief: ${grades.brief.verdict}. ${grades.brief.critique}`,
     ].join('\n'));
   }
   console.log(`\n${describeAgreement(graded)}\nSpent $${dollarsSpent().toFixed(2)}.`);

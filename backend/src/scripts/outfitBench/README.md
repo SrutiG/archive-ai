@@ -3,9 +3,10 @@
 Tests how outfits are made, without a deploy or the live database.
 
 1. **Code checks**: is something plainly wrong, such as no coat in freezing weather? Run them before you merge a change to the stylist's prompt.
-2. **The graders**: two AI judges, each tested against what the person said themselves.
-   - *Wrong for anyone*: it cannot be worn like that, does not suit the weather or plan, or looks like a mistake. This one knows nothing about the person, so it works for any user.
-   - *Not their style*: fine on someone else, but against this person's rules, likes and dislikes.
+2. **The graders**: would the person be happy with it? An AI model answers three questions apart, because a person may like an outfit that is not what they asked for:
+   - *Wrong for anyone*: it cannot be worn like that, does not suit the weather, or looks like a mistake.
+   - *Not their style*: fine on someone else, but against this person's rules, likes and dislikes. Only this question sees anything about the person.
+   - *Off the brief*: not as bold, dressy or practical as the request asks.
 
 Both need a copy of a real wardrobe, which is loaded into a database in memory. Run `snapshot.sql` and save the answer as `snapshot.json` in a folder **outside this repository**. It holds someone's wardrobe and notes, and the repository is public. Set `OPENAI_API_KEY`, and run the commands in `backend/`.
 
@@ -28,21 +29,29 @@ When a new kind of bad outfit turns up, add a check for it if code can tell, and
 
 ## The graders
 
-Add `--grade` to have both graders pass or fail each outfit too, with a reason. That is another 25 cents. What each one turns down counts as one more problem in the comparison with the baseline, so save a graded baseline first.
+Add `--grade` to have the outfits graded too, with reasons. That is about another 17 cents, for one of the two sets for each request. Each question counts as one more problem in the comparison with the baseline, so save a graded baseline first.
 
-The graders are only worth as much as their agreement with the person. Measure that (about 17 cents) after you change their instructions or model, or when there are many new judgments:
+The graders are only worth as much as their agreement with the person. Measure that (about 25 cents) after you change their instructions or model, or when there are many new judgments:
 
 ```bash
 npm run check-outfit-grader -- <folder>
 ```
 
-The second grader learns from likes and dislikes in the app, with the reasons. Each judgment is graded without showing it any judgment for the same request.
+The question about the person learns from likes and dislikes in the app, with the reasons. Each judgment is graded without showing it any judgment for the same request.
 
-The app does not ask which kind of problem a dislike is about, so agreement on each kind needs judgments from outside it. Put them in `<folder>/judgments.json`, as a list of `{ prompt, itemIds, worn, verdict: "pass" or "fail", wrongForAnyone: true or false, reason }`. Collect them before the person sees what the graders said.
+A dislike in the app does not say which of the three it is about, so agreement on each question needs judgments from outside it. Put them in `<folder>/judgments.json`, as a list of `{ prompt, itemIds, worn, verdict: "pass" or "fail", problems, reason }`. `verdict` is whether they would wear it, and `problems` lists any of `"anyone"`, `"person"` and `"brief"`. Grade the outfits before the person answers, and show them the grades only afterwards.
 
-On 125 likes, dislikes and notes from one person, the two graders together agreed on 72%, where guessing gives about half. They caught 42 of the 64 outfits that the person turned down, and failed 13 of the 61 that they liked.
+Agreement so far is with one person, on 20 outfits, and those 20 were used to improve the instructions, so expect less on new ones:
 
-Trust the graders to compare two versions over many outfits, not to decide about one. They use the same model as the stylist, so they may miss what it misses. Do not let them judge a stronger model against that one.
+| | Agrees | Catches |
+| --- | --- | --- |
+| Wrong for anyone | 18 of 20 | 3 of 4 |
+| Not their style | 13 of 16 | 1 of 2 |
+| Off the brief | 13 of 16 | 1 of 2 |
+
+Look at what they catch, because passing everything would agree about as often. So use the graders to find outfits worth a look and to compare two versions over many outfits, not to decide about one. A stronger model did not do clearly better, at eight times the price.
+
+They use the same model as the stylist, so do not let them judge a stronger model against that one.
 
 ## Adding a strategy
 

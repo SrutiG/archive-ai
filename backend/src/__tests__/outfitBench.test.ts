@@ -3,7 +3,7 @@ import {
   type CheckContext, type CheckCount, type CheckedOutfit, countProblems, findProblems, findSetProblems,
 } from '../scripts/outfitBench/checks';
 import { describeAgreement, type GradedJudgment, splitJudgments } from '../scripts/outfitBench/agreement';
-import { gradeForAnyone, gradeForPerson, type Judgment } from '../scripts/outfitBench/grader';
+import { type Grade, gradeOutfit, type Judgment } from '../scripts/outfitBench/grader';
 import {
   chanceOfLuck, findRegressions, type RegressionRun, writeRegressionReport,
 } from '../scripts/outfitBench/regressionReport';
@@ -149,7 +149,7 @@ describe('the regression test', () => {
   const count = (failed: number, checked = 150, mustNeverHappen = false): CheckCount => ({ problem: 'bare legs', mustNeverHappen, checked, failed });
   const regressionRun = (counts: CheckCount[]): RegressionRun => ({
     strategy: 'stylist', model: 'test-model', ranAt: '2026-01-01T00:00:00Z', dollars: 0.11, counts,
-    answers: [{ prompt: 'Picnic', problems: ['fewer than five outfits'], outfits: [{ titles: ['Tee', 'Jeans'], worn: ['Tee: Back to front'], problems: ['bare legs'], critiques: ['Not their style: Too plain.'] }] }],
+    answers: [{ prompt: 'Picnic', problems: ['fewer than five outfits'], outfits: [{ titles: ['Tee', 'Jeans'], worn: ['Tee: Back to front'], problems: ['bare legs'], critiques: ['Grader, not their style: Too plain.'] }] }],
   });
   const compare = (before: CheckCount, now: CheckCount) => findRegressions(regressionRun([now]), regressionRun([before]));
 
@@ -182,7 +182,7 @@ describe('the regression test', () => {
     const report = writeRegressionReport(regressionRun([count(7)]), regressionRun([count(0)]));
     expect(report).toMatch(/^# Failed: bare legs/);
     expect(report).toContain('| bare legs | 0 of 150 | 7 of 150 | **worse** |');
-    expect(report).toContain('## Picnic\n\n**fewer than five outfits**\n\n- Tee + Jeans (Tee: Back to front; **bare legs**)\n  - Not their style: Too plain.');
+    expect(report).toContain('## Picnic\n\n**fewer than five outfits**\n\n- Tee + Jeans (Tee: Back to front; **bare legs**)\n  - Grader, not their style: Too plain.');
   });
 
   it('writes requests in the words of the outfit form', () => {
@@ -209,36 +209,31 @@ describe('the graders', () => {
   });
   afterAll(() => db.closeDatabase());
 
-  const outfit = {
-    prompt: 'Picnic',
-    items: [tee, { ...jeans, fit: 'oversized', silhouettes: ['wide-leg'], formalities: ['casual'] } as WardrobeItem, boots],
-    worn: [{ itemId: 'tee', how: 'Back to front' }],
-  };
-  const sentPrompt = () => fakeCreateCompletion.mock.calls[0][0].messages[1].content;
-
-  it('sees the request, the notes on the pieces and how they are worn', async () => {
-    queueAIResponse({ critique: 'The boots are in repair.', verdict: 'fail' });
-    expect(await gradeForAnyone(outfit)).toEqual({ critique: 'The boots are in repair.', verdict: 'fail' });
-    expect(sentPrompt()).toContain('# Request\nPicnic');
-    expect(sentPrompt()).toContain('Item tee | Tops | worn like this: Back to front');
-    expect(sentPrompt()).toContain('Item jeans | Bottoms | fit: oversized | shape: wide-leg | formality: casual');
-    expect(sentPrompt()).toContain('Item boots | Shoes | In repair');
-  });
-
-  it('knows the taste, rules and earlier judgments when it stands in for one person', async () => {
-    queueAIResponse({ critique: 'Fine.', verdict: 'pass' });
-    await gradeForPerson(
+  it('see the outfit as it is worn, and only the one about the person sees their taste', async () => {
+    ['fail', 'pass', 'fail'].forEach(verdict => queueAIResponse({ critique: 'Because.', verdict }));
+    const overalls: WardrobeItem = { ...jeans, fit: 'oversized', silhouettes: ['wide-leg'], formalities: ['casual'] };
+    const grades = await gradeOutfit(
       {
         stylePreferences: 'Mostly black',
         styleRules: ['No bulky shoes'],
         judgments: [{ prompt: 'Office day', items: [tee, skirt], verdict: 'fail', reason: 'Too\nplain' }],
       },
-      outfit
+      { prompt: 'Picnic', items: [tee, overalls, boots], worn: [{ itemId: 'tee', how: 'Back to front' }] }
     );
-    expect(sentPrompt()).toContain('Mostly black');
-    expect(sentPrompt()).toContain('- No bulky shoes');
-    expect(sentPrompt()).toContain('FAIL | asked for: Office day | Item tee + Item skirt | Too plain');
-    expect(sentPrompt()).toContain('# Request\nPicnic');
+
+    const verdict = (said: Grade['verdict']) => ({ critique: 'Because.', verdict: said });
+    expect(grades).toEqual({ anyone: verdict('fail'), person: verdict('pass'), brief: verdict('fail') });
+    const [anyone, person, brief] = fakeCreateCompletion.mock.calls.map(([request]) => request.messages[1].content);
+    for (const prompt of [anyone, person, brief]) {
+      expect(prompt).toContain('# Request\nPicnic');
+      expect(prompt).toContain('Item tee | Tops | worn like this: Back to front');
+      expect(prompt).toContain('Item jeans | Bottoms | fit: oversized | shape: wide-leg | formality: casual');
+      expect(prompt).toContain('Item boots | Shoes | In repair');
+    }
+    expect(person).toContain('Mostly black');
+    expect(person).toContain('- No bulky shoes');
+    expect(person).toContain('FAIL | asked for: Office day | Item tee + Item skirt | Too plain');
+    expect(anyone + brief).not.toMatch(/Mostly black|No bulky shoes|Office day/);
   });
 
   it('never learns from another outfit for the request that it is tested on', () => {
@@ -252,19 +247,25 @@ describe('the graders', () => {
     expect(groups.filter(group => group.some(({ prompt }) => !prompt))).toHaveLength(2);
   });
 
-  it('is compared with what the person said about each kind of problem', () => {
-    const graded = (judgment: Omit<Judgment, 'items'>, forAnyone: 'pass' | 'fail', forPerson: 'pass' | 'fail'): GradedJudgment => (
-      { judgment: { ...judgment, items: [tee] }, forAnyone, forPerson }
-    );
+  it('are compared with what the person said about each kind of problem', () => {
+    const graded = (judgment: Omit<Judgment, 'items'>, failed: string[]): GradedJudgment => {
+      const grade = (question: string): Grade => ({ critique: '', verdict: failed.includes(question) ? 'fail' : 'pass' });
+      return {
+        judgment: { ...judgment, items: [tee] },
+        grades: { anyone: grade('anyone'), person: grade('person'), brief: grade('brief') },
+      };
+    };
     expect(describeAgreement([
-      graded({ verdict: 'fail', wrongForAnyone: true }, 'fail', 'pass'),
-      graded({ verdict: 'fail', wrongForAnyone: false }, 'pass', 'pass'),
-      graded({ verdict: 'pass', wrongForAnyone: false }, 'fail', 'pass'),
-      graded({ verdict: 'fail' }, 'pass', 'fail'),
+      graded({ verdict: 'fail', problems: ['anyone'] }, ['anyone', 'brief']),
+      graded({ verdict: 'fail', problems: ['person'] }, []),
+      graded({ verdict: 'pass', problems: ['brief'] }, ['brief']),
+      graded({ verdict: 'pass', problems: [] }, ['anyone']),
+      graded({ verdict: 'fail' }, ['person']),
     ])).toBe([
-      'Wrong for anyone: agrees on 2 of 3 (67%). Fails 1 of 1 that they failed, and 1 of 2 that they passed.',
-      'Not their style: agrees on 1 of 2 (50%). Fails 0 of 1 that they failed, and 0 of 1 that they passed.',
-      'Turned down for either reason: agrees on 2 of 4 (50%). Fails 2 of 3 that they failed, and 1 of 1 that they passed.',
+      'wrong for anyone: agrees on 3 of 4 (75%). Fails 1 of 1 that they failed, and 1 of 3 that they passed.',
+      'not their style: agrees on 2 of 3 (67%). Fails 0 of 1 that they failed, and 0 of 2 that they passed.',
+      'off the brief: agrees on 3 of 3 (100%). Fails 1 of 1 that they failed, and 0 of 2 that they passed.',
+      'would not wear it, for either of the first two: agrees on 3 of 5 (60%). Fails 2 of 3 that they failed, and 1 of 2 that they passed.',
     ].join('\n'));
   });
 });

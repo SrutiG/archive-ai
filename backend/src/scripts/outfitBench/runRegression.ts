@@ -8,7 +8,7 @@ import { prepareBrief } from '../../services/outfitGeneration';
 import { isStrategy, OUTFIT_GENERATORS, type OutfitBrief, type OutfitSet } from '../../services/outfitGenerators';
 import { type CheckContext, type CheckCount, countProblems, findProblems, findSetProblems } from './checks';
 import { dollarsSpent } from './dollarsSpent';
-import { type Grade, gradeForAnyone, gradeForPerson, type PersonalStyle } from './grader';
+import { type Grade, gradeOutfit, type PersonalStyle, type Question, QUESTIONS } from './grader';
 import { mapInParallel } from './mapInParallel';
 import { findRegressions, type RegressionAnswer, type RegressionRun, writeRegressionReport } from './regressionReport';
 import { BENCH_USER, findDisliked, loadPersonalStyle, loadSnapshot } from './snapshot';
@@ -19,18 +19,13 @@ const TIMES_EACH = 2;
 const SAVE_BASELINE = '--save-baseline';
 const GRADE = '--grade';
 
-interface OutfitGrades {
-  forAnyone: Grade;
-  forPerson: Grade;
-}
-
 interface TestedAnswer {
   prompt: string;
   failure?: string;
   set: OutfitSet;
   context: CheckContext;
-  /** One for each outfit, when the graders were asked. */
-  grades?: OutfitGrades[];
+  /** For each outfit, when the graders were asked about this answer. */
+  grades?: Array<Record<Question, Grade>>;
 }
 
 async function answerTestRequests(strategy: OutfitStrategy): Promise<TestedAnswer[]> {
@@ -60,30 +55,32 @@ async function makeOutfits(strategy: OutfitStrategy, brief: OutfitBrief): Promis
   }
 }
 
+const QUESTION_NAMES = Object.entries(QUESTIONS) as Array<[Question, string]>;
+
+/** Only the first answer to each request. Three grades for each outfit cost more than making it, and count towards the app's daily limit. */
 const gradeAnswers = (answers: TestedAnswer[], style: PersonalStyle): Promise<TestedAnswer[]> =>
-  mapInParallel(answers, async answer => ({
-    ...answer,
-    grades: await Promise.all(answer.set.outfits.map(async outfit => {
-      const asked = { ...outfit, prompt: answer.prompt };
-      const [forAnyone, forPerson] = await Promise.all([gradeForAnyone(asked), gradeForPerson(style, asked)]);
-      return { forAnyone, forPerson };
-    })),
-  }));
+  mapInParallel(answers, async (answer, index) => {
+    if (index >= TEST_REQUESTS.length) return answer;
+    const grades = await Promise.all(answer.set.outfits.map(outfit => gradeOutfit(style, { ...outfit, prompt: answer.prompt })));
+    return { ...answer, grades };
+  });
 
 /** Counted like any other problem, so that the baseline shows when the graders start to turn down more. */
 function countTurnedDown(answers: TestedAnswer[]): CheckCount[] {
   const grades = answers.flatMap(answer => answer.grades ?? []);
   if (grades.length === 0) return [];
-  const count = (problem: string, grader: keyof OutfitGrades) => (
-    { problem, mustNeverHappen: false, checked: grades.length, failed: grades.filter(grade => grade[grader].verdict === 'fail').length }
-  );
-  return [count('wrong for anyone, says the grader', 'forAnyone'), count('not their style, says the grader', 'forPerson')];
+  return QUESTION_NAMES.map(([question, name]) => ({
+    problem: `${name}, says the grader`,
+    mustNeverHappen: false,
+    checked: grades.length,
+    failed: grades.filter(grade => grade[question].verdict === 'fail').length,
+  }));
 }
 
-const describeGrades = ({ forAnyone, forPerson }: OutfitGrades): string[] => [
-  ...(forAnyone.verdict === 'fail' ? [`Wrong for anyone: ${forAnyone.critique}`] : []),
-  ...(forPerson.verdict === 'fail' ? [`Not their style: ${forPerson.critique}`] : []),
-];
+const describeGrades = (grades: Record<Question, Grade>): string[] =>
+  QUESTION_NAMES
+    .filter(([question]) => grades[question].verdict === 'fail')
+    .map(([question, name]) => `Grader, ${name}: ${grades[question].critique}`);
 
 function describeAnswer({ prompt, failure, set, context, grades }: TestedAnswer): RegressionAnswer {
   const problems = findProblems(set.outfits, context);

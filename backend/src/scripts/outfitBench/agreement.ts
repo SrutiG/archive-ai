@@ -1,4 +1,4 @@
-import type { Grade, Judgment } from './grader';
+import { type Grade, type Judgment, type Question, QUESTIONS } from './grader';
 
 const GROUPS = 5;
 
@@ -16,11 +16,9 @@ export function splitJudgments(judgments: Judgment[]): Judgment[][] {
   );
 }
 
-/** The two graders' answers about one outfit that the person judged. */
 export interface GradedJudgment {
   judgment: Judgment;
-  forAnyone: Grade['verdict'];
-  forPerson: Grade['verdict'];
+  grades: Record<Question, Grade>;
 }
 
 interface Verdicts {
@@ -28,33 +26,33 @@ interface Verdicts {
   graderSaid: Grade['verdict'];
 }
 
+const toVerdict = (failed: boolean): Grade['verdict'] => (failed ? 'fail' : 'pass');
+
 export function describeAgreement(graded: GradedJudgment[]): string {
-  const verdict = (failed: boolean) => (failed ? 'fail' : 'pass');
-  const labelled = graded.filter(({ judgment }) => judgment.wrongForAnyone !== undefined);
+  const askedAbout = (question: Question) => graded.flatMap(({ judgment: { problems }, grades }) => {
+    // What is wrong for anyone says nothing about their own taste or the brief
+    if (!problems || (question !== 'anyone' && problems.includes('anyone'))) return [];
+    return [{ said: toVerdict(problems.includes(question)), graderSaid: grades[question].verdict }];
+  });
+  const wouldWear = graded.map(({ judgment, grades }) => (
+    { said: judgment.verdict, graderSaid: toVerdict(grades.anyone.verdict === 'fail' || grades.person.verdict === 'fail') }
+  ));
   return [
-    countAgreement('Wrong for anyone', labelled.map(({ judgment, forAnyone }) => (
-      { said: verdict(judgment.wrongForAnyone === true), graderSaid: forAnyone }
-    ))),
-    // What is wrong for anyone says nothing about their own taste
-    countAgreement('Not their style', labelled.filter(({ judgment }) => !judgment.wrongForAnyone).map(({ judgment, forPerson }) => (
-      { said: judgment.verdict, graderSaid: forPerson }
-    ))),
-    countAgreement('Turned down for either reason', graded.map(({ judgment, forAnyone, forPerson }) => (
-      { said: judgment.verdict, graderSaid: verdict(forAnyone === 'fail' || forPerson === 'fail') }
-    ))),
+    ...Object.entries(QUESTIONS).map(([question, name]) => countAgreement(name, askedAbout(question as Question))),
+    countAgreement('would not wear it, for either of the first two', wouldWear),
   ].join('\n');
 }
 
 /** Bad and good outfits apart, because a grader that fails everything catches every bad one. */
-function countAgreement(question: string, verdicts: Verdicts[]): string {
-  if (verdicts.length === 0) return `${question}: no judgments yet.`;
+function countAgreement(name: string, verdicts: Verdicts[]): string {
+  if (verdicts.length === 0) return `${name}: no judgments yet.`;
   const agreed = verdicts.filter(({ said, graderSaid }) => said === graderSaid).length;
   const shareFailed = (verdict: Grade['verdict']) => {
     const about = verdicts.filter(({ said }) => said === verdict);
     return `${about.filter(({ graderSaid }) => graderSaid === 'fail').length} of ${about.length}`;
   };
   return (
-    `${question}: agrees on ${agreed} of ${verdicts.length} (${Math.round((agreed / verdicts.length) * 100)}%). ` +
+    `${name}: agrees on ${agreed} of ${verdicts.length} (${Math.round((agreed / verdicts.length) * 100)}%). ` +
     `Fails ${shareFailed('fail')} that they failed, and ${shareFailed('pass')} that they passed.`
   );
 }
