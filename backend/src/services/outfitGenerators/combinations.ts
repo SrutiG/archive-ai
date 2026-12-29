@@ -1,7 +1,8 @@
 import type { WardrobeColorOption, WardrobeItem } from '../../domain';
 import {
-  type Idea, LONG_COAT, SHINY, TO_THE_HIP_OR_LONGER, TO_THE_WAIST, hasFabric, hasShape, isBlack, isBlazer,
-  isDressyShorts, isFuzzy, isKnit, isLongSheerSkirt, isNarrowPants, isSheer, isTop, standsOutFrom,
+  type Idea, LONG_COAT, SHINY, TO_THE_HIP_OR_LONGER, TO_THE_HIP_OR_SHORTER, TO_THE_WAIST, hasFabric, hasShape, isBlack,
+  isBlazer, isDressyShorts, isFuzzy, isKnit, isLongSheerSkirt, isNarrowPants, isRoomy, isSheer, isShirt,
+  isTop, isWarmCoat, standsOutFrom,
 } from './pieceKinds';
 
 /** Shades that look like one color when they are worn at both ends of an outfit. Neutrals are too common to notice. */
@@ -87,5 +88,21 @@ export const COMBINATIONS: Idea[] = [
     from: 33,
     suits: isLongSheerSkirt,
     goesWith: bottom => isDressyShorts(bottom) || isNarrowPants(bottom),
+  },
+  // In the cold a closed coat hides most ideas. These hang out below it
+  {
+    how: 'the longer, slimmer jacket under the short, roomy coat, so that its hem hangs out below',
+    from: 10,
+    to: 50,
+    suits: item =>
+      item.category === 'Outerwear' && ['slim', 'tailored'].includes(item.fit ?? '') && hasShape(item, 'mid-thigh') && !/balloon|puff/i.test(item.title),
+    goesWith: (coat, jacket) => isWarmCoat(coat) && isRoomy(coat) && hasShape(coat, ...TO_THE_HIP_OR_SHORTER) && standsOutFrom(coat, jacket),
+  },
+  {
+    how: 'the long shirt hanging out below the shorter sweater, with its collar out, under a coat worn open or shorter than the shirt',
+    from: 10,
+    to: 50,
+    suits: item => isShirt(item) && hasShape(item, 'long-sleeve') && hasShape(item, 'mid-thigh', 'long'),
+    goesWith: (sweater, shirt) => isKnit(sweater) && hasShape(sweater, ...TO_THE_WAIST) && sweater.layering !== 'under' && standsOutFrom(sweater, shirt),
   },
 ];

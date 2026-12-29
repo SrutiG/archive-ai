@@ -2,7 +2,7 @@ import { isPants, isSkort } from '../../domain/outfitChecks';
 import {
   type Idea, BELOW_THE_KNEE, TO_THE_HIP_OR_LONGER, hasFabric, hasShape, isBlazer, isCardigan, isDelicate, isFittedTop,
   isKnit, isLongSheerSkirt, isNarrowPants, isRoomy, isScarf, isSheer, isShirt, isSilkScarf, isSlimTop, isSportswear,
-  isTee, isTop, reaches, standsOutFrom,
+  isTee, isTop, isWarmCoat, reaches, standsOutFrom,
 } from './pieceKinds';
 
 /** Each wears a piece in a way that it was not made for. */
@@ -17,6 +17,26 @@ export const OTHER_WAYS: Idea[] = [
     how: 'over the coat, across the front of the neck with both ends thrown behind like a cape',
     to: 50,
     suits: item => isScarf(item) && item.warmth !== 'lightweight',
+  },
+  {
+    how: 'over the head like a hood, crossed at the neck with both ends thrown back, with no hat',
+    to: 40,
+    suits: item => isScarf(item) && item.warmth === 'warm',
+  },
+  {
+    how: 'hanging flat down the front of the closed coat, with the belt over both at the waist',
+    to: 45,
+    suits: item => isScarf(item) && item.warmth === 'warm',
+    goesWith: belt => belt.subCategory === 'Belt',
+  },
+  {
+    how: 'over the shoulders of the coat, with its sleeves knotted in front in place of a scarf, and another sweater under the coat',
+    from: 10,
+    to: 50,
+    suits: item => isKnit(item) && !isCardigan(item) && item.layering !== 'under' && !isSheer(item) && !hasShape(item, 'cropped'),
+    // Over a puffer or a hood it only looks bulky
+    goesWith: (coat, knit) =>
+      isWarmCoat(coat) && hasShape(coat, 'lapel') && (standsOutFrom(coat, knit) || (knit.pattern ?? 'solid') !== 'solid'),
   },
   {
     how: 'as a wide sash at the waist, over a shirt or dress, only if it is long enough to tie there',
@@ -49,6 +69,8 @@ export const OTHER_WAYS: Idea[] = [
   },
   {
     how: 'back to front over a slim top, buttoned down the back',
+    // Below that, the coat stays closed over it
+    from: 33,
     to: 65,
     suits: item => isCardigan(item) && !/\bzip|open.front/i.test(`${item.title} ${item.description ?? ''}`),
   },
@@ -60,6 +82,7 @@ export const OTHER_WAYS: Idea[] = [
   },
   {
     how: 'gathered to one side at the waist with a hidden safety pin',
+    from: 33,
     to: 60,
     suits: item => isKnit(item) && isRoomy(item) && !isCardigan(item) && !isSheer(item) && !hasShape(item, 'cropped'),
   },

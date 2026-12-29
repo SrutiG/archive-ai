@@ -20,6 +20,7 @@ export const FUZZY: WardrobeFabricOption[] = ['velvet', 'fleece', 'shearling', '
 export const BELOW_THE_KNEE: WardrobeSilhouetteOption[] = ['midi', 'tea-length', '7/8-length', 'ankle-length', 'maxi', 'floor-length', 'full-length'];
 export const TO_THE_HIP_OR_LONGER: WardrobeSilhouetteOption[] = ['hip-length', 'mid-thigh', 'long'];
 export const TO_THE_WAIST: WardrobeSilhouetteOption[] = ['cropped', 'waist-length'];
+export const TO_THE_HIP_OR_SHORTER: WardrobeSilhouetteOption[] = [...TO_THE_WAIST, 'hip-length'];
 export const LONG_COAT: WardrobeSilhouetteOption[] = ['knee-length', 'long', ...BELOW_THE_KNEE];
 
 export const hasShape = ({ silhouettes }: WardrobeItem, ...shapes: WardrobeSilhouetteOption[]): boolean =>
@@ -46,6 +47,9 @@ export const isTee = (item: WardrobeItem): boolean =>
 export const isKnit = (item: WardrobeItem): boolean => item.subCategory === 'Sweaters' && item.layering !== 'alone';
 export const isCardigan = (item: WardrobeItem): boolean => isKnit(item) && /cardigan/i.test(item.title);
 export const isSlimTop = (item: WardrobeItem): boolean => isTop(item) && ['second-skin', 'slim', 'tailored'].includes(item.fit ?? '');
+/** Warm enough to be the only coat. A thick hoodie is outerwear too, but looks like a layer. */
+export const isWarmCoat = ({ category, warmth, title }: WardrobeItem): boolean =>
+  category === 'Outerwear' && warmth === 'warm' && !/hoodie|sweatshirt/i.test(title);
 export const isBlazer = ({ subCategory }: WardrobeItem): boolean => subCategory === 'Blazer';
 /** Joggers and leggings are often someone's only narrow pants. Under a skirt or a blazer they look like a stand-in for them. */
 export const isSportswear = ({ subCategory, formalities }: WardrobeItem): boolean =>
