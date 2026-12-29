@@ -70,6 +70,28 @@ describe('picking other ways to wear the pieces someone owns', () => {
     expect(waysFor([{ ...mini, description: 'A pleated skort' }, WIDE_PANTS])).toEqual([]);
   });
 
+  it('ties a light coat at the waist over pants that are not wide, and only when it is not needed for warmth', () => {
+    const trench = item('trench', 'Outerwear', { subCategory: 'Trench', warmth: 'medium', silhouettes: ['long'] });
+    expect(waysFor([trench, NARROW_PANTS], 'Temperature: 65°F')).toMatchObject([{ pieces: [{ item: trench, goesWith: [NARROW_PANTS] }] }]);
+    expect(waysFor([trench, NARROW_PANTS], 'Temperature: 45°F')).toEqual([]);
+    expect(waysFor([trench, WIDE_PANTS], 'Temperature: 65°F')).toEqual([]);
+  });
+
+  it('tucks wide pants into tall laced boots only', () => {
+    const laced = item('laced', 'Shoes', { title: 'Black Combat Boots', subCategory: 'Boots', silhouettes: ['mid-calf'] });
+    const canvasPants = item('canvas pants', 'Bottoms', { subCategory: 'Pants', silhouettes: ['wide-leg'] });
+    expect(waysFor([canvasPants, laced])).toMatchObject([{ pieces: [{ item: canvasPants, goesWith: [laced] }] }]);
+    expect(waysFor([canvasPants, { ...laced, title: 'Black Chelsea Boots' }])).toEqual([]);
+  });
+
+  it('knots a silk scarf as a necktie only under a shirt collar', () => {
+    const scarf = item('silk scarf', 'Accessories', { subCategory: 'Scarf', fabrics: ['silk'], warmth: 'lightweight' });
+    const shirt = item('shirt', 'Tops', { subCategory: 'Button-Ups', silhouettes: ['collared'] });
+    const necktie = expect.objectContaining({ how: expect.stringContaining('necktie') });
+    expect(waysFor([scarf, shirt])).toContainEqual(necktie);
+    expect(waysFor([scarf, TEE])).not.toContainEqual(necktie);
+  });
+
   it('crosses belts only for someone who owns two', () => {
     const belts = ['thin', 'wide'].map(id => item(id, 'Accessories', { subCategory: 'Belt' }));
     expect(waysFor(belts)).toHaveLength(1);

@@ -44,7 +44,7 @@ Every outfit:
   - Below 10°F the same coat, sweater, tights or boots may be in every outfit, because few pieces are warm enough. Vary the others.
 - Suits what the person will be doing. For errands, travel or a day on foot, take easy pieces and flat shoes that are good to walk in, and keep delicate ones for another day. A bold or surprising outfit may have one dressy piece that is easy to move in.
 - Can be layered in any weather and at any boldness. Below 60°F, it is layered: a slim top, then a second top or a light jacket over it, then outerwear if it is cold enough. At most one or two outfits of the set may have a single top under a coat. From 60°F to 75°F, layer about half of the set with something light that comes off easily, such as an open shirt or a thin cardigan. Above that, only add a thin, airy piece worn open. Cardigans, zip-ups, vests and shirts worn open go over another top, even though they are listed as tops, and a slim long-sleeved top goes under a tee, a sweatshirt or a sweater. If an item says how the person layers it, that decides instead. It is only about tops with tops: outerwear can always go on top. A piece tied at the waist or worn across the body is not a layer for warmth, and does not count as the top.
-- Uses each layer for a reason, and leaves something of it visible, unless it is there for warmth, such as a hem, a collar or a different sleeve length. Two collars, two hoods or two loose layers fight each other, except below 10°F, where warmth comes first. Two fitted tops of the same shape and color never go over each other, however cold it is: the next layer is a different fabric or a looser fit. Wear two bottoms together only for a skirt that ends above the ankles over pants that show below it, for a long skirt pinned up at one hip over pants, or for slim ones hidden under wide ones for warmth. A skort has shorts built in, so it never goes over pants. Tights under it are fine.
+- Uses each layer for a reason, and leaves something of it visible, unless it is there for warmth, such as a hem, a collar or a different sleeve length. Two collars, two hoods or two loose layers fight each other, except below 10°F, where warmth comes first. Two fitted tops of the same shape and color never go over each other, however cold it is: the next layer is a different fabric or a looser fit. Wear two bottoms together only for a skirt that ends above the ankles over pants that show below it, for a long skirt pinned up at one hip over pants, for a long see-through skirt over shorts or narrow trousers or under a short skirt, or for slim ones hidden under wide ones for warmth. A skort has shorts built in, so it never goes over pants. Tights under it are fine.
 - Covers up sheer pieces with a layer over or under them.
 - Balances its shapes, usually with one loose piece and the rest closer to the body. Check that the shoes suit the width of the hem.
 - Has at least one point of interest, such as a belt, jewelry, texture or an unusual shape. Do not add accessories that would be hidden or compete.
@@ -118,9 +118,10 @@ function describeWaysToWear(request: OutfitBrief, toNumbers: (itemIds: string[])
   const outfits = new Intl.ListFormat('en-US').format(places.slice(0, ways.length).map(place => `outfit ${place}`));
   const task = `Build ${outfits} around these ways, a different one and different pieces for each outfit.`;
   const [combinations, otherWays] = [true, false].map(wanted => ways.filter(({ isCombination }) => isCombination === wanted));
+  const useBoth = otherWays.length > 0 && combinations.length > 0 ? ' At least one of them is a combination.' : '';
   const describe = (chosen: WayToWear[]) => chosen.map(way => describeWay(way, toNumbers));
   return section('Ways to wear a piece', [
-    `${task} ${HOW_TO_CHOOSE_A_WAY}`,
+    `${task}${useBoth} ${HOW_TO_CHOOSE_A_WAY}`,
     ...(otherWays.length > 0 ? ['Worn in another way, so put the piece in "worn":', ...describe(otherWays)] : []),
     ...(combinations.length > 0 ? ['Combined in a new way, so "reason" names the idea and "worn" is empty:', ...describe(combinations)] : []),
   ]);
