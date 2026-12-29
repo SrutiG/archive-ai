@@ -1,5 +1,5 @@
 import type { WardrobeFabricOption, WardrobeItem, WardrobeSilhouetteOption } from '../../domain';
-import { canBeWornTogether } from '../../domain/outfitChecks';
+import { canBeWornTogether, isPants, isSkort } from '../../domain/outfitChecks';
 
 /** A way to wear a piece that it was not made for, and the pieces of this wardrobe that could be worn so. */
 export interface WayToWear {
@@ -34,6 +34,10 @@ const isRoomy = ({ fit }: WardrobeItem): boolean => fit === 'relaxed' || fit ===
 // "alone" pieces are left out of the ideas that need another top
 const isShirt = (item: WardrobeItem): boolean =>
   item.category === 'Tops' && item.layering !== 'alone' && (item.subCategory === 'Button-Ups' || hasShape(item, 'collared'));
+const isFittedTop = (item: WardrobeItem): boolean =>
+  item.category === 'Tops' && item.layering !== 'alone' && item.layering !== 'under' && /\b(corset|bustier|cami(sole)?|tank)\b/i.test(item.title);
+const isTee = (item: WardrobeItem): boolean =>
+  item.category === 'Tops' && item.subCategory === 'Tees' && item.layering !== 'alone' && item.layering !== 'under' && !hasShape(item, 'long-sleeve');
 const isKnit = (item: WardrobeItem): boolean => item.subCategory === 'Sweaters' && item.layering !== 'alone';
 const isCardigan = (item: WardrobeItem): boolean => isKnit(item) && /cardigan/i.test(item.title);
 const isNarrowPants = (item: WardrobeItem): boolean =>
@@ -104,6 +108,27 @@ const IDEAS: Idea[] = [
     suits: item =>
       item.subCategory === 'Skirt' && hasShape(item, ...BELOW_THE_KNEE) && item.fit !== 'slim' && !isSheer(item) && !isDelicate(item),
     goesOver: isNarrowPants,
+  },
+  {
+    how: 'over a shirt, whose collar and sleeves show',
+    from: 45,
+    to: 85,
+    suits: isFittedTop,
+    goesOver: isShirt,
+  },
+  {
+    how: 'over a long-sleeved shirt, whose collar, cuffs and hem show',
+    from: 45,
+    to: 75,
+    suits: isTee,
+    goesOver: item => isShirt(item) && hasShape(item, 'long-sleeve'),
+  },
+  {
+    how: 'as an extra layer over pants, which show below it',
+    from: 10,
+    to: 70,
+    suits: item => item.subCategory === 'Skirt' && hasShape(item, 'mini', 'mid-thigh', 'knee-length') && !isSkort(item),
+    goesOver: item => isPants(item) && !hasShape(item, 'mini'),
   },
   {
     how: 'two of them crossed over each other at the waist, over a closed coat or knit that has no belt of its own',

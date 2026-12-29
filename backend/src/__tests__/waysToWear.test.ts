@@ -49,6 +49,18 @@ describe('picking other ways to wear the pieces someone owns', () => {
     expect(waysFor([LONG_SKIRT, WIDE_PANTS])).toEqual([]);
   });
 
+  it('puts a corset or a tee over a shirt, and a short skirt that is not a skort over pants', () => {
+    const shirt = item('shirt', 'Tops', { subCategory: 'Button-Ups', silhouettes: ['long-sleeve'] });
+    const corset = item('corset', 'Tops', { title: 'Black Corset' });
+    const tee = item('graphic tee', 'Tops', { subCategory: 'Tees' });
+    const overShirt = waysFor([shirt, corset, tee]).filter(({ over }) => over.includes(shirt));
+    expect(overShirt.flatMap(({ items }) => items)).toEqual(expect.arrayContaining([corset, tee]));
+
+    const mini = item('mini skirt', 'Bottoms', { subCategory: 'Skirt', silhouettes: ['mini'] });
+    expect(waysFor([mini, WIDE_PANTS])).toEqual([expect.objectContaining({ items: [mini], over: [WIDE_PANTS] })]);
+    expect(waysFor([{ ...mini, description: 'A pleated skort' }, WIDE_PANTS])).toEqual([]);
+  });
+
   it('crosses belts only for someone who owns two', () => {
     const belts = ['thin', 'wide'].map(id => item(id, 'Accessories', { subCategory: 'Belt' }));
     expect(waysFor(belts)).toHaveLength(1);
@@ -87,8 +99,8 @@ describe('other ways to wear a piece in a set of outfits', () => {
   });
 
   it.each([
-    ['Surprise (things you would not have put together yourself)', 'Build outfit 1, outfit 3, and outfit 5 around'],
-    ['Bold (unusual pairings and statement pieces)', 'Build outfit 2 and outfit 4 around'],
+    ['Surprise (things you would not have put together yourself)', 'Build outfit 1, outfit 2, outfit 3, and outfit 4 around'],
+    ['Bold (unusual pairings and statement pieces)', 'Build outfit 1, outfit 2, and outfit 3 around'],
   ])('are named for %s, and not again when the set is filled up', async (boldness, task) => {
     queueAIResponse({ outfits: [outfit] });
     queueAIResponse({ outfits: [] });
