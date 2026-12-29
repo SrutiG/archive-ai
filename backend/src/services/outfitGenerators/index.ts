@@ -11,5 +11,7 @@ export const OUTFIT_GENERATORS: Record<OutfitStrategy, OutfitGenerator> = {
   strongStylist: new StylistGenerator('strongOutfitStylist'),
 };
 
+export const isStrategy = (word: string): word is OutfitStrategy => word in OUTFIT_GENERATORS;
+
 /** The one behind the Outfits page. Change this line to switch the app to another. */
 export const appGenerator = OUTFIT_GENERATORS.stylist;

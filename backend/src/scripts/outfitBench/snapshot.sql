@@ -9,8 +9,14 @@ SELECT json_build_object(
     'warmth', warmth, 'sheerness', sheerness,
     'comfort', comfort, 'discomforts', discomforts, 'wearable_when', wearable_when
   ))) FROM wardrobe_items WHERE user_id = 'USER_ID'),
-  'user_profiles', (SELECT json_agg(json_build_object('style_preferences', style_preferences))
-    FROM user_profiles WHERE user_id = 'USER_ID'),
+  'user_profiles', (SELECT json_agg(json_strip_nulls(json_build_object(
+    'style_preferences', style_preferences, 'usual_boldness', usual_boldness, 'favorite_styles', favorite_styles,
+    'preferred_fit', preferred_fit, 'favorite_colors', favorite_colors, 'comfort_needs', comfort_needs,
+    'body_temperature', body_temperature
+  ))) FROM user_profiles WHERE user_id = 'USER_ID'),
+  'style_rules', (SELECT json_agg(json_strip_nulls(json_build_object(
+    'id', id, 'text', text, 'never_together', never_together, 'created_at', created_at
+  ))) FROM style_rules WHERE user_id = 'USER_ID'),
   'saved_outfits', (SELECT json_agg(json_strip_nulls(json_build_object(
     'id', id, 'item_ids', item_ids, 'item_titles', item_titles, 'prompt', prompt, 'notes', notes,
     'created_at', created_at, 'saved', saved
@@ -23,5 +29,8 @@ SELECT json_build_object(
     'id', id, 'prompt', prompt, 'left_version', left_version, 'left_outfits', left_outfits,
     'right_version', right_version, 'right_outfits', right_outfits, 'choice', choice, 'notes', notes,
     'created_at', created_at
-  ))) FROM outfit_comparisons WHERE user_id = 'USER_ID')
+  ))) FROM outfit_comparisons WHERE user_id = 'USER_ID'),
+  'shown_outfits', (SELECT json_agg(json_strip_nulls(json_build_object(
+    'id', id, 'item_ids', item_ids, 'prompt', prompt, 'worn', worn, 'created_at', created_at
+  ))) FROM (SELECT * FROM shown_outfits WHERE user_id = 'USER_ID' ORDER BY created_at DESC LIMIT 20) AS latest)
 ) AS snapshot;

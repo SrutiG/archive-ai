@@ -1,9 +1,32 @@
 # Outfit test bench
 
-Tries outfit strategies on requests a user made before, without a deploy or the live database.
+Tests how outfits are made, without a deploy or the live database.
 
-1. Run `snapshot.sql` and save the answer as `snapshot.json` in a folder **outside this repository**. It holds someone's wardrobe and notes, and the repository is public.
-2. Set `OPENAI_API_KEY`, then run this in `backend/`:
+- **Regression test**: did a change to the stylist's prompt break something? Plain code checks, no opinion. Run it before you merge such a change.
+- **Comparing strategies**: which of two strategies would the user like more? An AI grader predicts it.
+
+Both need a copy of a real wardrobe. Run `snapshot.sql` and save the answer as `snapshot.json` in a folder **outside this repository**. It holds someone's wardrobe and notes, and the repository is public. Set `OPENAI_API_KEY`, and run the commands in `backend/`.
+
+## Regression test
+
+```bash
+npm run outfit-regression -- <folder>
+```
+
+It makes outfits for each of the requests in `testRequests.ts` twice, and counts how often each problem in `checks.ts` turns up. It takes about 2 minutes and 11 cents. It fails, with exit code 1, when:
+
+- a problem that the app's own code rules out turns up even once, or
+- another problem turns up clearly more often than in `<folder>/baseline.json`. "Clearly" means that luck alone would do that in under 1 of 100 runs. From 0 failures in 150 outfits, that takes about 7.
+
+Passing means that nothing got clearly worse, not that every outfit is good. The report in `<folder>/runs/` lists every outfit with its problems, so read it too.
+
+After you merge a change that you are happy with, or change a check, a request or the snapshot, save a new baseline by adding `--save-baseline`.
+
+When a new kind of bad outfit turns up, add a check for it if code can tell, and a request that brings it out.
+
+## Comparing strategies
+
+This tries strategies on requests that the user made before.
 
 ```bash
 npm run outfit-bench -- <folder> stylist

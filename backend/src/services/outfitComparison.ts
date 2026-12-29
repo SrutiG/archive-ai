@@ -4,7 +4,7 @@ import type { ComparisonChoice, OutfitComparison, OutfitStrategy, WardrobeItem }
 import { findMissingParts } from '../domain/outfitChecks';
 import { RequestError } from '../shared/requestError';
 import { loadTaste } from './outfitGeneration';
-import { OUTFIT_GENERATORS } from './outfitGenerators';
+import { type GeneratedOutfit, OUTFIT_GENERATORS } from './outfitGenerators';
 
 /** The two strategies that the page compares now. Answers about any other pair are kept, but not shown. */
 const COMPARED = ['stylist', 'strongStylist'] as const satisfies OutfitStrategy[];
@@ -62,7 +62,10 @@ export async function startNextComparison(userId: string): Promise<ComparisonPro
     throw new RequestError(400, 'Add at least one top, one bottom and one pair of shoes first.');
   }
   const [stylist, strongStylist] = await Promise.all(
-    COMPARED.map(strategy => answerPastRequest(strategy, { userId, wardrobe, prompt }))
+    COMPARED.map(async strategy => {
+      const outfits = await answerPastRequest(strategy, { userId, wardrobe, prompt });
+      return outfits.map(({ items }) => items.map(({ id }) => id));
+    })
   );
   // One created time for each, because it is what keeps them in order.
   const startedAt = Date.now();
@@ -83,14 +86,11 @@ interface PastRequest {
   prompt: string;
 }
 
-/**
- * Each outfit is a list of item ids. What the user said about this request is left out, or the
- * generator could copy an outfit they already liked.
- */
+/** What the user said about this request is left out, or the generator could copy an outfit they already liked. */
 export async function answerPastRequest(
   strategy: OutfitStrategy,
   { userId, wardrobe, prompt }: PastRequest
-): Promise<string[][]> {
+): Promise<GeneratedOutfit[]> {
   const taste = await loadTaste(userId);
   const isAboutAnotherRequest = (outfit: { prompt?: string }) => outfit.prompt?.trim() !== prompt;
   const { outfits } = await OUTFIT_GENERATORS[strategy].makeOutfits({
@@ -102,7 +102,7 @@ export async function answerPastRequest(
     prompt,
     selectedItems: [],
   });
-  return outfits.map(outfit => outfit.items.map(item => item.id));
+  return outfits;
 }
 
 type OutfitPair = Pick<OutfitComparison, 'leftStrategy' | 'leftOutfits' | 'rightStrategy' | 'rightOutfits'>;

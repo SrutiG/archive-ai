@@ -1,41 +1,41 @@
 /** Runs outfit strategies on past requests and grades the outfits. See README.md. */
 import fs from 'fs';
 import path from 'path';
-import { tokensUsed } from '../../aiClient';
-import { TEXT_MODEL_PRICES } from '../../aiConfig';
 import * as db from '../../database';
 import type { OutfitStrategy, WardrobeItem } from '../../domain';
 import { answerPastRequest, findPastRequests } from '../../services/outfitComparison';
-import { OUTFIT_GENERATORS } from '../../services/outfitGenerators';
+import { isStrategy, OUTFIT_GENERATORS } from '../../services/outfitGenerators';
 import { findProblems } from './checks';
+import { dollarsSpent } from './dollarsSpent';
 import { gradeOutfit, gradeSideBySide } from './grader';
 import { mapInParallel } from './mapInParallel';
 import { type BenchAnswer, type BenchRun, writeReport } from './report';
-import { BENCH_USER, findItems, loadSnapshot, loadTaste } from './snapshot';
+import { BENCH_USER, findDisliked, findItems, loadSnapshot, loadTaste } from './snapshot';
 
 async function runStrategy(strategy: OutfitStrategy): Promise<BenchRun> {
   const wardrobe = await db.getItemsByUser(BENCH_USER);
   const taste = await loadTaste();
-  const disliked = taste.feedback.filter(entry => entry.type === 'dislike').map(entry => findItems(entry.itemIds, wardrobe));
+  const styleRules = await db.getStyleRules(BENCH_USER);
+  const disliked = findDisliked(taste.feedback, wardrobe);
 
   const spentBefore = dollarsSpent();
   const made = await mapInParallel(await findPastRequests(BENCH_USER), async prompt => {
     const startedAt = Date.now();
     const { outfits, failure } = await makeOutfits(strategy, wardrobe, prompt);
-    return { prompt, seconds: (Date.now() - startedAt) / 1000, failure, outfits: outfits.map(ids => findItems(ids, wardrobe)) };
+    return { prompt, seconds: (Date.now() - startedAt) / 1000, failure, outfits };
   });
   const dollars = dollarsSpent() - spentBefore;
 
   const answers = await mapInParallel(made, async ({ outfits, ...answer }): Promise<BenchAnswer> => {
-    const problems = findProblems(outfits, disliked);
+    const problems = findProblems(outfits, { wardrobe, selectedItems: [], styleRules, disliked });
     const grades = await Promise.all(
-      outfits.map(items => gradeOutfit(taste, { prompt: answer.prompt, items }, wardrobe))
+      outfits.map(({ items }) => gradeOutfit(taste, { prompt: answer.prompt, items }, wardrobe))
     );
     return {
       ...answer,
-      outfits: outfits.map((outfit, index) => ({
-        itemIds: outfit.map(item => item.id),
-        titles: outfit.map(item => item.title),
+      outfits: outfits.map(({ items }, index) => ({
+        itemIds: items.map(item => item.id),
+        titles: items.map(item => item.title),
         problems: problems[index],
         graderProblems: grades[index].problems,
         chance: grades[index].chance,
@@ -74,14 +74,6 @@ async function makeOutfits(strategy: OutfitStrategy, wardrobe: WardrobeItem[], p
     return { outfits: [], failure: error instanceof Error ? error.message : String(error) };
   }
 }
-
-const dollarsSpent = (): number =>
-  Object.entries(tokensUsed).reduce((total, [model, { prompt, completion }]) => {
-    const price = TEXT_MODEL_PRICES[model];
-    return total + (prompt * price.prompt + completion * price.completion) / 1_000_000;
-  }, 0);
-
-const isStrategy = (word: string): word is OutfitStrategy => word in OUTFIT_GENERATORS;
 
 async function main() {
   const [folder, ...words] = process.argv.slice(2);
