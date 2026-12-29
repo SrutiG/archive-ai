@@ -49,7 +49,7 @@ export function describeSources(outfit: OutfitToDraw, photoUrls: string[]): stri
   const { pieces, body, stylingSuggestions } = outfit;
   const person = describeBody(body);
   return [
-    ...inFixedOrder(pieces).map(piece => [describePiece(piece), ...notesOn(piece, body), wornNote(piece, outfit)].filter(Boolean).join(' ')),
+    ...inFixedOrder(pieces).map(piece => [describePiece(piece), ...notesOn(piece, outfit)].join(' ')),
     photoUrls.length > 0 && `Photos: ${[...photoUrls].sort().join(' ')}`,
     person && `Body: ${person}`,
     stylingSuggestions.length > 0 && `Styling: ${stylingSuggestions.join(' ')}`,
@@ -76,8 +76,11 @@ function kindNote({ category, subCategory, title }: WardrobeItem): string | unde
 }
 
 /** What the picture gets wrong without being told. */
-const notesOn = (item: WardrobeItem, body: BodyInPicture): string[] =>
-  [kindNote(item), lengthNote(item, body)].filter(note => note !== undefined);
+function notesOn(item: WardrobeItem, outfit: OutfitToDraw): string[] {
+  // Pinned up or tied at the waist, a piece does not end where it usually does
+  const length = howWorn(item, outfit) ? undefined : lengthNote(item, outfit.body);
+  return [kindNote(item), length, wornNote(item, outfit)].filter(note => note !== undefined);
+}
 
 const typeOf = (item: WardrobeItem): string => [item.category, item.subCategory].filter(saysSomething).join(', ');
 
@@ -109,7 +112,7 @@ export function outfitPicturePrompt(outfit: OutfitToDraw, withPhotos: WardrobeIt
     const photoNumber = withPhotos.indexOf(item) + 1;
     const piece =
       photoNumber > 0 ? `- ${item.title} (${typeOf(item)}): the item in input image ${photoNumber}.` : describePiece(item);
-    return [piece, ...notesOn(item, body), wornNote(item, outfit), backToFrontNote(item, outfit)].filter(Boolean).join(' ');
+    return [piece, ...notesOn(item, outfit), backToFrontNote(item, outfit)].filter(Boolean).join(' ');
   };
   const photoRules =
     withPhotos.length > 0
@@ -159,7 +162,9 @@ function describeStyling(outfit: OutfitToDraw): string {
 }
 
 const stylistWords = ({ justification, stylingSuggestions }: OutfitToDraw): string =>
-  [justification, ...stylingSuggestions].filter(Boolean).join(' ');
+  [justification, ...stylingSuggestions].flatMap(text => (text ? asSentence(text) : [])).join(' ');
+
+const asSentence = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`);
 
 const howWorn = ({ id }: WardrobeItem, { worn = [] }: OutfitToDraw): string | undefined =>
   worn.find(({ itemId }) => itemId === id)?.how;
@@ -167,8 +172,15 @@ const howWorn = ({ id }: WardrobeItem, { worn = [] }: OutfitToDraw): string | un
 /** On the piece itself, because a photo otherwise wins over what the stylist says about the outfit. */
 function wornNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined {
   const how = howWorn(item, outfit);
-  return how && `On this mannequin it is worn like this, and not the way its photo or type suggests: ${how}.`;
+  return how && `On this mannequin it is worn like this, and not the way its photo or type suggests: ${asSentence(how)} ${TOP_BUTTONS_ONLY.test(how) ? ONE_OPENING_BELOW : ''}It may cover other pieces.`;
 }
+
+const TOP_BUTTONS_ONLY = /\b(fasten|button|close)( up)?( only)?( the)? (top|first|upper)\b|\b(top|first|upper) \w+ buttons (done|fastened|closed)\b/i;
+
+/** Told only which buttons are done, the AI draws the shirt open from top to bottom. */
+const ONE_OPENING_BELOW =
+  'Its two front edges meet and overlap on the chest, where it is buttoned, and only below that they part in an ' +
+  'upside-down V down to the hem. ';
 
 const BACK_TO_FRONT = /\bback[- ]to[- ]front\b|\bbackwards?\b|\breversed (shirt|button|cardigan)/i;
 
@@ -180,7 +192,8 @@ function backToFrontNote(item: WardrobeItem, outfit: OutfitToDraw): string | und
   const words = howWorn(item, outfit) ?? (buttonsDownTheFront(item) ? stylistWords(outfit) : '');
   return BACK_TO_FRONT.test(words)
     ? 'It is worn back to front, so its buttons and neck opening are on the back of the mannequin and cannot be seen. ' +
-        'The chest shows its plain back panel, closed up to the neck. A photo shows the side that is now ' +
+        'The front is its plain back panel, one closed piece of fabric from the neck to the hem, with no opening. It covers ' +
+        'what is under it, which only shows as far as the fabric is see-through. A photo shows the side that is now ' +
         'behind: take only the color, fabric and fit from it.'
     : undefined;
 }

@@ -441,19 +441,32 @@ describe("the stylist's suggestions", () => {
 
   it('say how a piece is worn on its own line, also when its photo shows it the usual way', async () => {
     stored.add('shirt.jpg');
-    const shirt = await addItem('White shirt', 'Tops', { subCategory: 'Button-Ups', imageUrl: 'private-photo:shirt.jpg' });
+    const shirt = await addItem('White shirt', 'Tops', { silhouettes: ['cropped'], imageUrl: 'private-photo:shirt.jpg' });
     const itemIds = [shirt, await addTop(), await addItem('Wool coat', 'Outerwear', { colors: ['black'], fabrics: ['wool'] })];
     await visualize({ itemIds });
-    const worn = [{ itemId: shirt, how: 'tied around the waist by its sleeves' }];
+    const worn = [{ itemId: shirt, how: 'Tie it around your waist by its sleeves.' }];
     await db.insertShownOutfits(user.id, [{ itemIds, stylingSuggestions: [], worn }]);
 
     expect((await visualize({ itemIds })).body.isOutdated).toBe(true);
     await visualize({ itemIds, redraw: true });
 
     const [[usual], [tied]] = fakeEditImage.mock.calls;
+    expect(usual.prompt).toContain('the item in input image 1. It is cropped');
     expect(usual.prompt).toContain('so that the pieces under it can be seen.');
-    expect(tied.prompt).toMatch(/- White shirt .*input image 1\. On this mannequin it is worn like this.*: tied around the waist by its sleeves\./);
+    expect(tied.prompt).toMatch(/- White shirt .*input image 1\. On this mannequin it is worn like this.*: Tie it around your waist by its sleeves\. It may cover other pieces\.$/m);
     expect(tied.prompt).toContain('unless a note on a piece says that it is closed or worn over it');
+  });
+
+  it.each([
+    ['Fasten only the top three buttons and leave the lower buttons undone', true],
+    ['Leave the top two buttons undone', false],
+  ])('close a shirt on the chest only when they say so: %s', async (how, isClosed) => {
+    const shirt = await addItem('White shirt', 'Tops', { colors: ['white'], fabrics: ['linen'] });
+    await db.insertShownOutfits(user.id, [{ itemIds: [shirt], stylingSuggestions: [], worn: [{ itemId: shirt, how }] }]);
+
+    await visualize({ itemIds: [shirt] });
+
+    expect(promptSent().includes('meet and overlap on the chest')).toBe(isClosed);
   });
 
   it('offer a new picture when they change', async () => {
