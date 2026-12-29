@@ -51,7 +51,7 @@ Every outfit:
 - Has at most one bag.
 - Has at most one piece on the head (a hat, beanie, headband or earmuffs), one scarf and one pair of gloves. A scarf worn on the head or at the waist is the outfit's one scarf, and on the head it is also the one piece there. Between 33°F and 45°F, add one or two warm ones, not the same ones to every outfit, such as only a scarf, or earmuffs with gloves. At 32°F and below, add a warm scarf, gloves and something warm for the head. Take them from the ones they own, in colors that suit the coat, and leave out rings that gloves would cover. Above 45°F, leave out gloves and warm pieces for the head, and above 60°F warm scarves too.
 - Keeps lounge and sports clothes apart from delicate or dressy pieces, unless the contrast is the point and plain to see. Two different fabrics in nearly the same color and shape, such as silk with a synthetic sports skirt, look like a failed match.
-- Is as dressy as the request asks, at every boldness. For dressy casual and above, a hoodie looks out of place.
+- Is as dressy as the request asks, at every boldness. For dressy casual and above, a hoodie looks out of place. It is also a dull outer layer for a bold or surprising outfit, because it covers the idea and its shape.
 
 If the person says what they usually like, every outfit shows it, unless the request asks for something else. A bold or surprising outfit may leave their usual colors and styles in one or two pieces. Start from pieces in their colors, styles and fit, and take the nearest piece where the wardrobe has none. Meet their comfort needs in every outfit, shoes included, whenever the wardrobe can. For dinner and other short plans, pieces that are comfortable for a few hours meet them. This holds for formal outfits too: take the most formal pieces that are comfortable for them, not more formal ones that are not. If they need flat shoes, that is the sleekest flat pair, never heels.
 
@@ -101,6 +101,7 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
     ),
     `# Request\n${request.prompt?.trim() || 'No details given.'}\n\nMake ${outfitCount} outfits.`,
     withWaysToWear ? describeWaysToWear(request, toNumbers) : '',
+    LAST_CHECK,
   ];
   return [
     { role: 'system', content: INSTRUCTIONS },
@@ -140,6 +141,10 @@ const HOW_TO_CHOOSE_A_WAY =
   'Choose the ones that look best on this person. Let it be the one unusual thing: the pieces around it are simple, fit its shape and are about as dressy. ' +
   'It has to be seen at first glance: it is on the outside, or under a coat worn open, with no zipped jacket or scarf over it. ' +
   'If one goes against their notes, feedback, rules or plan, take another from the list. The other outfits are as bold as these, with a pairing that people do not expect, seen at first glance.';
+
+/** At the very end, because notes on single pieces are easy to miss in a long wardrobe. */
+const LAST_CHECK = `# Before you answer
+Check every outfit, piece by piece, against the notes of its pieces and against their rules. Take out or swap whatever these advise against, jewelry and other accessories included.`;
 
 function section(heading: string, lines: string[]): string {
   const written = lines.filter(Boolean);
