@@ -9,7 +9,7 @@ import {
 } from '../scripts/outfitBench/regressionReport';
 import { findDisliked } from '../scripts/outfitBench/snapshot';
 import { describeTestRequest } from '../scripts/outfitBench/testRequests';
-import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
+import { fakeCreateCompletion, resetFakeAI } from './fakeOpenAI';
 import * as db from '../database';
 
 const item = (id: string, category: string, description?: string): WardrobeItem => ({
@@ -199,6 +199,11 @@ it('forgets a dislike of clothes that they liked for another plan', () => {
 });
 
 describe('the graders', () => {
+  function findGrader(instructions: string): 'anyone' | 'person' | 'brief' {
+    if (instructions.startsWith('You stand in for one person')) return 'person';
+    return instructions.startsWith('You judge whether an outfit delivers') ? 'brief' : 'anyone';
+  }
+
   beforeAll(() => db.initializeSchema());
   beforeEach(() => {
     process.env.OPENAI_API_KEY = 'test';
@@ -210,7 +215,13 @@ describe('the graders', () => {
   afterAll(() => db.closeDatabase());
 
   it('see the outfit as it is worn, and only the one about the person sees their taste', async () => {
-    ['fail', 'pass', 'fail'].forEach(verdict => queueAIResponse({ critique: 'Because.', verdict }));
+    // They are asked at the same time, so their requests can arrive in any order
+    const prompts = { anyone: '', person: '', brief: '' };
+    fakeCreateCompletion.mockImplementation(async ({ messages: [{ content: instructions }, { content: prompt }] }) => {
+      const grader = findGrader(instructions);
+      prompts[grader] = prompt;
+      return { choices: [{ message: { content: JSON.stringify({ critique: grader, verdict: grader === 'person' ? 'pass' : 'fail' }) } }] };
+    });
     const overalls: WardrobeItem = { ...jeans, fit: 'oversized', silhouettes: ['wide-leg'], formalities: ['casual'] };
     const grades = await gradeOutfit(
       {
@@ -221,9 +232,12 @@ describe('the graders', () => {
       { prompt: 'Picnic', items: [tee, overalls, boots], worn: [{ itemId: 'tee', how: 'Back to front' }] }
     );
 
-    const verdict = (said: Grade['verdict']) => ({ critique: 'Because.', verdict: said });
-    expect(grades).toEqual({ anyone: verdict('fail'), person: verdict('pass'), brief: verdict('fail') });
-    const [anyone, person, brief] = fakeCreateCompletion.mock.calls.map(([request]) => request.messages[1].content);
+    expect(grades).toEqual({
+      anyone: { critique: 'anyone', verdict: 'fail' },
+      person: { critique: 'person', verdict: 'pass' },
+      brief: { critique: 'brief', verdict: 'fail' },
+    });
+    const { anyone, person, brief } = prompts;
     for (const prompt of [anyone, person, brief]) {
       expect(prompt).toContain('# Request\nPicnic');
       expect(prompt).toContain('Item tee | Tops | worn like this: Back to front');
