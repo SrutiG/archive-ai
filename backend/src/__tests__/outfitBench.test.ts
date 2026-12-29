@@ -199,6 +199,11 @@ it('forgets a dislike of clothes that they liked for another plan', () => {
 });
 
 describe('the graders', () => {
+  function findGrader(instructions: string): 'anyone' | 'person' | 'brief' {
+    if (instructions.startsWith('You stand in for one person')) return 'person';
+    return instructions.startsWith('You judge whether an outfit delivers') ? 'brief' : 'anyone';
+  }
+
   beforeAll(() => db.initializeSchema());
   beforeEach(() => {
     process.env.OPENAI_API_KEY = 'test';
@@ -210,11 +215,12 @@ describe('the graders', () => {
   afterAll(() => db.closeDatabase());
 
   it('see the outfit as it is worn, and only the one about the person sees their taste', async () => {
-    // By prompt, because the graders are asked at the same time and any of them can be first
-    const seesTaste = (prompt: string) => prompt.includes('# Their style');
-    fakeCreateCompletion.mockImplementation(async ({ messages }) => {
-      const verdict = seesTaste(messages[1].content) ? 'pass' : 'fail';
-      return { choices: [{ message: { content: JSON.stringify({ critique: 'Because.', verdict }) } }] };
+    // They are asked at the same time, so their requests can arrive in any order
+    const prompts = { anyone: '', person: '', brief: '' };
+    fakeCreateCompletion.mockImplementation(async ({ messages: [{ content: instructions }, { content: prompt }] }) => {
+      const grader = findGrader(instructions);
+      prompts[grader] = prompt;
+      return { choices: [{ message: { content: JSON.stringify({ critique: grader, verdict: grader === 'person' ? 'pass' : 'fail' }) } }] };
     });
     const overalls: WardrobeItem = { ...jeans, fit: 'oversized', silhouettes: ['wide-leg'], formalities: ['casual'] };
     const grades = await gradeOutfit(
@@ -226,21 +232,22 @@ describe('the graders', () => {
       { prompt: 'Picnic', items: [tee, overalls, boots], worn: [{ itemId: 'tee', how: 'Back to front' }] }
     );
 
-    const verdict = (said: Grade['verdict']) => ({ critique: 'Because.', verdict: said });
-    expect(grades).toEqual({ anyone: verdict('fail'), person: verdict('pass'), brief: verdict('fail') });
-    const prompts: string[] = fakeCreateCompletion.mock.calls.map(([request]) => request.messages[1].content);
-    expect(prompts).toHaveLength(3);
-    for (const prompt of prompts) {
+    expect(grades).toEqual({
+      anyone: { critique: 'anyone', verdict: 'fail' },
+      person: { critique: 'person', verdict: 'pass' },
+      brief: { critique: 'brief', verdict: 'fail' },
+    });
+    const { anyone, person, brief } = prompts;
+    for (const prompt of [anyone, person, brief]) {
       expect(prompt).toContain('# Request\nPicnic');
       expect(prompt).toContain('Item tee | Tops | worn like this: Back to front');
       expect(prompt).toContain('Item jeans | Bottoms | fit: oversized | shape: wide-leg | formality: casual');
       expect(prompt).toContain('Item boots | Shoes | In repair');
     }
-    const [person, ...others] = prompts.toSorted((a, b) => Number(seesTaste(b)) - Number(seesTaste(a)));
     expect(person).toContain('Mostly black');
     expect(person).toContain('- No bulky shoes');
     expect(person).toContain('FAIL | asked for: Office day | Item tee + Item skirt | Too plain');
-    expect(others.join()).not.toMatch(/Mostly black|No bulky shoes|Office day/);
+    expect(anyone + brief).not.toMatch(/Mostly black|No bulky shoes|Office day/);
   });
 
   it('never learns from another outfit for the request that it is tested on', () => {
