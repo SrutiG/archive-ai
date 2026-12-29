@@ -9,7 +9,7 @@ import {
 } from '../scripts/outfitBench/regressionReport';
 import { findDisliked } from '../scripts/outfitBench/snapshot';
 import { describeTestRequest } from '../scripts/outfitBench/testRequests';
-import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
+import { fakeCreateCompletion, resetFakeAI } from './fakeOpenAI';
 import * as db from '../database';
 
 const item = (id: string, category: string, description?: string): WardrobeItem => ({
@@ -210,7 +210,12 @@ describe('the graders', () => {
   afterAll(() => db.closeDatabase());
 
   it('see the outfit as it is worn, and only the one about the person sees their taste', async () => {
-    ['fail', 'pass', 'fail'].forEach(verdict => queueAIResponse({ critique: 'Because.', verdict }));
+    // By prompt, because the graders are asked at the same time and any of them can be first
+    const seesTaste = (prompt: string) => prompt.includes('# Their style');
+    fakeCreateCompletion.mockImplementation(async ({ messages }) => {
+      const verdict = seesTaste(messages[1].content) ? 'pass' : 'fail';
+      return { choices: [{ message: { content: JSON.stringify({ critique: 'Because.', verdict }) } }] };
+    });
     const overalls: WardrobeItem = { ...jeans, fit: 'oversized', silhouettes: ['wide-leg'], formalities: ['casual'] };
     const grades = await gradeOutfit(
       {
@@ -223,17 +228,19 @@ describe('the graders', () => {
 
     const verdict = (said: Grade['verdict']) => ({ critique: 'Because.', verdict: said });
     expect(grades).toEqual({ anyone: verdict('fail'), person: verdict('pass'), brief: verdict('fail') });
-    const [anyone, person, brief] = fakeCreateCompletion.mock.calls.map(([request]) => request.messages[1].content);
-    for (const prompt of [anyone, person, brief]) {
+    const prompts: string[] = fakeCreateCompletion.mock.calls.map(([request]) => request.messages[1].content);
+    expect(prompts).toHaveLength(3);
+    for (const prompt of prompts) {
       expect(prompt).toContain('# Request\nPicnic');
       expect(prompt).toContain('Item tee | Tops | worn like this: Back to front');
       expect(prompt).toContain('Item jeans | Bottoms | fit: oversized | shape: wide-leg | formality: casual');
       expect(prompt).toContain('Item boots | Shoes | In repair');
     }
+    const [person, ...others] = prompts.toSorted((a, b) => Number(seesTaste(b)) - Number(seesTaste(a)));
     expect(person).toContain('Mostly black');
     expect(person).toContain('- No bulky shoes');
     expect(person).toContain('FAIL | asked for: Office day | Item tee + Item skirt | Too plain');
-    expect(anyone + brief).not.toMatch(/Mostly black|No bulky shoes|Office day/);
+    expect(others.join()).not.toMatch(/Mostly black|No bulky shoes|Office day/);
   });
 
   it('never learns from another outfit for the request that it is tested on', () => {
