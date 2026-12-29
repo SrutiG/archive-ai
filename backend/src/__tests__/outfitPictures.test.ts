@@ -453,7 +453,7 @@ describe("the stylist's suggestions", () => {
     const [[usual], [tied]] = fakeEditImage.mock.calls;
     expect(usual.prompt).toContain('the item in input image 1. It is cropped');
     expect(usual.prompt).toContain('so that the pieces under it can be seen.');
-    expect(tied.prompt).toMatch(/- White shirt .*input image 1\. On this mannequin it is worn like this.*: Tie it around your waist by its sleeves\.$/m);
+    expect(tied.prompt).toMatch(/- White shirt .*input image 1\. On this mannequin it is worn like this.*: Tie it around your waist by its sleeves\. It may cover other pieces\.$/m);
     expect(tied.prompt).toContain('unless a note on a piece says that it is closed or worn over it');
   });
 
