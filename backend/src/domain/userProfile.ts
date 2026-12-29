@@ -50,6 +50,9 @@ const BODY_TEMPERATURE_MEANINGS: Record<string, string> = {
   Hot: 'Gets hot easily, so dress them a little lighter than the temperature suggests',
 };
 
+export const onlyLikesBlack = ({ favoriteColors = [] }: UserProfile): boolean =>
+  favoriteColors.length > 0 && favoriteColors.every(color => color === 'All black');
+
 /** The user's picks, a line each. Without the usual boldness, because that is already part of each request. */
 export function describeTastePicks(profile: UserProfile): string[] {
   const { favoriteStyles, preferredFit, favoriteColors, comfortNeeds, bodyTemperature } = profile;

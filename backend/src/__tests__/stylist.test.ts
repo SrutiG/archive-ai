@@ -44,7 +44,7 @@ const style = async (...outfits: number[][]) => styleWith({}, ...outfits);
 const styleWith = async (details: Partial<OutfitBrief>, ...outfits: number[][]) => {
   queueAIResponse(answer(...outfits));
   const styled = await OUTFIT_GENERATORS.stylist.makeOutfits({
-    wardrobe: WARDROBE, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [], ...details,
+    wardrobe: WARDROBE, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [], recentlyWornAnotherWay: [], onlyLikesBlack: false, ...details,
   });
   return styled.outfits.map(outfit => outfit.items.map(({ id }) => id));
 };
@@ -190,7 +190,7 @@ describe('layers in the cold', () => {
   const countAt = async (fahrenheit: number | null, ...outfits: number[][]) => {
     queueAIResponse({ fahrenheit, ...answer(...outfits) });
     const { outfits: shown } = await OUTFIT_GENERATORS.stylist.makeOutfits({
-      wardrobe: layered, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [],
+      wardrobe: layered, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [], recentlyWornAnotherWay: [], onlyLikesBlack: false,
     });
     return shown.map(({ items }) => items.filter(({ category }) => ['Tops', 'Outerwear'].includes(category)).length);
   };
@@ -587,6 +587,16 @@ describe('comparing two models', () => {
       { items: expect.arrayContaining(['Item tee', 'Item jeans', 'Item boots']), worn: [], justification: 'It works.', stylingSuggestions: [] },
     ]);
     expect(await db.getRecentlyShownOutfits(user.id, 5)).toEqual([[own('tee'), own('jeans'), own('boots')]]);
+  });
+
+  it('remembers which pieces they lately saw worn in another way, latest first', async () => {
+    const show = (...ids: string[]) =>
+      db.insertShownOutfits(user.id, [{ itemIds: ids, stylingSuggestions: [], worn: ids.map(itemId => ({ itemId, how: 'Back to front' })) }]);
+    await show('older', 'newer');
+    await new Promise(resolve => setTimeout(resolve, 5));
+    await show('newer');
+    expect(await db.getRecentlyWornAnotherWay(user.id, 5)).toEqual(['newer', 'older']);
+    expect(await db.getRecentlyWornAnotherWay(user.id, 1)).toEqual(['newer']);
   });
 
   it('builds the outfits around the selected items', async () => {

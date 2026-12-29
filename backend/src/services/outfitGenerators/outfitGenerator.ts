@@ -16,6 +16,7 @@ export interface OutfitBrief {
   stylePreferences?: string;
   /** What the user picked about their taste, a line each. */
   tastePicks: string[];
+  onlyLikesBlack: boolean;
   styleRules: StyleRule[];
   savedOutfits: SavedOutfit[];
   feedback: OutfitFeedback[];
@@ -23,6 +24,8 @@ export interface OutfitBrief {
   comparisons: OutfitComparison[];
   /** Item ids of outfits the user saw lately, newest first. */
   recentOutfits: string[][];
+  /** Ids of the items that they lately saw worn in another way, such as back to front, latest first. */
+  recentlyWornAnotherWay: string[];
 }
 
 export interface GeneratedOutfit {

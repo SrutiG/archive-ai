@@ -26,6 +26,9 @@ interface Occasion {
   wardrobe: WardrobeItem[];
   selectedItems: WardrobeItem[];
   prompt?: string;
+  onlyLikesBlack: boolean;
+  /** Item ids, latest first. */
+  recentlyWornAnotherWay: string[];
 }
 
 /**
@@ -34,17 +37,33 @@ interface Occasion {
  * another way, it did so in none of 134 outfits.
  */
 export function pickWaysToWear(occasion: Occasion, count: number): WayToWear[] {
-  const otherWays = pickRandom(findPossible(OTHER_WAYS, occasion, false), count);
+  const otherWays = pickRandom(findRested(occasion), count);
   const mostCombinations = Math.max(Math.floor(count / 2), count - otherWays.length);
   const combinations = pickRandom(findPossible(COMBINATIONS, occasion, true), mostCombinations);
   return pickRandom([...otherWays.slice(0, count - combinations.length), ...combinations], count);
 }
 
-function findPossible(ideas: Idea[], { wardrobe, selectedItems, prompt = '' }: Occasion, isCombination: boolean): WayToWear[] {
+/** With fewer, a set in cold weather would have hardly any idea in it. */
+const FEWEST_OTHER_WAYS = 2;
+
+/** Leaves out the pieces that the person lately saw worn in another way. If too little is left, the longest rested return first. */
+function findRested(occasion: Occasion): WayToWear[] {
+  const resting = [...occasion.recentlyWornAnotherWay];
+  const findWithout = () => findPossible(OTHER_WAYS, { ...occasion, wardrobe: occasion.wardrobe.filter(({ id }) => !resting.includes(id)) }, false);
+  let ways = findWithout();
+  while (ways.length < FEWEST_OTHER_WAYS && resting.length > 0) {
+    resting.pop();
+    ways = findWithout();
+  }
+  return ways;
+}
+
+function findPossible(ideas: Idea[], { wardrobe, selectedItems, prompt = '', onlyLikesBlack }: Occasion, isCombination: boolean): WayToWear[] {
   const fahrenheit = readFahrenheit(prompt) ?? USUAL_FAHRENHEIT;
   const canJoin = (...items: WardrobeItem[]) => canBeWornTogether([...new Set([...selectedItems, ...items])]);
   const candidates = wardrobe.filter(item => item.comfort !== 'few-minutes' && canJoin(item));
   return ideas
+    .filter(({ isColorful }) => !(isColorful && onlyLikesBlack))
     .filter(({ from = -Infinity, to = Infinity }) => fahrenheit >= from && fahrenheit <= to)
     .flatMap(({ how, suits, goesWith, piecesNeeded = 1 }) => {
       const pieces = candidates.filter(suits).flatMap(item => {
