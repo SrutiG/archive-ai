@@ -1,7 +1,15 @@
 import type { WardrobeFabricOption, WardrobeItem, WardrobeSilhouetteOption } from '../../domain';
 
+/** The boldness that someone can ask for and that an idea can meet. A safe outfit has none. */
+export type IdeaBoldness = 'balanced' | 'bold' | 'surprise';
+
 export interface Idea {
   how: string;
+  /**
+   * How it looks from across a room, by itself and with plain pieces around it. A styling trick is balanced, a layer or
+   * piece in an unexpected place is bold, and only one that turns a piece into something else is a surprise.
+   */
+  boldness: IdeaBoldness;
   /** The temperatures that it suits, in °F. */
   from?: number;
   to?: number;
@@ -12,6 +20,11 @@ export interface Idea {
   piecesNeeded?: number;
   /** Set when it only looks right with some pieces. */
   goesWith?: (other: WardrobeItem, item: WardrobeItem) => boolean;
+}
+
+export interface OtherWay extends Idea {
+  /** Finds it in what the person was told about earlier outfits, where the AI has put it in its own words. */
+  seenAs: RegExp;
 }
 
 export const DELICATE: WardrobeFabricOption[] = ['silk', 'satin', 'chiffon', 'lace', 'acetate', 'leather', 'suede'];
@@ -69,5 +82,5 @@ export function reaches({ description = '' }: WardrobeItem, centimeters: number)
 }
 
 export const isSilkScarf = (item: WardrobeItem): boolean => isScarf(item) && Boolean(item.fabrics?.includes('silk'));
-export const isLongSheerSkirt = (item: WardrobeItem): boolean =>
-  item.subCategory === 'Skirt' && isSheer(item) && hasShape(item, ...BELOW_THE_KNEE);
+export const isLongSkirt = (item: WardrobeItem): boolean => item.subCategory === 'Skirt' && hasShape(item, ...BELOW_THE_KNEE);
+export const isLongSheerSkirt = (item: WardrobeItem): boolean => isLongSkirt(item) && isSheer(item);

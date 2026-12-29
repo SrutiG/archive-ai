@@ -24,8 +24,8 @@ export interface OutfitBrief {
   comparisons: OutfitComparison[];
   /** Item ids of outfits the user saw lately, newest first. */
   recentOutfits: string[][];
-  /** Ids of the items that they lately saw worn in another way, such as back to front, latest first. */
-  recentlyWornAnotherWay: string[];
+  /** For each outfit that the user saw, newest first: the pieces worn in another way than usual, such as back to front. */
+  shownWays: WornPiece[][];
 }
 
 export interface GeneratedOutfit {

@@ -9,8 +9,8 @@ import { appGenerator, OUTFITS_SHOWN, type OutfitBrief, type OutfitSet } from '.
 import { recordClick, requireClicksLeft } from './outfitQuota';
 
 const RECENT_OUTFITS = 20;
-/** About eight sets. Seeing the same idea in every few sets makes it stale. */
-const OUTFITS_BEFORE_AN_IDEA_RETURNS = 40;
+/** Long enough to tell which ideas have become familiar. */
+const OUTFITS_REMEMBERED = 400;
 /** A wardrobe without winter clothes lacks everything, and a long list reads as a reproach. */
 const MAX_GAPS_NAMED = 3;
 /** With fewer clothes than this, adding some is the surest way to get more outfits. */
@@ -85,14 +85,14 @@ function warnAboutCold({ outfits, fahrenheit }: OutfitSet, ownedItems: WardrobeI
 
 /** What the user has said and seen, which a generator learns from. */
 export async function loadTaste(userId: string): Promise<Taste> {
-  const [profile, styleRules, savedOutfits, feedback, comparisons, recentOutfits, recentlyWornAnotherWay] = await Promise.all([
+  const [profile, styleRules, savedOutfits, feedback, comparisons, recentOutfits, shownWays] = await Promise.all([
     db.getProfile(userId),
     db.getStyleRules(userId),
     db.getSavedOutfits(userId),
     db.getFeedback(userId),
     db.getOutfitComparisons(userId),
     db.getRecentlyShownOutfits(userId, RECENT_OUTFITS),
-    db.getRecentlyWornAnotherWay(userId, OUTFITS_BEFORE_AN_IDEA_RETURNS),
+    db.getShownWays(userId, OUTFITS_REMEMBERED),
   ]);
   return {
     stylePreferences: profile?.stylePreferences,
@@ -103,7 +103,7 @@ export async function loadTaste(userId: string): Promise<Taste> {
     feedback,
     comparisons,
     recentOutfits,
-    recentlyWornAnotherWay,
+    shownWays,
   };
 }
 

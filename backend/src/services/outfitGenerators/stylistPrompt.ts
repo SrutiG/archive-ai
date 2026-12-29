@@ -4,7 +4,8 @@ import type {
 } from '../../domain';
 import { hidesPantsUnderIt, isTooShortToTuck } from '../../domain/hemPosition';
 import type { OutfitBrief } from './outfitGenerator';
-import { pickWaysToWear, type WayToWear } from './waysToWear';
+import type { IdeaBoldness } from './pieceKinds';
+import { findRecentWays, pickWaysToWear, type WayToWear } from './waysToWear';
 
 const MAX_SAVED_EXAMPLES = 15;
 const MAX_FEEDBACK_NOTES = 40;
@@ -109,46 +110,55 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
   ];
 }
 
-/** For bold and surprising sets. Names the outfits, because asking for "at least one" gave none. */
+/** How many outfits of a set are built around an idea. A balanced set is mostly about one unexpected piece. */
+const OUTFITS_WITH_AN_IDEA: Record<IdeaBoldness, number> = { balanced: 2, bold: 3, surprise: 4 };
+
+/** Names the outfits, because asking for "at least one" gave none. */
 function describeWaysToWear(request: OutfitBrief, toNumbers: (itemIds: string[]) => string): string {
-  const [, boldness] = /\bBoldness: (Bold|Surprise)\b/i.exec(request.prompt ?? '') ?? [];
-  if (!boldness) return '';
-  const places = boldness.toLowerCase() === 'surprise' ? [1, 2, 3, 4] : [1, 2, 3];
-  const ways = pickWaysToWear(request, places.length + SPARE_WAYS);
+  const [, asked] = /\bBoldness: (Balanced|Bold|Surprise)\b/i.exec(request.prompt ?? '') ?? [];
+  if (!asked) return '';
+  const boldness = asked.toLowerCase() as IdeaBoldness;
+  const ways = pickWaysToWear({ ...request, boldness }, OUTFITS_WITH_AN_IDEA[boldness] + SPARE_WAYS);
   if (ways.length === 0) return '';
-  const outfits = new Intl.ListFormat('en-US').format(places.slice(0, ways.length).map(place => `outfit ${place}`));
-  const task = `Build ${outfits} around these ways, a different one and different pieces for each outfit.`;
-  const [combinations, otherWays] = [true, false].map(wanted => ways.filter(({ isCombination }) => isCombination === wanted));
-  const useBoth = otherWays.length > 0 && combinations.length > 0 ? ' At least one of them is a combination.' : '';
-  const describe = (chosen: WayToWear[]) => chosen.map(way => describeWay(way, toNumbers));
+  const places = ways.slice(0, OUTFITS_WITH_AN_IDEA[boldness]).map((_, index) => `outfit ${index + 1}`);
   return section('Ways to wear a piece', [
-    `${task}${useBoth} ${HOW_TO_CHOOSE_A_WAY}`,
-    ...(otherWays.length > 0 ? ['Worn in another way, so put the piece in "worn":', ...describe(otherWays)] : []),
-    ...describeResting(request, ways, toNumbers),
-    ...(combinations.length > 0 ? ['Combined in a new way, so "reason" names the idea and "worn" is empty:', ...describe(combinations)] : []),
+    `Build ${new Intl.ListFormat('en-US').format(places)} around the way named for it, with different pieces each. No way is in two outfits. ${HOW_TO_USE_A_WAY} ${boldness === 'balanced' ? OTHERS_WHEN_BALANCED : OTHERS_WHEN_BOLDER}`,
+    WHERE_TO_NAME_A_WAY,
+    ...(ways.some(way => way.boldness !== boldness) ? [`${TOO_MILD_ALONE}: ${HOW_TO_ADD_TO_A_WAY}`] : []),
+    // One for each outfit, because the AI used the first of a shared list two or three times
+    ...ways.map((way, index) => `- ${places[index] ?? 'spare'}: ${describeWay(way, boldness, toNumbers)}`),
+    ...describeResting(request, ways),
   ]);
 }
 
-/** Otherwise the AI finds the same idea again by itself. */
-function describeResting({ recentlyWornAnotherWay }: OutfitBrief, ways: WayToWear[], toNumbers: (itemIds: string[]) => string): string[] {
-  const offered = ways.filter(({ isCombination }) => !isCombination).flatMap(({ pieces }) => pieces.map(({ item }) => item.id));
-  const resting = toNumbers(recentlyWornAnotherWay.filter(id => !offered.includes(id)));
-  return resting ? [`Seen in another way lately, so these are worn the usual way this time: ${resting}`] : [];
+/** Otherwise the AI finds the same idea again by itself, for this piece or another one. */
+function describeResting({ shownWays }: OutfitBrief, offered: WayToWear[]): string[] {
+  const resting = findRecentWays(shownWays).filter(({ seenAs }) => !offered.some(way => way.seenAs === seenAs));
+  return resting.length > 0 ? ['Seen lately, so no longer a surprise. Wear no piece like this in any outfit:', ...resting.map(({ how }) => `- ${how}`)] : [];
 }
 
-function describeWay({ how, pieces }: WayToWear, toNumbers: (itemIds: string[]) => string): string {
+function describeWay({ how, pieces, boldness, isCombination }: WayToWear, asked: IdeaBoldness, toNumbers: (itemIds: string[]) => string): string {
   const nameAny = (items: WardrobeItem[]) => toNumbers(items.map(({ id }) => id)).replaceAll(', ', ' or ');
   const choices = pieces.map(({ item, goesWith }) => nameAny([item]) + (goesWith.length > 0 ? ` (with ${nameAny(goesWith)})` : ''));
-  return `- ${choices.join(' or ')}: ${how}`;
+  const marks = [isCombination ? COMBINATION : '', boldness === asked ? '' : TOO_MILD_ALONE].filter(Boolean);
+  return `${choices.join(' or ')}: ${how}${marks.length > 0 ? ` (${marks.join(', ')})` : ''}`;
 }
 
 /** So that the AI can leave out what would not look good. */
 const SPARE_WAYS = 2;
 
-const HOW_TO_CHOOSE_A_WAY =
-  'Choose the ones that look best on this person. Let it be the one unusual thing: the pieces around it are simple, fit its shape and are about as dressy. ' +
+const HOW_TO_USE_A_WAY =
+  'Let it be the one unusual thing: the pieces around it are simple, fit its shape and are about as dressy. ' +
   'It has to be seen at first glance: it is on the outside, or under a coat worn open, with no zipped jacket or scarf over it. ' +
-  'If one goes against their notes, feedback, rules or plan, take another from the list. The other outfits are as bold as these, with a pairing that people do not expect, seen at first glance.';
+  'If one goes against their notes, feedback, rules or plan, or would not look good on this person, take a spare one instead.';
+const OTHERS_WHEN_BOLDER = 'The other outfits are as bold as these, with a pairing that people do not expect, seen at first glance.';
+const OTHERS_WHEN_BALANCED = 'The other outfits have one unexpected piece each.';
+
+const COMBINATION = 'combination';
+const WHERE_TO_NAME_A_WAY = `Put the piece in "worn". For a ${COMBINATION}, "reason" names the idea and "worn" is empty.`;
+const TOO_MILD_ALONE = 'not enough alone';
+const HOW_TO_ADD_TO_A_WAY =
+  'it is milder than the request, so add a second unexpected thing that is seen at first glance and goes with it, such as a striking shape, a strong color or pattern, or a spare way. "reason" names both.';
 
 /** At the very end, because notes on single pieces are easy to miss in a long wardrobe. */
 const LAST_CHECK = `# Before you answer
