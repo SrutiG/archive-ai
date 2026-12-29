@@ -106,6 +106,9 @@ export const isTooShortToTuck = ({ category, silhouettes }: WardrobeItem): boole
 
 const LENGTHS_OVER_THE_ANKLES = ['ankle-length', 'maxi', 'floor-length', 'full-length'];
 
-/** Pants under a skirt this long cannot be seen. */
-export const hidesPantsUnderIt = ({ subCategory, silhouettes }: WardrobeItem): boolean =>
-  subCategory === 'Skirt' && (silhouettes ?? []).some(silhouette => LENGTHS_OVER_THE_ANKLES.includes(silhouette));
+/** Pants under a skirt this long cannot be seen, unless it is see-through. */
+export const hidesPantsUnderIt = ({ subCategory, silhouettes, sheerness }: WardrobeItem): boolean =>
+  subCategory === 'Skirt' &&
+  sheerness !== 'sheer' &&
+  sheerness !== 'semi-sheer' &&
+  (silhouettes ?? []).some(silhouette => LENGTHS_OVER_THE_ANKLES.includes(silhouette));

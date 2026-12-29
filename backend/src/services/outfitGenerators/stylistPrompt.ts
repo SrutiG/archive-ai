@@ -4,7 +4,7 @@ import type {
 } from '../../domain';
 import { hidesPantsUnderIt, isTooShortToTuck } from '../../domain/hemPosition';
 import type { OutfitBrief } from './outfitGenerator';
-import { pickWaysToWear } from './waysToWear';
+import { pickWaysToWear, type WayToWear } from './waysToWear';
 
 const MAX_SAVED_EXAMPLES = 15;
 const MAX_FEEDBACK_NOTES = 40;
@@ -21,12 +21,16 @@ If the request gives a boldness, every outfit in the set keeps to it, and a pers
 - Bold: a pairing that people do not expect, seen at first glance. The surprise is in the combination, so it works with the plainest clothes, and a striking piece in a predictable outfit is not enough.
 - Surprise: each outfit starts from one idea that the person would not think of, and no two outfits share one. It goes further than Bold: at least two outfits of the set change the order or length of the layers, whenever the clothes and the weather allow it. "reason" names the idea.
 Ways to make a bold or surprising outfit, from any wardrobe. Use different ones across the set, and think of others:
-- Put together kinds of clothes that people keep apart: a blazer over overalls or a hoodie, a dressy skirt with a sweatshirt, a satin top with joggers, tailored trousers with trail shoes.
+- Put together kinds of clothes that people keep apart: a blazer over overalls or a hoodie, a dressy skirt with a sweatshirt, tailored trousers with trail shoes. This is the riskiest way, so see "Dressy with sporty" below.
 - Change the order or the length of the layers: a mini, knee-length or midi skirt or dress over pants, a tee, tank, corset or camisole over a shirt or long-sleeved top, a cropped layer over a long one, a long shirt under a short sweater.
 - Wear a piece in another way. If the request ends with "Ways to wear a piece", take them from there, in the outfits it names.
 - Play with shape, texture, pattern or color: very wide with very fitted, a heavy knit with something fluid, two patterns, one strong color.
 These are familiar by now, so they are not an idea by themselves: a shirt or tee under a sweater or sweatshirt, a blazer with jeans or a skirt, sneakers with a skirt, a trench or long coat over anything, black boots with black pants. A plain top with plain pants and a coat is a failure at Bold and Surprise, and so is a familiar outfit with one accessory added. Warmth, comfort and casual clothes limit which pieces you can use, not how you combine them.
 The idea has to show when the outfit is worn, so check the lengths. Pants under a skirt marked "hides pants under it" are never the idea, unless "worn" pins the skirt up at one hip. Otherwise such a skirt needs another idea, and "reason" and "tips" do not call the pants a visible layer.
+Dressy with sporty: a contrast in formality looks good only when it is clearly on purpose, and like a mistake otherwise. Use it in at most one outfit of the set, and only if all of this is true:
+- One side leads, with one or two pieces from the other side. The sporty piece is the point of the outfit, and "reason" says why it is there.
+- It is a sharp, clean piece, such as a sneaker, a nylon jacket or a plain sweatshirt, with a shape as strong as the dressy one. Something ties the two sides together, such as a color, a shine or a repeated shape.
+- Joggers, leggings, sweatpants and lounge pants are not a stand-in for slim trousers. They never go under or with a skirt, a blazer, tailoring, silk or a dressy boot. If the outfit needs slim legs and the wardrobe has no slim trousers, use tights with a short skirt or shorts, or take another idea.
 Bold never means random. Have one idea in each outfit and keep the rest quiet, so that it looks intended. Something must tie the pieces together, such as a color, a repeated shape or a clear contrast. Before you keep an outfit, picture it on the person: if a stylish friend would call it a mistake and not a choice, use another idea. Two plain pieces of the same shape and color, such as two fitted black tees, look like a mistake.
 
 Every outfit:
@@ -109,21 +113,29 @@ function describeWaysToWear(request: OutfitBrief, toNumbers: (itemIds: string[])
   if (!boldness) return '';
   const places = boldness.toLowerCase() === 'surprise' ? [1, 3, 5] : [2, 4];
   const ways = pickWaysToWear(request, places.length + SPARE_WAYS);
+  if (ways.length === 0) return '';
   const outfits = new Intl.ListFormat('en-US').format(places.slice(0, ways.length).map(place => `outfit ${place}`));
-  const task = `Build ${outfits} around these ways, a different one and different pieces for each outfit, and put it in "worn".`;
+  const task = `Build ${outfits} around these ways, a different one and different pieces for each outfit.`;
+  const [combinations, otherWays] = [true, false].map(wanted => ways.filter(({ isCombination }) => isCombination === wanted));
+  const describe = (chosen: WayToWear[]) => chosen.map(way => describeWay(way, toNumbers));
+  return section('Ways to wear a piece', [
+    `${task} ${HOW_TO_CHOOSE_A_WAY}`,
+    ...(otherWays.length > 0 ? ['Worn in another way, so put the piece in "worn":', ...describe(otherWays)] : []),
+    ...(combinations.length > 0 ? ['Combined in a new way, so "reason" names the idea and "worn" is empty:', ...describe(combinations)] : []),
+  ]);
+}
+
+function describeWay({ how, pieces }: WayToWear, toNumbers: (itemIds: string[]) => string): string {
   const nameAny = (items: WardrobeItem[]) => toNumbers(items.map(({ id }) => id)).replaceAll(', ', ' or ');
-  const lines = ways.map(({ how, items, over }) => `- ${nameAny(items)}: ${how}${over.length > 0 ? `, over ${nameAny(over)}` : ''}`);
-  return section(
-    'Ways to wear a piece',
-    lines.length > 0 ? [`${task} ${HOW_TO_CHOOSE_A_WAY}`, ...lines] : []
-  );
+  const choices = pieces.map(({ item, goesWith }) => nameAny([item]) + (goesWith.length > 0 ? ` (with ${nameAny(goesWith)})` : ''));
+  return `- ${choices.join(' or ')}: ${how}`;
 }
 
 /** So that the AI can leave out what would not look good. */
 const SPARE_WAYS = 2;
 
 const HOW_TO_CHOOSE_A_WAY =
-  'Choose the ones that look best on this person. Let it be the one unusual thing: the pieces around it are simple and fit its shape. ' +
+  'Choose the ones that look best on this person. Let it be the one unusual thing: the pieces around it are simple, fit its shape and are about as dressy. ' +
   'It has to be seen at first glance: it is on the outside, or under a coat worn open, with no zipped jacket or scarf over it. ' +
   'If one goes against their notes, feedback, rules or plan, take another from the list. The other outfits find their idea elsewhere.';
 

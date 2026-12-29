@@ -40,6 +40,10 @@ const isSkort = ({ title, description }: WardrobeItem): boolean => /\bskort/i.te
 /** Leggings go under anything. */
 const isPants = ({ category, subCategory }: WardrobeItem): boolean =>
   category === 'Bottoms' && subCategory !== 'Skirt' && subCategory !== 'Leggings';
+const isLoungePants = (item: WardrobeItem): boolean =>
+  isPants(item) && Boolean(item.formalities?.includes('athleisure')) && !item.formalities?.includes('smart-casual');
+const isTooDressyForLoungePants = ({ category, subCategory, fabrics }: WardrobeItem): boolean =>
+  subCategory === 'Skirt' || subCategory === 'Blazer' || (category === 'Tops' && Boolean(fabrics?.includes('silk')));
 const coversLegs = ({ category, subCategory, silhouettes }: WardrobeItem): boolean =>
   (category === 'Bottoms' || category === 'Dresses') &&
   subCategory !== 'Shorts' &&
@@ -90,6 +94,12 @@ export const OUTFIT_CHECKS: Check<CheckedOutfit>[] = [
       items.some(isPants) && items.some(item => hidesPantsUnderIt(item) && !worn.some(({ itemId }) => itemId === item.id)),
   },
   { problem: 'a skort over pants', isBrokenBy: ({ items }) => items.some(isPants) && items.some(isSkort) },
+  {
+    problem: 'joggers or lounge pants with a skirt, a blazer or silk',
+    // Under a long skirt they are there for warmth
+    appliesTo: context => !isFrozen(context),
+    isBrokenBy: ({ items }) => items.some(isLoungePants) && items.some(isTooDressyForLoungePants),
+  },
   {
     problem: 'two pairs of pants when it is not freezing',
     appliesTo: context => !isFrozen(context),
