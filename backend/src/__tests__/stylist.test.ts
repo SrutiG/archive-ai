@@ -122,6 +122,21 @@ describe('checks on the AI\'s outfits', () => {
     expect(await styleWith({ recentOutfits: [['tee', 'jeans', 'boots']] }, [TEE, JEANS, BOOTS])).toHaveLength(1);
   });
 
+  it('fills up a short set with outfits that change one piece of a recent one, after the new ones', async () => {
+    const recentOutfits = [['tee', 'coat', 'jeans', 'boots']];
+    const styled = await styleWith({ recentOutfits }, [BLOUSE, COAT, JEANS, BOOTS, TEE], [TEE, COAT, JEANS, HEELS], [DRESS, HEELS]);
+    expect(styled).toEqual([['dress', 'heels'], ['blouse', 'coat', 'jeans', 'boots', 'tee']]);
+  });
+
+  it('does not fill up a short set with clothes that the user disliked', async () => {
+    const recentOutfits = [['tee', 'coat', 'jeans', 'boots']];
+    const feedback: OutfitFeedback[] = [
+      { id: '1', itemIds: ['blouse', 'coat', 'jeans', 'tee'], itemTitles: [], type: 'dislike', createdAt: '2026-01-01T00:00:00Z' },
+    ];
+    const styled = await styleWith({ recentOutfits, feedback }, [BLOUSE, COAT, JEANS, BOOTS, TEE], [DRESS, HEELS]);
+    expect(styled).toEqual([['dress', 'heels']]);
+  });
+
   it('drops outfits without the items the user selected', async () => {
     const styled = await styleWith({ selectedItems: [WARDROBE[SKIRT - 1]] }, [TEE, JEANS, BOOTS], [TEE, SKIRT, BOOTS]);
     expect(styled).toEqual([['tee', 'skirt', 'boots']]);
