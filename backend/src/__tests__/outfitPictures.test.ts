@@ -457,6 +457,18 @@ describe("the stylist's suggestions", () => {
     expect(tied.prompt).toContain('unless a note on a piece says that it is closed or worn over it');
   });
 
+  it.each([
+    ['Fasten only the top three buttons and leave the lower buttons undone', true],
+    ['Leave the top two buttons undone', false],
+  ])('close a shirt on the chest only when they say so: %s', async (how, isClosed) => {
+    const shirt = await addItem('White shirt', 'Tops', { colors: ['white'], fabrics: ['linen'] });
+    await db.insertShownOutfits(user.id, [{ itemIds: [shirt], stylingSuggestions: [], worn: [{ itemId: shirt, how }] }]);
+
+    await visualize({ itemIds: [shirt] });
+
+    expect(promptSent().includes('meet and overlap on the chest')).toBe(isClosed);
+  });
+
   it('offer a new picture when they change', async () => {
     const itemIds = [await addTop(), await addSkirt()];
     await visualize({ itemIds });

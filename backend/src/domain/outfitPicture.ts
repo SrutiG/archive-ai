@@ -172,8 +172,15 @@ const howWorn = ({ id }: WardrobeItem, { worn = [] }: OutfitToDraw): string | un
 /** On the piece itself, because a photo otherwise wins over what the stylist says about the outfit. */
 function wornNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined {
   const how = howWorn(item, outfit);
-  return how && `On this mannequin it is worn like this, and not the way its photo or type suggests: ${asSentence(how)} It may cover other pieces.`;
+  return how && `On this mannequin it is worn like this, and not the way its photo or type suggests: ${asSentence(how)} ${TOP_BUTTONS_ONLY.test(how) ? ONE_OPENING_BELOW : ''}It may cover other pieces.`;
 }
+
+const TOP_BUTTONS_ONLY = /\b(fasten|button|close)( up)?( only)?( the)? (top|first|upper)\b|\b(top|first|upper) \w+ buttons (done|fastened|closed)\b/i;
+
+/** Told only which buttons are done, the AI draws the shirt open from top to bottom. */
+const ONE_OPENING_BELOW =
+  'Its two front edges meet and overlap on the chest, where it is buttoned, and only below that they part in an ' +
+  'upside-down V down to the hem. ';
 
 const BACK_TO_FRONT = /\bback[- ]to[- ]front\b|\bbackwards?\b|\breversed (shirt|button|cardigan)/i;
 
