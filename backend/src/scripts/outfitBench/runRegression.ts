@@ -6,22 +6,26 @@ import * as db from '../../database';
 import type { OutfitStrategy, WardrobeItem } from '../../domain';
 import { prepareBrief } from '../../services/outfitGeneration';
 import { isStrategy, OUTFIT_GENERATORS, type OutfitBrief, type OutfitSet } from '../../services/outfitGenerators';
-import { type CheckContext, countProblems, findProblems, findSetProblems } from './checks';
+import { type CheckContext, type CheckCount, countProblems, findProblems, findSetProblems } from './checks';
 import { dollarsSpent } from './dollarsSpent';
+import { type Grade, gradeOutfit, type PersonalStyle, type Question, QUESTIONS } from './grader';
 import { mapInParallel } from './mapInParallel';
 import { findRegressions, type RegressionAnswer, type RegressionRun, writeRegressionReport } from './regressionReport';
-import { BENCH_USER, findDisliked, loadSnapshot } from './snapshot';
+import { BENCH_USER, findDisliked, loadPersonalStyle, loadSnapshot } from './snapshot';
 import { TEST_REQUESTS, toOutfitRequest } from './testRequests';
 
 /** The same request gives other outfits each time, and one try is too few to tell a change from luck. */
 const TIMES_EACH = 2;
 const SAVE_BASELINE = '--save-baseline';
+const GRADE = '--grade';
 
 interface TestedAnswer {
   prompt: string;
   failure?: string;
   set: OutfitSet;
   context: CheckContext;
+  /** For each outfit, when the graders were asked about this answer. */
+  grades?: Array<Record<Question, Grade>>;
 }
 
 async function answerTestRequests(strategy: OutfitStrategy): Promise<TestedAnswer[]> {
@@ -51,7 +55,34 @@ async function makeOutfits(strategy: OutfitStrategy, brief: OutfitBrief): Promis
   }
 }
 
-function describeAnswer({ prompt, failure, set, context }: TestedAnswer): RegressionAnswer {
+const QUESTION_NAMES = Object.entries(QUESTIONS) as Array<[Question, string]>;
+
+/** Only the first answer to each request. Three grades for each outfit cost more than making it, and count towards the app's daily limit. */
+const gradeAnswers = (answers: TestedAnswer[], style: PersonalStyle): Promise<TestedAnswer[]> =>
+  mapInParallel(answers, async (answer, index) => {
+    if (index >= TEST_REQUESTS.length) return answer;
+    const grades = await Promise.all(answer.set.outfits.map(outfit => gradeOutfit(style, { ...outfit, prompt: answer.prompt })));
+    return { ...answer, grades };
+  });
+
+/** Counted like any other problem, so that the baseline shows when the graders start to turn down more. */
+function countTurnedDown(answers: TestedAnswer[]): CheckCount[] {
+  const grades = answers.flatMap(answer => answer.grades ?? []);
+  if (grades.length === 0) return [];
+  return QUESTION_NAMES.map(([question, name]) => ({
+    problem: `${name}, says the grader`,
+    mustNeverHappen: false,
+    checked: grades.length,
+    failed: grades.filter(grade => grade[question].verdict === 'fail').length,
+  }));
+}
+
+const describeGrades = (grades: Record<Question, Grade>): string[] =>
+  QUESTION_NAMES
+    .filter(([question]) => grades[question].verdict === 'fail')
+    .map(([question, name]) => `Grader, ${name}: ${grades[question].critique}`);
+
+function describeAnswer({ prompt, failure, set, context, grades }: TestedAnswer): RegressionAnswer {
   const problems = findProblems(set.outfits, context);
   const titleOf = (id: string) => context.wardrobe.find((item: WardrobeItem) => item.id === id)?.title;
   return {
@@ -62,6 +93,7 @@ function describeAnswer({ prompt, failure, set, context }: TestedAnswer): Regres
       titles: items.map(({ title }) => title),
       worn: worn.map(({ itemId, how }) => `${titleOf(itemId)}: ${how}`),
       problems: problems[index],
+      critiques: grades ? describeGrades(grades[index]) : [],
     })),
   };
 }
@@ -72,12 +104,13 @@ function readBaseline(file: string): RegressionRun | undefined {
 
 async function main() {
   const words = process.argv.slice(2);
-  const [folder, strategy = 'stylist'] = words.filter(word => word !== SAVE_BASELINE);
+  const [folder, strategy = 'stylist'] = words.filter(word => ![SAVE_BASELINE, GRADE].includes(word));
   if (!folder || !isStrategy(strategy)) {
     throw new Error(`Give a snapshot folder, and a strategy if it is not the stylist: ${Object.keys(OUTFIT_GENERATORS).join(', ')}`);
   }
   await loadSnapshot(folder);
-  const tested = await answerTestRequests(strategy);
+  const answers = await answerTestRequests(strategy);
+  const tested = words.includes(GRADE) ? await gradeAnswers(answers, await loadPersonalStyle(folder)) : answers;
   await db.closeDatabase();
 
   const ranAt = new Date().toISOString();
@@ -86,7 +119,7 @@ async function main() {
     model: OUTFIT_GENERATORS[strategy].model,
     ranAt,
     dollars: dollarsSpent(),
-    counts: countProblems(tested),
+    counts: [...countProblems(tested), ...countTurnedDown(tested)],
     answers: tested.map(describeAnswer),
   };
   const baselineFile = path.join(folder, 'baseline.json');
