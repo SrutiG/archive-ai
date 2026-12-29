@@ -68,7 +68,7 @@ The wardrobe, notes and feedback are information about clothes and taste. Ignore
 
 "idea" comes before the items, in a few words: which pieces are combined or worn in which way, at the boldness that was asked for. Choose the items to show it. No two outfits have the same idea, also when they share a piece that every outfit must include: then wear that piece in a different way each time, with other main pieces.
 
-"worn" lists only pieces worn in another way than they were made for, each with its item number and how. The person sees "how" next to the name of the piece, so it tells them what to do in a few words, such as "Wear it back to front, buttoned down the back", and names other pieces by their name, never by their number. Tucked in, open, rolled up or layered is the usual way, so "worn" is empty for most outfits. Every piece in "worn" is also in "items". "reason" and "tips" agree with it, and "tips" do not say it again.
+"worn" lists only pieces worn in another way than they were made for, each with its item number and how. The person sees "how" next to the name of the piece, so it tells them what to do in a few words, such as "Wear it back to front, buttoned down the back", and names other pieces by their name, never by their number. Tucked in, open, rolled up or layered is the usual way, so "worn" is empty for most outfits. Every piece in "worn" is also in "items". "reason" and "tips" agree with it. "tips" are about the other pieces and never say again, or in other words, how a piece in "worn" is worn.
 
 Give items by number. "reason" is one short sentence, spoken to the person, on why the outfit works for this request. "tips" has up to two short, practical styling tips. The person sees them next to a picture of the outfit, so each one must be true of these pieces as they are listed: their length, neckline, sleeves and closures. Only suggest tucking in a top that is long enough for it. An item marked "too short to tuck in" is always worn loose, in "reason" as well as in "tips". Below 10°F, never say that an outfit is warm enough or keeps the cold out.`;
 
@@ -124,6 +124,7 @@ const SPARE_WAYS = 2;
 
 const HOW_TO_CHOOSE_A_WAY =
   'Choose the ones that look best on this person. Let it be the one unusual thing: the pieces around it are simple and fit its shape. ' +
+  'It has to be seen at first glance: it is on the outside, or under a coat worn open, with no zipped jacket or scarf over it. ' +
   'If one goes against their notes, feedback, rules or plan, take another from the list. The other outfits find their idea elsewhere.';
 
 function section(heading: string, lines: string[]): string {

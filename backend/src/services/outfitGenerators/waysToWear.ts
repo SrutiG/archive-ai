@@ -58,7 +58,7 @@ const IDEAS: Idea[] = [
     suits: item => isScarf(item) && item.warmth === 'lightweight',
   },
   {
-    how: 'only the top three buttons done, so that it falls open over a high waist, with a slim top under it if it is sheer',
+    how: 'only the top three buttons fastened and the ones below undone, so that it opens in an upside-down V over a high waist, with a slim top under it if it is sheer',
     from: 60,
     to: 85,
     suits: item => isShirt(item) && item.layering !== 'under' && !hasShape(item, 'cropped'),

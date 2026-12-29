@@ -59,11 +59,19 @@ const REPEAT_SHARE = 0.6;
  * Whether two outfits are the same apart from a detail, such as the shoes or the jewelry. Pieces that
  * the user asked for in every outfit do not count, because the rest is all that can differ.
  */
-export function isRepeat(outfit: WardrobeItem[], earlier: WardrobeItem[], required: WardrobeItem[] = []): boolean {
+export const isRepeat = (outfit: WardrobeItem[], earlier: WardrobeItem[], required: WardrobeItem[] = []): boolean =>
+  shareInCommon(outfit, earlier, required) >= REPEAT_SHARE;
+
+/** Whether two outfits have exactly the same clothes, whatever the shoes and accessories. */
+export const hasSameClothes = (outfit: WardrobeItem[], earlier: WardrobeItem[], required: WardrobeItem[] = []): boolean =>
+  shareInCommon(outfit, earlier, required) === 1;
+
+/** From 0 to 1. Leaves out the required pieces. */
+function shareInCommon(outfit: WardrobeItem[], earlier: WardrobeItem[], required: WardrobeItem[]): number {
   const [clothes, earlierClothes] = [outfit, earlier].map(items => clothesIn(items.filter(item => !required.includes(item))));
   const shared = [...clothes].filter(id => earlierClothes.has(id)).length;
   const all = new Set([...clothes, ...earlierClothes]).size;
-  return all === 0 || shared / all >= REPEAT_SHARE;
+  return all === 0 ? 1 : shared / all;
 }
 
 /** Tops, bottoms, dresses and outerwear, by id. */
