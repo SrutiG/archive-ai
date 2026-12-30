@@ -486,6 +486,21 @@ describe("the stylist's suggestions", () => {
     expect(promptSent()).not.toContain('covers the chest');
   });
 
+  it('keep a shirt closed under a tee that goes over it, and show what is under the shirt', async () => {
+    const base = await addItem('Slim top', 'Tops', { colors: ['black'], fit: 'slim' });
+    const shirt = await addItem('Linen shirt', 'Tops', { colors: ['white'], silhouettes: ['collared'] });
+    const tee = await addItem('Baby tee', 'Tops', { colors: ['green'], fit: 'slim' });
+    const stylingSuggestions = ['Layers, from the inside out: Slim top, then Linen shirt, then Baby tee.'];
+    const itemIds = [base, shirt, tee];
+    await db.insertShownOutfits(user.id, [{ itemIds, stylingSuggestions, worn: [{ itemId: tee, how: 'Wear it over the shirt' }] }]);
+
+    await visualize({ itemIds });
+
+    expect(promptSent()).toMatch(/- Slim top .*It is under the Linen shirt and the Baby tee\. It is seen/);
+    expect(promptSent()).toMatch(/- Linen shirt .*It is under the Baby tee\. It is buttoned/);
+    expect(promptSent()).not.toMatch(/- Baby tee .*It is under/);
+  });
+
   it('offer a new picture when they change', async () => {
     const itemIds = [await addTop(), await addSkirt()];
     await visualize({ itemIds });
