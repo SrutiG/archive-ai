@@ -5,7 +5,6 @@ import type {
 import { hidesPantsUnderIt, isTooShortToTuck } from '../../domain/hemPosition';
 import type { OutfitBrief } from './outfitGenerator';
 import type { IdeaBoldness } from './pieceKinds';
-import { sortFeedback } from './relevantFeedback';
 import { nameWaysSeenLately, pickWaysToWear, type WayToWear } from './waysToWear';
 
 const MAX_SAVED_EXAMPLES = 15;
@@ -96,7 +95,7 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
       'Outfits they saved',
       request.savedOutfits.slice(0, MAX_SAVED_EXAMPLES).map(outfit => toNumbers(outfit.itemIds))
     ),
-    ...feedbackSections(request, numberById),
+    section('Their feedback, newest first', describeFeedback(request.feedback, numberById)),
     section('Their notes on two outfits seen side by side, newest first', describeComparisons(request.comparisons, toNumbers)),
     section('Recent outfits, not to be repeated', request.recentOutfits.map(toNumbers)),
     section(
@@ -243,23 +242,11 @@ function describeRule({ text, neverTogether }: StyleRule, toNumbers: (itemIds: s
   return first && second ? `${text} (never ${first} with ${second})` : text;
 }
 
-function feedbackSections(request: OutfitBrief, numberById: Map<string, number>): string[] {
-  const variant = (request as { variant?: string }).variant;
-  if (variant === 'M') {
-    const { forSimilarPlans, aboutClothes } = sortFeedback(request.feedback, request.prompt);
-    return [
-      section('What they said about outfits for plans like this one, the most alike first', describeFeedback(forSimilarPlans, numberById)),
-      section('Their feedback on clothes, for any plan, newest first', describeFeedback(aboutClothes, numberById, 1000)),
-    ];
-  }
-  return [section('Their feedback, newest first', describeFeedback(request.feedback, numberById, variant === 'E' ? 1000 : MAX_FEEDBACK_NOTES))];
-}
-
 /** Only feedback with a note. A bare like or dislike does not say what it is about. */
-function describeFeedback(feedback: OutfitFeedback[], numberById: Map<string, number>, max = MAX_FEEDBACK_NOTES): string[] {
+function describeFeedback(feedback: OutfitFeedback[], numberById: Map<string, number>): string[] {
   return feedback
     .filter(entry => entry.feedback)
-    .slice(0, max)
+    .slice(0, MAX_FEEDBACK_NOTES)
     .map(entry => {
       const verdict = entry.type === 'like' ? 'Liked' : 'Disliked';
       const context = entry.prompt ? ` for "${shorten(entry.prompt)}"` : '';
