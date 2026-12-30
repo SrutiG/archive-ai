@@ -2,11 +2,13 @@ import React from 'react';
 import type { WardrobeItem } from '../App';
 import { useWearsShoes } from '../hooks/useWearsShoes';
 import { OUTFIT_COMFORT_CHOICES } from '../utils/outfitPlan';
-import ExplainedChoices from './ExplainedChoices';
+import OpenQuestion from './OpenQuestion';
 import PlanQuestion from './PlanQuestion';
 
 const QUESTION = 'How long should it stay comfortable?';
 const ANY_COMFORT = 'As long as the plan needs';
+const ALL_DAY_HINT = 'All day uses only pieces that you said last all day.';
+const FEW_HOURS_HINT = 'A few hours leaves out what only lasts a few minutes.';
 
 /** With fewer, the same outfit would come back over and over. */
 const MIN_PIECES_OF_EACH = 3;
@@ -31,13 +33,14 @@ const OutfitComfortField: React.FC<OutfitComfortFieldProps> = ({ comfort, onChan
 
   return (
     <PlanQuestion question={QUESTION} answer={OUTFIT_COMFORT_CHOICES.find(({ value }) => value === comfort)?.label ?? ANY_COMFORT}>
-      <ExplainedChoices
+      <OpenQuestion
         name="outfitComfort"
         label={QUESTION}
+        hint={canLastAllDay ? `${ALL_DAY_HINT} ${FEW_HOURS_HINT}` : FEW_HOURS_HINT}
         choices={OUTFIT_COMFORT_CHOICES.filter(({ value }) => value !== 'all-day' || canLastAllDay)}
         openChoice={ANY_COMFORT}
         value={comfort}
-        onChange={value => onChange(value || undefined)}
+        onChange={onChange}
       />
     </PlanQuestion>
   );

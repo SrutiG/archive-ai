@@ -15,6 +15,8 @@
   --color-text-primary: var(--color-black);
   --color-text-secondary: var(--color-gray-600);
   --color-border-primary: var(--color-black);
+  /* Darker than the lines around choices, because an empty box has only its outline to be seen by */
+  --color-border-input: #8c8c8c;
   --color-border-secondary: var(--color-gray-200);
   --color-background: var(--color-white);
   --color-background-alt: var(--color-gray-100);

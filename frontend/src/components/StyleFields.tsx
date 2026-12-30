@@ -1,5 +1,5 @@
 import React from 'react';
-import { BOLDNESS_CHOICES } from '../utils/outfitPlan';
+import { BOLDNESS_CHOICES, USUAL_BOLDNESS_HINT } from '../utils/outfitPlan';
 import type { ProfileFieldsProps } from '../utils/profileFields';
 import { FAVORITE_COLORS, MAX_STYLES, SHOP_SECTIONS, STYLES } from '../utils/styleChoices';
 import BrandAutocomplete from './BrandAutocomplete';
@@ -8,7 +8,7 @@ import MultiChoiceChips from './MultiChoiceChips';
 import ScaleField from './ScaleField';
 
 /** Surprise is for one request, not for how someone usually dresses. */
-const USUAL_BOLDNESS_CHOICES = BOLDNESS_CHOICES.map(({ value }) => ({ value })).filter(({ value }) => value !== 'Surprise');
+const USUAL_BOLDNESS_CHOICES = BOLDNESS_CHOICES.filter(({ value }) => value !== 'Surprise');
 
 /** The server refuses longer text. */
 const MAX_TEXT_LENGTH = 2000;
@@ -19,7 +19,7 @@ const StyleFields: React.FC<ProfileFieldsProps> = ({ profile, onChange }) => (
     <ChoiceChips
       name="usualBoldness"
       label="How bold do you usually dress?"
-      hint="Safe is easy and familiar. Balanced adds one unexpected piece. Bold means unusual pairings and statement pieces."
+      hint={USUAL_BOLDNESS_HINT}
       choices={USUAL_BOLDNESS_CHOICES}
       value={profile.usualBoldness}
       onChange={usualBoldness => onChange({ usualBoldness })}
