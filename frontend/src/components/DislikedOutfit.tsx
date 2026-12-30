@@ -11,10 +11,12 @@ interface DislikedOutfitProps {
   isUndoing: boolean;
   error?: string;
   onUndo: () => void;
+  /** What to change on the pieces because of the reason. */
+  itemUpdates?: React.ReactNode;
 }
 
 /** What is left of an outfit once the user has disliked it. */
-const DislikedOutfit: React.FC<DislikedOutfitProps> = ({ number, hasReason, isNew, isUndoing, error, onUndo }) => {
+const DislikedOutfit: React.FC<DislikedOutfitProps> = ({ number, hasReason, isNew, isUndoing, error, onUndo, itemUpdates }) => {
   const line = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -31,6 +33,7 @@ const DislikedOutfit: React.FC<DislikedOutfitProps> = ({ number, hasReason, isNe
         Undo
       </button>
       {error && <Message tone="error" inline>{error}</Message>}
+      {itemUpdates}
     </article>
   );
 };

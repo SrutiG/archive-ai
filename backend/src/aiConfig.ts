@@ -37,6 +37,7 @@ export const AI_FEATURES = {
   strongOutfitStylist: { model: STRONG_TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 12_000, timeoutMs: 90_000 },
   outfitGrader: { model: TEXT_MODEL, reasoningEffort: 'medium', maxOutputTokens: 8_000, timeoutMs: 120_000 },
   ruleSuggestions: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 4_000, timeoutMs: 60_000 },
+  itemUpdates: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 4_000, timeoutMs: 45_000 },
   exploreSuggestions: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 8_000, timeoutMs: 60_000 },
   productSearch: { model: TEXT_MODEL, reasoningEffort: 'low', maxOutputTokens: 8_000, timeoutMs: 60_000 },
 } as const satisfies Record<string, AIFeatureConfig>;

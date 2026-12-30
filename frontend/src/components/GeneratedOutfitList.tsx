@@ -33,6 +33,8 @@ interface GeneratedOutfitListProps {
   onUndoDislike: (index: number, dislikeId: string) => void;
   /** The dislike that was saved just now. */
   newDislikeId?: string;
+  /** Shown under a dislike that has a reason. */
+  renderItemUpdates: (dislikeId: string) => React.ReactNode;
   apiUrl: string;
 }
 
@@ -55,6 +57,7 @@ const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
   onUndoLike,
   onUndoDislike,
   newDislikeId,
+  renderItemUpdates,
   apiUrl,
 }) => {
   const pictures = useOutfitPictures();
@@ -89,6 +92,7 @@ const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
       isUndoing={pending?.index === index}
       error={errorOf(index)}
       onUndo={() => onUndoDislike(index, dislikeId)}
+      itemUpdates={hasReason(dislikeId) && renderItemUpdates(dislikeId)}
     />
   );
 

@@ -2,8 +2,9 @@ import express from 'express';
 import { getUserFromRequest } from '../auth/requireAuth';
 import { handle } from '../http/handle';
 import { limitText } from '../http/textLimits';
-import { aiLimiter, pictureLimiter } from '../security/rateLimits';
+import { aiLimiter, itemLimiter, pictureLimiter } from '../security/rateLimits';
 import { deleteFeedback, explainFeedback, listFeedback, saveFeedback } from '../services/feedback';
+import { suggestItemUpdates } from '../services/itemUpdates';
 import { generateOutfitsForUser } from '../services/outfitGeneration';
 import { getOutfitPicture, listOutfitPictures } from '../services/outfitPictures';
 import { getOutfitQuota } from '../services/outfitQuota';
@@ -52,6 +53,10 @@ router.post('/feedback', limitText, handle('Failed to save feedback', async (req
 router.put('/feedback/:id', limitText, handle('Failed to save feedback', async (req, res) => {
   await explainFeedback(getUserFromRequest(req), req.params.id, req.body.feedback);
   res.json({ message: 'Feedback saved' });
+}));
+
+router.post('/feedback/:id/item-updates', itemLimiter, handle('Failed to look for item updates', async (req, res) => {
+  res.json(await suggestItemUpdates(getUserFromRequest(req), req.params.id));
 }));
 
 router.delete('/feedback/:id', handle('Failed to delete feedback', async (req, res) => {
