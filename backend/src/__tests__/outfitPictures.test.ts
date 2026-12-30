@@ -468,6 +468,7 @@ describe("the stylist's suggestions", () => {
 
   it.each([
     ['Fasten only the top three buttons and leave the lower buttons undone', true],
+    ['Close only its highest button so that it falls open', true],
     ['Leave the top two buttons undone', false],
   ])('close a shirt on the chest only when they say so: %s', async (how, isClosed) => {
     const shirt = await addItem('White shirt', 'Tops', { colors: ['white'], fabrics: ['linen'] });
@@ -487,6 +488,42 @@ describe("the stylist's suggestions", () => {
     const coat = await addItem('Wool coat', 'Outerwear', { colors: ['black'], fabrics: ['wool'] });
     await visualizeWorn(coat, 'Tie it around your waist by its sleeves');
     expect(promptSent()).toContain('Nothing of it is on the shoulders');
+  });
+
+  it('show the bare side when only one arm is in a sleeve', async () => {
+    const coat = await addItem('Wool coat', 'Outerwear', { colors: ['black'], fabrics: ['wool'] });
+    await visualizeWorn(coat, 'Put only one arm through the sleeve and belt the other side under your free arm');
+    expect(promptSent()).toContain('It covers only one shoulder and one arm.');
+  });
+
+  it.each([
+    ['Wear it high on the ribs over the closed wool coat', true],
+    ['Wear it high on the ribs over the dress', false],
+    ['Buckle it closed under the wool coat', false],
+  ])('close the coat when something goes over it closed: %s', async (how, isClosed) => {
+    const coat = await addItem('Wool coat', 'Outerwear', { colors: ['black'], fabrics: ['wool'] });
+    const belt = await addItem('Skinny belt', 'Accessories', { colors: ['black'], fabrics: ['leather'] });
+    const itemIds = [coat, belt];
+    await db.insertShownOutfits(user.id, [{ itemIds, stylingSuggestions: [], worn: [{ itemId: belt, how }] }]);
+
+    await visualize({ itemIds });
+
+    expect(/- Wool coat .*It is closed: .*On the outside of it, never under it, is the Skinny belt\./.test(promptSent())).toBe(isClosed);
+    expect(promptSent().includes('Leave the outerwear open')).toBe(!isClosed);
+  });
+
+  it('close only the coat when there is a blazer under it', async () => {
+    const coat = await addItem('Wool coat', 'Outerwear', { colors: ['black'], fabrics: ['wool'] });
+    const blazer = await addItem('Leather blazer', 'Outerwear', { colors: ['black'], fabrics: ['leather'] });
+    const belt = await addItem('Skinny belt', 'Accessories', { colors: ['black'], fabrics: ['leather'] });
+    const itemIds = [coat, blazer, belt];
+    const stylingSuggestions = ['Layers, from the inside out: Leather blazer, then Wool coat.'];
+    await db.insertShownOutfits(user.id, [{ itemIds, stylingSuggestions, worn: [{ itemId: belt, how: 'Buckle it over the closed coat' }] }]);
+
+    await visualize({ itemIds });
+
+    expect(promptSent()).toMatch(/- Wool coat .*It is closed/);
+    expect(promptSent()).not.toMatch(/- Leather blazer .*It is closed/);
   });
 
   it('do not keep the bib of overalls on the chest when it is folded down', async () => {

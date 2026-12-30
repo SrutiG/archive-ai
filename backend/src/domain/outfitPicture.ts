@@ -83,7 +83,7 @@ function notesOn(item: WardrobeItem, outfit: OutfitToDraw): string[] {
   const length = how ? undefined : lengthNote(item, outfit.body);
   // The note on overalls puts the bib on the chest
   const kind = how && /\bbib\b/i.test(how) ? undefined : kindNote(item);
-  return [kind, length, wornNote(item, outfit), coveredNote(item, outfit)].filter(note => note !== undefined);
+  return [kind, length, wornNote(item, outfit), closedNote(item, outfit), coveredNote(item, outfit)].filter(note => note !== undefined);
 }
 
 const typeOf = (item: WardrobeItem): string => [item.category, item.subCategory].filter(saysSomething).join(', ');
@@ -113,13 +113,7 @@ function lengthNote(item: WardrobeItem, body: BodyInPicture): string | undefined
 
 /** `withPhotos` are the pieces whose photos are sent along, in the order they are sent. The outline of the body goes after them. */
 export function outfitPicturePrompt(outfit: OutfitToDraw, withPhotos: WardrobeItem[]): string {
-  const { pieces, body, worn = [] } = outfit;
-  const exception = worn.length > 0 ? ', unless a note on a piece says that it is closed or worn over it' : '';
-  // Told to leave outerwear open, the AI adds a coat to outfits that have none
-  const layering = pieces.some(item => item.category === 'Outerwear')
-    ? `Leave the outerwear open, so that the pieces under it can be seen${exception}.`
-    : 'This outfit has no coat or jacket.';
-
+  const { pieces, body } = outfit;
   // The words are left out for these: "combat boots" put laces on boots whose photo showed none
   const describe = (item: WardrobeItem) => {
     const photoNumber = withPhotos.indexOf(item) + 1;
@@ -139,10 +133,19 @@ export function outfitPicturePrompt(outfit: OutfitToDraw, withPhotos: WardrobeIt
     'Studio product picture of one outfit on a full-length shop mannequin, plain matte light gray, with a smooth ' +
     'head that has no face or hair. Seen from the front, standing straight, whole from head to shoes. ' +
     'Plain light warm gray background and soft even light. No person, text or logo. ' +
-    `${describeMannequin(body)}${describeStyling(outfit)}${showsPantsUnderSkirt(pieces) ? PANTS_UNDER_SKIRT : ''}Layer the pieces the way they would really be worn, and leave none out. ${layering}\n\n` +
+    `${describeMannequin(body)}${describeStyling(outfit)}${showsPantsUnderSkirt(pieces) ? PANTS_UNDER_SKIRT : ''}Layer the pieces the way they would really be worn, and leave none out. ${describeOuterwear(outfit)}\n\n` +
     'The outfit is exactly the pieces below. Some notes name other clothes that a piece goes with, or occasions ' +
     `to wear it. Do not draw those. ${photoRules}\n\n${inFixedOrder(pieces).map(describe).join('\n')}`
   );
+}
+
+function describeOuterwear(outfit: OutfitToDraw): string {
+  const outerwear = outfit.pieces.filter(item => item.category === 'Outerwear');
+  // Told to leave outerwear open, the AI adds a coat to outfits that have none
+  if (outerwear.length === 0) return 'This outfit has no coat or jacket.';
+  if (outerwear.some(item => closedNote(item, outfit))) return 'The outermost coat or jacket is closed.';
+  const exception = outfit.worn?.length ? ', unless a note on a piece says that it is closed or worn over it' : '';
+  return `Leave the outerwear open, so that the pieces under it can be seen${exception}.`;
 }
 
 function describeMannequin(body: BodyInPicture): string {
@@ -188,9 +191,30 @@ function wornNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined 
   if (!how) return undefined;
   const notes = [
     TOP_BUTTONS_ONLY.test(how) && ONE_OPENING_BELOW,
+    ['Tops', 'Outerwear'].includes(item.category) && ONE_ARM_IN.test(how) && ONE_BARE_SHOULDER,
     item.category === 'Outerwear' && TIED_BY_SLEEVES.test(how) && HANGS_FROM_THE_WAIST,
   ].filter(Boolean);
   return `On this mannequin it is worn like this, and not the way its photo or type suggests: ${asSentence(how)} ${notes.join('')}It may cover other pieces.`;
+}
+
+const OVER_CLOSED_OUTERWEAR = /\b(over|around|behind|front of|outside) (the|a|your) closed,?( [\w-]+){0,5} (coat|jacket|trench|parka|puffer|blazer)\b/i;
+
+/** With a blazer under a coat, the coat. */
+function outermost({ pieces, stylingSuggestions }: OutfitToDraw): WardrobeItem | undefined {
+  const isOuterwear = ({ category }: WardrobeItem) => category === 'Outerwear';
+  return readLayerOrder(stylingSuggestions, pieces).filter(isOuterwear).at(-1) ?? pieces.find(isOuterwear);
+}
+
+/** On the coat too. Told only on the belt or skirt that goes over it, the AI draws the coat open and puts them under it. */
+function closedNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined {
+  if (item !== outermost(outfit) || howWorn(item, outfit)) return undefined;
+  const over = outfit.pieces.filter(piece => OVER_CLOSED_OUTERWEAR.test(howWorn(piece, outfit) ?? ''));
+  if (over.length === 0) return undefined;
+  const coversIt = over.some(({ category }) => category === 'Bottoms') ? ', which hides it from the waist down' : '';
+  return (
+    'It is closed: its two front edges overlap and are fastened from the chest down to the hem, and nothing that is ' +
+    `under it shows between them. On the outside of it, never under it, is the ${over.map(({ title }) => title).join(' and the ')}${coversIt}.`
+  );
 }
 
 const isTop = ({ category }: WardrobeItem): boolean => category === 'Tops';
@@ -231,12 +255,19 @@ const CLOSED_SHIRT =
   'It is buttoned from the chest down to the hem, so that its front is one closed piece of fabric, with only the collar ' +
   'open. Never draw it open like a jacket, also if its photo shows it open.';
 
-const TOP_BUTTONS_ONLY = /\b(fasten|button|close)( up)?( only)?( the)? (top|first|upper)\b|\b(top|first|upper) \w+ buttons (done|fastened|closed)\b/i;
+const TOP_BUTTONS_ONLY = /\b(fasten|button|close)( up)?( only| just)?( at)?( the| its)? (top|first|upper|highest)\b|\bonly (the|its) (top|highest) button (closed|done|fastened)\b|\b(top|first|upper) \w+ buttons (done|fastened|closed)\b/i;
 
 /** Told only which buttons are done, the AI draws the shirt open from top to bottom. */
 const ONE_OPENING_BELOW =
   'Its two front edges meet and overlap on the chest, where it is buttoned, and only below that they part in an ' +
   'upside-down V down to the hem. ';
+
+const ONE_ARM_IN = /\b(one|(your|the) (left|right)) arm (in\b|into|through|out\b)/i;
+
+/** Otherwise the AI draws both sleeves with an arm in them. */
+const ONE_BARE_SHOULDER =
+  'It covers only one shoulder and one arm. The other shoulder and that whole arm are outside of it, and show only what ' +
+  'is worn under it. On that side its edge passes under the armpit, and its empty sleeve is flat, with no arm in it, wherever it is wrapped or tucked. ';
 
 const TIED_BY_SLEEVES = /\b(tie|tied)\b.*\bsleeves\b.*\bwaist\b|\b(tie|tied)\b.*\bwaist\b.*\bsleeves\b/i;
 
