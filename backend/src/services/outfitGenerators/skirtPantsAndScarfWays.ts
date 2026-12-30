@@ -66,6 +66,8 @@ export const SKIRT_AND_PANTS_WAYS: OtherWay[] = [
     boldness: 'surprise',
     seenAs: /balloon over|ribbon.*ankle|ankles?\b.*ribbon/i,
     from: 45,
+    // It keeps the air out
+    to: 85,
     suits: item => item.subCategory === 'Pants' && hasShape(item, 'wide-leg') && !isSportswear(item) && !isDelicate(item) && item.fit !== 'oversized',
   },
   {

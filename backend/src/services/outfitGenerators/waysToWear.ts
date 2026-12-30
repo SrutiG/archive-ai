@@ -1,5 +1,7 @@
 import type { SeenOutfit, WardrobeItem } from '../../domain';
+import { suitsHeat } from '../../domain/hotWeather';
 import { canBeWornTogether, layersPieceWornAlone } from '../../domain/outfitChecks';
+import { readFahrenheit } from '../../domain/requestedTemperature';
 import { COMBINATIONS } from './combinations';
 import { OTHER_WAYS } from './otherWays';
 import type { Idea, IdeaBoldness, OtherWay } from './pieceKinds';
@@ -123,11 +125,14 @@ export function explainWorn(pieces: Array<{ how: string; item: WardrobeItem }>):
   });
 }
 
+const temperatureOf = ({ prompt }: Occasion): number => readFahrenheit(prompt) ?? USUAL_FAHRENHEIT;
+
 const isOtherWay = (idea: Idea | OtherWay): idea is OtherWay => 'seenAs' in idea;
 
 /** Those that suit the weather and the person's taste. */
-function findIdeas({ prompt = '', onlyLikesBlack }: Occasion): Array<Idea | OtherWay> {
-  const fahrenheit = readFahrenheit(prompt) ?? USUAL_FAHRENHEIT;
+function findIdeas(occasion: Occasion): Array<Idea | OtherWay> {
+  const { prompt = '', onlyLikesBlack } = occasion;
+  const fahrenheit = temperatureOf(occasion);
   return [...OTHER_WAYS, ...COMBINATIONS]
     .filter(({ onlyFor }) => !onlyFor || onlyFor.test(prompt))
     .filter(({ isColorful }) => !(isColorful && onlyLikesBlack))
@@ -144,9 +149,11 @@ function findSightings(idea: Idea | OtherWay, { seenOutfits, wardrobe }: Occasio
 }
 
 /** Those that were not worn in another way lately come first. */
-function findPieces(idea: Idea, { wardrobe, selectedItems, seenOutfits }: Occasion): PieceToWear[] {
+function findPieces(idea: Idea, occasion: Occasion): PieceToWear[] {
+  const { wardrobe, selectedItems, seenOutfits } = occasion;
+  const suitsWeather = (item: WardrobeItem) => selectedItems.includes(item) || suitsHeat(item, temperatureOf(occasion));
   const canJoin = (...items: WardrobeItem[]) => canBeWornTogether([...new Set([...selectedItems, ...items])]);
-  const candidates = wardrobe.filter(item => item.comfort !== 'few-minutes' && canJoin(item));
+  const candidates = wardrobe.filter(item => item.comfort !== 'few-minutes' && suitsWeather(item) && canJoin(item));
   const wornLately = seenOutfits.slice(0, OUTFITS_BEFORE_AN_IDEA_IS_FRESH).flatMap(({ worn }) => worn.map(({ itemId }) => itemId));
   const pieces = matchPieces(idea, candidates).flatMap(({ item, goesWith }) => {
     const others = goesWith.filter(other => canJoin(item, other) && !layersPieceWornAlone([item, other]));
@@ -162,13 +169,6 @@ function matchPieces({ suits, goesWith, piecesNeeded = 1 }: Idea, clothes: Wardr
     .map(item => ({ item, goesWith: goesWith ? clothes.filter(other => other !== item && goesWith(other, item)) : [] }))
     .filter(({ goesWith: others }) => !goesWith || others.length > 0);
   return pieces.length >= piecesNeeded ? pieces : [];
-}
-
-/** From the words that the outfit form writes. */
-function readFahrenheit(prompt: string): number | undefined {
-  const [, degrees, unit] = /Temperature: (-?\d+)°([FC])/.exec(prompt) ?? [];
-  if (!degrees) return undefined;
-  return unit === 'C' ? (Number(degrees) * 9) / 5 + 32 : Number(degrees);
 }
 
 const shuffle = <T>(choices: T[]): T[] =>

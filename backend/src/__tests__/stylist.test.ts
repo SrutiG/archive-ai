@@ -2,6 +2,7 @@ import request from 'supertest';
 import * as db from '../database';
 import { app } from '../app';
 import type { OutfitComparison, OutfitFeedback, WardrobeItem } from '../domain';
+import { prepareBrief } from '../services/outfitGeneration';
 import { OUTFIT_GENERATORS, type OutfitBrief } from '../services/outfitGenerators';
 import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
 import { cleanupTestUser, createTestUser, startTestAuth, type TestAuth, type TestUser } from './helpers';
@@ -232,6 +233,84 @@ describe('layers in the cold', () => {
 
   it('shows the lighter outfits when no other can be made', async () => {
     expect(await countAt(-20, twoLayers)).toEqual([2]);
+  });
+});
+
+describe('clothes for the heat', () => {
+  const hotWardrobe = [
+    item('tank', 'Tops', { warmth: 'lightweight' }),
+    item('cotton tee', 'Tops', { warmth: 'lightweight' }),
+    item('linen shorts', 'Bottoms', { subCategory: 'Shorts', warmth: 'lightweight', fabrics: ['linen'] }),
+    item('linen pants', 'Bottoms', { subCategory: 'Pants', warmth: 'lightweight', fabrics: ['linen'] }),
+    // Marked for all seasons, as in a real wardrobe
+    item('wool trousers', 'Bottoms', { subCategory: 'Pants', warmth: 'medium', fabrics: ['wool'], seasons: ['all-season'] }),
+    item('leather blazer', 'Outerwear', { subCategory: 'Blazer', warmth: 'medium', fabrics: ['leather'] }),
+    item('linen vest', 'Outerwear', { subCategory: 'Vest', warmth: 'lightweight', fabrics: ['linen'] }),
+    item('sandals', 'Shoes', { subCategory: 'Sandals', fabrics: ['leather'] }),
+    item('ankle boots', 'Shoes', { subCategory: 'Boots' }),
+  ];
+  const [TANK, COTTON_TEE, SHORTS, LINEN_PANTS, WOOL_TROUSERS, BLAZER, VEST, SANDALS, ANKLE_BOOTS] = hotWardrobe.map((_, index) => index + 1);
+  const cool = [TANK, SHORTS, SANDALS];
+
+  const shownAt = async (fahrenheit: number, outfits: number[][], selectedItems: WardrobeItem[] = []) => {
+    queueAIResponse({ fahrenheit, ...answer(...outfits) });
+    const { outfits: shown } = await OUTFIT_GENERATORS.stylist.makeOutfits({ ...EMPTY_BRIEF, wardrobe: hotWardrobe, selectedItems });
+    return shown.map(({ items }) => items.map(({ id }) => hotWardrobe.findIndex(owned => owned.id === id) + 1));
+  };
+
+  it.each([
+    ['a blazer', [COTTON_TEE, LINEN_PANTS, BLAZER, SANDALS]],
+    ['a top over another', [TANK, COTTON_TEE, LINEN_PANTS, SANDALS]],
+    ['a vest over a top', [COTTON_TEE, LINEN_PANTS, VEST, SANDALS]],
+    ['wool trousers', [COTTON_TEE, WOOL_TROUSERS, SANDALS]],
+    ['boots', [COTTON_TEE, LINEN_PANTS, ANKLE_BOOTS]],
+  ])('at 110°F never shows %s', async (_, tooWarm) => {
+    expect(await shownAt(110, [tooWarm, cool])).toEqual([cool]);
+  });
+
+  it('at 110°F shows one light layer with shorts or airy pants', async () => {
+    const inPants = [COTTON_TEE, LINEN_PANTS, SANDALS];
+    expect(await shownAt(110, [cool, inPants])).toEqual([cool, inPants]);
+  });
+
+  it('allows a light layer at 85°F, but no wool or leather', async () => {
+    const layered = [COTTON_TEE, LINEN_PANTS, VEST, SANDALS];
+    expect(await shownAt(85, [layered, [TANK, WOOL_TROUSERS, SANDALS], [TANK, SHORTS, BLAZER, SANDALS]])).toEqual([layered]);
+  });
+
+  it('keeps a warm piece that the person picked, with one top', async () => {
+    const withBlazer = [TANK, SHORTS, BLAZER, SANDALS];
+    const withTwoTops = [TANK, COTTON_TEE, LINEN_PANTS, BLAZER, SANDALS];
+    expect(await shownAt(110, [withBlazer, withTwoTops], [hotWardrobe[BLAZER - 1]])).toEqual([withBlazer]);
+  });
+
+  const offeredFor = async (prompt: string, wardrobe = hotWardrobe, selectedItemIds: string[] = []) =>
+    (await prepareBrief('nobody', wardrobe, { prompt, selectedItemIds })).wardrobe.map(({ id }) => id);
+
+  it.each(['Temperature: 110°F', 'Temperature: 38°C'])('at "%s" does not offer the AI warm pieces', async prompt => {
+    expect(await offeredFor(prompt)).toEqual(['tank', 'cotton tee', 'linen shorts', 'linen pants', 'sandals']);
+    expect(await offeredFor(prompt, hotWardrobe, ['leather blazer'])).toContain('leather blazer');
+  });
+
+  it('offers everything on a mild day, and when the plan may be away from the heat at home', async () => {
+    const all = hotWardrobe.map(({ id }) => id);
+    expect(await offeredFor('Temperature: 70°F')).toEqual(all);
+    expect(await offeredFor('Ski trip. Temperature: 110°F at home')).toEqual(all);
+  });
+
+  it.each([
+    ['Temperature: 110°F at home', true],
+    ['Temperature: 30°C', true],
+    ['It is a scorcher', true],
+    ['Temperature: 70°F', false],
+  ])('for "%s", tells the AI how to dress for the heat: %s', async (prompt, isTold) => {
+    await styleWith({ prompt }, [TEE, JEANS, BOOTS]);
+    expect(lastPrompt().includes('# In hot weather')).toBe(isTold);
+  });
+
+  it('offers the warm pants of a person who has no others', async () => {
+    const wardrobe = hotWardrobe.filter(({ id }) => id !== 'linen shorts' && id !== 'linen pants');
+    expect(await offeredFor('Temperature: 110°F', wardrobe)).toEqual(['tank', 'cotton tee', 'wool trousers', 'sandals']);
   });
 });
 

@@ -90,6 +90,20 @@ describe('checks on an outfit', () => {
     expect(problemsOf([tee, coat, jeans, boots], { fahrenheit: 75 })).toEqual(['a warm sweater or coat above 70°F']);
   });
 
+  it('finds warm pieces and extra layers in the heat', () => {
+    const shorts: WardrobeItem = { ...item('shorts', 'Bottoms'), subCategory: 'Shorts' };
+    const vest = item('vest', 'Outerwear');
+    const woolPants: WardrobeItem = { ...jeans, fabrics: ['wool'] };
+    expect(problemsOf([tee, shorts, heels], { fahrenheit: 110 })).toEqual([]);
+    expect(problemsOf([tee, blouse, shorts, heels], { fahrenheit: 110 })).toEqual(['more than one layer at 90°F or above']);
+    expect(problemsOf([tee, vest, shorts, heels], { fahrenheit: 110 })).toEqual([
+      'a piece that is too warm for hot weather', 'more than one layer at 90°F or above',
+    ]);
+    expect(problemsOf([tee, vest, shorts, heels], { fahrenheit: 85 })).toEqual([]);
+    expect(problemsOf([tee, woolPants, heels], { fahrenheit: 85 })).toEqual(['a piece that is too warm for hot weather']);
+    expect(problemsOf([tee, woolPants, heels], { fahrenheit: 85, selectedItems: [woolPants] })).toEqual([]);
+  });
+
   it('wants covered legs in the rain', () => {
     const shorts: WardrobeItem = { ...item('shorts', 'Bottoms'), subCategory: 'Shorts' };
     expect(problemsOf([tee, shorts, boots], { mayRain: true })).toEqual(['bare legs in the rain']);
@@ -105,6 +119,12 @@ describe('checks on a set', () => {
 
   it('finds nothing wrong with five different, layered outfits', () => {
     expect(setProblemsOf(layered, { wardrobe, fahrenheit: 45 })).toEqual([]);
+  });
+
+  it('finds sets with long pants in most outfits only in great heat', () => {
+    const inPants = tops.map((top, index) => wear(top, pants[index], boots));
+    expect(setProblemsOf(inPants, { wardrobe, fahrenheit: 110 })).toEqual(['three outfits or more in long pants at 90°F or above']);
+    expect(setProblemsOf(inPants, { wardrobe, fahrenheit: 85 })).toEqual([]);
   });
 
   it('finds sets that are too small, or have nearly the same outfit twice', () => {
