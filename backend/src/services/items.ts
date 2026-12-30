@@ -7,7 +7,6 @@ import { resolveSubCategory } from '../wardrobeSubcategories';
 import { extractAttributes, type ExtractedAttributes } from './attributeExtraction';
 import { describeProduct, type FoundItem, type ProductMetadata } from './foundItems';
 import { asItemAttributes, readItemAttributes, readMeasurements, withoutBlanks, type ItemAttributes } from './itemAttributes';
-import { deletePicturesWithItem } from './outfitPictures';
 import { cleanPhoto, toAIPhoto, type CleanPhoto } from './photoCleaning';
 import { keepShopPhoto } from './photoLoading';
 import { deletePhoto, storePhoto, withPhotoLinks } from './photos';
@@ -105,7 +104,6 @@ const storeNewPhoto = async (photo: Photo, shopPhotoUrl: unknown): Promise<strin
 export async function deleteItem(userId: string, itemId: string): Promise<void> {
   const item = await getOwnItem(userId, itemId);
   await deletePhoto(item.imageUrl);
-  await deletePicturesWithItem(userId, itemId);
   await db.deleteItem(itemId);
 }
 

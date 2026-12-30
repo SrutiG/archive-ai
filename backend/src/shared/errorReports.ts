@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/node';
+import { getAppVersion } from './appVersion';
 
 type Details = Record<string, unknown>;
 
@@ -27,7 +28,7 @@ export function startErrorReports(): void {
 
   Sentry.initWithoutDefaultIntegrations({
     dsn: process.env.SENTRY_DSN,
-    release: process.env.RENDER_GIT_COMMIT,
+    release: getAppVersion(),
     integrations: [
       Sentry.onUncaughtExceptionIntegration(),
       Sentry.linkedErrorsIntegration(),

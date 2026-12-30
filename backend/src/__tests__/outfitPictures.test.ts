@@ -1,6 +1,7 @@
 import request from 'supertest';
 import sharp from 'sharp';
 import { Response } from 'undici';
+import { OUTFIT_PICTURE } from '../aiConfig';
 import { app } from '../app';
 import * as db from '../database';
 import { database } from '../database/connection';
@@ -26,6 +27,8 @@ let photo: Buffer;
 const call = (method: 'get' | 'post' | 'put' | 'delete', url: string, caller = user) =>
   request(app)[method](url).set('Authorization', `Bearer ${auth.token(caller.id)}`);
 const visualize = (body: object, caller = user) => call('post', '/api/outfits/picture', caller).send(body);
+const listLinks = async (): Promise<string[]> =>
+  (await call('get', '/api/outfits/pictures')).body.pictures.map(({ imageUrl }: { imageUrl: string }) => imageUrl);
 const promptSent = (): string => fakeGenerateImage.mock.calls[0][0].prompt;
 
 const addItem = async (id: string, category: string, details: Partial<WardrobeItem>) => {
@@ -163,8 +166,10 @@ it('keeps the old picture after an item changes, until a new one is asked for', 
 
   const { body } = await visualize({ itemIds, redraw: true });
   expect(body.isOutdated).toBe(false);
-  expect(stored.size).toBe(1);
-  expect(stored).not.toContain(oldPicture);
+  expect(body.imageUrl).not.toContain(oldPicture);
+  expect((await visualize({ itemIds })).body.imageUrl).toBe(body.imageUrl);
+  expect(await listLinks()).toEqual([body.imageUrl]);
+  expect(stored).toContain(oldPicture);
 });
 
 it('keeps the old picture when a new one cannot be made', async () => {
@@ -176,16 +181,22 @@ it('keeps the old picture when a new one cannot be made', async () => {
   expect((await visualize({ itemIds })).status).toBe(200);
 });
 
-it('deletes the pictures an item appears in with the item, and no others', async () => {
-  const [top, skirt] = [await addTop(), await addSkirt()];
-  await visualize({ itemIds: [top, skirt] });
-  await visualize({ itemIds: [skirt] });
+it('keeps the pictures of an item that is deleted, to grade later', async () => {
+  const itemIds = [await addTop(), await addSkirt()];
+  const { body } = await visualize({ itemIds });
 
-  await call('delete', `/api/items/${top}`);
+  await call('delete', `/api/items/${itemIds[0]}`);
 
-  expect(stored.size).toBe(1);
-  await visualize({ itemIds: [skirt] });
-  expect(fakeGenerateImage).toHaveBeenCalledTimes(2);
+  expect(await listLinks()).toEqual([body.imageUrl]);
+});
+
+it('records what each picture was made with', async () => {
+  process.env.RENDER_GIT_COMMIT = 'abc123';
+  await visualize({ itemIds: [await addTop()] });
+  delete process.env.RENDER_GIT_COMMIT;
+
+  const rows = await database.query('SELECT prompt, model, app_version FROM outfit_pictures WHERE user_id = $1', [user.id]);
+  expect(rows).toEqual([{ prompt: promptSent(), model: OUTFIT_PICTURE.model, app_version: 'abc123' }]);
 });
 
 it('shows the picture with the saved outfit, and draws nothing for outfits without one', async () => {

@@ -48,6 +48,11 @@ export interface OutfitSet {
   fahrenheit: number | null;
 }
 
+export interface CheckedOutfitSet extends OutfitSet {
+  /** What the AI suggested too, but the checks turned down or there was no room for. */
+  leftOut: GeneratedOutfit[];
+}
+
 export const OUTFITS_SHOWN = 5;
 
 /** One spare, because the checks below may turn an outfit down. */
@@ -67,22 +72,23 @@ export abstract class OutfitGenerator {
   /** May suggest outfits that break the rules or repeat earlier ones. `isFirstTry` is false when it fills up a set. */
   protected abstract suggestOutfits(brief: OutfitBrief, count: number, isFirstTry: boolean): Promise<OutfitSet>;
 
-  async makeOutfits(brief: OutfitBrief): Promise<OutfitSet> {
+  async makeOutfits(brief: OutfitBrief): Promise<CheckedOutfitSet> {
     // Items chosen for this request win over a rule that keeps them apart.
     const styleRules = brief.styleRules.filter(rule => !breaksRule(brief.selectedItems, rule));
     const { outfits, fahrenheit } = await this.suggestOutfits({ ...brief, styleRules }, OUTFITS_REQUESTED, true);
-    let shown = chooseOutfits(outfits, { ...brief, styleRules }, fahrenheit);
+    let suggested = outfits;
+    let shown = chooseOutfits(suggested, { ...brief, styleRules }, fahrenheit);
 
     if (shown.length < OUTFITS_SHOWN) {
       const more = await this.suggestMore({ ...brief, styleRules }, outfits, OUTFITS_SHOWN - shown.length);
-      const suggested = [...outfits, ...more];
+      suggested = [...outfits, ...more];
       shown = chooseOutfits(suggested, { ...brief, styleRules }, fahrenheit);
       shown = addFamiliarOutfits(shown, { outfits: suggested, fahrenheit }, { ...brief, styleRules });
     }
     if (shown.length === 0) {
       throw new AIServiceError('bad_response', 'The AI did not return any complete outfits. Please try again.');
     }
-    return { outfits: shown, fahrenheit };
+    return { outfits: shown, fahrenheit, leftOut: suggested.filter(outfit => !shown.includes(outfit)) };
   }
 
   /** Asks once more, because the AI does not notice when a new outfit is nearly the same as an earlier one. */

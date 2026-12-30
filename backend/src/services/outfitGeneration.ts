@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from 'uuid';
 import * as db from '../database';
 import type { WardrobeItem } from '../domain';
 import { ignoreComfort, OUTFIT_COMFORTS, staysComfortable } from '../domain/comfort';
@@ -7,8 +8,9 @@ import { leaveOutWarmPieces } from '../domain/hotWeather';
 import { canBeWornTogether, clothesIn, findMissingParts, includesShoes } from '../domain/outfitChecks';
 import { readPickedFahrenheit } from '../domain/requestedTemperature';
 import { describeTastePicks, onlyLikesBlack, wearsShoes } from '../domain/userProfile';
+import { getAppVersion } from '../shared/appVersion';
 import { RequestError } from '../shared/requestError';
-import { appGenerator, OUTFITS_SHOWN, type OutfitBrief, type OutfitSet } from './outfitGenerators';
+import { appGenerator, type CheckedOutfitSet, type GeneratedOutfit, OUTFITS_SHOWN, type OutfitBrief, type OutfitSet } from './outfitGenerators';
 import { recordClick, requireClicksLeft } from './outfitQuota';
 
 const RECENT_OUTFITS = 20;
@@ -29,17 +31,11 @@ export interface OutfitRequest {
 
 export async function generateOutfitsForUser(userId: string, request: OutfitRequest) {
   const { clicksUsed, maxClicks } = await requireClicksLeft(userId);
-  const { prompt } = request;
   const allItems = await db.getItemsByUser(userId);
-  const { outfits, fahrenheit } = await appGenerator.makeOutfits(await prepareBrief(userId, allItems, request));
-  const shown = outfits.map(({ items, worn, reason, tips, hairTip }) => ({
-    itemIds: items.map(item => item.id),
-    worn,
-    justification: reason,
-    stylingSuggestions: tips,
-    hairTip,
-  }));
-  await db.insertShownOutfits(userId, shown, prompt);
+  const brief = await prepareBrief(userId, allItems, request);
+  const set = await appGenerator.makeOutfits(brief);
+  const { outfits, fahrenheit } = set;
+  await saveOutfitSet(userId, { ...request, selectedItems: brief.selectedItems }, set);
   await recordClick(userId, clicksUsed);
   return {
     outfits: outfits.map(({ items, worn, reason, tips, hairTip }) => ({
@@ -54,6 +50,34 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
     maxClicks,
   };
 }
+
+async function saveOutfitSet(
+  userId: string,
+  { prompt, comfort, selectedItems }: OutfitRequest & Pick<OutfitBrief, 'selectedItems'>,
+  { outfits, leftOut, fahrenheit }: CheckedOutfitSet
+): Promise<void> {
+  const id = uuidv4();
+  await db.insertOutfitSet(userId, {
+    id,
+    prompt,
+    comfort: OUTFIT_COMFORTS.find(choice => choice === comfort),
+    selectedItemIds: selectedItems.map(item => item.id),
+    fahrenheit,
+    model: appGenerator.model,
+    appVersion: getAppVersion(),
+    leftOut: leftOut.map(toShownOutfit),
+  });
+  await db.insertShownOutfits(userId, outfits.map(toShownOutfit), { id, prompt });
+}
+
+const toShownOutfit = ({ items, worn, reason, tips, hairTip }: GeneratedOutfit) => ({
+  itemIds: items.map(item => item.id),
+  pieces: items,
+  worn,
+  justification: reason,
+  stylingSuggestions: tips,
+  hairTip,
+});
 
 /** What a generator gets for this request. Leaves out the clothes that the request or the person rules out. */
 export async function prepareBrief(userId: string, allItems: WardrobeItem[], request: OutfitRequest): Promise<OutfitBrief> {

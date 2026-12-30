@@ -1,0 +1,82 @@
+.GradeOutfits__message {
+  padding: 3rem 0;
+  text-align: center;
+}
+
+.GradeOutfits__message p {
+  margin: 1rem 0 1.5rem;
+}
+
+.GradeOutfits__rounds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.GradeOutfits__progress {
+  margin-bottom: 1.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.GradeForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 2rem;
+}
+
+.GradeForm__picture,
+.GradeForm__outfit {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  min-width: 0;
+}
+
+.GradeForm__picture {
+  flex: 2 1 280px;
+}
+
+.GradeForm__picture img {
+  width: 100%;
+  max-height: 75vh;
+  object-fit: contain;
+  background: #f5f5f5;
+}
+
+.GradeForm__outfit {
+  flex: 3 1 320px;
+}
+
+.GradeForm__outfit textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 65ch;
+  border: 1px solid var(--color-border-input);
+}
+
+.GradeForm__feedback {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+/* Stays in view, because the questions are longer than a phone's screen */
+.GradeForm__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--color-border-secondary);
+  background: var(--color-background);
+}
+
+.GradeForm__actions .ds-message {
+  flex-basis: 100%;
+}

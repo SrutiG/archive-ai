@@ -4,6 +4,7 @@ import './OutfitsPage.css';
 import type { WardrobeItem } from '../App';
 import ClearedLine from '../components/ClearedLine';
 import GeneratedOutfits from '../components/GeneratedOutfits';
+import GradeOutfits from '../components/GradeOutfits';
 import LoadError from '../components/LoadError';
 import OutfitAdjustments from '../components/OutfitAdjustments';
 import OutfitRequestForm from '../components/OutfitRequestForm';
@@ -22,6 +23,16 @@ interface OutfitsPageProps {
   apiUrl: string;
 }
 
+type Tab = 'create' | 'saved' | 'grade';
+
+const DESCRIPTIONS: Record<Tab, string> = {
+  create: 'Tell us the plan. Everything here is optional.',
+  saved: 'The outfits you kept.',
+  grade: 'Say what was right and wrong in the outfits, styling suggestions and pictures the app already made.',
+};
+
+const toTab = (name: string | null): Tab => (name === 'saved' || name === 'grade' ? name : 'create');
+
 const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const { currentUser } = useUser();
   const wardrobe = useWardrobeItems();
@@ -31,7 +42,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const making = useOutfitMaking(currentUser?.id ?? '');
   const { generated, request, tries } = making;
   const [searchParams] = useSearchParams();
-  const showSaved = searchParams.get('tab') === 'saved';
+  const tab = toTab(searchParams.get('tab'));
 
   const renderRequestForm = () => {
     if (wardrobe.loadFailed) {
@@ -65,11 +76,13 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
 
   return (
     <div className="OutfitsPage">
-      <OutfitsHeader showSaved={showSaved} savedCount={saved.outfits.length} />
+      <OutfitsHeader tab={tab} savedCount={saved.outfits.length} />
 
-      {showSaved ? (
+      {tab === 'grade' && <GradeOutfits items={wardrobe.items} apiUrl={apiUrl} />}
+      {tab === 'saved' && (
         <SavedOutfits {...saved} loading={saved.loading || wardrobe.loading} items={wardrobe.items} apiUrl={apiUrl} />
-      ) : (
+      )}
+      {tab === 'create' && (
         <>
           {making.cleared && <ClearedLine hadOutfits={making.cleared.hadOutfits} onUndo={making.undoClear} />}
           {renderRequestForm()}
@@ -105,18 +118,21 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   );
 };
 
-const OutfitsHeader: React.FC<{ showSaved: boolean; savedCount: number }> = ({ showSaved, savedCount }) => (
+const OutfitsHeader: React.FC<{ tab: Tab; savedCount: number }> = ({ tab, savedCount }) => (
   <>
     <PageHeader
       title="Outfits"
-      description={showSaved ? 'The outfits you kept.' : 'Tell us the plan. Everything here is optional.'}
+      description={DESCRIPTIONS[tab]}
     />
     <nav className="TabBar OutfitsPage__tabs" aria-label="Outfits">
-      <Link to="?" aria-current={showSaved ? undefined : 'page'}>
+      <Link to="?" aria-current={tab === 'create' ? 'page' : undefined}>
         Create
       </Link>
-      <Link to="?tab=saved" aria-current={showSaved ? 'page' : undefined}>
+      <Link to="?tab=saved" aria-current={tab === 'saved' ? 'page' : undefined}>
         Saved{savedCount > 0 && ` (${savedCount})`}
+      </Link>
+      <Link to="?tab=grade" aria-current={tab === 'grade' ? 'page' : undefined}>
+        Grade
       </Link>
     </nav>
   </>

@@ -330,4 +330,22 @@ describe('a database from an older version', () => {
     ]);
     await old.close();
   });
+
+  it('gives earlier pictures an id, and lets an outfit have more than one', async () => {
+    const old = openLocalDatabase('memory://');
+    await old.query('CREATE TABLE users (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL)');
+    await old.query('CREATE TABLE outfit_pictures (user_id TEXT, item_ids TEXT, image_url TEXT, pieces_drawn TEXT, created_at TEXT)');
+    await old.query('CREATE UNIQUE INDEX idx_outfit_pictures_outfit ON outfit_pictures(user_id, item_ids)');
+    const addPicture = (itemIds: string) =>
+      old.query("INSERT INTO outfit_pictures (user_id, item_ids, image_url, pieces_drawn, created_at) VALUES ('u1', $1, 'a.webp', '', 'today')", [itemIds]);
+    await addPicture('["a"]');
+    await addPicture('["b"]');
+
+    await prepareSchema(old);
+    await addPicture('["a"]');
+
+    const ids = (await old.query<{ id: string }>('SELECT id FROM outfit_pictures')).map(({ id }) => id);
+    expect(new Set(ids.filter(Boolean)).size).toBe(3);
+    await old.close();
+  });
 });
