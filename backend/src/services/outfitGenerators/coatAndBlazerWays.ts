@@ -92,12 +92,13 @@ export const COAT_AND_BLAZER_WAYS: OtherWay[] = [
   },
   {
     name: 'a cardigan or blazer upside down',
-    how: 'upside down, with its hem around the neck as a huge draped collar and a belt at the waist, over a slim top, only if it is soft and has no thick shoulder pads',
+    how: 'upside down, with its hem around the neck as a huge draped collar and a belt at the waist, over a slim top and with no coat, only if it is soft and has no thick shoulder pads',
     steps:
       'Turn the blazer so that the hem is up and swing it behind you, with the lining against your back. Put your arms in the sleeves. The hem now lies around your neck: fold it back like a big collar. Close it at the waist with a belt, so that the lapels hang over your hips.',
     boldness: 'surprise',
     seenAs: /upside down/i,
-    from: 45,
+    // Cooler than that, it needs a coat, which hides the collar
+    from: 55,
     to: 70,
     suits: item => isBlazer(item) && item.warmth !== 'warm' && !isDelicate(item),
   },
