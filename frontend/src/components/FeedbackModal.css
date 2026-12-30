@@ -84,7 +84,9 @@
   margin-bottom: 0.75rem;
   font-weight: 600;
   color: #000;
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .modal-body .form-group > label + small {
@@ -138,8 +140,10 @@
 
 .UncomfortablePiece legend {
   margin-bottom: 0.75rem;
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
   font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 /* Small, so that the question about the picked piece stays in view */

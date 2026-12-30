@@ -32,7 +32,9 @@
   margin-bottom: 0.5rem;
   font-weight: 600;
   color: #000;
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .form-group input[type="text"],
@@ -87,10 +89,12 @@
 }
 
 .measurement-field label {
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
   margin-bottom: 0.5rem;
   color: #000;
   font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .measurement-field input {
@@ -257,9 +261,11 @@
 }
 
 .attribute-group-title {
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: #000;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .attribute-autocomplete {

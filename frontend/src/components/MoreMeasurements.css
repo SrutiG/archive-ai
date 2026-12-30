@@ -8,8 +8,10 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem;
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
   font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .MoreMeasurements summary:hover {
@@ -22,6 +24,8 @@
   color: #666;
   font-size: 0.8125rem;
   font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .MoreMeasurements .profile-grid,
