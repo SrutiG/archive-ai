@@ -60,8 +60,8 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
         <WardrobeAttributeFields values={values} onChange={change} />
         <ItemDescriptionFields values={values} onChange={change} shopPage={shopPage} disabled={loading} />
 
-        <div className="form-actions">
-          {error && <Message tone="error" inline className="ItemDialog__save-error">{error}</Message>}
+        <div className="DialogWindow__actions">
+          {error && <Message tone="error" inline>{error}</Message>}
           <Button type="button" variant="secondary" size="medium" onClick={onCancel} disabled={loading}>
             Cancel
           </Button>

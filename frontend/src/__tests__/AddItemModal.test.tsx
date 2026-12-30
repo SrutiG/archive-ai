@@ -18,7 +18,7 @@ const openModal = (answerToConfirm = false) => {
     <AddItemModal isOpen onClose={onClose} onItemsAdded={onItemsAdded} onFoundItemsAdded={vi.fn()} onItemUpdated={vi.fn()} apiUrl="http://api.test" ownedTitles={['White Sneakers']} loading={false} setLoading={vi.fn()} />,
     { wrapper: ServerData }
   );
-  const clickOutside = () => userEvent.click(container.querySelector('.add-item-modal-overlay')!);
+  const clickOutside = () => userEvent.click(container.querySelector('dialog')!);
   return { confirm, onClose, onItemsAdded, clickOutside };
 };
 

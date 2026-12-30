@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import CloseIcon from '@mui/icons-material/Close';
 import './ItemDialog.css';
 import type { WardrobeItem } from '../App';
-import { Button, Heading, Message } from '../design-system';
+import { Button, Message } from '../design-system';
 import { apiDelete } from '../utils/api';
+import DialogWindow from './DialogWindow';
 import ItemEdit from './ItemEdit';
-import ModalDialog from './ModalDialog';
 import { reportFailure } from '../utils/errorReports';
 
 interface ItemDialogProps {
@@ -48,34 +47,24 @@ const ItemDialog: React.FC<ItemDialogProps> = ({ item, onItemUpdated, onItemDele
   };
 
   return (
-    <ModalDialog label={`Edit ${item.title}`} className="ItemDialog" onRequestClose={requestClose}>
-      <div className="ItemDialog__window">
-        <header className="ItemDialog__header">
-          <Heading level={2}>Edit item</Heading>
-          <button type="button" className="ItemDialog__close" onClick={requestClose} aria-label="Close">
-            <CloseIcon />
-          </button>
-        </header>
-        <div className="ItemDialog__content">
-          <ItemEdit
-            item={item}
-            onItemUpdated={updated => {
-              onItemUpdated(updated);
-              onClose();
-            }}
-            onCancel={requestClose}
-            onUnsavedChange={setHasUnsavedChanges}
-            apiUrl={apiUrl}
-          />
-          <div className="ItemDialog__delete">
-            {deleteFailed && <Message tone="error" inline className="ItemDialog__delete-error">We couldn't delete this item. Please try again.</Message>}
-            <Button type="button" variant="secondary" onClick={handleDelete} disabled={deleting}>
-              {deleting ? 'Deleting...' : 'Delete item'}
-            </Button>
-          </div>
-        </div>
+    <DialogWindow title="Edit item" label={`Edit ${item.title}`} onRequestClose={requestClose}>
+      <ItemEdit
+        item={item}
+        onItemUpdated={updated => {
+          onItemUpdated(updated);
+          onClose();
+        }}
+        onCancel={requestClose}
+        onUnsavedChange={setHasUnsavedChanges}
+        apiUrl={apiUrl}
+      />
+      <div className="ItemDialog__delete">
+        {deleteFailed && <Message tone="error" inline className="ItemDialog__delete-error">We couldn't delete this item. Please try again.</Message>}
+        <Button type="button" variant="secondary" onClick={handleDelete} disabled={deleting}>
+          {deleting ? 'Deleting...' : 'Delete item'}
+        </Button>
       </div>
-    </ModalDialog>
+    </DialogWindow>
   );
 };
 

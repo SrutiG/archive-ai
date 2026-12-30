@@ -1,5 +1,4 @@
 import React from 'react';
-import { Heading } from '../design-system';
 import type { SavedOutfit } from '../hooks/useSavedOutfits';
 import { shortenPlan } from '../utils/outfitPlan';
 
@@ -11,25 +10,25 @@ const SavedOutfitNotes: React.FC<{ outfit: SavedOutfit }> = ({ outfit }) => {
     <div className="SavedOutfitNotes">
       {prompt && (
         <section>
-          <Heading level={4}>What you asked for</Heading>
+          <h4 className="ds-label">What you asked for</h4>
           <p>{shortenPlan(prompt)}</p>
         </section>
       )}
       {notes && (
         <section>
-          <Heading level={4}>Your note</Heading>
+          <h4 className="ds-label">Your note</h4>
           <p>{notes}</p>
         </section>
       )}
       {justification && (
         <section>
-          <Heading level={4}>Why this combination</Heading>
+          <h4 className="ds-label">Why it works</h4>
           <p>{justification}</p>
         </section>
       )}
       {stylingSuggestions.length > 0 && (
         <section>
-          <Heading level={4}>Styling suggestions</Heading>
+          <h4 className="ds-label">Styling suggestions</h4>
           <ul>
             {stylingSuggestions.map(suggestion => (
               <li key={suggestion}>{suggestion}</li>

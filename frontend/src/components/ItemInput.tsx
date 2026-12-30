@@ -52,16 +52,17 @@ const ItemInput: React.FC<ItemInputProps> = ({ onItemAdded, onUnsavedChange, loa
         <ItemPhotoField photo={photo} disabled={loading || shopPage.isReading} />
         <WardrobeAttributeFields values={values} onChange={change} />
 
-        {error && <Message tone="error" className="ItemInput__error">{error}</Message>}
-
-        <Button
-          type="submit"
-          variant="primary"
-          size="medium"
-          disabled={loading || shopPage.isReading || !values.title.trim() || !values.category}
-        >
-          {loading ? 'Adding...' : 'Add Item'}
-        </Button>
+        <div className="DialogWindow__actions">
+          {error && <Message tone="error" inline>{error}</Message>}
+          <Button
+            type="submit"
+            variant="primary"
+            size="medium"
+            disabled={loading || shopPage.isReading || !values.title.trim() || !values.category}
+          >
+            {loading ? 'Adding...' : 'Add Item'}
+          </Button>
+        </div>
       </form>
     </div>
   );

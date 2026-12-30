@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import './ListingMatches.css';
 import type { WardrobeItem } from '../App';
-import { Button, Message, type MessageTone } from '../design-system';
+import { Button, CloseButton, Message, type MessageTone } from '../design-system';
 import { useListingMatches } from '../hooks/useListingMatches';
 import { describeFilled } from '../utils/filledDetails';
 
@@ -61,9 +61,7 @@ const ListingMatches: React.FC<ListingMatchesProps> = ({ items, onItemUpdated })
 
   return (
     <section className="ListingMatches" aria-label="Your matches">
-      <button type="button" className="ListingMatches__close" onClick={handleClose} aria-label="Close your matches">
-        ×
-      </button>
+      <CloseButton onClick={handleClose} label="Close your matches" />
       {message && <Message tone={message.tone} inline className="ListingMatches__message">{message.text}</Message>}
       {question && (
         <div className="ListingMatches__question">

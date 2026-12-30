@@ -88,17 +88,14 @@ const WardrobeAttributeFields: React.FC<WardrobeAttributeFieldsProps> = ({ value
 
   return (
     <div className="attribute-wrapper">
-      <div className="attribute-toggle-row">
+      <div>
         <button
           type="button"
           className="attribute-toggle-link"
           aria-expanded={isOpen}
           onClick={() => setIsOpen(open => !open)}
         >
-          <span>{isOpen ? 'Hide details' : 'More details'}</span>
-          <span className={`attribute-arrow ${isOpen ? 'open' : ''}`} aria-hidden="true">
-            ▾
-          </span>
+          {isOpen ? 'Hide details' : 'More details'}
         </button>
         <span className="attribute-toggle-summary">{summarize(fields, values)}</span>
       </div>
@@ -132,7 +129,7 @@ const WardrobeAttributeFields: React.FC<WardrobeAttributeFieldsProps> = ({ value
             )}
             {/* Every kind of item has care notes */}
             <div className="attribute-group attribute-group--wide">
-              <span className="attribute-group-title">Care Notes</span>
+              <span className="ds-label">Care Notes</span>
               <textarea
                 value={values.careNotes}
                 onChange={event => onChange({ careNotes: event.target.value })}

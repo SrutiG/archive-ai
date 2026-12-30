@@ -1,0 +1,62 @@
+@import '../tokens/colors.css';
+@import '../tokens/typography.css';
+
+/* The small title above a question, a field or a note. Light capitals set it apart from the answers. */
+.ds-label,
+.form-group label,
+.form-group legend {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-wide);
+  text-transform: uppercase;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  max-width: 400px;
+  margin-bottom: 2rem;
+}
+
+fieldset.form-group {
+  padding: 0;
+  border: 0;
+}
+
+.form-group small {
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-normal);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Help that is read before answering */
+.form-group label + small {
+  margin: 0 0 0.75rem;
+}
+
+.form-group input[type='text'],
+.form-group input[type='number'],
+.form-group input[type='url'],
+.form-group select,
+.form-group textarea {
+  width: 100%;
+}
+
+.form-group textarea {
+  resize: vertical;
+}
+
+@media (max-width: 768px) {
+  .form-group {
+    max-width: 100%;
+    margin-bottom: 1.5rem;
+  }
+}

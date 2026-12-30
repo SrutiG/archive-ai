@@ -50,15 +50,8 @@
   text-align: center;
 }
 
-.ListingMatches__close {
+.ListingMatches .ds-close-button {
   position: absolute;
   top: 0;
   right: 0;
-  width: 44px;
-  height: 44px;
-  border: none;
-  background: none;
-  color: #000;
-  font-size: 1.25rem;
-  cursor: pointer;
 }

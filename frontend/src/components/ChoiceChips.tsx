@@ -17,7 +17,7 @@ interface ChoiceChipsProps {
 /** One pick from a short list. */
 const ChoiceChips: React.FC<ChoiceChipsProps> = ({ name, label, choices, value, onChange, onClear, hint, disabled }) => (
   <fieldset className="ChoiceChips" disabled={disabled}>
-    <legend>{label}</legend>
+    <legend className="ds-label">{label}</legend>
     {onClear && value && (
       <button type="button" className="ChoiceChips__clear" onClick={onClear} aria-label={`Clear ${label.toLowerCase()}`}>
         Clear

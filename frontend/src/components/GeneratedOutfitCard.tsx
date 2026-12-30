@@ -97,13 +97,13 @@ const StylistAdvice: React.FC<{ outfit: GeneratedOutfit }> = ({ outfit: { justif
   <div className="GeneratedOutfitCard__advice">
     {justification && (
       <section>
-        <Heading level={4}>Why it works</Heading>
+        <h4 className="ds-label">Why it works</h4>
         <p>{justification}</p>
       </section>
     )}
     {stylingSuggestions.length > 0 && (
       <section>
-        <Heading level={4}>Styling suggestions</Heading>
+        <h4 className="ds-label">Styling suggestions</h4>
         <ul>
           {stylingSuggestions.map(suggestion => (
             <li key={suggestion}>{suggestion}</li>
