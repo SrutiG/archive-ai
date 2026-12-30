@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import { OUTFIT_PICTURE } from '../aiConfig';
 import * as db from '../database';
-import { bodyInPicture, type BodyInPicture, type OutfitPicture, type WardrobeItem } from '../domain';
+import { bodyInPicture, describeHair, type BodyInPicture, type OutfitPicture, type WardrobeItem } from '../domain';
 import { bodyOutline } from '../domain/bodyOutline';
 import { canBeDrawn, describeSources, inFixedOrder, outfitPicturePrompt, type OutfitToDraw } from '../domain/outfitPicture';
 import { log } from '../shared/log';
@@ -34,9 +34,11 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw }: Pict
     throw new RequestError(400, `An outfit can have up to ${MAX_PIECES} pieces.`);
   }
 
+  const profile = await getUserProfile(userId);
   const outfit: OutfitToDraw = {
     pieces,
-    body: bodyInPicture(await getUserProfile(userId)),
+    body: bodyInPicture(profile),
+    hair: describeHair(profile),
     ...(await db.getStylistNotes(userId, idsOf(pieces))),
   };
   const saved = await db.getOutfitPicture(userId, idsOf(pieces));

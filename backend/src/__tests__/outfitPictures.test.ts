@@ -402,6 +402,32 @@ describe('the body of the person', () => {
   });
 });
 
+describe('the hair of the person', () => {
+  const saveHair = (hair: object) => call('post', '/api/user/profile').send(hair);
+
+  it.each([
+    [{ hairColor: 'Dark brown', hairTexture: 'Curly 3B', hairLength: 'Long' }, 'dark brown, curly (type 3B), long, down to the chest.'],
+    [{ hairColor: 'Black', hairTexture: 'Curly - 2C' }, 'black, curly (type 2C).'],
+    [{ hairLength: 'Chin length' }, 'chin length.'],
+    [{ hairColor: 'Gray', hairLength: 'Very short' }, 'gray, very short, cropped close to the head'],
+  ])('goes on the mannequin: %j', async (hair, words) => {
+    await saveHair(hair);
+    await visualize({ itemIds: [await addTop()] });
+
+    expect(promptSent()).toContain(`natural, realistic hair: ${words}`);
+    expect(promptSent()).not.toContain('no face or hair');
+  });
+
+  it('is left out when the profile does not say, and offers a new picture once it does', async () => {
+    const itemIds = [await addTop()];
+    await visualize({ itemIds });
+    expect(promptSent()).toContain('no face or hair');
+
+    await saveHair({ hairTexture: 'Wavy' });
+    expect((await visualize({ itemIds })).body.isOutdated).toBe(true);
+  });
+});
+
 describe("the stylist's suggestions", () => {
   const show = (itemIds: string[], ...stylingSuggestions: string[]) =>
     db.insertShownOutfits(user.id, [{ itemIds, stylingSuggestions, justification: 'The skirt balances the top.' }]);

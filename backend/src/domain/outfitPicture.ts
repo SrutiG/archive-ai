@@ -16,6 +16,8 @@ export interface OutfitPicture {
 export interface OutfitToDraw {
   pieces: WardrobeItem[];
   body: BodyInPicture;
+  /** From `describeHair`. The mannequin has none without it. */
+  hair?: string;
   /** Why the stylist chose it. Often the only place that says how a piece is worn, such as back to front. */
   justification?: string;
   /** What the stylist said about wearing it, which the user reads next to the picture. */
@@ -43,16 +45,17 @@ export function canBeDrawn(item: WardrobeItem): boolean {
 export const inFixedOrder = (items: WardrobeItem[]): WardrobeItem[] => [...items].sort((a, b) => (a.id < b.id ? -1 : 1));
 
 /**
- * What makes a picture out of date when it changes: the details of the pieces, which photos, the person's body and the
- * styling suggestions. A piece's photo counts when its address is in `photoUrls`.
+ * What makes a picture out of date when it changes: the details of the pieces, which photos, the person's body and
+ * hair, and the styling suggestions. A piece's photo counts when its address is in `photoUrls`.
  */
 export function describeSources(outfit: OutfitToDraw, photoUrls: string[]): string {
-  const { pieces, body, stylingSuggestions } = outfit;
+  const { pieces, body, hair, stylingSuggestions } = outfit;
   const person = describeBody(body);
   return [
     ...inFixedOrder(pieces).map(piece => [describePiece(piece), ...notesOn(piece, outfit)].join(' ')),
     photoUrls.length > 0 && `Photos: ${[...photoUrls].sort().join(' ')}`,
     person && `Body: ${person}`,
+    hair && `Hair: ${hair}`,
     stylingSuggestions.length > 0 && `Styling: ${stylingSuggestions.join(' ')}`,
   ]
     .filter(Boolean)
@@ -113,7 +116,7 @@ function lengthNote(item: WardrobeItem, body: BodyInPicture): string | undefined
 
 /** `withPhotos` are the pieces whose photos are sent along, in the order they are sent. The outline of the body goes after them. */
 export function outfitPicturePrompt(outfit: OutfitToDraw, withPhotos: WardrobeItem[]): string {
-  const { pieces, body } = outfit;
+  const { pieces, body, hair } = outfit;
   // The words are left out for these: "combat boots" put laces on boots whose photo showed none
   const describe = (item: WardrobeItem) => {
     const photoNumber = withPhotos.indexOf(item) + 1;
@@ -131,9 +134,9 @@ export function outfitPicturePrompt(outfit: OutfitToDraw, withPhotos: WardrobeIt
 
   return (
     'Studio product picture of one outfit on a full-length shop mannequin, plain matte light gray, with a smooth ' +
-    'head that has no face or hair. Seen from the front, standing straight, whole from head to shoes. ' +
+    `head that has no face${hair ? '' : ' or hair'}. Seen from the front, standing straight, whole from head to shoes. ` +
     'Plain light warm gray background and soft even light. No person, text or logo. ' +
-    `${describeMannequin(body)}${describeStyling(outfit)}${showsPantsUnderSkirt(pieces) ? PANTS_UNDER_SKIRT : ''}Layer the pieces the way they would really be worn, and leave none out. ${describeOuterwear(outfit)}\n\n` +
+    `${describeMannequin(body)}${hair ? describeMannequinHair(hair) : ''}${describeStyling(outfit)}${showsPantsUnderSkirt(pieces) ? PANTS_UNDER_SKIRT : ''}Layer the pieces the way they would really be worn, and leave none out. ${describeOuterwear(outfit)}\n\n` +
     'The outfit is exactly the pieces below. Some notes name other clothes that a piece goes with, or occasions ' +
     `to wear it. Do not draw those. ${photoRules}\n\n${inFixedOrder(pieces).map(describe).join('\n')}`
   );
@@ -166,6 +169,11 @@ function describeMannequin(body: BodyInPicture): string {
     'Where a note says where a piece ends on this person, end it exactly there, even if its photo or name suggests otherwise. '
   );
 }
+
+/** Hair in front of the shoulders would hide necklines and jewelry. */
+const describeMannequinHair = (hair: string): string =>
+  `The mannequin wears natural, realistic hair: ${hair}. Show its real texture and volume, neat but not salon-perfect. ` +
+  'It falls behind the shoulders, so that it hides no clothes or jewelry, and goes under any hat or scarf on the head. The face stays blank. ';
 
 /** The user reads these next to the picture, so a shirt that they tuck in has to be tucked in there too. */
 function describeStyling(outfit: OutfitToDraw): string {

@@ -49,6 +49,7 @@ const TABLES: Record<string, Columns> = {
     measurements_unit: 'TEXT',
     hair_color: 'TEXT',
     hair_texture: 'TEXT',
+    hair_length: 'TEXT',
     skin_color: 'TEXT',
     skin_undertone: 'TEXT',
   },

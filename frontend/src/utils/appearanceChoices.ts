@@ -30,6 +30,8 @@ export const HAIR_KINDS = [
 
 const HAIR_TEXTURES = HAIR_KINDS.flatMap(({ kind, types }) => [kind, ...types.map(type => `${kind} ${type}`)]);
 
+export const HAIR_LENGTHS: Choice[] = ['Very short', 'Chin length', 'Shoulder length', 'Long', 'Very long'].map(value => ({ value }));
+
 const SKIN_TONES: Choice[] = [
   { value: 'Fair', swatch: '#f6e0d0' },
   { value: 'Light', swatch: '#ecc9a8' },

@@ -1,5 +1,5 @@
 import React from 'react';
-import { APPEARANCE_DETAILS } from '../utils/appearanceChoices';
+import { APPEARANCE_DETAILS, HAIR_LENGTHS } from '../utils/appearanceChoices';
 import type { ProfileFieldsProps } from '../utils/profileFields';
 import ChoiceChips from './ChoiceChips';
 import HairTextureField from './HairTextureField';
@@ -20,6 +20,15 @@ const AppearanceFields: React.FC<ProfileFieldsProps> = ({ profile, onChange }) =
       />
     ))}
     <HairTextureField profile={profile} onChange={onChange} />
+    <ChoiceChips
+      name="hairLength"
+      label="Hair length"
+      hint="How long it looks when it is dry, so curls count as they fall."
+      choices={HAIR_LENGTHS}
+      value={profile.hairLength}
+      onChange={hairLength => onChange({ hairLength })}
+      onClear={() => onChange({ hairLength: undefined })}
+    />
   </div>
 );
 
