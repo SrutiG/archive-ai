@@ -1,4 +1,5 @@
 import type { Database, Queryable } from './connection';
+import { fileBaseballCaps, moveOverallsToBottoms } from './wardrobeFixes';
 
 type Columns = Record<string, string>;
 
@@ -109,11 +110,23 @@ const TABLES: Record<string, Columns> = {
     saved: 'BOOLEAN NOT NULL DEFAULT FALSE',
     created_at: 'TEXT NOT NULL',
   },
+  // Every picture ever drawn. The newest one of an outfit is the one that the app shows
   outfit_pictures: {
+    id: 'TEXT NOT NULL UNIQUE DEFAULT gen_random_uuid()::text',
     user_id: `TEXT NOT NULL ${OWNER}`,
     item_ids: 'TEXT NOT NULL',
     image_url: 'TEXT NOT NULL',
     pieces_drawn: 'TEXT NOT NULL',
+    prompt: 'TEXT',
+    model: 'TEXT',
+    app_version: 'TEXT',
+    created_at: 'TEXT NOT NULL',
+  },
+  picture_grades: {
+    picture_id: 'TEXT PRIMARY KEY REFERENCES outfit_pictures(id) ON DELETE CASCADE',
+    user_id: `TEXT NOT NULL ${OWNER}`,
+    is_right: 'BOOLEAN NOT NULL',
+    problems: 'TEXT NOT NULL',
     created_at: 'TEXT NOT NULL',
   },
   outfit_feedback: {
@@ -128,14 +141,39 @@ const TABLES: Record<string, Columns> = {
     style_metrics: 'JSONB',
     created_at: 'TEXT NOT NULL',
   },
+  // One row for each time that someone asks for outfits, with what is needed to tell later why they came out that way
+  outfit_sets: {
+    id: 'TEXT PRIMARY KEY',
+    user_id: `TEXT NOT NULL ${OWNER}`,
+    prompt: 'TEXT',
+    comfort: 'TEXT',
+    selected_item_ids: 'TEXT',
+    fahrenheit: 'INTEGER',
+    model: 'TEXT NOT NULL',
+    app_version: 'TEXT',
+    left_out: 'TEXT NOT NULL',
+    created_at: 'TEXT NOT NULL',
+  },
   shown_outfits: {
     id: 'TEXT PRIMARY KEY',
     user_id: `TEXT NOT NULL ${OWNER}`,
+    set_id: 'TEXT REFERENCES outfit_sets(id) ON DELETE SET NULL',
     item_ids: 'TEXT NOT NULL',
+    item_titles: 'TEXT',
+    pieces: 'TEXT',
     prompt: 'TEXT',
     justification: 'TEXT',
     styling_suggestions: 'TEXT',
     worn: 'TEXT',
+    created_at: 'TEXT NOT NULL',
+  },
+  outfit_grades: {
+    outfit_id: 'TEXT PRIMARY KEY REFERENCES shown_outfits(id) ON DELETE CASCADE',
+    user_id: `TEXT NOT NULL ${OWNER}`,
+    verdict: 'TEXT',
+    fits_request: 'BOOLEAN',
+    unwanted_suggestions: 'TEXT NOT NULL',
+    note: 'TEXT',
     created_at: 'TEXT NOT NULL',
   },
   outfit_comparisons: {
@@ -196,13 +234,19 @@ const INDEXES: Record<string, string> = {
   idx_not_owned_pieces_kind: 'UNIQUE INDEX idx_not_owned_pieces_kind ON not_owned_pieces(user_id, kind)',
   idx_listing_matches_user: 'INDEX idx_listing_matches_user ON listing_matches(user_id)',
   idx_saved_outfits_user: 'INDEX idx_saved_outfits_user ON saved_outfits(user_id)',
-  idx_outfit_pictures_outfit: 'UNIQUE INDEX idx_outfit_pictures_outfit ON outfit_pictures(user_id, item_ids)',
+  idx_outfit_pictures_user: 'INDEX idx_outfit_pictures_user ON outfit_pictures(user_id, created_at)',
+  idx_picture_grades_user: 'INDEX idx_picture_grades_user ON picture_grades(user_id)',
   idx_outfit_feedback_user: 'INDEX idx_outfit_feedback_user ON outfit_feedback(user_id)',
   idx_shown_outfits_user: 'INDEX idx_shown_outfits_user ON shown_outfits(user_id, created_at)',
+  idx_outfit_sets_user: 'INDEX idx_outfit_sets_user ON outfit_sets(user_id)',
+  idx_outfit_grades_user: 'INDEX idx_outfit_grades_user ON outfit_grades(user_id)',
   idx_outfit_comparisons_user: 'INDEX idx_outfit_comparisons_user ON outfit_comparisons(user_id)',
   idx_style_rules_user: 'INDEX idx_style_rules_user ON style_rules(user_id)',
   idx_explore_suggestions_user: 'INDEX idx_explore_suggestions_user ON explore_suggestions(user_id)',
 };
+
+/** It allowed one picture for each outfit, before the earlier ones were kept. */
+const OLD_PICTURE_INDEX = 'idx_outfit_pictures_outfit';
 
 /** Held while the schema changes, so that two servers starting at once do it one after the other. */
 const SCHEMA_LOCK_ID = 727274;
@@ -215,7 +259,7 @@ export async function prepareSchema(database: Database): Promise<void> {
   await database.transaction(async transaction => {
     await transaction.query(`SELECT pg_advisory_xact_lock(${SCHEMA_LOCK_ID})`);
     await createMissingColumns(transaction);
-    await createMissingIndexes(transaction);
+    await updateIndexes(transaction);
     await moveOverallsToBottoms(transaction);
     await fileBaseballCaps(transaction);
   });
@@ -246,7 +290,7 @@ async function createMissingColumns(transaction: Queryable): Promise<void> {
   }
 }
 
-async function createMissingIndexes(transaction: Queryable): Promise<void> {
+async function updateIndexes(transaction: Queryable): Promise<void> {
   const rows = await transaction.query<{ indexname: string }>(
     'SELECT indexname FROM pg_indexes WHERE schemaname = current_schema()'
   );
@@ -256,20 +300,9 @@ async function createMissingIndexes(transaction: Queryable): Promise<void> {
       await transaction.query(`CREATE ${definition}`);
     }
   }
-}
-
-/** Overalls were once saved as dresses, but they need a top, like any other bottoms. */
-async function moveOverallsToBottoms(transaction: Queryable): Promise<void> {
-  await transaction.query(
-    "UPDATE wardrobe_items SET category = 'Bottoms' WHERE category = 'Dresses' AND sub_category = 'Overalls'"
-  );
-}
-
-/** Every hat once had the same type, so that a baseball cap got the example photo of a felt hat. */
-async function fileBaseballCaps(transaction: Queryable): Promise<void> {
-  await transaction.query(
-    "UPDATE wardrobe_items SET sub_category = 'Baseball Cap' WHERE sub_category = 'Hat' AND title ILIKE '%baseball cap%'"
-  );
+  if (existing.has(OLD_PICTURE_INDEX)) {
+    await transaction.query(`DROP INDEX ${OLD_PICTURE_INDEX}`);
+  }
 }
 
 /**

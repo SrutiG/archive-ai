@@ -1,5 +1,6 @@
 export * from './bodyInPicture';
 export * from './exploreSuggestion';
+export * from './grade';
 export * from './listingMatch';
 export * from './outfit';
 export type { OutfitPicture } from './outfitPicture';

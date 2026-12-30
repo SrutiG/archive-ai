@@ -4,13 +4,14 @@ import * as db from '../database';
 import { bodyInPicture, type BodyInPicture, type OutfitPicture, type WardrobeItem } from '../domain';
 import { bodyOutline } from '../domain/bodyOutline';
 import { canBeDrawn, describeSources, inFixedOrder, outfitPicturePrompt, type OutfitToDraw } from '../domain/outfitPicture';
+import { getAppVersion } from '../shared/appVersion';
 import { log } from '../shared/log';
 import { RequestError } from '../shared/requestError';
 import { requireOutfitItems } from './outfitItems';
 import { countOutfitPicture, getPicturesLeft } from './paidCallQuota';
 import { loadPhoto } from './photoLoading';
 import { toAIPhoto } from './photoCleaning';
-import { deletePhoto, hasWorkingPhoto, storePhoto, withPhotoLinks } from './photos';
+import { hasWorkingPhoto, storePhoto, withPhotoLinks } from './photos';
 import { generatePicture } from './pictureGeneration';
 import { getUserProfile } from './userProfile';
 
@@ -57,11 +58,18 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw }: Pict
 /** The pictures that are already made, as links that the browser can open. Never draws one. */
 export async function listOutfitPictures(userId: string) {
   const [pictures, remaining] = await Promise.all([getSavedPictures(userId), getPicturesLeft(userId)]);
-  return { pictures: pictures.filter(({ imageUrl }) => imageUrl), remaining };
+  return {
+    pictures: pictures.flatMap(({ itemIds, imageUrl }) => (imageUrl ? { itemIds, imageUrl } : [])),
+    remaining,
+  };
 }
 
-const getSavedPictures = async (userId: string) =>
-  withPhotoLinks<{ itemIds: string[]; imageUrl?: string }>(await db.getOutfitPictures(userId));
+/** A picture whose file could not be opened has no address. */
+type SavedPicture = Omit<db.NewestPicture, 'imageUrl'> & { imageUrl?: string };
+
+/** The newest picture of each outfit, as links that the browser can open. */
+export const getSavedPictures = async (userId: string): Promise<SavedPicture[]> =>
+  withPhotoLinks<SavedPicture>(await db.getOutfitPictures(userId));
 
 /** Finds the saved picture of an outfit, as a link that the browser can open. Never draws one. */
 export async function createPictureFinder(userId: string): Promise<(itemIds: string[]) => string | undefined> {
@@ -71,7 +79,7 @@ export async function createPictureFinder(userId: string): Promise<(itemIds: str
 }
 
 /** The same pieces in any order are the same outfit. */
-const outfitKey = (itemIds: string[]): string => [...new Set(itemIds)].sort().join(' ');
+export const outfitKey = (itemIds: string[]): string => [...new Set(itemIds)].sort().join(' ');
 
 function drawOnce(userId: string, outfit: OutfitToDraw): Promise<OutfitPicture> {
   const key = `${userId} ${outfitKey(idsOf(outfit.pieces))}`;
@@ -99,9 +107,12 @@ async function draw(userId: string, outfit: OutfitToDraw): Promise<OutfitPicture
     imageUrl: await storePhoto({ bytes, contentType: 'image/webp' }, 'outfit.webp'),
     piecesDrawn: describeSources(outfit, photoUrlsOf(withPhotos)),
   };
-  const replaced = await db.getOutfitPicture(userId, idsOf(pieces));
-  await db.saveOutfitPicture(userId, idsOf(pieces), picture);
-  await deletePhoto(replaced?.imageUrl);
+  await db.insertOutfitPicture(userId, idsOf(pieces), {
+    ...picture,
+    prompt,
+    model: OUTFIT_PICTURE.model,
+    appVersion: getAppVersion(),
+  });
   return picture;
 }
 
@@ -138,12 +149,6 @@ function requireEnoughDetails(pieces: WardrobeItem[]): void {
       `Add a photo, or a color and a description, to these first, so that we know what to draw: ${unclear.join(', ')}.`
     );
   }
-}
-
-/** Pictures of an item go when the item does. */
-export async function deletePicturesWithItem(userId: string, itemId: string): Promise<void> {
-  const imageUrls = await db.deletePicturesWithItem(userId, itemId);
-  await Promise.all(imageUrls.map(deletePhoto));
 }
 
 const idsOf = (items: WardrobeItem[]): string[] => items.map(item => item.id);
