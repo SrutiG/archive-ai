@@ -134,7 +134,7 @@ button:disabled, .btn:disabled {
 
 input, textarea, select {
   font-family: 'Inter', sans-serif;
-  border: 1px solid #000;
+  border: 1px solid var(--color-border-input);
   background: #fff;
   color: #000;
   padding: 0.75rem;

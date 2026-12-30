@@ -43,7 +43,6 @@ const ComfortField: React.FC<ComfortFieldProps> = ({ values, onChange, disabled 
         choices={COMFORT_CHOICES}
         value={values.comfort}
         onChange={pickComfort}
-        isJoined
         disabled={disabled}
       />
       {isUncomfortable && !isOpen && (

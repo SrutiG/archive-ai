@@ -41,7 +41,6 @@ const UncomfortablePiece: React.FC<UncomfortablePieceProps> = ({ pieces, answer,
         value={answer.comfort}
         onChange={comfort => onChange({ ...answer, comfort })}
         hint="We'll remember it for later outfits."
-        isJoined
       />
     )}
   </div>

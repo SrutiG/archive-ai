@@ -10,7 +10,7 @@ test('generates an outfit and saves it', async ({ page }) => {
   await page.getByRole('link', { name: 'Outfits' }).click();
   await page.getByLabel("What's it for?").fill('Lunch in the park');
   await page.getByRole('button', { name: /How bold/ }).click();
-  await page.getByText('Safe: easy, familiar combinations').click();
+  await page.getByText('Safe', { exact: true }).click();
   await page.getByRole('button', { name: /the weather/ }).click();
   await page.getByLabel('Temperature').selectOption('70');
   await page.getByRole('button', { name: 'Make 5 outfits' }).click();

@@ -43,7 +43,6 @@ const TemperatureSelect: React.FC<TemperatureSelectProps> = ({ plan, onChange })
         choices={[{ value: '°F' }, { value: '°C' }]}
         value={unit}
         onChange={choice => changeUnit(choice === '°C' ? '°C' : '°F')}
-        isJoined
       />
     </div>
   );

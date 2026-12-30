@@ -182,8 +182,6 @@
 }
 
 .add-item-modal-body .ItemInput label {
-  text-transform: uppercase !important;
-  letter-spacing: 0.05em !important;
   font-family: 'Inter', sans-serif !important;
 }
 

@@ -43,9 +43,9 @@ export const FORMALITY_CHOICES: PlanChoice[] = [
 
 /** The first two are the same values as an item's comfort. */
 export const OUTFIT_COMFORT_CHOICES = [
-  { value: 'all-day', label: 'All day', meaning: 'Only clothes and shoes that you said last all day', request: 'Stays comfortable: all day' },
-  { value: 'few-hours', label: 'A few hours', meaning: 'Leaves out what only lasts a few minutes', request: 'Stays comfortable: a few hours' },
-  { value: 'any', label: "Doesn't matter", meaning: 'Anything goes', request: "Comfort doesn't matter" },
+  { value: 'all-day', label: 'All day', request: 'Stays comfortable: all day' },
+  { value: 'few-hours', label: 'A few hours', request: 'Stays comfortable: a few hours' },
+  { value: 'any', label: "Doesn't matter", request: "Comfort doesn't matter" },
 ];
 
 /** The stylist's instructions on the server use the same words. */
@@ -57,6 +57,10 @@ export const BOLDNESS_CHOICES: PlanChoice[] = [
   { value: 'Bold', meaning: 'Unusual pairings and statement pieces' },
   { value: 'Surprise', meaning: 'Things you would not have put together yourself' },
 ];
+
+/** For the profile, which leaves out Surprise. */
+export const USUAL_BOLDNESS_HINT =
+  'Safe is easy and familiar. Balanced adds one unexpected piece. Bold means unusual pairings and statement pieces.';
 
 export const meaningOf = (answer: string | undefined, choices: PlanChoice[]): string | undefined =>
   choices.find(({ value }) => value === answer)?.meaning;
