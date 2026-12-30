@@ -5,6 +5,7 @@ const SLEEVES_ON_THE_ARMS_BELOW = 85;
 const ANY_LONG_SLEEVES_BELOW = 95;
 const LAYERED_BELOW = 60;
 const COLD = 50;
+const TOO_COLD_FOR_A_SHELL = 40;
 
 const LAYER_CATEGORIES = ['Tops', 'Dresses', 'Outerwear'];
 const ARMS_OUT_OF_THE_SLEEVES = /\barms? out\b|under your arms|overskirt|\bcape\b|sleeves?\b.{0,40}\b(at|around|across|behind)\b/i;
@@ -46,5 +47,14 @@ export const WEATHER_CHECKS: Check<CheckedOutfit>[] = [
     appliesTo: ({ fahrenheit }) => fahrenheit !== undefined && fahrenheit <= COLD,
     isBrokenBy: ({ items }) =>
       items.filter(isLayer).length < 3 && !items.some(item => isLayer(item) && !isOuterwear(item) && item.warmth === 'warm'),
+  },
+  {
+    problem: 'only a thin jacket over fewer than three layers at 40°F or below',
+    appliesTo: ({ fahrenheit }) => fahrenheit !== undefined && fahrenheit <= TOO_COLD_FOR_A_SHELL,
+    // A rain jacket keeps the wind out, not the cold
+    isBrokenBy: ({ items }) => {
+      const jackets = items.filter(isOuterwear);
+      return jackets.length > 0 && jackets.every(({ warmth }) => warmth === 'lightweight') && items.filter(isLayer).length < 4;
+    },
   },
 ];

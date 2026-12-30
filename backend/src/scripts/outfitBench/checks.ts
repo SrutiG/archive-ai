@@ -62,6 +62,9 @@ const coversLegs = ({ category, subCategory, silhouettes }: WardrobeItem): boole
   subCategory !== 'Shorts' &&
   !silhouettes?.some(silhouette => ENDS_ABOVE_THE_ANKLE.includes(silhouette));
 
+/** Hoodies are saved as warm outerwear, but do not replace a coat when it freezes. */
+const isWinterCoat = (item: WardrobeItem): boolean => isOuterwear(item) && item.warmth === 'warm' && !/\bhoodie\b/i.test(item.title);
+
 const isAtMost = (degrees: number) => ({ fahrenheit }: CheckContext) => fahrenheit !== undefined && fahrenheit <= degrees;
 const isInGreatHeat = ({ fahrenheit }: CheckContext) => fahrenheit !== undefined && isVeryHot(fahrenheit);
 const isFrozen = ({ fahrenheit }: CheckContext) => fahrenheit !== undefined && isFreezing(fahrenheit);
@@ -137,7 +140,7 @@ export const OUTFIT_CHECKS: Check<CheckedOutfit>[] = [
   {
     problem: 'no warm coat at 32°F or below',
     appliesTo: isFrozen,
-    isBrokenBy: ({ items }) => !items.some(item => isOuterwear(item) && item.warmth === 'warm'),
+    isBrokenBy: ({ items }) => !items.some(isWinterCoat),
   },
   {
     problem: 'too few layers for freezing weather',

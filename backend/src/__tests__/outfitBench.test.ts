@@ -168,6 +168,21 @@ describe('checks for the weather', () => {
     expect(problemsOf([tank, blouse, coat, jeans, heels], { fahrenheit: 50 })).toEqual([]);
     expect(problemsOf([sweater, coat, jeans, heels], { fahrenheit: 50 })).toEqual([]);
   });
+
+  it('wants more than two layers under a thin jacket from 40°F down', () => {
+    const problem = 'only a thin jacket over fewer than three layers at 40°F or below';
+    const rainJacket: WardrobeItem = { ...coat, warmth: 'lightweight' };
+    expect(problemsOf([tank, blouse, rainJacket, jeans, heels], { fahrenheit: 41 })).toEqual([]);
+    expect(problemsOf([tank, blouse, rainJacket, jeans, heels], { fahrenheit: 40 })).toEqual([problem]);
+    expect(problemsOf([tank, blouse, item('sweater', 'Tops'), rainJacket, jeans, heels], { fahrenheit: 40 })).toEqual([]);
+    expect(problemsOf([tank, blouse, { ...coat, warmth: 'medium' }, jeans, heels], { fahrenheit: 40 })).toEqual([]);
+  });
+
+  it('does not take a hoodie for a winter coat', () => {
+    const hoodie: WardrobeItem = { ...coat, title: 'Zip Hoodie', warmth: 'warm' };
+    expect(problemsOf([tank, blouse, hoodie, jeans, heels], { fahrenheit: 30 })).toContain('no warm coat at 32°F or below');
+    expect(problemsOf([tank, blouse, { ...hoodie, title: 'Wool Coat' }, jeans, heels], { fahrenheit: 30 })).not.toContain('no warm coat at 32°F or below');
+  });
 });
 
 describe('checks on the styling', () => {
