@@ -56,8 +56,8 @@ function describeOwnHair(faceCount: number, firstImage: number, hairstyle: strin
 
 /** Copied from a photo, a tattoo comes out as another one, and the AI cuts sleeves open to show it. */
 const NO_TATTOOS =
-  'The one exception is tattoos: leave out every tattoo that the photos show, and draw plain skin in its place, in their own ' +
-  'skin tone. No tattoo, ink or writing is anywhere on their body. Every sleeve is whole and at its full length on both arms. ';
+  'The one exception is tattoos: leave out every tattoo that the photos show. Where the clothes leave skin bare, it is plain, in ' +
+  'their own skin tone. No tattoo, ink or writing is anywhere on their body. Every sleeve is whole and at its full length on both arms. ';
 
 /** Otherwise the AI shortens and smooths clothes until they flatter. */
 const HONEST_FIT =

@@ -578,6 +578,24 @@ describe("the stylist's suggestions", () => {
     expect(fakeGenerateImage.mock.lastCall?.[0].prompt).not.toContain(ownSleeves);
   });
 
+  it('keep the long sleeve of a top on the arm that a shirt over it leaves out', async () => {
+    const ribbed = await addItem('Ribbed top', 'Tops', { colors: ['black'], silhouettes: ['long-sleeve'] });
+    const tee = await addItem('Baby tee', 'Tops', { colors: ['black'], silhouettes: ['short-sleeve'] });
+    const shirt = await addItem('White shirt', 'Tops', { colors: ['white'], silhouettes: ['long-sleeve'] });
+    const worn = [{ itemId: shirt, how: 'Put only one arm in and button the other side under your arm' }];
+    await db.insertShownOutfits(user.id, [
+      { itemIds: [ribbed, shirt], stylingSuggestions: [], worn },
+      { itemIds: [tee, shirt], stylingSuggestions: [], worn },
+    ]);
+    const isNotBare = 'An arm that is outside of another piece is not bare';
+
+    await visualize({ itemIds: [ribbed, shirt] });
+    expect(fakeGenerateImage.mock.lastCall?.[0].prompt).toMatch(new RegExp(`- Ribbed top .*${isNotBare}`));
+
+    await visualize({ itemIds: [tee, shirt] });
+    expect(fakeGenerateImage.mock.lastCall?.[0].prompt).not.toContain(isNotBare);
+  });
+
   it('close only the coat when there is a blazer under it', async () => {
     const coat = await addItem('Wool coat', 'Outerwear', { colors: ['black'], fabrics: ['wool'] });
     const blazer = await addItem('Leather blazer', 'Outerwear', { colors: ['black'], fabrics: ['leather'] });
