@@ -1,0 +1,25 @@
+.PhotoRound {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+
+.PhotoRound .ds-heading {
+  font-size: var(--font-size-xl);
+}
+
+.PhotoRound p {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.PhotoRound .ds-heading + p {
+  margin-top: 0.75rem;
+}
+
+/* The gap already spaces them */
+.PhotoRound .ShopVersions .ds-heading + p {
+  margin-top: 0;
+}

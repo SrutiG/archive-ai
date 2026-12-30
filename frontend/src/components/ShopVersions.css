@@ -1,0 +1,60 @@
+.ShopVersions {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* The window for adding clothes has lighter headings */
+.ShopVersions .ds-heading {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.ShopVersions p {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* The names of listings are long, and are there to be compared with the photo */
+.ShopVersions .PieceGrid button {
+  padding-inline: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-normal);
+  line-height: 1.35;
+}
+
+.ShopVersions .PieceGrid img {
+  width: calc(100% + 1rem);
+  margin-inline: -0.5rem;
+}
+
+.ShopVersions__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.ShopVersions__suggestions button {
+  padding: 0.625rem 1rem;
+  border-color: var(--color-gray-400);
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-normal);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.ShopVersions__search {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ShopVersions__search input {
+  flex: 1;
+  min-width: 0;
+  /* Smaller text makes iPhones zoom in on the field */
+  font-size: 1rem;
+}
