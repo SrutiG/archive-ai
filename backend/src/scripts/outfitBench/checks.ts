@@ -2,12 +2,14 @@ import { breaksRule, type StyleRule, type WardrobeItem } from '../../domain';
 import { BITTERLY_COLD_BELOW, COLD, hasLayersForCold, isFreezing } from '../../domain/coldWeather';
 import { staysComfortable } from '../../domain/comfort';
 import { hasExtraLayer, isLongPants, isVeryHot, suitsHeat } from '../../domain/hotWeather';
+import type { HairDetails } from '../../domain/hair';
+import { HAT_TYPES } from '../../domain/hats';
 import { hidesPantsUnderIt } from '../../domain/hemPosition';
 import { canBeWornTogether, findMissingParts, hasSameClothes, includesShoes, isPants, isRepeat, layersPieceWornAlone, layersSkortOverPants } from '../../domain/outfitChecks';
 import type { GeneratedOutfit } from '../../services/outfitGenerators';
 import type { Expectations } from './testRequests';
 
-export type CheckedOutfit = Pick<GeneratedOutfit, 'items' | 'worn'>;
+export type CheckedOutfit = Pick<GeneratedOutfit, 'items' | 'worn' | 'hairTip'>;
 
 /** What the checks need to know about the person and what they asked for. */
 export interface CheckContext extends Expectations {
@@ -15,6 +17,7 @@ export interface CheckContext extends Expectations {
   selectedItems: WardrobeItem[];
   styleRules: StyleRule[];
   disliked: WardrobeItem[][];
+  hair?: HairDetails;
 }
 
 interface Check<Subject> {
@@ -35,6 +38,14 @@ const MAX_WITH_FEW_LAYERS = 2;
 const LAYERED_BELOW = 60;
 const HOT_ABOVE = 70;
 const MAX_IN_LONG_PANTS = 2;
+
+const coversHair = ({ subCategory }: WardrobeItem): boolean =>
+  subCategory === 'Beanie' || HAT_TYPES.some(hat => hat === subCategory);
+const goesAroundTheNeck = ({ title, subCategory }: WardrobeItem): boolean => subCategory === 'Scarf' || /turtleneck|mock.neck/i.test(title);
+const saysHowHairIs = ({ hair }: CheckContext) => hair !== undefined;
+const STYLE_THAT_NEEDS_A_BARE_HEAD = /\b(high (bun|puff|ponytail)|crown|top ?knot|half[- ]up|claw)\b/i;
+const LEAVES_THE_BACK_LOOSE = /^(pushed back|deep side part|one side pinned|both sides twisted|half up)/i;
+const NEEDS_HEAT_OR_SLEEK_HAIR = /\b(blow-?dr\w+|flat ?iron|curling|straighten\w*|sleek|slick\w*)\b/i;
 
 const isOuterwear = ({ category }: WardrobeItem): boolean => category === 'Outerwear';
 const isTop = ({ category }: WardrobeItem): boolean => category === 'Tops';
@@ -150,6 +161,23 @@ export const OUTFIT_CHECKS: Check<CheckedOutfit>[] = [
     isBrokenBy: ({ items }, { selectedItems }) => hasExtraLayer(items, selectedItems),
   },
   { problem: 'bare legs in the rain', appliesTo: ({ mayRain }) => mayRain === true, isBrokenBy: ({ items }) => !items.some(coversLegs) },
+  { problem: 'no hair tip', appliesTo: saysHowHairIs, isBrokenBy: ({ hairTip }) => !hairTip },
+  {
+    problem: 'a hairstyle that does not fit under the hat',
+    appliesTo: saysHowHairIs,
+    isBrokenBy: ({ items, hairTip = '' }) => items.some(coversHair) && STYLE_THAT_NEEDS_A_BARE_HEAD.test(hairTip),
+  },
+  {
+    problem: 'loose hair under a scarf or a high neck',
+    appliesTo: saysHowHairIs,
+    isBrokenBy: ({ items, worn, hairTip = '' }) =>
+      LEAVES_THE_BACK_LOOSE.test(hairTip) && items.some(item => goesAroundTheNeck(item) && !worn.some(({ itemId }) => itemId === item.id)),
+  },
+  {
+    problem: 'a hairstyle that needs heat or sleek hair',
+    appliesTo: saysHowHairIs,
+    isBrokenBy: ({ hairTip = '' }) => NEEDS_HEAT_OR_SLEEK_HAIR.test(hairTip),
+  },
 ];
 
 interface CheckedSet {

@@ -14,6 +14,7 @@ interface OutfitToSave extends ItemReferences {
   justification?: unknown;
   stylingSuggestions?: unknown;
   worn?: unknown;
+  hairTip?: unknown;
   styleMetrics?: StyleMetrics;
 }
 
@@ -43,6 +44,7 @@ export async function saveOutfit(userId: string, request: OutfitToSave): Promise
     justification: parseText(request.justification) || undefined,
     stylingSuggestions: parseStringList(request.stylingSuggestions),
     worn: parseWornPieces(request.worn),
+    hairTip: parseText(request.hairTip) || undefined,
     styleMetrics:
       styleMetrics && typeof styleMetrics === 'object' ? styleMetrics : computeMetricsFromWardrobeItems(items),
     saved: true,

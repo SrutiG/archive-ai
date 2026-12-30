@@ -343,6 +343,9 @@ export interface UserProfile {
   hairColor?: string;
   hairTexture?: string;
   hairLength?: string;
+  hairTime?: string;
+  /** Any of HAIR_NOTES, and something they typed. */
+  hairNotes?: string[];
   /** Who wears the outfits in pictures. The mannequin when it is empty. */
   visualizeOn?: 'mannequin' | 'me';
   skinColor?: string;

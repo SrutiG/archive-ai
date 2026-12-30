@@ -25,6 +25,8 @@ export interface SavedOutfit {
   justification?: string;
   stylingSuggestions?: string[];
   worn?: WornPiece[];
+  /** How to wear the hair with it. */
+  hairTip?: string;
   styleMetrics?: StyleMetrics | null;
   saved: boolean;
 }

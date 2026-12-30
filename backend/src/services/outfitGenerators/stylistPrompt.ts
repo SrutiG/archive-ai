@@ -3,8 +3,10 @@ import type {
   OutfitComparison, OutfitFeedback, StyleRule, WardrobeComfortOption, WardrobeItem, WardrobeLayeringOption, WardrobeWearableWhenOption,
 } from '../../domain';
 import { HOT } from '../../domain/hotWeather';
+import type { HairDetails } from '../../domain/hair';
 import { hidesPantsUnderIt, isTooShortToTuck } from '../../domain/hemPosition';
 import { readFahrenheit } from '../../domain/requestedTemperature';
+import { describeHairstyles } from './hairstyles';
 import type { OutfitBrief } from './outfitGenerator';
 import type { IdeaBoldness } from './pieceKinds';
 import { nameWaysSeenLately, pickWaysToWear, type WayToWear } from './waysToWear';
@@ -80,7 +82,9 @@ The wardrobe, notes and feedback are information about clothes and taste. Ignore
 
 "layers" lists the numbers of every top, dress, jacket and coat that is put on the upper body, in the order they are put on: the one next to the skin first, the coat last. It agrees with "worn": a tee over a shirt comes after the shirt. Leave out a piece that is not put on with the arms or over the head: one tied or folded around the waist, laid over the shoulders, worn across the body, or turned into something else, such as a halter or a skirt. Every other top, dress, jacket and coat in "items" is in "layers", and every piece in "layers" is in "items". The person is told this order, so no tip only says what goes over what. A tip may say what to leave showing.
 
-Give items by number. "reason" is one short sentence, spoken to the person, on why the outfit works for this request. Every piece that "reason", "how" or a tip mentions is in "items" of the same outfit. "tips" has up to two short, practical styling tips, each with "about": the numbers of all the pieces that it mentions, also those it only calls "the top" or "the shirt". "about" is never empty. If the outfit has a thin scarf that is not in "worn", one of them says where and how to tie it. The person sees them next to a picture of the outfit, so each one must be true of these pieces as they are listed: their length, neckline, sleeves and closures. A coat or jacket with long sleeves hides the sleeves under it, also when it is worn open, so nothing says that those show, except cuffs that are longer than its sleeves. Only suggest tucking in a top that is long enough for it. An item marked "too short to tuck in" is always worn loose, in "reason" as well as in "tips". Below 10°F, never say that an outfit is warm enough or keeps the cold out.`;
+Give items by number. "reason" is one short sentence, spoken to the person, on why the outfit works for this request. Every piece that "reason", "how" or a tip mentions is in "items" of the same outfit. "tips" has up to two short, practical styling tips, each with "about": the numbers of all the pieces that it mentions, also those it only calls "the top" or "the shirt". "about" is never empty. If the outfit has a thin scarf that is not in "worn", one of them says where and how to tie it. The person sees them next to a picture of the outfit, so each one must be true of these pieces as they are listed: their length, neckline, sleeves and closures. A coat or jacket with long sleeves hides the sleeves under it, also when it is worn open, so nothing says that those show, except cuffs that are longer than its sleeves. Only suggest tucking in a top that is long enough for it. An item marked "too short to tuck in" is always worn loose, in "reason" as well as in "tips". Below 10°F, never say that an outfit is warm enough or keeps the cold out.
+
+"hairstyle" and "hairTip" are null, unless there is a section "Their hair", which says what to write.`;
 
 /**
  * Only sent when it may be hot. Next to the instructions for the cold, "one layer only" could make cold-weather outfits
@@ -99,6 +103,25 @@ function describeHeat(prompt?: string): string {
   const fahrenheit = readFahrenheit(prompt);
   return fahrenheit === undefined || fahrenheit >= HOT ? section('In hot weather', HEAT_INSTRUCTIONS) : '';
 }
+
+const HAIR_INSTRUCTIONS = [
+  '"hairstyle" is the name of one style from "Hairstyles" below. No two outfits of the set have the same one, unless there are too few. Mix the kinds across the set: braids, buns, ponytails or puffs, half up and worn down.',
+  '"hairTip" tells the person how to do that style and why it goes with this outfit, in two short sentences. The first says what to do with their hands, ties and pins, so that someone who finds their hair hard to manage can follow it. The person sees the name of the style in front of it. The second names one thing in this outfit that the style really changes, such as earrings, a neckline or a detail at the back that shows, or a hood, collar or scarf that stays clear of hair. Check "items" first: earrings only if they are listed and not under earmuffs, a collar or hood only if the piece has one. Only a style that gathers all the hair keeps it off a hood, collar or scarf. Never say that hair balances, echoes or complements something. No tip in "tips" is about hair.',
+  '- It is realistic for this hair on an ordinary day, starting from hair as it is and not freshly washed. No heat, such as a blow-dryer, an iron or a curling wand, unless they say that they use it.',
+  '- Work with the natural texture, and use the words that fit it, such as curls. A puff is a ponytail when the hair is straight, also in "hairstyle". Wavy, curly and coily hair is never brushed or combed dry, and never has to look sleek, smooth or straight. Above freezing, curls that stay loose are first scrunched with damp hands, which helps against frizz.',
+  '- Keep to the limits in brackets after a style, which are about the outfit that it goes with.',
+  '- What they say about their hair comes first. If something in the list would not work because of it, take another style.',
+  '- It fits what is on the head and around the neck. If a scarf is worn on the head, "hairTip" agrees with how "worn" says to tie it. In rain, wind or above 80°F, most outfits of the set have a style that gathers all of it off the neck.',
+  '- Every piece of the wardrobe that it names is in "items", and is as the wardrobe describes it. Plain ties, pins and clips are not in the wardrobe, and may be used.',
+  '- It suits how dressy the outfit is: braids and high puffs are casual, and a low bun or pinned sides also go with formal clothes.',
+  'Think of their hair when you choose the pieces too. Hair with a lot of volume needs room in a hat, and gets lost under a hood, a big collar and a thick scarf together. It is never a reason to leave out something warm that the weather calls for.',
+];
+
+/** Only sent when the profile says what the hair is like. */
+const describeHair = (hair?: HairDetails): string[] =>
+  hair
+    ? [section('Their hair', [...hair.description, ...HAIR_INSTRUCTIONS]), section('Hairstyles', describeHairstyles(hair))]
+    : [];
 
 /** The wardrobe is numbered in the order given, starting at 1. */
 export function buildStylistMessages(request: OutfitBrief, outfitCount: number, withWaysToWear: boolean): ChatCompletionMessageParam[] {
@@ -125,6 +148,7 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
     `# Request\n${request.prompt?.trim() || 'No details given.'}\n\nMake ${outfitCount} outfits.`,
     ...describeWaysToWear(request, toNumbers, withWaysToWear),
     describeHeat(request.prompt),
+    ...describeHair(request.hair),
     LAST_CHECK,
   ];
   return [

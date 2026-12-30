@@ -6,7 +6,7 @@ import { RequestError } from '../shared/requestError';
 import { findCity } from './weather';
 
 const NUMBER_FIELDS = ['height', 'weight', 'waist', 'chest', 'hips', 'inseam'] as const;
-const LIST_FIELDS = ['brands', 'favoriteStyles', 'favoriteColors', 'comfortNeeds'] as const;
+const LIST_FIELDS = ['brands', 'favoriteStyles', 'favoriteColors', 'comfortNeeds', 'hairNotes'] as const;
 const OTHER_FIELDS = [
   'heightUnit',
   'weightUnit',
@@ -21,6 +21,7 @@ const OTHER_FIELDS = [
   'hairColor',
   'hairTexture',
   'hairLength',
+  'hairTime',
   'visualizeOn',
   'skinColor',
   'skinUndertone',

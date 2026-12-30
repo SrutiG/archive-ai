@@ -106,6 +106,16 @@ it('lists the picture of an outfit that the user put together', async () => {
   expect(picture.outfitId).toBeUndefined();
 });
 
+it('lets the user grade the hair tip like any other suggestion', async () => {
+  const hairTip = 'Low puff: Gather your curls at the nape.';
+  await db.insertShownOutfits(user.id, [{ itemIds: [own('Tee')], stylingSuggestions: ['Tuck it in.'], hairTip }]);
+  const [{ outfitId, stylingSuggestions }] = await listPast();
+  expect(stylingSuggestions).toEqual(['Tuck it in.', hairTip]);
+
+  await call('put', `/api/past-outfits/${outfitId}/grade`).send({ unwantedSuggestions: [hairTip] }).expect(200);
+  expect((await listPast())[0].grade.unwantedSuggestions).toEqual([hairTip]);
+});
+
 it('keeps the last grade of an outfit', async () => {
   await makeOutfits('Picnic', ['Tee', 'Jeans', 'Boots']);
   const [{ outfitId }] = await listPast();

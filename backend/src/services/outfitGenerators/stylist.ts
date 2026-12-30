@@ -1,4 +1,4 @@
-import { arrayOf, objectSchema, requestJson, STRING } from '../../aiClient';
+import { arrayOf, NULLABLE_STRING, objectSchema, requestJson, STRING } from '../../aiClient';
 import { AI_FEATURES } from '../../aiConfig';
 import type { WardrobeItem, WornPiece } from '../../domain';
 import { describeLayerOrder } from '../../domain/layerOrder';
@@ -19,6 +19,8 @@ interface AnsweredOutfit {
   items: number[];
   reason: string;
   tips: Tip[];
+  hairstyle?: string | null;
+  hairTip?: string | null;
 }
 
 interface OutfitAnswer {
@@ -41,6 +43,10 @@ const ANSWER_SCHEMA = objectSchema({
       reason: STRING,
       // The item numbers come first, so that the AI looks up what it is about to mention
       tips: arrayOf(objectSchema({ about: arrayOf({ type: 'integer' }), tip: STRING })),
+      // Last, because it has to suit the hat, the collar and what is worn on the head
+      // Named before the tip, or most outfits of a set get the same one
+      hairstyle: NULLABLE_STRING,
+      hairTip: NULLABLE_STRING,
     })
   ),
 });
@@ -66,7 +72,7 @@ export class StylistGenerator extends OutfitGenerator {
   }
 }
 
-function readOutfit({ worn = [], layers = [], items: numbers, reason, tips }: AnsweredOutfit, wardrobe: WardrobeItem[]): GeneratedOutfit | null {
+function readOutfit({ worn = [], layers = [], items: numbers, reason, tips, hairstyle, hairTip }: AnsweredOutfit, wardrobe: WardrobeItem[]): GeneratedOutfit | null {
   const wornNumbers = worn.map(({ item }) => item);
   const allNumbers = [...numbers, ...wornNumbers, ...layers];
   const items = findItems(allNumbers, wardrobe);
@@ -87,6 +93,7 @@ function readOutfit({ worn = [], layers = [], items: numbers, reason, tips }: An
       ...describeLayers([...new Set(layers)].map(itemAt), items, wornPieces),
       ...tips.filter(canBeFollowed).map(({ tip }) => tip),
     ],
+    hairTip: hairstyle && hairTip ? `${hairstyle.charAt(0).toUpperCase()}${hairstyle.slice(1)}: ${hairTip.trim()}` : undefined,
   };
 }
 
