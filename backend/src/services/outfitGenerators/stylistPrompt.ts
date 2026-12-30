@@ -8,8 +8,8 @@ import type { IdeaBoldness } from './pieceKinds';
 import { nameWaysSeenLately, pickWaysToWear, type WayToWear } from './waysToWear';
 
 const MAX_SAVED_EXAMPLES = 15;
-/** High enough for years of notes, because an old note about a piece or a kind of plan still holds. */
-const MAX_FEEDBACK_NOTES = 200;
+/** Generous, because an old note about a piece or a kind of plan still holds. Many more would crowd out the rest of the prompt. */
+const MAX_FEEDBACK_NOTES = 100;
 const MAX_COMPARISON_NOTES = 40;
 const MAX_NOTE_LENGTH = 300;
 
