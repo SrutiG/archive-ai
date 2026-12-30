@@ -12,6 +12,9 @@ process.env.PORT = '3002'; // Use different port for tests
 // With no DATABASE_URL, use a throwaway in-memory database
 process.env.LOCAL_DATABASE_PATH = 'memory://';
 
+// On a PostgreSQL server, all test files count towards the same daily limit, and together they pass the usual one
+process.env.PAID_CALLS_PER_DAY = '100000';
+
 // Never call paid or external services from tests, even if backend/.env has real keys.
 // Empty strings (not delete) because dotenv does not overwrite variables that are set.
 [
