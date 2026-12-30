@@ -14,6 +14,8 @@ export interface User {
   id: string;
   name: string;
   createdAt: string;
+  /** Shows the Grade tab. */
+  canGrade?: boolean;
 }
 
 interface UserContextType {

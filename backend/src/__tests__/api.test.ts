@@ -70,6 +70,7 @@ describe('API Integration Tests', () => {
         id: testUser!.id,
         name: testUser!.name,
         createdAt: testUser!.createdAt,
+        canGrade: false,
       });
     });
   });

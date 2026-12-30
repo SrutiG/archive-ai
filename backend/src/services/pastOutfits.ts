@@ -28,8 +28,17 @@ interface PastOutfit {
   feedback?: Pick<OutfitFeedback, 'type' | 'feedback'>;
 }
 
+/** Grading is for the few people who help to improve the app. Everyone's outfits are kept, but only they see this. */
+async function requireGrader(userId: string): Promise<void> {
+  const { can_grade: canGrade } = await db.getUserData(userId);
+  if (!canGrade) {
+    throw new RequestError(403, 'Grading is not turned on for your account.');
+  }
+}
+
 /** Every outfit that the app made, newest first, and then the pictures of other outfits. */
 export async function listPastOutfits(userId: string): Promise<PastOutfit[]> {
+  await requireGrader(userId);
   const [wardrobe, shown, outfitGrades, feedback, pictures] = await Promise.all([
     db.getItemsByUser(userId),
     db.getShownOutfits(userId),
@@ -75,6 +84,7 @@ interface GradeForm {
 }
 
 export async function gradeOutfit(userId: string, outfitId: string, form: GradeForm): Promise<OutfitGrade> {
+  await requireGrader(userId);
   const outfit = (await db.getShownOutfits(userId)).find(({ id }) => id === outfitId);
   if (!outfit) {
     throw new RequestError(404, 'Outfit not found');
@@ -99,6 +109,7 @@ export async function gradePicture(
   pictureId: string,
   form: { isRight?: unknown; problems?: unknown }
 ): Promise<PictureGrade> {
+  await requireGrader(userId);
   if (typeof form.isRight !== 'boolean') {
     throw new RequestError(400, 'Say if the picture shows the outfit right.');
   }

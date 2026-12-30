@@ -17,6 +17,8 @@ export interface OutfitUsageRow {
   pictures_per_day: number | null;
   /** This person's own limit on outfit generations, set by hand in the database. Null is the usual limit. */
   outfit_generations_per_day: number | null;
+  /** Whether this person can grade what the app made for them, set by hand in the database. */
+  can_grade: boolean;
 }
 
 const today = () => new Date().toDateString();
