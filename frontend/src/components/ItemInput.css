@@ -30,7 +30,7 @@
 .form-group label {
   display: block;
   margin-bottom: 0.5rem;
-  font-weight: 600;
+  font-weight: 500;
   color: #000;
   font-size: 0.8125rem;
   letter-spacing: 0.05em;
@@ -92,7 +92,7 @@
   font-size: 0.8125rem;
   margin-bottom: 0.5rem;
   color: #000;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -262,7 +262,7 @@
 
 .attribute-group-title {
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   color: #000;
   letter-spacing: 0.05em;
   text-transform: uppercase;
