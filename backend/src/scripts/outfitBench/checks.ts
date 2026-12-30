@@ -41,7 +41,7 @@ const MAX_IN_LONG_PANTS = 2;
 
 const coversHair = ({ subCategory }: WardrobeItem): boolean =>
   subCategory === 'Beanie' || HAT_TYPES.some(hat => hat === subCategory);
-const goesAroundTheNeck = ({ title, subCategory }: WardrobeItem): boolean => subCategory === 'Scarf' || /hood|turtleneck|mock.neck/i.test(title);
+const goesAroundTheNeck = ({ title, subCategory }: WardrobeItem): boolean => subCategory === 'Scarf' || /turtleneck|mock.neck/i.test(title);
 const saysHowHairIs = ({ hair }: CheckContext) => hair !== undefined;
 const STYLE_THAT_NEEDS_A_BARE_HEAD = /\b(high (bun|puff|ponytail)|crown|top ?knot|half[- ]up|claw)\b/i;
 const LEAVES_THE_BACK_LOOSE = /^(pushed back|deep side part|one side pinned|both sides twisted|half up)/i;
@@ -168,7 +168,7 @@ export const OUTFIT_CHECKS: Check<CheckedOutfit>[] = [
     isBrokenBy: ({ items, hairTip = '' }) => items.some(coversHair) && STYLE_THAT_NEEDS_A_BARE_HEAD.test(hairTip),
   },
   {
-    problem: 'loose hair under a scarf, a hood or a high neck',
+    problem: 'loose hair under a scarf or a high neck',
     appliesTo: saysHowHairIs,
     isBrokenBy: ({ items, worn, hairTip = '' }) =>
       LEAVES_THE_BACK_LOOSE.test(hairTip) && items.some(item => goesAroundTheNeck(item) && !worn.some(({ itemId }) => itemId === item.id)),

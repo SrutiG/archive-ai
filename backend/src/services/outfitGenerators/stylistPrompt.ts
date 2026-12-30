@@ -105,13 +105,13 @@ function describeHeat(prompt?: string): string {
 }
 
 const HAIR_INSTRUCTIONS = [
-  '"hairstyle" is the name of one style from "Hairstyles" below. No two outfits of the set have the same one, unless there are too few.',
+  '"hairstyle" is the name of one style from "Hairstyles" below. No two outfits of the set have the same one, unless there are too few. Mix the kinds across the set: braids, buns, ponytails or puffs, half up and worn down.',
   '"hairTip" tells the person how to do that style and why it goes with this outfit, in two short sentences. The first says what to do with their hands, ties and pins, so that someone who finds their hair hard to manage can follow it. The person sees the name of the style in front of it. The second names one thing in this outfit that the style really changes, such as earrings, a neckline or a detail at the back that shows, or a hood, collar or scarf that stays clear of hair. Check "items" first: earrings only if they are listed and not under earmuffs, a collar or hood only if the piece has one. Only a style that gathers all the hair keeps it off a hood, collar or scarf. Never say that hair balances, echoes or complements something. No tip in "tips" is about hair.',
   '- It is realistic for this hair on an ordinary day, starting from hair as it is and not freshly washed. No heat, such as a blow-dryer, an iron or a curling wand, unless they say that they use it.',
   '- Work with the natural texture, and use the words that fit it, such as curls. A puff is a ponytail when the hair is straight, also in "hairstyle". Wavy, curly and coily hair is never brushed or combed dry, and never has to look sleek, smooth or straight. Above freezing, curls that stay loose are first scrunched with damp hands, which helps against frizz.',
   '- Keep to the limits in brackets after a style, which are about the outfit that it goes with.',
   '- What they say about their hair comes first. If something in the list would not work because of it, take another style.',
-  '- It fits what is on the head and around the neck. If a scarf is worn on the head, "hairTip" agrees with how "worn" says to tie it. In rain, wind or above 80°F, take a style that gathers all of it off the neck.',
+  '- It fits what is on the head and around the neck. If a scarf is worn on the head, "hairTip" agrees with how "worn" says to tie it. In rain, wind or above 80°F, most outfits of the set have a style that gathers all of it off the neck.',
   '- Every piece of the wardrobe that it names is in "items", and is as the wardrobe describes it. Plain ties, pins and clips are not in the wardrobe, and may be used.',
   '- It suits how dressy the outfit is: braids and high puffs are casual, and a low bun or pinned sides also go with formal clothes.',
   'Think of their hair when you choose the pieces too. Hair with a lot of volume needs room in a hat, and gets lost under a hood, a big collar and a thick scarf together. It is never a reason to leave out something warm that the weather calls for.',

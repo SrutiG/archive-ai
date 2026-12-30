@@ -72,7 +72,7 @@ describe('checks on an outfit', () => {
     const scarf: WardrobeItem = { ...item('scarf', 'Accessories'), subCategory: 'Scarf' };
     const looseHair = { items: [tee, jeans, boots, scarf], hairTip: 'One side pinned back: Sweep it above the ear.' };
     const hair = { description: ['Curly'], hasLittleTime: false };
-    expect(findProblems([{ ...looseHair, worn: [] }], { ...context, hair })[0]).toEqual(['loose hair under a scarf, a hood or a high neck']);
+    expect(findProblems([{ ...looseHair, worn: [] }], { ...context, hair })[0]).toEqual(['loose hair under a scarf or a high neck']);
     expect(findProblems([{ ...looseHair, worn: [{ itemId: 'scarf', how: 'As a belt' }] }], { ...context, hair })[0]).toEqual([]);
   });
 
