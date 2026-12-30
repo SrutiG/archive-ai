@@ -26,23 +26,25 @@
   align-self: flex-start;
 }
 
-.ShopVersions__header {
+.ShopVersions__own-photo {
+  align-self: flex-start;
+}
+
+/* Stays in view while a long list of photos scrolls under it */
+.ShopVersions__actions {
+  position: sticky;
+  bottom: -1.5rem;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  column-gap: 0.5rem;
-  /* The link is tall for fingers, and brings space of its own */
-  margin-block: -0.75rem -0.25rem;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-block: 0.75rem;
+  background: var(--color-background);
 }
 
-.ShopVersions__header .ds-label {
-  margin: 0;
-}
-
-.ShopVersions__none {
-  width: 100%;
-  margin-top: 1.5rem;
+.ShopVersions__actions .ds-button {
+  flex: 1;
+  /* So that both fit side by side on a phone */
+  padding-inline: 0.5rem;
 }
 
 .ShopVersions__suggestions {
