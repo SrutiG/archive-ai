@@ -5,6 +5,7 @@ import type { OutfitFeedback, WardrobeItem } from '../../domain';
 import { hasSameClothes } from '../../domain/outfitChecks';
 import { insertRows } from '../../database/rows';
 import type { Judgment, PersonalStyle } from './grader';
+import type { PersonalCheck } from './personalChecks';
 
 /** Database rows by table, without the user's id. Null for a table where the user has none. */
 type Snapshot = Record<string, Array<Record<string, unknown>> | null>;
@@ -24,6 +25,12 @@ export async function loadSnapshot(folder: string): Promise<void> {
       await insertRows(table, [{ ...row, user_id: BENCH_USER }]);
     }
   }
+}
+
+/** Empty for a person whose rules nobody wrote out for code. */
+export function loadPersonalChecks(folder: string): PersonalCheck[] {
+  const file = path.join(folder, 'personal-checks.json');
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
 }
 
 /** Judgments from outside the app, such as from a round where they said if an outfit is wrong for anyone. See README.md. */

@@ -7,9 +7,12 @@ import { HAT_TYPES } from '../../domain/hats';
 import { hidesPantsUnderIt } from '../../domain/hemPosition';
 import { canBeWornTogether, findMissingParts, hasSameClothes, includesShoes, isPants, isRepeat, layersPieceWornAlone, layersSkortOverPants } from '../../domain/outfitChecks';
 import type { GeneratedOutfit } from '../../services/outfitGenerators';
-import type { Expectations } from './testRequests';
+import type { Boldness, Expectations } from './testRequests';
+import { PERSONAL_CHECK, type PersonalCheck } from './personalChecks';
+import { STYLING_CHECKS } from './stylingChecks';
+import { WEATHER_CHECKS } from './weatherChecks';
 
-export type CheckedOutfit = Pick<GeneratedOutfit, 'items' | 'worn' | 'hairTip'>;
+export type CheckedOutfit = Pick<GeneratedOutfit, 'items' | 'worn' | 'tips' | 'hairTip'>;
 
 /** What the checks need to know about the person and what they asked for. */
 export interface CheckContext extends Expectations {
@@ -18,9 +21,11 @@ export interface CheckContext extends Expectations {
   styleRules: StyleRule[];
   disliked: WardrobeItem[][];
   hair?: HairDetails;
+  prompt?: string;
+  personalChecks?: PersonalCheck[];
 }
 
-interface Check<Subject> {
+export interface Check<Subject> {
   /** Names the check too, so changing it starts a new row in the comparison with the baseline. */
   problem: string;
   /** The app's own code rules this out, so one case is a bug and not bad luck. */
@@ -34,8 +39,7 @@ const LAYER_CATEGORIES = ['Tops', 'Dresses', 'Outerwear'];
 const ENDS_ABOVE_THE_ANKLE = ['mini', 'mid-thigh', 'knee-length', 'capri', '3/4-length', 'midi', 'tea-length', 'cropped'];
 const OUTFITS_EXPECTED = 5;
 const MAX_WITH_THE_SAME_COAT = 2;
-const MAX_WITH_FEW_LAYERS = 2;
-const LAYERED_BELOW = 60;
+const MILD = 60;
 const HOT_ABOVE = 70;
 const MAX_IN_LONG_PANTS = 2;
 
@@ -59,7 +63,6 @@ const coversLegs = ({ category, subCategory, silhouettes }: WardrobeItem): boole
   !silhouettes?.some(silhouette => ENDS_ABOVE_THE_ANKLE.includes(silhouette));
 
 const isAtMost = (degrees: number) => ({ fahrenheit }: CheckContext) => fahrenheit !== undefined && fahrenheit <= degrees;
-const isBelow = (degrees: number) => ({ fahrenheit }: CheckContext) => fahrenheit !== undefined && fahrenheit < degrees;
 const isInGreatHeat = ({ fahrenheit }: CheckContext) => fahrenheit !== undefined && isVeryHot(fahrenheit);
 const isFrozen = ({ fahrenheit }: CheckContext) => fahrenheit !== undefined && isFreezing(fahrenheit);
 
@@ -178,6 +181,9 @@ export const OUTFIT_CHECKS: Check<CheckedOutfit>[] = [
     appliesTo: saysHowHairIs,
     isBrokenBy: ({ hairTip = '' }) => NEEDS_HEAT_OR_SLEEK_HAIR.test(hairTip),
   },
+  ...WEATHER_CHECKS,
+  ...STYLING_CHECKS,
+  PERSONAL_CHECK,
 ];
 
 interface CheckedSet {
@@ -202,22 +208,12 @@ export const SET_CHECKS: Check<CheckedSet>[] = [
   {
     problem: 'the same coat or jacket in three outfits or more',
     // Few people own two raincoats, or two coats for bitter cold
-    appliesTo: ({ wardrobe, mayRain, fahrenheit = LAYERED_BELOW }) =>
+    appliesTo: ({ wardrobe, mayRain, fahrenheit = MILD }) =>
       wardrobe.filter(isOuterwear).length > MAX_WITH_THE_SAME_COAT && !mayRain && fahrenheit >= BITTERLY_COLD_BELOW,
     isBrokenBy: ({ outfits }, { wardrobe, selectedItems }) =>
       wardrobe
         .filter(item => isOuterwear(item) && !selectedItems.includes(item))
         .some(({ id }) => outfits.filter(({ items }) => items.some(item => item.id === id)).length > MAX_WITH_THE_SAME_COAT),
-  },
-  {
-    problem: 'three outfits or more without layers below 60°F',
-    appliesTo: isBelow(LAYERED_BELOW),
-    isBrokenBy: ({ outfits }, context) => {
-      // Two under the coat, or two in all when it is too mild for a coat
-      const layersWanted = isAtMost(COLD)(context) ? 3 : 2;
-      const layersOf = ({ items }: CheckedOutfit) => items.filter(({ category }) => LAYER_CATEGORIES.includes(category)).length;
-      return outfits.filter(outfit => layersOf(outfit) < layersWanted).length > MAX_WITH_FEW_LAYERS;
-    },
   },
   {
     problem: 'three outfits or more in long pants at 90°F or above',
@@ -258,8 +254,21 @@ export interface CheckCount {
 export function countProblems(answers: Array<{ set: CheckedSet; context: CheckContext }>): CheckCount[] {
   const outfits = answers.flatMap(({ set, context }) => set.outfits.map(subject => ({ subject, context })));
   const sets = answers.map(({ set, context }) => ({ subject: set, context }));
-  return [...OUTFIT_CHECKS.map(check => count(check, outfits)), ...SET_CHECKS.map(check => count(check, sets))];
+  return [
+    ...OUTFIT_CHECKS.map(check => count(check, outfits)),
+    ...SET_CHECKS.map(check => count(check, sets)),
+    ...BOLDNESS_LEVELS.map(boldness => count(anyProblemWhen(boldness), outfits)),
+  ];
 }
+
+const BOLDNESS_LEVELS: Boldness[] = ['safe', 'balanced', 'bold', 'surprise'];
+
+/** Without a count for each level, one that got worse hides behind three that did not. */
+const anyProblemWhen = (boldness: Boldness): Check<CheckedOutfit> => ({
+  problem: `any problem with an outfit, when asked for ${boldness}`,
+  appliesTo: context => context.boldness === boldness,
+  isBrokenBy: (outfit, context) => findBroken(OUTFIT_CHECKS, outfit, context).length > 0,
+});
 
 function count<Subject>(check: Check<Subject>, cases: Array<{ subject: Subject; context: CheckContext }>): CheckCount {
   const checked = cases.filter(({ context }) => applies(check, context));
