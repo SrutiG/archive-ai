@@ -23,7 +23,6 @@ const BodyFields: React.FC<ProfileFieldsProps> = ({ profile, onChange }) => {
         choices={UNIT_CHOICES}
         value={isMetric ? 'metric' : 'us'}
         onChange={units => onChange(measurementsOf(inUnits(profile, units === 'metric' ? 'metric' : 'us')))}
-        isJoined
       />
       <div className="height-and-weight">
         {isMetric ? (

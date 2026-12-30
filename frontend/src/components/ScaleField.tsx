@@ -21,7 +21,6 @@ const ScaleField: React.FC<ScaleFieldProps> = ({ field, label, hint, choices, pr
     value={profile[field]}
     onChange={value => onChange({ [field]: value })}
     onClear={() => onChange({ [field]: undefined })}
-    isJoined
   />
 );
 
