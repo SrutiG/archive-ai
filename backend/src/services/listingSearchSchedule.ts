@@ -2,6 +2,7 @@ import { isAIConfigured } from '../aiClient';
 import * as db from '../database';
 import { findMoreMatches } from './listingMatches';
 import { log } from '../shared/log';
+import { shuffled } from '../shared/shuffled';
 
 const MINUTE_MS = 60 * 1000;
 const TIME_BETWEEN_SEARCHES_MS = 60 * MINUTE_MS;
@@ -34,11 +35,4 @@ export async function searchForOneWardrobe(): Promise<void> {
   } catch (error) {
     log.error('Could not look for listings of wardrobe items', error);
   }
-}
-
-function shuffled<T>(values: T[]): T[] {
-  return values
-    .map(value => ({ value, order: Math.random() }))
-    .sort((a, b) => a.order - b.order)
-    .map(({ value }) => value);
 }

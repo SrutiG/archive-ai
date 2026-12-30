@@ -10,7 +10,7 @@ import { stubServer, wardrobeItem } from './fakeServer';
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
 vi.mock('../contexts/UserContext', () => ({ useUser: () => ({ currentUser: { id: 'user-1' } }) }));
 
-const OUTFIT = { items: ['Silk Blouse', 'Wool Trousers'], justification: 'Sharp and simple.', stylingSuggestions: ['Tuck in the blouse.'], worn: [{ itemId: '1', how: 'back to front' }] };
+const OUTFIT = { items: ['Silk Blouse', 'Wool Trousers'], justification: 'Sharp and simple.', stylingSuggestions: ['Tuck in the blouse.'], worn: [{ itemId: '1', how: 'back to front' }], hairTip: 'Pin one side back.' };
 const GENERATED = { outfits: [OUTFIT], clicksUsed: 1, maxClicks: 10 };
 
 const baseReplies = (): Parameters<typeof stubServer>[0] => ({
@@ -116,6 +116,7 @@ describe('OutfitsPage', () => {
     expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'Liked and saved' })).disabled).toBe(true);
     screen.getByRole('link', { name: 'See saved outfits' });
     screen.getByText('Sharp and simple.');
+    screen.getByText('Pin one side back.');
     const saveCall = fetchMock.mock.calls.find(([url]) => url.endsWith('/api/outfits/save'));
     expect(JSON.parse(String(saveCall?.[1]?.body))).toMatchObject({
       itemIds: ['1', '2'],
@@ -123,6 +124,7 @@ describe('OutfitsPage', () => {
       justification: 'Sharp and simple.',
       stylingSuggestions: ['Tuck in the blouse.'],
       worn: [{ itemId: '1', how: 'back to front' }],
+      hairTip: 'Pin one side back.',
     });
   });
 

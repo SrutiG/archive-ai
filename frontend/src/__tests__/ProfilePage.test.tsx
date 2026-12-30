@@ -259,6 +259,15 @@ describe('ProfilePage', () => {
     await expectSaved(fetchMock, { hairTexture: 'Wavy' });
   });
 
+  it('saves how long hair may take, and what it is like to style, also in words', async () => {
+    const fetchMock = await openProfile('Attributes');
+    await pick('As little as possible');
+    await toggle('Gets frizzy');
+    await toggle('Other');
+    await userEvent.type(field('What is your hair like to style? Other'), 'big');
+    await expectSaved(fetchMock, { hairTime: 'As little as possible', hairNotes: ['Gets frizzy', 'big'] });
+  });
+
   it('asks for the type of hair only after its texture, and keeps the texture when the type is cleared', async () => {
     const fetchMock = await openProfile('Attributes', { 'GET /api/user/profile': { body: { ...SAVED, hairTexture: 'Wavy 2C' } } });
     expect(isPicked('Wavy')).toBe(true);

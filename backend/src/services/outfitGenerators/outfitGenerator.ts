@@ -3,6 +3,7 @@ import {
   breaksRule, type OutfitComparison, type OutfitFeedback, type SavedOutfit, type SeenOutfit, type StyleRule, type WardrobeItem, type WornPiece,
 } from '../../domain';
 import { hasLayersForCold } from '../../domain/coldWeather';
+import type { HairDetails } from '../../domain/hair';
 import { isCoolEnough } from '../../domain/hotWeather';
 import { hasSameClothes, includesShoes, isRepeat, isWearable, layersPieceWornAlone, layersSkortOverPants } from '../../domain/outfitChecks';
 import { log } from '../../shared/log';
@@ -17,6 +18,8 @@ export interface OutfitBrief {
   stylePreferences?: string;
   /** What the user picked about their taste, a line each. */
   tastePicks: string[];
+  /** Missing when they have not said what their hair is like, and then outfits have no hair tip. */
+  hair?: HairDetails;
   onlyLikesBlack: boolean;
   styleRules: StyleRule[];
   savedOutfits: SavedOutfit[];
@@ -35,6 +38,8 @@ export interface GeneratedOutfit {
   worn: WornPiece[];
   reason: string;
   tips: string[];
+  /** How to wear the hair with this outfit. */
+  hairTip?: string;
 }
 
 export interface OutfitSet {

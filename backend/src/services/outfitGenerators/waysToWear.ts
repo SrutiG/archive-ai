@@ -5,6 +5,7 @@ import { readFahrenheit } from '../../domain/requestedTemperature';
 import { COMBINATIONS } from './combinations';
 import { OTHER_WAYS } from './otherWays';
 import type { Idea, IdeaBoldness, OtherWay } from './pieceKinds';
+import { shuffled } from '../../shared/shuffled';
 
 /** An idea for an outfit, and the pieces of this wardrobe that could show it. */
 export interface WayToWear {
@@ -83,11 +84,11 @@ export function pickWaysToWear(occasion: Occasion, count: number): WayToWear[] {
       },
     };
   });
-  const ranked = shuffle(choices)
+  const ranked = shuffled(choices)
     .toSorted((a, b) => b.outfitsSince - a.outfitsSince || Number(b.way.isBoldEnough) - Number(a.way.isBoldEnough))
     .filter(({ way: { name } }, index, all) => all.findIndex(({ way }) => way.name === name) === index);
   // Shuffled, because the last ones are only spares
-  return shuffle(mixLevels(ranked, count))
+  return shuffled(mixLevels(ranked, count))
     .toSorted((a, b) => b.outfitsSince - a.outfitsSince)
     .map(({ way }) => way);
 }
@@ -157,9 +158,9 @@ function findPieces(idea: Idea, occasion: Occasion): PieceToWear[] {
   const wornLately = seenOutfits.slice(0, OUTFITS_BEFORE_AN_IDEA_IS_FRESH).flatMap(({ worn }) => worn.map(({ itemId }) => itemId));
   const pieces = matchPieces(idea, candidates).flatMap(({ item, goesWith }) => {
     const others = goesWith.filter(other => canJoin(item, other) && !layersPieceWornAlone([item, other]));
-    return idea.goesWith && others.length === 0 ? [] : [{ item, goesWith: shuffle(others).slice(0, PIECES_NAMED) }];
+    return idea.goesWith && others.length === 0 ? [] : [{ item, goesWith: shuffled(others).slice(0, PIECES_NAMED) }];
   });
-  return shuffle(pieces).toSorted((a, b) => Number(wornLately.includes(a.item.id)) - Number(wornLately.includes(b.item.id)));
+  return shuffled(pieces).toSorted((a, b) => Number(wornLately.includes(a.item.id)) - Number(wornLately.includes(b.item.id)));
 }
 
 /** The pieces among these clothes that could show the idea. Empty when there are too few. */
@@ -170,9 +171,3 @@ function matchPieces({ suits, goesWith, piecesNeeded = 1 }: Idea, clothes: Wardr
     .filter(({ goesWith: others }) => !goesWith || others.length > 0);
   return pieces.length >= piecesNeeded ? pieces : [];
 }
-
-const shuffle = <T>(choices: T[]): T[] =>
-  choices
-    .map(choice => ({ choice, order: Math.random() }))
-    .toSorted((a, b) => a.order - b.order)
-    .map(({ choice }) => choice);

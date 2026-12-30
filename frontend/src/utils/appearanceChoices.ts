@@ -32,6 +32,13 @@ const HAIR_TEXTURES = HAIR_KINDS.flatMap(({ kind, types }) => [kind, ...types.ma
 
 export const HAIR_LENGTHS: Choice[] = ['Very short', 'Chin length', 'Shoulder length', 'Long', 'Very long'].map(value => ({ value }));
 
+/** The server explains the times to the stylist by the same words. */
+export const HAIR_TIMES: Choice[] = ['As little as possible', 'Up to 10 minutes', 'I like styling it'].map(value => ({ value }));
+
+export const HAIR_NOTES: Choice[] = [
+  'Gets frizzy', 'Tangles easily', 'Very thick', 'Fine or thin', 'Does not hold a style', 'Ties and clips slip out', 'I use a dryer or hot tools',
+].map(value => ({ value }));
+
 const SKIN_TONES: Choice[] = [
   { value: 'Fair', swatch: '#f6e0d0' },
   { value: 'Light', swatch: '#ecc9a8' },

@@ -14,6 +14,7 @@ export interface SavedOutfit {
   notes?: string;
   justification?: string;
   stylingSuggestions?: string[];
+  hairTip?: string;
   /** The outfit on a mannequin, if the user has visualized it. */
   pictureUrl?: string;
 }

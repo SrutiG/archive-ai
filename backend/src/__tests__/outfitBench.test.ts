@@ -57,6 +57,25 @@ describe('checks on an outfit', () => {
     expect(problemsOf([...allDay, stiff], { comfort: 'all-day', selectedItems: [stiff] })).toEqual([]);
   });
 
+  it('finds hair tips that are missing, do not fit under a hat, or need sleek hair', () => {
+    const beanie: WardrobeItem = { ...item('beanie', 'Accessories'), subCategory: 'Beanie' };
+    const tipProblems = (hairTip: string | undefined, hair: CheckContext['hair'] = { description: ['Curly'], hasLittleTime: false }) =>
+      findProblems([{ items: [tee, jeans, boots, beanie], worn: [], hairTip }], { ...context, hair })[0];
+    expect(tipProblems('Wear it in a low braid.')).toEqual([]);
+    expect(tipProblems(undefined)).toEqual(['no hair tip']);
+    expect(findProblems([wear(tee, jeans, boots, beanie)], context)[0]).toEqual([]);
+    expect(tipProblems('Twist it into a claw clip.')).toEqual(['a hairstyle that does not fit under the hat']);
+    expect(tipProblems('Smooth it into a sleek low bun.')).toEqual(['a hairstyle that needs heat or sleek hair']);
+  });
+
+  it('finds loose hair under a scarf, unless the scarf is worn in another way', () => {
+    const scarf: WardrobeItem = { ...item('scarf', 'Accessories'), subCategory: 'Scarf' };
+    const looseHair = { items: [tee, jeans, boots, scarf], hairTip: 'One side pinned back: Sweep it above the ear.' };
+    const hair = { description: ['Curly'], hasLittleTime: false };
+    expect(findProblems([{ ...looseHair, worn: [] }], { ...context, hair })[0]).toEqual(['loose hair under a scarf, a hood or a high neck']);
+    expect(findProblems([{ ...looseHair, worn: [{ itemId: 'scarf', how: 'As a belt' }] }], { ...context, hair })[0]).toEqual([]);
+  });
+
   it('finds pants that a skirt hides, unless the skirt is worn in another way', () => {
     const items = [tee, maxi, jeans, boots];
     expect(problemsOf(items)).toEqual(['pants that cannot be seen under a long skirt']);

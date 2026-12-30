@@ -2,6 +2,7 @@ import * as db from '../database';
 import type { WardrobeItem } from '../domain';
 import { ignoreComfort, OUTFIT_COMFORTS, staysComfortable } from '../domain/comfort';
 import { findColdGaps, hasLayersForCold, isFreezing } from '../domain/coldWeather';
+import { findHairDetails } from '../domain/hair';
 import { leaveOutWarmPieces } from '../domain/hotWeather';
 import { canBeWornTogether, clothesIn, findMissingParts, includesShoes } from '../domain/outfitChecks';
 import { readPickedFahrenheit } from '../domain/requestedTemperature';
@@ -31,20 +32,22 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
   const { prompt } = request;
   const allItems = await db.getItemsByUser(userId);
   const { outfits, fahrenheit } = await appGenerator.makeOutfits(await prepareBrief(userId, allItems, request));
-  const shown = outfits.map(({ items, worn, reason, tips }) => ({
+  const shown = outfits.map(({ items, worn, reason, tips, hairTip }) => ({
     itemIds: items.map(item => item.id),
     worn,
     justification: reason,
     stylingSuggestions: tips,
+    hairTip,
   }));
   await db.insertShownOutfits(userId, shown, prompt);
   await recordClick(userId, clicksUsed);
   return {
-    outfits: outfits.map(({ items, worn, reason, tips }) => ({
+    outfits: outfits.map(({ items, worn, reason, tips, hairTip }) => ({
       items: items.map(item => item.title),
       worn,
       justification: reason,
       stylingSuggestions: tips,
+      hairTip,
     })),
     warning: [explainFewOutfits(outfits.length, allItems), warnAboutCold({ outfits, fahrenheit }, allItems)].filter(Boolean).join(' ') || undefined,
     clicksUsed,
@@ -98,6 +101,7 @@ export async function loadTaste(userId: string): Promise<Taste> {
   return {
     stylePreferences: profile?.stylePreferences,
     tastePicks: describeTastePicks(profile ?? {}),
+    hair: findHairDetails(profile ?? {}),
     onlyLikesBlack: onlyLikesBlack(profile ?? {}),
     styleRules,
     savedOutfits,

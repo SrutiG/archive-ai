@@ -8,6 +8,7 @@ export interface StylistNotes {
   justification?: string;
   stylingSuggestions: string[];
   worn?: WornPiece[];
+  hairTip?: string;
 }
 
 interface ShownOutfit extends StylistNotes {
@@ -27,7 +28,7 @@ export async function insertShownOutfits(userId: string, outfits: ShownOutfit[],
   const createdAt = new Date().toISOString();
   await insertRows(
     'shown_outfits',
-    outfits.map(({ itemIds, justification, stylingSuggestions, worn }) => ({
+    outfits.map(({ itemIds, justification, stylingSuggestions, worn, hairTip }) => ({
       id: uuidv4(),
       user_id: userId,
       item_ids: toJson(itemIds),
@@ -35,6 +36,7 @@ export async function insertShownOutfits(userId: string, outfits: ShownOutfit[],
       justification,
       styling_suggestions: toJson(stylingSuggestions),
       worn: toJson(worn),
+      hair_tip: hairTip,
       created_at: createdAt,
     }))
   );
@@ -42,11 +44,11 @@ export async function insertShownOutfits(userId: string, outfits: ShownOutfit[],
 
 /** What the stylist last said about wearing exactly these pieces, in any order. Empty when the user put them together. */
 export async function getStylistNotes(userId: string, itemIds: string[]): Promise<StylistNotes> {
-  const [row] = await database.query<{ justification: string | null; styling_suggestions: string; worn: string | null }>(
-    `SELECT justification, styling_suggestions, worn FROM (
-       SELECT user_id, item_ids, justification, styling_suggestions, worn, created_at FROM shown_outfits
+  const [row] = await database.query<{ justification: string | null; styling_suggestions: string; worn: string | null; hair_tip: string | null }>(
+    `SELECT justification, styling_suggestions, worn, hair_tip FROM (
+       SELECT user_id, item_ids, justification, styling_suggestions, worn, hair_tip, created_at FROM shown_outfits
        UNION ALL
-       SELECT user_id, item_ids, justification, styling_suggestions, worn, created_at FROM saved_outfits
+       SELECT user_id, item_ids, justification, styling_suggestions, worn, hair_tip, created_at FROM saved_outfits
      ) AS outfits
      WHERE user_id = $1 AND styling_suggestions IS NOT NULL
        AND item_ids::jsonb @> $2::jsonb AND item_ids::jsonb <@ $2::jsonb
@@ -57,5 +59,6 @@ export async function getStylistNotes(userId: string, itemIds: string[]): Promis
     justification: row?.justification ?? undefined,
     stylingSuggestions: row ? readList(row.styling_suggestions) : [],
     worn: readJson<WornPiece[]>(row?.worn) ?? undefined,
+    hairTip: row?.hair_tip ?? undefined,
   };
 }

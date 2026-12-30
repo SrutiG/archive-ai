@@ -12,7 +12,8 @@ SELECT json_build_object(
   'user_profiles', (SELECT json_agg(json_strip_nulls(json_build_object(
     'style_preferences', style_preferences, 'usual_boldness', usual_boldness, 'favorite_styles', favorite_styles,
     'preferred_fit', preferred_fit, 'favorite_colors', favorite_colors, 'comfort_needs', comfort_needs,
-    'body_temperature', body_temperature
+    'body_temperature', body_temperature,
+    'hair_color', hair_color, 'hair_texture', hair_texture, 'hair_length', hair_length, 'hair_time', hair_time, 'hair_notes', hair_notes
   ))) FROM user_profiles WHERE user_id = 'USER_ID'),
   'style_rules', (SELECT json_agg(json_strip_nulls(json_build_object(
     'id', id, 'text', text, 'never_together', never_together, 'created_at', created_at
