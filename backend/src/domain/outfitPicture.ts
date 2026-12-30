@@ -91,8 +91,17 @@ const typeOf = (item: WardrobeItem): string => [item.category, item.subCategory]
 function describePiece(item: WardrobeItem): string {
   const details = [...(item.colors ?? []).filter(saysSomething), ...looks(item)].join(', ');
   const description = item.description?.replace(/\s+/g, ' ').slice(0, MAX_DESCRIPTION_LENGTH);
-  return [`- ${item.title} (${typeOf(item)}): ${details}.`, description].filter(Boolean).join(' ');
+  return [`- ${item.title} (${typeOf(item)}): ${details}.`, description, isFlared(item) && FLARED_LEGS].filter(Boolean).join(' ');
 }
+
+/** Bootcut pants widen too little to need the note. */
+const isFlared = ({ category, silhouettes = [] }: WardrobeItem): boolean =>
+  category === 'Bottoms' && silhouettes.includes('flared-leg') && !silhouettes.includes('bootcut');
+
+/** From the word alone, the AI draws legs that are wide from the hip down. */
+const FLARED_LEGS =
+  'Its legs are flared like bell-bottoms: close to the body on the hips and thighs, narrowest at the knees, and from there ' +
+  'wider and wider down to the hem, which is about twice as wide as the knee. Never draw them straight, tapered, or wide from the hip down.';
 
 function lengthNote(item: WardrobeItem, body: BodyInPicture): string | undefined {
   if (isTooShortToTuck(item)) {
