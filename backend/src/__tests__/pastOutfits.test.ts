@@ -11,6 +11,10 @@ let user: TestUser;
 const call = (method: 'get' | 'post' | 'put' | 'delete', url: string, caller = user) =>
   request(app)[method](url).set('Authorization', `Bearer ${auth.token(caller.id)}`);
 const listPast = async (caller = user) => (await call('get', '/api/past-outfits', caller)).body;
+const allowGrading = async ({ id }: TestUser) => {
+  await db.getUserData(id); // Makes the row
+  await database.query('UPDATE user_data SET can_grade = TRUE WHERE user_id = $1', [id]);
+};
 const own = (id: string) => `${user.id}-${id}`;
 
 const addItem = (id: string, category: string) =>
@@ -42,6 +46,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   user = await createTestUser('Grader');
+  await allowGrading(user);
   process.env.OPENAI_API_KEY = 'fake';
   fakeGenerateImage.mockResolvedValue({ data: [{ b64_json: Buffer.from('a picture').toString('base64') }] });
   await addItem('Tee', 'Tops');
@@ -133,9 +138,23 @@ it("neither shows nor grades someone else's outfits and pictures", async () => {
   await draw('Tee', 'Jeans', 'Boots');
   const [{ outfitId, picture }] = await listPast();
   const other = await createTestUser('Stranger');
+  await allowGrading(other);
 
   expect(await listPast(other)).toEqual([]);
   expect((await call('put', `/api/past-outfits/${outfitId}/grade`, other).send({ verdict: 'wear' })).status).toBe(404);
   expect((await call('put', `/api/past-outfits/pictures/${picture.id}/grade`, other).send({ isRight: true })).status).toBe(404);
   await cleanupTestUser(other.id);
+});
+
+it('is only for the people it is turned on for', async () => {
+  await makeOutfits('Picnic', ['Tee', 'Jeans', 'Boots']);
+  await draw('Tee', 'Jeans', 'Boots');
+  const [{ outfitId, picture }] = await listPast();
+  expect((await call('get', '/api/me')).body.canGrade).toBe(true);
+  await database.query('UPDATE user_data SET can_grade = FALSE WHERE user_id = $1', [user.id]);
+
+  expect((await call('get', '/api/me')).body.canGrade).toBe(false);
+  expect((await call('get', '/api/past-outfits')).status).toBe(403);
+  expect((await call('put', `/api/past-outfits/${outfitId}/grade`).send({ verdict: 'wear' })).status).toBe(403);
+  expect((await call('put', `/api/past-outfits/pictures/${picture.id}/grade`).send({ isRight: true })).status).toBe(403);
 });

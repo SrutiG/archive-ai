@@ -7,11 +7,12 @@ import { RequestError } from '../shared/requestError';
 const router = express.Router();
 
 router.get('/me', handle('Failed to load your account', async (req, res) => {
-  const user = await db.getUserById(getUserFromRequest(req));
+  const userId = getUserFromRequest(req);
+  const [user, { can_grade: canGrade }] = await Promise.all([db.getUserById(userId), db.getUserData(userId)]);
   if (!user) {
     throw new RequestError(404, 'User not found');
   }
-  res.json({ id: user.id, name: user.name, createdAt: user.created_at });
+  res.json({ id: user.id, name: user.name, createdAt: user.created_at, canGrade });
 }));
 
 router.put('/me', handle('Failed to change your name', async (req, res) => {

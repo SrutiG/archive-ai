@@ -31,7 +31,10 @@ const DESCRIPTIONS: Record<Tab, string> = {
   grade: 'Say what was right and wrong in the outfits, styling suggestions and pictures the app already made.',
 };
 
-const toTab = (name: string | null): Tab => (name === 'saved' || name === 'grade' ? name : 'create');
+function toTab(name: string | null, canGrade = false): Tab {
+  if (name === 'grade' && canGrade) return name;
+  return name === 'saved' ? name : 'create';
+}
 
 const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const { currentUser } = useUser();
@@ -42,7 +45,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   const making = useOutfitMaking(currentUser?.id ?? '');
   const { generated, request, tries } = making;
   const [searchParams] = useSearchParams();
-  const tab = toTab(searchParams.get('tab'));
+  const tab = toTab(searchParams.get('tab'), currentUser?.canGrade);
 
   const renderRequestForm = () => {
     if (wardrobe.loadFailed) {
@@ -76,7 +79,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
 
   return (
     <div className="OutfitsPage">
-      <OutfitsHeader tab={tab} savedCount={saved.outfits.length} />
+      <OutfitsHeader tab={tab} savedCount={saved.outfits.length} canGrade={currentUser?.canGrade} />
 
       {tab === 'grade' && <GradeOutfits items={wardrobe.items} apiUrl={apiUrl} />}
       {tab === 'saved' && (
@@ -118,7 +121,7 @@ const OutfitsPage: React.FC<OutfitsPageProps> = ({ apiUrl }) => {
   );
 };
 
-const OutfitsHeader: React.FC<{ tab: Tab; savedCount: number }> = ({ tab, savedCount }) => (
+const OutfitsHeader: React.FC<{ tab: Tab; savedCount: number; canGrade?: boolean }> = ({ tab, savedCount, canGrade }) => (
   <>
     <PageHeader
       title="Outfits"
@@ -131,9 +134,11 @@ const OutfitsHeader: React.FC<{ tab: Tab; savedCount: number }> = ({ tab, savedC
       <Link to="?tab=saved" aria-current={tab === 'saved' ? 'page' : undefined}>
         Saved{savedCount > 0 && ` (${savedCount})`}
       </Link>
-      <Link to="?tab=grade" aria-current={tab === 'grade' ? 'page' : undefined}>
-        Grade
-      </Link>
+      {canGrade && (
+        <Link to="?tab=grade" aria-current={tab === 'grade' ? 'page' : undefined}>
+          Grade
+        </Link>
+      )}
     </nav>
   </>
 );
