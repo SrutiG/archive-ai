@@ -47,7 +47,7 @@ const SearchBox: React.FC<SearchBoxProps> = ({ label, placeholder, suggestions =
           placeholder={placeholder}
           maxLength={MAX_LENGTH}
         />
-        <Button type="submit" variant="secondary" disabled={text.trim() === ''}>Search</Button>
+        <Button type="submit" variant="secondary" disabled={text.trim() === ''}>Search shops</Button>
       </div>
     </form>
   );
@@ -211,7 +211,7 @@ const ShopVersions: React.FC<ShopVersionsProps> = props => {
     }
     return (
       <VersionChoice
-        question={isReplacing ? 'Pick another to replace it' : 'Which one is yours?'}
+        question={isReplacing ? 'Pick another shop photo' : 'Which shop photo is yours?'}
         versions={versions}
         brand={brand}
         onChoose={version => save(onChoose(version))}

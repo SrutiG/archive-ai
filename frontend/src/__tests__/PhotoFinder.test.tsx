@@ -70,7 +70,7 @@ it('goes back to a skipped piece, also after the last one, without searching aga
   await screen.findByText('Poldo Coat saved');
   screen.getByText('2 of 2');
   await press('Back');
-  screen.getByText('Pick another to replace it');
+  screen.getByText('Pick another shop photo');
   expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/shop-versions'))).toHaveLength(1);
 });
 
