@@ -48,6 +48,13 @@ describe('picking other ways to wear the pieces someone owns', () => {
     expect(piecesFor(WARDROBE, prompt).has('scarf')).toBe(suggested);
   });
 
+  it('names no warm piece for an idea in the heat', () => {
+    const scarf = item('silk scarf', 'Accessories', { subCategory: 'Scarf', fabrics: ['silk'], warmth: 'lightweight' });
+    const pants = (id: string, fabric: 'wool' | 'linen') => item(id, 'Bottoms', { subCategory: 'Pants', fabrics: [fabric] });
+    const [way] = waysNamed('a scarf through the belt loops', [scarf, pants('wool pants', 'wool'), pants('linen pants', 'linen')], 'Temperature: 110°F at home');
+    expect(way.pieces.flatMap(({ goesWith }) => goesWith.map(({ id }) => id))).toEqual(['linen pants']);
+  });
+
   it('pins a long skirt up over narrow pants only', () => {
     const [pinned] = waysFor([LONG_SKIRT, NARROW_PANTS, WIDE_PANTS]);
     expect(pinned.pieces).toEqual([{ item: LONG_SKIRT, goesWith: [NARROW_PANTS] }]);

@@ -105,6 +105,7 @@ export const COMBINATIONS: Idea[] = [
     how: 'the see-through skirt over the shorts or narrow trousers, with tights when it is cold',
     boldness: 'bold',
     from: 33,
+    to: 85,
     suits: isLongSheerSkirt,
     goesWith: bottom => isDressyShorts(bottom) || isNarrowPants(bottom),
   },

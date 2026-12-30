@@ -2,7 +2,9 @@ import * as db from '../database';
 import type { WardrobeItem } from '../domain';
 import { ignoreComfort, OUTFIT_COMFORTS, staysComfortable } from '../domain/comfort';
 import { findColdGaps, hasLayersForCold, isFreezing } from '../domain/coldWeather';
+import { leaveOutWarmPieces } from '../domain/hotWeather';
 import { canBeWornTogether, clothesIn, findMissingParts, includesShoes } from '../domain/outfitChecks';
+import { readPickedFahrenheit } from '../domain/requestedTemperature';
 import { describeTastePicks, onlyLikesBlack, wearsShoes } from '../domain/userProfile';
 import { RequestError } from '../shared/requestError';
 import { appGenerator, OUTFITS_SHOWN, type OutfitBrief, type OutfitSet } from './outfitGenerators';
@@ -54,7 +56,7 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
 export async function prepareBrief(userId: string, allItems: WardrobeItem[], request: OutfitRequest): Promise<OutfitBrief> {
   const [profile, taste] = await Promise.all([db.getProfile(userId), loadTaste(userId)]);
   const needsShoes = wearsShoes(profile ?? {});
-  const wardrobe = chooseByComfort(needsShoes ? allItems : leaveOutShoes(allItems, request), request);
+  const wardrobe = chooseForHeat(chooseByComfort(needsShoes ? allItems : leaveOutShoes(allItems, request), request), request);
   const selectedItems = findSelectedItems(wardrobe, request);
   requireCompleteOutfit(wardrobe, needsShoes);
   if (!canBeWornTogether(selectedItems)) {
@@ -113,6 +115,12 @@ function chooseByComfort(items: WardrobeItem[], request: OutfitRequest): Wardrob
   if (needed === 'any') return items.map(ignoreComfort);
   const selectedItems = findSelectedItems(items, request);
   return items.filter(item => staysComfortable(item, needed) || selectedItems.includes(item));
+}
+
+/** Done here because the AI took wool trousers and a leather blazer for 110°F. When it reads the temperature itself, its outfits are checked. */
+function chooseForHeat(items: WardrobeItem[], request: OutfitRequest): WardrobeItem[] {
+  const fahrenheit = readPickedFahrenheit(request.prompt);
+  return fahrenheit === undefined ? items : leaveOutWarmPieces(items, fahrenheit, findSelectedItems(items, request));
 }
 
 /** Keeps a pair that the user picked for this outfit. */

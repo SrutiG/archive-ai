@@ -1,6 +1,7 @@
 import { breaksRule, type StyleRule, type WardrobeItem } from '../../domain';
 import { BITTERLY_COLD_BELOW, COLD, hasLayersForCold, isFreezing } from '../../domain/coldWeather';
 import { staysComfortable } from '../../domain/comfort';
+import { hasExtraLayer, isLongPants, isVeryHot, suitsHeat } from '../../domain/hotWeather';
 import { hidesPantsUnderIt } from '../../domain/hemPosition';
 import { canBeWornTogether, findMissingParts, hasSameClothes, includesShoes, isPants, isRepeat, layersPieceWornAlone, layersSkortOverPants } from '../../domain/outfitChecks';
 import type { GeneratedOutfit } from '../../services/outfitGenerators';
@@ -33,6 +34,7 @@ const MAX_WITH_THE_SAME_COAT = 2;
 const MAX_WITH_FEW_LAYERS = 2;
 const LAYERED_BELOW = 60;
 const HOT_ABOVE = 70;
+const MAX_IN_LONG_PANTS = 2;
 
 const isOuterwear = ({ category }: WardrobeItem): boolean => category === 'Outerwear';
 const isTop = ({ category }: WardrobeItem): boolean => category === 'Tops';
@@ -47,6 +49,7 @@ const coversLegs = ({ category, subCategory, silhouettes }: WardrobeItem): boole
 
 const isAtMost = (degrees: number) => ({ fahrenheit }: CheckContext) => fahrenheit !== undefined && fahrenheit <= degrees;
 const isBelow = (degrees: number) => ({ fahrenheit }: CheckContext) => fahrenheit !== undefined && fahrenheit < degrees;
+const isInGreatHeat = ({ fahrenheit }: CheckContext) => fahrenheit !== undefined && isVeryHot(fahrenheit);
 const isFrozen = ({ fahrenheit }: CheckContext) => fahrenheit !== undefined && isFreezing(fahrenheit);
 
 export const OUTFIT_CHECKS: Check<CheckedOutfit>[] = [
@@ -132,6 +135,20 @@ export const OUTFIT_CHECKS: Check<CheckedOutfit>[] = [
     appliesTo: ({ fahrenheit }) => fahrenheit !== undefined && fahrenheit > HOT_ABOVE,
     isBrokenBy: ({ items }) => items.some(item => LAYER_CATEGORIES.includes(item.category) && item.warmth === 'warm'),
   },
+  {
+    problem: 'a piece that is too warm for hot weather',
+    // Nobody can be dressed for the heat in a wardrobe without light clothes, but the tested ones have them
+    mustNeverHappen: true,
+    appliesTo: ({ fahrenheit }) => fahrenheit !== undefined,
+    isBrokenBy: ({ items }, { fahrenheit, selectedItems }) =>
+      items.some(item => fahrenheit !== undefined && !selectedItems.some(({ id }) => id === item.id) && !suitsHeat(item, fahrenheit)),
+  },
+  {
+    problem: 'more than one layer at 90°F or above',
+    mustNeverHappen: true,
+    appliesTo: isInGreatHeat,
+    isBrokenBy: ({ items }, { selectedItems }) => hasExtraLayer(items, selectedItems),
+  },
   { problem: 'bare legs in the rain', appliesTo: ({ mayRain }) => mayRain === true, isBrokenBy: ({ items }) => !items.some(coversLegs) },
 ];
 
@@ -173,6 +190,11 @@ export const SET_CHECKS: Check<CheckedSet>[] = [
       const layersOf = ({ items }: CheckedOutfit) => items.filter(({ category }) => LAYER_CATEGORIES.includes(category)).length;
       return outfits.filter(outfit => layersOf(outfit) < layersWanted).length > MAX_WITH_FEW_LAYERS;
     },
+  },
+  {
+    problem: 'three outfits or more in long pants at 90°F or above',
+    appliesTo: isInGreatHeat,
+    isBrokenBy: ({ outfits }) => outfits.filter(({ items }) => items.some(isLongPants)).length > MAX_IN_LONG_PANTS,
   },
   {
     problem: 'no piece worn in a new way in a bold or surprise set',

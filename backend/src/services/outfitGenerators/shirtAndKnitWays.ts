@@ -96,6 +96,7 @@ export const SHIRT_WAYS: OtherWay[] = [
     boldness: 'bold',
     seenAs: /off (both|your) shoulders/i,
     from: 68,
+    to: 85,
     suits: item => isButtonShirt(item) && isRoomy(item) && !hasShape(item, 'cropped'),
     goesWith: (tank, shirt) => isSlimTop(tank) && tank.subCategory === 'Tanks & Camis' && !isSheer(tank) && standsOutFrom(tank, shirt),
   },

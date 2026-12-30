@@ -13,7 +13,7 @@ const PARTS_BY_CATEGORY: Record<string, OutfitPart[]> = {
 };
 
 /** The parts of an outfit that an item covers. Outerwear covers none, because it goes over a top. */
-function partsOf(item: WardrobeItem): OutfitPart[] {
+export function partsOf(item: WardrobeItem): OutfitPart[] {
   return PARTS_BY_CATEGORY[item.category] ?? ['other'];
 }
 

@@ -3,6 +3,7 @@ import {
   breaksRule, type OutfitComparison, type OutfitFeedback, type SavedOutfit, type SeenOutfit, type StyleRule, type WardrobeItem, type WornPiece,
 } from '../../domain';
 import { hasLayersForCold } from '../../domain/coldWeather';
+import { isCoolEnough } from '../../domain/hotWeather';
 import { hasSameClothes, includesShoes, isRepeat, isWearable, layersPieceWornAlone, layersSkortOverPants } from '../../domain/outfitChecks';
 import { log } from '../../shared/log';
 
@@ -96,7 +97,7 @@ export abstract class OutfitGenerator {
   }
 }
 
-/** The outfits to show, best first. A small wardrobe runs out of new outfits and of layers, so repeats and lighter ones come last. */
+/** The outfits to show, best first. A small wardrobe runs out of new outfits and of layers, so repeats and ones that do not suit the weather come last. */
 function chooseOutfits(suggested: GeneratedOutfit[], brief: OutfitBrief, fahrenheit: number | null): GeneratedOutfit[] {
   const seen = findOutfits(brief.recentOutfits, brief.wardrobe);
   const accepted: GeneratedOutfit[] = [];
@@ -110,9 +111,9 @@ function chooseOutfits(suggested: GeneratedOutfit[], brief: OutfitBrief, fahrenh
     (isNew ? accepted : repeats).push(outfit);
   }
 
-  const isWarm = (outfit: GeneratedOutfit) => isWarmEnough(outfit, fahrenheit);
-  // A repeat is better than freezing, and both are better than nothing
-  const best = [accepted.filter(isWarm), repeats.filter(isWarm), accepted, repeats].find(({ length }) => length > 0);
+  const isForWeather = (outfit: GeneratedOutfit) => suitsWeather(outfit, fahrenheit, brief);
+  // A repeat is better than freezing or sweating, and both are better than nothing
+  const best = [accepted.filter(isForWeather), repeats.filter(isForWeather), accepted, repeats].find(({ length }) => length > 0);
   return (best ?? []).slice(0, OUTFITS_SHOWN);
 }
 
@@ -129,7 +130,7 @@ function addFamiliarOutfits(shown: GeneratedOutfit[], { outfits, fahrenheit }: O
     const isTooClose =
       avoided.some(other => hasSameClothes(outfit.items, other, brief.selectedItems)) ||
       filled.some(other => isRepeat(outfit.items, other.items, brief.selectedItems));
-    if (!isTooClose && isWarmEnough(outfit, fahrenheit)) filled.push(outfit);
+    if (!isTooClose && suitsWeather(outfit, fahrenheit, brief)) filled.push(outfit);
   }
   return filled.slice(0, OUTFITS_SHOWN);
 }
@@ -139,8 +140,8 @@ function findOutfits(itemIds: string[][], wardrobe: WardrobeItem[]): WardrobeIte
   return itemIds.map(ids => ids.flatMap(id => itemById.get(id) ?? []));
 }
 
-const isWarmEnough = ({ items }: GeneratedOutfit, fahrenheit: number | null): boolean =>
-  fahrenheit === null || hasLayersForCold(items, fahrenheit);
+const suitsWeather = ({ items }: GeneratedOutfit, fahrenheit: number | null, { selectedItems }: OutfitBrief): boolean =>
+  fahrenheit === null || (hasLayersForCold(items, fahrenheit) && isCoolEnough(items, fahrenheit, selectedItems));
 
 /** Whether a person can wear the outfit, and it has what they picked and nothing that they ruled out. */
 function meetsBrief(items: WardrobeItem[], { wardrobe, selectedItems, styleRules }: OutfitBrief): boolean {
