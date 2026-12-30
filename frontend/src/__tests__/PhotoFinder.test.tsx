@@ -37,9 +37,9 @@ it('goes through the pieces without a photo, newest first', async () => {
   // The tee has no brand to search with
   await screen.findByLabelText('What brand is it?');
   screen.getByText('2 of 2');
-  screen.getByText('Added to Poldo Coat: photo, link to the shop, fabrics.');
+  screen.getByText('Poldo Coat saved');
   await press('Skip');
-  screen.getByText('That was the last one');
+  screen.getByText('1 of 2 have a photo now');
   await press('Done');
   expect(screen.queryByRole('dialog')).toBeNull();
   screen.getByRole('button', { name: 'Find photos of 1 piece' });
@@ -59,16 +59,18 @@ it('goes back to a skipped piece, also after the last one, without searching aga
   expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
   await press('Skip');
   await press('Skip');
-  screen.getByText(/0 of 2 have a photo now/);
+  screen.getByText('0 of 2 have a photo now');
   await press('Back');
   screen.getByText('2 of 2');
-  await press('Back');
+  await press('Skip');
+  await press('Poldo Coat');
+  screen.getByText('1 of 2');
   await userEvent.click(await screen.findByRole('button', { name: 'Black coat' }));
 
-  await screen.findByText('Added to Poldo Coat: photo.');
+  await screen.findByText('Poldo Coat saved');
   screen.getByText('2 of 2');
   await press('Back');
-  screen.getByText('This one has a photo now. Pick another to replace it.');
+  screen.getByText('Pick another to replace it');
   expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/shop-versions'))).toHaveLength(1);
 });
 
@@ -84,7 +86,21 @@ it('counts a photo that the shop took down as none, and leaves out listings whos
   await userEvent.click(await screen.findByRole('button', { name: 'Find photos of 1 piece' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Sling bag' }));
 
-  await screen.findByText('Added to Sling Bag: photo.');
+  await screen.findByText('Sling Bag saved');
   expect(screen.queryByRole('button', { name: 'Old listing' })).toBeNull();
   expect(onItemUpdated).toHaveBeenCalledWith(expect.objectContaining(photo));
+});
+
+it('shows the first photos again when a search for what is different finds nothing', async () => {
+  const replies = { 'POST /api/found-items/shop-versions': { body: { versions: [{ title: 'S Max Mara long coat', ...photo }] } } };
+  stubServer(replies);
+  render(<Wardrobe />, { wrapper: ServerData });
+  await press('Find photos of 2 pieces');
+  await screen.findByText('long coat');
+  replies['POST /api/found-items/shop-versions'] = { body: { versions: [] } };
+  await press('None of these');
+  await press('Shorter');
+  await screen.findByText(/We couldn't find it in the shops/);
+  await press('Show the photos again');
+  await screen.findByRole('button', { name: 'S Max Mara long coat' });
 });

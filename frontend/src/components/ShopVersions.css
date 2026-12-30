@@ -6,27 +6,36 @@
 
 /* The window for adding clothes has lighter headings */
 .ShopVersions .ds-heading {
-  font-size: var(--font-size-xl);
+  margin: 0 0 -0.5rem;
+  font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
 }
 
 .ShopVersions p {
+  margin: 0;
   color: var(--color-text-secondary);
   font-size: 0.875rem;
   line-height: 1.5;
 }
 
-/* The names of listings are long, and are there to be compared with the photo */
-.ShopVersions .PieceGrid button {
-  padding-inline: 0.5rem;
-  font-size: 0.8125rem;
-  font-weight: var(--font-weight-normal);
-  line-height: 1.35;
+.ShopVersions .PhotoTiles + p {
+  margin-top: 0.75rem;
 }
 
-.ShopVersions .PieceGrid img {
-  width: calc(100% + 1rem);
-  margin-inline: -0.5rem;
+.ShopVersions > .ds-button--link {
+  align-self: flex-start;
+}
+
+/* The link is tall for fingers. This keeps the photos where the empty tiles were. */
+.ShopVersions__question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: -0.75rem -0.25rem;
+}
+
+.ShopVersions__question .ds-label {
+  margin: 0;
 }
 
 .ShopVersions__suggestions {
@@ -37,7 +46,7 @@
 }
 
 .ShopVersions__suggestions button {
-  padding: 0.625rem 1rem;
+  padding: 0.75rem 1rem;
   border-color: var(--color-gray-400);
   background: var(--color-background);
   color: var(--color-text-primary);

@@ -24,6 +24,7 @@ interface FoundItemRowProps {
   isOwned: boolean;
   onOpen: () => void;
   onFindPhoto: () => void;
+  onNoneTheirs: () => void;
   onChooseVersion: (version: ShopVersion) => Promise<void>;
   /** Looks for a photo in shops without being asked. */
   isSearchedFor: boolean;
@@ -36,6 +37,7 @@ const FoundItemRow: React.FC<FoundItemRowProps> = ({
   isOwned,
   onOpen,
   onFindPhoto,
+  onNoneTheirs,
   onChooseVersion,
   isSearchedFor,
   onRemove,
@@ -72,7 +74,7 @@ const FoundItemRow: React.FC<FoundItemRowProps> = ({
       <button type="button" className="FoundItemList__remove" onClick={onRemove} disabled={disabled} aria-label={`Leave out ${values.title}`}>
         ×
       </button>
-      {isSearchedFor && <VersionStrip item={item} onChoose={onChooseVersion} onMore={onFindPhoto} disabled={disabled} />}
+      {isSearchedFor && <VersionStrip item={item} onChoose={onChooseVersion} onNoneTheirs={onNoneTheirs} disabled={disabled} />}
     </li>
   );
 };
@@ -89,12 +91,14 @@ interface FoundItemListProps {
   ownedTitles: string[];
   onOpen: (key: string) => void;
   onFindPhoto: (key: string) => void;
+  onNoneTheirs: (key: string) => void;
   onAddMore: () => void;
   onAddAll: () => void;
 }
 
 /** Everything that was found, to skim before it is added. */
-const FoundItemList: React.FC<FoundItemListProps> = ({ found, ownedTitles, onOpen, onFindPhoto, onAddMore, onAddAll }) => {
+const FoundItemList: React.FC<FoundItemListProps> = props => {
+  const { found, ownedTitles, onOpen, onFindPhoto, onNoneTheirs, onAddMore, onAddAll } = props;
   const { items, readingCount, problems, isAdding } = found;
   const searchedKeys = items
     .filter(({ values, photoUrl, imageUrl }) => values.brand && !photoUrl && !imageUrl)
@@ -122,6 +126,7 @@ const FoundItemList: React.FC<FoundItemListProps> = ({ found, ownedTitles, onOpe
             isOwned={owned.has(normalize(item.values.title))}
             onOpen={() => onOpen(item.key)}
             onFindPhoto={() => onFindPhoto(item.key)}
+            onNoneTheirs={() => onNoneTheirs(item.key)}
             onChooseVersion={version => found.fillIn(item.key, version)}
             isSearchedFor={searchedKeys.includes(item.key)}
             onRemove={() => found.remove(item.key)}

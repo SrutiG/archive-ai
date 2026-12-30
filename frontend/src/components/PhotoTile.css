@@ -1,0 +1,58 @@
+.PhotoTiles {
+  display: grid;
+  /* Three in a window, two on a phone */
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 1.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.PhotoTile {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-primary);
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-normal);
+  letter-spacing: normal;
+  line-height: 1.4;
+  text-align: left;
+  text-transform: none;
+}
+
+.PhotoTile:hover:not(:disabled) {
+  background: none;
+  color: var(--color-text-primary);
+}
+
+.PhotoTile__photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  background: var(--color-gray-100);
+  color: var(--color-text-secondary);
+}
+
+.PhotoTile:hover:not(:disabled) .PhotoTile__photo {
+  outline: 2px solid var(--color-black);
+}
+
+.PhotoTile__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* Turns the white around a shop's photo into the gray of the tile */
+  mix-blend-mode: multiply;
+}
+
+.PhotoTile__title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 0.5rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

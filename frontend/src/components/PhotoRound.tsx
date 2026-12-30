@@ -2,12 +2,11 @@ import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
 import { Button, Heading, Message } from '../design-system';
 import { useShopVersions } from '../hooks/useShopVersions';
-import { describeFilled, listFilled } from '../utils/filledDetails';
 import { changeItem } from '../utils/saveItem';
 import { describePiece, savePhoto, saveVersion } from '../utils/shopVersions';
 import DialogWindow from './DialogWindow';
 import './PhotoRound.css';
-import { QuizProgress } from './QuizDialog';
+import PhotoTile from './PhotoTile';
 import ShopVersions from './ShopVersions';
 
 interface StepButtonsProps {
@@ -26,17 +25,38 @@ const StepButtons: React.FC<StepButtonsProps> = ({ onBack, onNext, nextLabel, on
   </div>
 );
 
-/** Shown after the last piece, so that it can be gone back to as well. */
-const RoundSummary: React.FC<{ total: number; skipped: number }> = ({ total, skipped }) => (
-  <div>
-    <Heading level={3}>{skipped === 0 ? 'Every piece has a photo' : 'That was the last one'}</Heading>
-    {skipped > 0 && (
-      <p>
-        {total - skipped} of {total} have a photo now. Go back to one you skipped, or finish the rest another time.
-      </p>
-    )}
+const RoundStatus: React.FC<{ position: number; total: number; savedTitle: string | null }> = ({ position, total, savedTitle }) => (
+  <div className="PhotoRound__status">
+    {position < total && <span>{position + 1} of {total}</span>}
+    {savedTitle && <Message tone="success" inline>{savedTitle} saved</Message>}
   </div>
 );
+
+interface RoundSummaryProps {
+  pieces: WardrobeItem[];
+  isWithoutPhoto: (id: string) => boolean;
+  onOpen: (id: string) => void;
+}
+
+/** Shown after the last piece, to go back to any of them. */
+const RoundSummary: React.FC<RoundSummaryProps> = ({ pieces, isWithoutPhoto, onOpen }) => {
+  const withPhoto = pieces.filter(({ id }) => !isWithoutPhoto(id)).length;
+  return (
+    <>
+      <div>
+        <Heading level={3}>
+          {withPhoto === pieces.length ? 'Every piece has a photo' : `${withPhoto} of ${pieces.length} have a photo now`}
+        </Heading>
+        <p>Tap a piece to go back to it.</p>
+      </div>
+      <ul className="PhotoTiles">
+        {pieces.map(({ id, title, imageUrl }) => (
+          <PhotoTile key={id} title={title} imageUrl={isWithoutPhoto(id) ? undefined : imageUrl} onClick={() => onOpen(id)} />
+        ))}
+      </ul>
+    </>
+  );
+};
 
 interface PhotoRoundProps {
   /** The pieces to go through. Kept from the start, so that saving a photo does not shift the ones still to come. */
@@ -50,7 +70,7 @@ interface PhotoRoundProps {
 /** Offers photos from shops for one piece at a time. */
 const PhotoRound: React.FC<PhotoRoundProps> = ({ queue, items, isWithoutPhoto, onItemUpdated, onClose }) => {
   const [position, setPosition] = useState(0);
-  const [filledText, setFilledText] = useState<string | null>(null);
+  const [savedTitle, setSavedTitle] = useState<string | null>(null);
   const current = items.find(({ id }) => id === queue[position]);
   const next = items.find(({ id }) => id === queue[position + 1]);
   // Searched for while the user looks at this one, so that they do not have to wait
@@ -58,14 +78,13 @@ const PhotoRound: React.FC<PhotoRoundProps> = ({ queue, items, isWithoutPhoto, o
   const hasPhoto = current !== undefined && !isWithoutPhoto(current.id);
 
   const goTo = (step: number) => {
-    setFilledText(null);
+    setSavedTitle(null);
     setPosition(step);
   };
-  const save = async (before: WardrobeItem, saving: Promise<WardrobeItem>) => {
+  const save = async (saving: Promise<WardrobeItem>) => {
     const after = await saving;
     onItemUpdated(after);
-    // A photo that no longer opened counts as none
-    setFilledText(describeFilled(listFilled({ ...before, imageUrl: '' }, after), after.title));
+    setSavedTitle(after.title);
     // The user may have gone to another piece in the meantime
     setPosition(shown => (shown === position ? position + 1 : shown));
   };
@@ -73,19 +92,24 @@ const PhotoRound: React.FC<PhotoRoundProps> = ({ queue, items, isWithoutPhoto, o
   return (
     <DialogWindow title="Find photos" size="medium" step={position} onRequestClose={onClose}>
       <div className="PhotoRound">
-        <QuizProgress step={Math.min(position + 1, queue.length)} total={queue.length} />
-        {filledText && <Message tone="success" inline>{filledText}</Message>}
-        {!current && <RoundSummary total={queue.length} skipped={queue.filter(isWithoutPhoto).length} />}
-        {current && hasPhoto && <p>This one has a photo now. Pick another to replace it.</p>}
+        <RoundStatus position={position} total={queue.length} savedTitle={savedTitle} />
+        {!current && (
+          <RoundSummary
+            pieces={queue.flatMap(id => items.find(item => item.id === id) ?? [])}
+            isWithoutPhoto={isWithoutPhoto}
+            onOpen={id => goTo(queue.indexOf(id))}
+          />
+        )}
         {current && (
           <ShopVersions
             piece={current}
+            isReplacing={hasPhoto}
             onBrand={async brand => {
               await changeItem(current.id, { brand });
               onItemUpdated({ ...current, brand });
             }}
-            onChoose={version => save(current, saveVersion(current.id, version))}
-            onPhoto={photo => save(current, savePhoto(current.id, photo))}
+            onChoose={version => save(saveVersion(current.id, version))}
+            onPhoto={photo => save(savePhoto(current.id, photo))}
           />
         )}
       </div>
