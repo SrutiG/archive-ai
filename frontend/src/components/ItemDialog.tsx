@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import './ItemDialog.css';
 import type { WardrobeItem } from '../App';
 import { Button, Message } from '../design-system';
 import { apiDelete } from '../utils/api';
@@ -57,13 +56,19 @@ const ItemDialog: React.FC<ItemDialogProps> = ({ item, onItemUpdated, onItemDele
         onCancel={requestClose}
         onUnsavedChange={setHasUnsavedChanges}
         apiUrl={apiUrl}
-      />
-      <div className="ItemDialog__delete">
-        {deleteFailed && <Message tone="error" inline className="ItemDialog__delete-error">We couldn't delete this item. Please try again.</Message>}
-        <Button type="button" variant="secondary" onClick={handleDelete} disabled={deleting}>
-          {deleting ? 'Deleting...' : 'Delete item'}
+      >
+        {deleteFailed && <Message tone="error" inline>We couldn't delete this item. Please try again.</Message>}
+        <Button
+          type="button"
+          variant="link"
+          className="DialogWindow__delete"
+          onClick={handleDelete}
+          disabled={deleting}
+          aria-label="Delete item"
+        >
+          {deleting ? 'Deleting...' : 'Delete'}
         </Button>
-      </div>
+      </ItemEdit>
     </DialogWindow>
   );
 };

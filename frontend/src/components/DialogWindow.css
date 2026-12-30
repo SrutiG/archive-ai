@@ -92,6 +92,11 @@
   flex-basis: 100%;
 }
 
+/* A link at the far side, so that it is not pressed in place of the buttons that finish the task */
+.DialogWindow__delete {
+  margin-right: auto;
+}
+
 @media (max-width: 768px) {
   .DialogWindow {
     padding: 0;

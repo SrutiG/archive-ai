@@ -10,7 +10,7 @@ How the app looks, and the parts to build it from.
 - **Square corners, no shadows.**
 - **One gray for text**, `--color-text-secondary`. Lighter grays are too hard to read.
 - **Tabs** use `TabBar`: a black line under the open one.
-- **Windows** use `DialogWindow` in `src/components`: title on the left, `CloseButton` on the right, and the buttons that finish the task in `DialogWindow__actions`, which stays in view. On a phone, a window fills the screen.
+- **Windows** use `DialogWindow` in `src/components`: title on the left, `CloseButton` on the right, and the buttons that finish the task in `DialogWindow__actions`, which stays in view. Delete goes first in that row, as a link with `DialogWindow__delete`. On a phone, a window fills the screen.
 - **Focus** is drawn in `App.css` for every button, link and field. Do not remove it.
 
 The quick questions (`MissingFieldsQuiz.css`) break these rules on purpose. They have rounded gray tiles so that they feel like a game.
