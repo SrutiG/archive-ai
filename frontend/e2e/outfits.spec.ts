@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addItem, signIn, uniqueName } from './actions';
 
-test('generates an outfit, saves it and grades it', async ({ page }) => {
+test('generates an outfit and saves it', async ({ page }) => {
   await signIn(page, uniqueName('Outfit tester'));
   await addItem(page, 'White Linen Shirt', 'Tops');
   await addItem(page, 'Navy Wool Trousers', 'Bottoms');
@@ -47,13 +47,4 @@ test('generates an outfit, saves it and grades it', async ({ page }) => {
   await visualize.getByRole('button', { name: 'Close' }).click();
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(savedOutfit.getByRole('img', { name: 'The outfit, drawn by AI' })).toBeVisible();
-
-  await page.getByRole('link', { name: 'Grade' }).click();
-  await expect(page.getByText('1 of 1.')).toBeVisible();
-  await page.getByRole('radio', { name: 'No, not my style' }).check();
-  await page.getByRole('group', { name: 'Does the picture show the outfit right?' }).getByRole('radio', { name: 'Yes' }).check();
-  await page.getByRole('button', { name: 'Save and next' }).click();
-  await page.reload();
-  await page.getByRole('button', { name: 'Look at your grades again' }).click();
-  await expect(page.getByRole('radio', { name: 'No, not my style' })).toBeChecked();
 });

@@ -8,7 +8,8 @@ import ServerData from '../components/ServerData';
 import { stubServer, wardrobeItem } from './fakeServer';
 
 vi.mock('../utils/auth', () => ({ getAccessToken: vi.fn().mockResolvedValue('token-1') }));
-vi.mock('../contexts/UserContext', () => ({ useUser: () => ({ currentUser: { id: 'user-1' } }) }));
+const currentUser = vi.hoisted(() => ({ id: 'user-1', canGrade: false }));
+vi.mock('../contexts/UserContext', () => ({ useUser: () => ({ currentUser }) }));
 
 const OUTFIT = { items: ['Silk Blouse', 'Wool Trousers'], justification: 'Sharp and simple.', stylingSuggestions: ['Tuck in the blouse.'], worn: [{ itemId: '1', how: 'back to front' }] };
 const GENERATED = { outfits: [OUTFIT], clicksUsed: 1, maxClicks: 10 };
@@ -1316,5 +1317,33 @@ describe('OutfitsPage', () => {
         await waitFor(() => expect(outfitCards()).toHaveLength(6));
       });
     });
+  });
+});
+
+describe('the Grade tab', () => {
+  const openGrade = () =>
+    render(
+      <MemoryRouter initialEntries={['/outfits?tab=grade']}>
+        <OutfitsPage apiUrl="http://api.test" />
+      </MemoryRouter>,
+      { wrapper: ServerData }
+    );
+  afterEach(() => {
+    currentUser.canGrade = false;
+  });
+
+  it('is there for someone who can grade', async () => {
+    currentUser.canGrade = true;
+    stubServer({ ...baseReplies(), 'GET /api/past-outfits': { body: [] } });
+    openGrade();
+    expect(await screen.findByText('Nothing to grade yet')).toBeTruthy();
+  });
+
+  it('is hidden from everyone else, also when they open its address', async () => {
+    const fetchMock = stubServer(baseReplies());
+    openGrade();
+    expect(await screen.findByRole('button', { name: 'Make 5 outfits' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Grade' })).toBeNull();
+    expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/api/past-outfits'))).toBe(false);
   });
 });

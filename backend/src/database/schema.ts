@@ -25,6 +25,7 @@ const TABLES: Record<string, Columns> = {
     suggestions_dismissed_at: 'TEXT',
     pictures_per_day: 'INTEGER',
     outfit_generations_per_day: 'INTEGER',
+    can_grade: 'BOOLEAN NOT NULL DEFAULT FALSE',
   },
   user_profiles: {
     user_id: `TEXT PRIMARY KEY ${OWNER}`,
