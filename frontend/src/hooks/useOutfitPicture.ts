@@ -4,7 +4,7 @@ import { SAVED_OUTFITS } from './useSavedOutfits';
 
 interface OutfitPicture {
   imageUrl: string;
-  /** An item, its photo or the person's body details changed since, or a photo was not used. */
+  /** An item, its photo or the person's body details or their choice between a mannequin and themselves changed since, or a photo was not used. */
   isOutdated: boolean;
   /** Titles of the items that were copied from their photo. */
   drawnFromPhotos: string[];
@@ -22,7 +22,7 @@ export async function requestPicture(itemIds: string[], redraw: boolean): Promis
   return answer;
 }
 
-/** The outfit on a mannequin. The server makes the picture the first time, and opens the saved one after that. */
+/** The outfit, drawn by AI or on the user. The server makes the picture the first time, and opens the saved one after that. */
 export function useOutfitPicture(itemIds: string[]) {
   const queryClient = useQueryClient();
   const { mutate, data, error, isPending } = useMutation({

@@ -9,9 +9,10 @@ import ComfortFields from './ComfortFields';
 import SaveStatus from './SaveStatus';
 import StyleFields from './StyleFields';
 import StyleRules from './StyleRules';
+import VisualizeFields from './VisualizeFields';
 import './TabBar.css';
 
-const TABS = ['Style', 'Comfort', 'Body', 'Attributes', 'Rules'] as const;
+const TABS = ['Style', 'Comfort', 'Body', 'Attributes', 'Visualize', 'Rules'] as const;
 type Tab = (typeof TABS)[number];
 
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
@@ -41,6 +42,7 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({ saved, onSave, apiUrl }) => {
     Comfort: <ComfortFields {...fields} onSaveCity={city => saveAlone({ city })} />,
     Body: <BodyFields {...fields} />,
     Attributes: <AppearanceFields {...fields} />,
+    Visualize: <VisualizeFields {...fields} apiUrl={apiUrl} />,
     Rules: <StyleRules apiUrl={apiUrl} />,
   };
 

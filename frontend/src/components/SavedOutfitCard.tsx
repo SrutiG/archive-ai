@@ -27,7 +27,7 @@ const SavedOutfitCard: React.FC<SavedOutfitCardProps> = ({ outfit, pieces, onOpe
             <img
               className="SavedOutfitCard__picture"
               src={new URL(outfit.pictureUrl, apiUrl).href}
-              alt="The outfit on a mannequin"
+              alt="The outfit, drawn by AI"
               loading="lazy"
             />
           )}

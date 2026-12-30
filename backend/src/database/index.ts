@@ -10,6 +10,7 @@ export * from './listingMatches';
 export * from './outfitPictures';
 export * from './outfits';
 export * from './outfitComparisons';
+export * from './ownPhotos';
 export * from './paidCalls';
 export * from './pieceSuggestions';
 export * from './profiles';

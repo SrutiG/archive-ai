@@ -8,6 +8,8 @@ interface GeneratedOutfitsHeaderProps {
   undrawnCount: number;
   /** New pictures the user can still make today. Undefined until that is known. */
   picturesLeft?: number;
+  /** Whether new pictures show the user, and not a mannequin. */
+  isOnMe: boolean;
   onDrawAll: () => void;
 }
 
@@ -15,6 +17,7 @@ const GeneratedOutfitsHeader: React.FC<GeneratedOutfitsHeaderProps> = ({
   count,
   undrawnCount,
   picturesLeft,
+  isOnMe,
   onDrawAll,
 }) => (
   <header className="GeneratedOutfitsHeader">
@@ -22,7 +25,7 @@ const GeneratedOutfitsHeader: React.FC<GeneratedOutfitsHeaderProps> = ({
     {picturesLeft !== undefined && (
       <div className="GeneratedOutfitsHeader__pictures">
         {undrawnCount > 1 && picturesLeft >= undrawnCount && (
-          <Button variant="secondary" onClick={onDrawAll}>See them all on a mannequin</Button>
+          <Button variant="secondary" onClick={onDrawAll}>{isOnMe ? 'See them all on me' : 'See them all on a mannequin'}</Button>
         )}
         <p>{describePicturesLeft(picturesLeft)}</p>
       </div>

@@ -21,6 +21,7 @@ const OTHER_FIELDS = [
   'hairColor',
   'hairTexture',
   'hairLength',
+  'visualizeOn',
   'skinColor',
   'skinUndertone',
 ] as const;

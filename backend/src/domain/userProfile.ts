@@ -1,5 +1,8 @@
 import type { ShopSection } from './shopSection';
 
+/** Who wears the outfit in a picture. */
+export type Figure = 'mannequin' | 'me';
+
 export interface UserProfile {
   height?: number; // in inches or cm
   weight?: number; // in lbs or kg
@@ -28,6 +31,7 @@ export interface UserProfile {
   hairColor?: string;
   hairTexture?: string;
   hairLength?: string;
+  visualizeOn?: Figure; // The mannequin when it is empty
   skinColor?: string;
   skinUndertone?: string;
 }

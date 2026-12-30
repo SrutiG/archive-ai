@@ -13,6 +13,7 @@ import itemRoutes from './routes/items';
 import listingMatchRoutes from './routes/listingMatches';
 import outfitComparisonRoutes from './routes/outfitComparisons';
 import outfitRoutes from './routes/outfits';
+import ownPhotoRoutes from './routes/ownPhotos';
 import pastOutfitRoutes from './routes/pastOutfits';
 import pieceSuggestionRoutes from './routes/pieceSuggestions';
 import productRoutes from './routes/products';
@@ -35,6 +36,7 @@ export const SIGNED_IN_ROUTES: Array<[path: string, router: Router]> = [
   ['/api/past-outfits', pastOutfitRoutes],
   ['/api/style-rules', styleRuleRoutes],
   ['/api/user/profile', profileRoutes],
+  ['/api/user/photos', ownPhotoRoutes],
   ['/api/explore', exploreRoutes],
   ['/api/weather', weatherRoutes],
 ];

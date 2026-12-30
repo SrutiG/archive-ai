@@ -24,14 +24,16 @@ const SAVED = {
   stylePreferences: 'Minimal',
 };
 
+const NO_PHOTOS = { 'GET /api/user/photos': { body: { photos: [], pictureCount: 0 } } };
 const NO_RULES = { 'GET /api/style-rules': { body: [] }, 'GET /api/items': { body: [] } };
 
-type Tab = 'Style' | 'Comfort' | 'Body' | 'Attributes' | 'Rules';
+type Tab = 'Style' | 'Comfort' | 'Body' | 'Attributes' | 'Visualize' | 'Rules';
 const openTab = (name: Tab) => userEvent.click(screen.getByRole('tab', { name }));
 
 const openProfile = async (tab: Tab, replies: Parameters<typeof stubServer>[0] = {}) => {
   const fetchMock = stubServer({
     ...NO_RULES,
+    ...NO_PHOTOS,
     'GET /api/user/profile': { body: SAVED },
     'POST /api/user/profile': { body: SAVED },
     ...replies,
@@ -65,7 +67,8 @@ describe('ProfilePage', () => {
     await userEvent.keyboard('{ArrowLeft}');
     expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Rules');
     await userEvent.keyboard('{ArrowLeft}');
-    expect(document.activeElement?.textContent).toBe('Attributes');
+    expect(document.activeElement?.textContent).toBe('Visualize');
+    await userEvent.keyboard('{ArrowLeft}');
     screen.getByRole('group', { name: 'Skin tone' });
     expect(screen.queryByRole('group', { name: 'Styles you like' })).toBeNull();
   });

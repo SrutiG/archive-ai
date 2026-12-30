@@ -343,6 +343,8 @@ export interface UserProfile {
   hairColor?: string;
   hairTexture?: string;
   hairLength?: string;
+  /** Who wears the outfits in pictures. The mannequin when it is empty. */
+  visualizeOn?: 'mannequin' | 'me';
   skinColor?: string;
   skinUndertone?: string;
 }

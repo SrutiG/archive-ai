@@ -143,7 +143,7 @@ interface PictureQuestionProps {
 
 const PictureQuestion: React.FC<PictureQuestionProps> = ({ imageUrl, grade, onChange }) => (
   <div className="GradeForm__picture">
-    <img src={imageUrl} alt="The outfit on a mannequin" />
+    <img src={imageUrl} alt="The outfit, drawn by AI" />
     <ChoiceChips
       name="picture"
       label="Does the picture show the outfit right?"

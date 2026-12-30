@@ -15,6 +15,7 @@ export type AIErrorCode =
   | 'timeout'
   | 'bad_response'
   | 'daily_limit'
+  | 'refused'
   | 'unavailable';
 
 const USER_MESSAGES: Record<AIErrorCode, string> = {
@@ -26,6 +27,7 @@ const USER_MESSAGES: Record<AIErrorCode, string> = {
   timeout: 'The AI service took too long to respond. Please try again.',
   bad_response: 'The AI service returned an answer we could not use. Please try again.',
   daily_limit: 'The app has used all of its AI requests for today. Please try again tomorrow.',
+  refused: 'The AI service refused to make this. That can happen when clothes are sheer or show a lot of skin.',
   unavailable: 'The AI service is unavailable right now. Please try again.',
 };
 
@@ -44,6 +46,7 @@ export class AIServiceError extends Error {
     if (this.code === 'timeout') return 504;
     if (this.code === 'bad_response') return 502;
     if (this.code === 'daily_limit') return 429;
+    if (this.code === 'refused') return 422;
     return 503;
   }
 }
@@ -100,6 +103,7 @@ export function toAIServiceError(error: unknown): AIServiceError {
     code = 'timeout';
   } else if (error instanceof OpenAI.APIError) {
     if (error.status === 401 || error.status === 403) code = 'auth';
+    else if (error.code === 'moderation_blocked') code = 'refused';
     else if (error.status === 404) code = 'model_unavailable';
     else if (error.status === 429) code = error.type === 'insufficient_quota' ? 'quota' : 'rate_limited';
   }

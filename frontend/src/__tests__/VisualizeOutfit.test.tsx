@@ -14,7 +14,7 @@ const signed = (name: string) => `https://storage.test/${name}`;
 const renderButton = () =>
   render(<VisualizeOutfit itemIds={['1', '2']} apiUrl="http://api.test" />, { wrapper: ServerData });
 const visualize = async () => userEvent.click(screen.getByRole('button', { name: 'Visualize' }));
-const shownPicture = async () => (await screen.findByRole<HTMLImageElement>('img', { name: /mannequin/ })).src;
+const shownPicture = async () => (await screen.findByRole<HTMLImageElement>('img', { name: /drawn by AI/ })).src;
 
 afterEach(cleanup);
 

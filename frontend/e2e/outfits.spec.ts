@@ -17,7 +17,7 @@ test('generates an outfit, saves it and grades it', async ({ page }) => {
   await expect(page.getByText('Light on top and darker below.')).toBeVisible();
 
   await page.getByRole('button', { name: 'See it on a mannequin' }).click();
-  const newPicture = page.getByRole('img', { name: 'The outfit on a mannequin' });
+  const newPicture = page.getByRole('img', { name: 'The outfit, drawn by AI' });
   await expect(newPicture).toBeVisible();
   await page.reload();
   await expect(newPicture).toBeVisible();
@@ -39,14 +39,14 @@ test('generates an outfit, saves it and grades it', async ({ page }) => {
   await expect(dialog).toContainText('Lunch in the park. Easy, familiar combinations. 70°F');
 
   await dialog.getByRole('button', { name: 'Open picture' }).click();
-  const visualize = page.getByRole('dialog', { name: 'Your outfit on a mannequin' });
-  const picture = visualize.getByRole('img', { name: 'The outfit on a mannequin' });
+  const visualize = page.getByRole('dialog', { name: 'Picture of your outfit' });
+  const picture = visualize.getByRole('img', { name: 'The outfit, drawn by AI' });
   await expect(picture).toBeVisible();
   expect(await picture.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBe(1);
 
   await visualize.getByRole('button', { name: 'Close' }).click();
   await dialog.getByRole('button', { name: 'Close' }).click();
-  await expect(savedOutfit.getByRole('img', { name: 'The outfit on a mannequin' })).toBeVisible();
+  await expect(savedOutfit.getByRole('img', { name: 'The outfit, drawn by AI' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Grade' }).click();
   await expect(page.getByText('1 of 1.')).toBeVisible();

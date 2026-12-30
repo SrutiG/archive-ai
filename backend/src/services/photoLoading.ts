@@ -14,7 +14,7 @@ const TIMEOUT_WHILE_WAITING_MS = 5_000;
 const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
 
 /** The item's own photo, from our storage or from the shop's site. Throws when it cannot be opened. */
-export async function loadPhoto(item: WardrobeItem): Promise<Buffer> {
+export async function loadPhoto(item: Pick<WardrobeItem, 'imageUrl'>): Promise<Buffer> {
   const [{ imageUrl }] = await withPhotoLinks([item]);
   if (!imageUrl) {
     throw new Error('The photo has no link');

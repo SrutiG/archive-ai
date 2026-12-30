@@ -3,6 +3,7 @@ import { bodyOutline } from './bodyOutline';
 import { hemPosition, isTooShortToTuck } from './hemPosition';
 import { readLayerOrder } from './layerOrder';
 import type { WornPiece } from './outfit';
+import { describePersonInPicture, type OwnPhoto } from './ownPhoto';
 import type { WardrobeItem } from './wardrobeItem';
 
 export interface OutfitPicture {
@@ -18,6 +19,8 @@ export interface OutfitToDraw {
   body: BodyInPicture;
   /** From `describeHair`. The mannequin has none without it. */
   hair?: string;
+  /** Photos of the user, the full-length one first. With them, the outfit is drawn on the user and not on a mannequin. */
+  ownPhotos?: OwnPhoto[];
   /** Why the stylist chose it. Often the only place that says how a piece is worn, such as back to front. */
   justification?: string;
   /** What the stylist said about wearing it, which the user reads next to the picture. */
@@ -45,17 +48,18 @@ export function canBeDrawn(item: WardrobeItem): boolean {
 export const inFixedOrder = (items: WardrobeItem[]): WardrobeItem[] => [...items].sort((a, b) => (a.id < b.id ? -1 : 1));
 
 /**
- * What makes a picture out of date when it changes: the details of the pieces, which photos, the person's body and
- * hair, and the styling suggestions. A piece's photo counts when its address is in `photoUrls`.
+ * What makes a picture out of date when it changes: the details of the pieces, which photos, the person's body,
+ * hair and own photos, and the styling suggestions. A piece's photo counts when its address is in `photoUrls`.
  */
 export function describeSources(outfit: OutfitToDraw, photoUrls: string[]): string {
-  const { pieces, body, hair, stylingSuggestions } = outfit;
+  const { pieces, body, hair, ownPhotos, stylingSuggestions } = outfit;
   const person = describeBody(body);
   return [
     ...inFixedOrder(pieces).map(piece => [describePiece(piece), ...notesOn(piece, outfit)].join(' ')),
     photoUrls.length > 0 && `Photos: ${[...photoUrls].sort().join(' ')}`,
     person && `Body: ${person}`,
     hair && `Hair: ${hair}`,
+    ownPhotos && `Drawn on: ${ownPhotos.map(({ imageUrl }) => imageUrl).join(' ')}`,
     stylingSuggestions.length > 0 && `Styling: ${stylingSuggestions.join(' ')}`,
   ]
     .filter(Boolean)
@@ -114,9 +118,9 @@ function lengthNote(item: WardrobeItem, body: BodyInPicture): string | undefined
   return hem ? `On this person it ends ${hem}.` : undefined;
 }
 
-/** `withPhotos` are the pieces whose photos are sent along, in the order they are sent. The outline of the body goes after them. */
+/** `withPhotos` are the pieces whose photos are sent along, in the order they are sent. The user's own photos or the outline of the body go after them. */
 export function outfitPicturePrompt(outfit: OutfitToDraw, withPhotos: WardrobeItem[]): string {
-  const { pieces, body, hair } = outfit;
+  const { pieces, body, ownPhotos } = outfit;
   // The words are left out for these: "combat boots" put laces on boots whose photo showed none
   const describe = (item: WardrobeItem) => {
     const photoNumber = withPhotos.indexOf(item) + 1;
@@ -133,10 +137,8 @@ export function outfitPicturePrompt(outfit: OutfitToDraw, withPhotos: WardrobeIt
       : '';
 
   return (
-    'Studio product picture of one outfit on a full-length shop mannequin, plain matte light gray, with a smooth ' +
-    `head that has no face${hair ? '' : ' or hair'}. Seen from the front, standing straight, whole from head to shoes. ` +
-    'Plain light warm gray background and soft even light. No person, text or logo. ' +
-    `${describeMannequin(body)}${hair ? describeMannequinHair(hair) : ''}${describeStyling(outfit)}${showsPantsUnderSkirt(pieces) ? PANTS_UNDER_SKIRT : ''}Layer the pieces the way they would really be worn, and leave none out. ${describeOuterwear(outfit)}\n\n` +
+    (ownPhotos ? describePersonInPicture(ownPhotos, body, withPhotos.length + 1) : describeMannequin(outfit)) +
+    `${describeStyling(outfit)}${showsPantsUnderSkirt(pieces) ? PANTS_UNDER_SKIRT : ''}Layer the pieces the way they would really be worn, and leave none out. ${describeOuterwear(outfit)}\n\n` +
     'The outfit is exactly the pieces below. Some notes name other clothes that a piece goes with, or occasions ' +
     `to wear it. Do not draw those. ${photoRules}\n\n${inFixedOrder(pieces).map(describe).join('\n')}`
   );
@@ -151,7 +153,13 @@ function describeOuterwear(outfit: OutfitToDraw): string {
   return `Leave the outerwear open, so that the pieces under it can be seen${exception}.`;
 }
 
-function describeMannequin(body: BodyInPicture): string {
+const describeMannequin = ({ body, hair }: OutfitToDraw): string =>
+  'Studio product picture of one outfit on a full-length shop mannequin, plain matte light gray, with a smooth ' +
+  `head that has no face${hair ? '' : ' or hair'}. Seen from the front, standing straight, whole from head to shoes. ` +
+  'Plain light warm gray background and soft even light. No person, text or logo. ' +
+  `${describeMannequinBody(body)}${hair ? describeMannequinHair(hair) : ''}`;
+
+function describeMannequinBody(body: BodyInPicture): string {
   const person = describeBody(body);
   if (!person) {
     return '';
@@ -190,6 +198,8 @@ const stylistWords = ({ justification, stylingSuggestions }: OutfitToDraw): stri
 
 const asSentence = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`);
 
+const figureIn = ({ ownPhotos }: OutfitToDraw): string => (ownPhotos ? 'person' : 'mannequin');
+
 const howWorn = ({ id }: WardrobeItem, { worn = [] }: OutfitToDraw): string | undefined =>
   worn.find(({ itemId }) => itemId === id)?.how;
 
@@ -202,7 +212,7 @@ function wornNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined 
     ['Tops', 'Outerwear'].includes(item.category) && ONE_ARM_IN.test(how) && ONE_BARE_SHOULDER,
     item.category === 'Outerwear' && TIED_BY_SLEEVES.test(how) && HANGS_FROM_THE_WAIST,
   ].filter(Boolean);
-  return `On this mannequin it is worn like this, and not the way its photo or type suggests: ${asSentence(how)} ${notes.join('')}It may cover other pieces.`;
+  return `On this ${figureIn(outfit)} it is worn like this, and not the way its photo or type suggests: ${asSentence(how)} ${notes.join('')}It may cover other pieces.`;
 }
 
 const OVER_CLOSED_OUTERWEAR = /\b(over|around|behind|front of|outside) (the|a|your) closed,?( [\w-]+){0,5} (coat|jacket|trench|parka|puffer|blazer)\b/i;
@@ -311,7 +321,7 @@ const buttonsDownTheFront = ({ subCategory, title }: WardrobeItem): boolean =>
 function backToFrontNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined {
   const words = howWorn(item, outfit) ?? (buttonsDownTheFront(item) ? stylistWords(outfit) : '');
   return BACK_TO_FRONT.test(words)
-    ? 'It is worn back to front, so its buttons and neck opening are on the back of the mannequin and cannot be seen. ' +
+    ? `It is worn back to front, so its buttons and neck opening are on the back of the ${figureIn(outfit)} and cannot be seen. ` +
         'The front is its plain back panel, one closed piece of fabric from the neck to the hem, with no opening. It covers ' +
         'what is under it, which only shows as far as the fabric is see-through. A photo shows the side that is now ' +
         'behind: take only the color, fabric and fit from it.'

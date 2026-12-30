@@ -45,7 +45,7 @@ function idsToDraw(outfit: GeneratedOutfit, items: WardrobeItem[]): string[] | u
   return itemIds.length === pieces.length ? itemIds : undefined;
 }
 
-/** A set of outfits, and their pictures on a mannequin. */
+/** A set of outfits, and their pictures. */
 const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
   outfits,
   items,
@@ -73,6 +73,7 @@ const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
       <OutfitPictureSpace
         picture={pictures.find(itemIds)}
         itemIds={itemIds}
+        isOnMe={pictures.isOnMe}
         canDraw={pictures.remaining !== 0}
         onDraw={() => pictures.draw([itemIds])}
         apiUrl={apiUrl}
@@ -118,6 +119,7 @@ const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
       <GeneratedOutfitsHeader
         count={outfits.length}
         undrawnCount={undrawn.length}
+        isOnMe={pictures.isOnMe}
         picturesLeft={pictures.remaining}
         onDrawAll={() => pictures.draw(undrawn)}
       />

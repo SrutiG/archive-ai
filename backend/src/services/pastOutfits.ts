@@ -102,7 +102,7 @@ export async function gradePicture(
   if (typeof form.isRight !== 'boolean') {
     throw new RequestError(400, 'Say if the picture shows the outfit right.');
   }
-  if (!(await db.getOutfitPictures(userId)).some(({ id }) => id === pictureId)) {
+  if (!(await getSavedPictures(userId)).some(({ id }) => id === pictureId)) {
     throw new RequestError(404, 'Picture not found');
   }
   const grade: PictureGrade = { isRight: form.isRight, problems: form.isRight ? [] : parseStringList(form.problems) };

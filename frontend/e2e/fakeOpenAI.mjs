@@ -18,5 +18,5 @@ const picture = {
 createServer((request, response) => {
   request.resume();
   response.setHeader('Content-Type', 'application/json');
-  response.end(JSON.stringify(request.url.endsWith('/images/generations') ? picture : answer));
+  response.end(JSON.stringify(/\/images\/(generations|edits)$/.test(request.url) ? picture : answer));
 }).listen(process.env.PORT);
