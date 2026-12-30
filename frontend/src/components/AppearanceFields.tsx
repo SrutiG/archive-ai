@@ -23,7 +23,7 @@ const AppearanceFields: React.FC<ProfileFieldsProps> = ({ profile, onChange }) =
     <ChoiceChips
       name="hairLength"
       label="Hair length"
-      hint="How long it looks when it is dry, so curls count as they fall."
+      hint="How long it looks when it is dry. Visualize draws your hair on the mannequin, so these hair answers are sent to OpenAI."
       choices={HAIR_LENGTHS}
       value={profile.hairLength}
       onChange={hairLength => onChange({ hairLength })}
