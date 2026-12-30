@@ -84,8 +84,9 @@ export const COMBINATIONS: Idea[] = [
     name: 'a leather jacket under a long coat',
     how: 'the leather jacket or blazer under the long coat, both open so that both show, over a sweater',
     boldness: 'balanced',
-    from: 25,
-    to: 50,
+    // Both are open, so it is not for the cold
+    from: 40,
+    to: 55,
     suits: item => (item.subCategory === 'Jacket' || isBlazer(item)) && hasFabric(item, ['leather', 'suede']),
     goesWith: coat =>
       coat.category === 'Outerwear' && coat.warmth === 'warm' && hasShape(coat, ...LONG_COAT) && !hasFabric(coat, ['leather', 'suede']),
@@ -93,7 +94,7 @@ export const COMBINATIONS: Idea[] = [
   {
     name: 'sheer sleeves under short ones',
     how: 'the sheer sleeves showing under the short ones, with the top one closed over the chest',
-    boldness: 'balanced',
+    boldness: 'surprise',
     from: 50,
     to: 75,
     suits: item => isTop(item) && isSheer(item) && item.layering !== 'alone' && item.fit === 'slim' && hasShape(item, 'long-sleeve'),
@@ -111,7 +112,7 @@ export const COMBINATIONS: Idea[] = [
   {
     name: 'a longer jacket under a short coat',
     how: 'the longer, slimmer jacket under the short, roomy coat, so that its hem hangs out below',
-    boldness: 'bold',
+    boldness: 'balanced',
     from: 10,
     to: 50,
     suits: item =>

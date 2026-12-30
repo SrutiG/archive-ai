@@ -40,15 +40,25 @@ const OUTFITS_BEFORE_AN_IDEA_IS_FRESH = 40;
 const OUTFITS_BEFORE_AN_IDEA_RETURNS = 15;
 /** What was a surprise the first time is not one the fourth time. */
 const TIMES_UNTIL_FAMILIAR = 3;
-/** Enough to add variety, and few enough that a surprise set stays surprising. */
-const SHARE_MUCH_MILDER = 1 / 3;
+/**
+ * A person who asks for a surprise wants to see milder ideas too, with something added to them. By freshness alone, there
+ * would be none until they had seen all the bold ones.
+ */
+const SHARE_MILDER = 1 / 3;
 const FROM_MILD_TO_BOLD: IdeaBoldness[] = ['balanced', 'bold', 'surprise'];
+
+interface Choice {
+  way: WayToWear;
+  /** Capped, so that everything seen long ago is as good as new. */
+  outfitsSince: number;
+  /** By two steps, such as a balanced idea in a surprise set. */
+  isMuchMilder: boolean;
+}
 
 /**
  * Up to `count` ideas that this wardrobe and the weather allow, none bolder than asked. Those that the person has not
- * seen for longest come first, then those as bold as asked. Much milder ones are limited, and the AI is told to add
- * something to them. It does not look for ideas by itself: asked to wear a piece in another way, it did so in none of
- * 134 outfits.
+ * seen for longest come first. The AI does not look for ideas by itself: asked to wear a piece in another way, it did so
+ * in none of 134 outfits.
  */
 export function pickWaysToWear(occasion: Occasion, count: number): WayToWear[] {
   const howFarBelow = ({ boldness }: Idea) => FROM_MILD_TO_BOLD.indexOf(occasion.boldness) - FROM_MILD_TO_BOLD.indexOf(boldness);
@@ -56,7 +66,7 @@ export function pickWaysToWear(occasion: Occasion, count: number): WayToWear[] {
     const pieces = howFarBelow(idea) >= 0 ? findPieces(idea, occasion) : [];
     return pieces.length > 0 ? [{ idea, pieces }] : [];
   });
-  const choices = possible.map(({ idea, pieces }) => {
+  const choices = possible.map(({ idea, pieces }): Choice => {
     const sightings = findSightings(idea, occasion);
     const isFamiliar = sightings.length >= TIMES_UNTIL_FAMILIAR;
     return {
@@ -74,19 +84,25 @@ export function pickWaysToWear(occasion: Occasion, count: number): WayToWear[] {
   const ranked = shuffle(choices)
     .toSorted((a, b) => b.outfitsSince - a.outfitsSince || Number(b.way.isBoldEnough) - Number(a.way.isBoldEnough))
     .filter(({ way: { name } }, index, all) => all.findIndex(({ way }) => way.name === name) === index);
-  const muchMilder = ranked.filter(({ isMuchMilder }) => isMuchMilder);
-  const bolder = ranked.filter(({ isMuchMilder }) => !isMuchMilder);
-  const rested = bolder.filter(({ outfitsSince }) => outfitsSince >= OUTFITS_BEFORE_AN_IDEA_RETURNS);
-  const muchMilderWanted = Math.max(
-    Math.round(count * SHARE_MUCH_MILDER),
-    // In the cold there are few bold ideas, and a mild one that they have not seen beats the same bold one again
-    Math.min(Math.floor(count / 2), count - rested.length),
-    count - bolder.length
-  );
-  return ranked
-    .filter(choice => !choice.isMuchMilder || muchMilder.indexOf(choice) < muchMilderWanted)
-    .slice(0, count)
+  // Shuffled, because the last ones are only spares
+  return shuffle(mixLevels(ranked, count))
+    .toSorted((a, b) => b.outfitsSince - a.outfitsSince)
     .map(({ way }) => way);
+}
+
+/** Mostly ideas as bold as asked, with some milder ones. */
+function mixLevels(ranked: Choice[], count: number): Choice[] {
+  const isRested = ({ outfitsSince }: Choice) => outfitsSince >= OUTFITS_BEFORE_AN_IDEA_RETURNS;
+  const boldEnough = ranked.filter(({ way }) => way.isBoldEnough);
+  const muchMilder = ranked.filter(({ isMuchMilder }) => isMuchMilder);
+  const milder = ranked.filter(choice => !choice.way.isBoldEnough && muchMilder.indexOf(choice) < Math.floor(count / 2));
+  const milderWanted = Math.max(
+    Math.round(count * SHARE_MILDER),
+    // In the cold there are few bold ideas, and a mild one that they have not seen beats the same bold one again
+    Math.min(count - boldEnough.filter(isRested).length, milder.filter(isRested).length)
+  );
+  const mixed = [...boldEnough.slice(0, count - milderWanted), ...milder.slice(0, milderWanted)];
+  return [...mixed, ...ranked.filter(choice => !mixed.includes(choice))].slice(0, count);
 }
 
 /** The other ways to wear a piece that suit the weather and that they saw lately, whichever piece it was. */
@@ -97,12 +113,23 @@ export function nameWaysSeenLately(occasion: Occasion): string[] {
   return [...new Set(seenLately.map(({ name }) => name))];
 }
 
+/** What to do with each piece, followed by the steps when it is an idea that needs them. */
+export function explainWorn(pieces: Array<{ how: string; item: WardrobeItem }>): string[] {
+  const all = pieces.map(({ how, item }) => OTHER_WAYS.find(way => way.seenAs.test(how) && way.suits(item))?.steps);
+  return pieces.map(({ how, item }, index) => {
+    const steps = all[index];
+    // Two belts or cardigans can share an idea
+    return `${item.title}: ${steps && all.indexOf(steps) === index ? `${how.replace(/[.\s]*$/, '')}. ${steps}` : how}`;
+  });
+}
+
 const isOtherWay = (idea: Idea | OtherWay): idea is OtherWay => 'seenAs' in idea;
 
 /** Those that suit the weather and the person's taste. */
 function findIdeas({ prompt = '', onlyLikesBlack }: Occasion): Array<Idea | OtherWay> {
   const fahrenheit = readFahrenheit(prompt) ?? USUAL_FAHRENHEIT;
   return [...OTHER_WAYS, ...COMBINATIONS]
+    .filter(({ onlyFor }) => !onlyFor || onlyFor.test(prompt))
     .filter(({ isColorful }) => !(isColorful && onlyLikesBlack))
     .filter(({ from = -Infinity, to = Infinity }) => fahrenheit >= from && fahrenheit <= to);
 }

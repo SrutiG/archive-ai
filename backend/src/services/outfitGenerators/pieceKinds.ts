@@ -1,4 +1,5 @@
 import type { WardrobeFabricOption, WardrobeItem, WardrobeSilhouetteOption } from '../../domain';
+import { isSkort } from '../../domain/outfitChecks';
 
 /** The boldness that someone can ask for and that an idea can meet. A safe outfit has none. */
 export type IdeaBoldness = 'balanced' | 'bold' | 'surprise';
@@ -7,9 +8,10 @@ export interface Idea {
   /** Ideas that look alike have the same one, and count as one idea when someone has seen them. */
   name: string;
   how: string;
+  /** How to do it, step by step, for the person. The AI does not see it, and it is shown exactly as written here. */
+  steps?: string;
   /**
-   * How it looks from across a room, by itself and with plain pieces around it. A styling trick is balanced, a layer or
-   * piece in an unexpected place is bold, and only one that turns a piece into something else is a surprise.
+   * From how bold a person rated a picture of it, from 1 to 10: balanced up to 4, bold for 5 and 6, and a surprise from 7.
    */
   boldness: IdeaBoldness;
   /** The temperatures that it suits, in °F. */
@@ -17,6 +19,8 @@ export interface Idea {
   to?: number;
   /** Left out for a person who only likes to wear black. */
   isColorful?: boolean;
+  /** Set when it only suits some plans. Looked for in the request. */
+  onlyFor?: RegExp;
   suits: (item: WardrobeItem) => boolean;
   /** One, unless the idea needs more pieces of the same kind. */
   piecesNeeded?: number;
@@ -55,6 +59,9 @@ export const isTop = ({ category }: WardrobeItem): boolean => category === 'Tops
 // "alone" pieces are left out of the ideas that need another top
 export const isShirt = (item: WardrobeItem): boolean =>
   isTop(item) && item.layering !== 'alone' && (item.subCategory === 'Button-Ups' || hasShape(item, 'collared'));
+/** A polo or a collared sweater does not open all the way down. */
+export const isButtonShirt = (item: WardrobeItem): boolean =>
+  isShirt(item) && !['Sweaters', 'Tees'].includes(item.subCategory ?? '') && !/\b(polo|popover|half[- ]button|sweater|sweatshirt)/i.test(item.title);
 export const isFittedTop = (item: WardrobeItem): boolean =>
   isTop(item) && item.layering !== 'alone' && item.layering !== 'under' && /\b(corset|bustier|cami(sole)?|tank)\b/i.test(item.title);
 export const isTee = (item: WardrobeItem): boolean =>
@@ -65,6 +72,10 @@ export const isSlimTop = (item: WardrobeItem): boolean => isTop(item) && ['secon
 /** Warm enough to be the only coat. A thick hoodie is outerwear too, but looks like a layer. */
 export const isWarmCoat = ({ category, warmth, title }: WardrobeItem): boolean =>
   category === 'Outerwear' && warmth === 'warm' && !/hoodie|sweatshirt/i.test(title);
+/** It closes with buttons all the way, so it can be turned around or tied. */
+export const isButtonCardigan = (item: WardrobeItem): boolean =>
+  isCardigan(item) && !/\bzip|open.front/i.test(`${item.title} ${item.description ?? ''}`);
+export const isPuffer = ({ title }: WardrobeItem): boolean => /puffer|\bdown\b|parka/i.test(title);
 export const isBlazer = ({ subCategory }: WardrobeItem): boolean => subCategory === 'Blazer';
 /** Joggers and leggings are often someone's only narrow pants. Under a skirt or a blazer they look like a stand-in for them. */
 export const isSportswear = ({ subCategory, formalities }: WardrobeItem): boolean =>
@@ -86,3 +97,11 @@ export function reaches({ description = '' }: WardrobeItem, centimeters: number)
 export const isSilkScarf = (item: WardrobeItem): boolean => isScarf(item) && Boolean(item.fabrics?.includes('silk'));
 export const isLongSkirt = (item: WardrobeItem): boolean => item.subCategory === 'Skirt' && hasShape(item, ...BELOW_THE_KNEE);
 export const isLongSheerSkirt = (item: WardrobeItem): boolean => isLongSkirt(item) && isSheer(item);
+export const isTurtleneck = (item: WardrobeItem): boolean => isKnit(item) && hasShape(item, 'turtleneck');
+/** Enough fabric to fall in folds. */
+export const isFullSkirt = (item: WardrobeItem): boolean =>
+  isLongSkirt(item) && !isSheer(item) && !isDelicate(item) && item.fit !== 'slim' && (isRoomy(item) || hasShape(item, 'a-line', 'fit-and-flare'));
+export const isShortSkirt = (item: WardrobeItem): boolean => item.subCategory === 'Skirt' && hasShape(item, 'mini', 'mid-thigh') && !isSkort(item);
+/** Long enough to button or tie around the body. */
+export const isLongShirt = (item: WardrobeItem): boolean => isButtonShirt(item) && hasShape(item, 'long-sleeve') && hasShape(item, ...TO_THE_HIP_OR_LONGER);
+export const isSkinnyBelt = ({ subCategory, title }: WardrobeItem): boolean => subCategory === 'Belt' && /skinny|thin|narrow/i.test(title);

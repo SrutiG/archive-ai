@@ -4,6 +4,7 @@ import type { WardrobeItem, WornPiece } from '../../domain';
 import { describeLayerOrder } from '../../domain/layerOrder';
 import { type GeneratedOutfit, type OutfitBrief, OutfitGenerator, type OutfitSet } from './outfitGenerator';
 import { buildStylistMessages } from './stylistPrompt';
+import { explainWorn } from './waysToWear';
 
 interface Tip {
   /** The numbers of the pieces that it mentions. */
@@ -82,7 +83,7 @@ function readOutfit({ worn = [], layers = [], items: numbers, reason, tips }: An
     reason,
     tips: [
       // First, because without them the person would not know that a piece is worn in another way
-      ...worn.map(({ item, how }) => `${itemAt(item).title}: ${how}`),
+      ...explainWorn(worn.map(({ item, how }) => ({ item: itemAt(item), how }))),
       ...describeLayers([...new Set(layers)].map(itemAt), items, wornPieces),
       ...tips.filter(canBeFollowed).map(({ tip }) => tip),
     ],
@@ -91,9 +92,9 @@ function readOutfit({ worn = [], layers = [], items: numbers, reason, tips }: An
 
 const isOnUpperBody = ({ category }: WardrobeItem): boolean => ['Tops', 'Dresses', 'Outerwear'].includes(category);
 
-/** Tied at the waist, knotted across the body or folded into a band, a piece is not a layer. */
+/** Tied at the waist, knotted across the body, or turned into a halter, a cape or a skirt, a piece is not a layer. */
 const IS_TIED_ON =
-  /\b(diagonal(ly)?|across (the|your) body|cummerbund|wide band|overskirt|(around|over) (the|your) (waist|hips|shoulders)|(tie|tied|knot|knotted)\b.*\b(sleeves|waist))\b/i;
+  /\b(diagonal(ly)?|across (the|your) body|cummerbund|wide band|overskirt|halter|strapless|poncho|(as|like) an? (\w+ )?(cape|hood|skirt)|under (the|your) arms|across (the|your) chest|(around|over) (the|your) (waist|hips|shoulders)|(tie|tied|knot|knotted)\b.*\b(sleeves|waist))\b/i;
 
 /** Written here and not by the AI, which leaves out a layer or says two things about the same one. */
 function describeLayers(layers: WardrobeItem[], items: WardrobeItem[], worn: WornPiece[]): string[] {
