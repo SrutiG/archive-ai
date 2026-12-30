@@ -20,6 +20,7 @@ interface PastOutfit {
   createdAt: string;
   prompt?: string;
   justification?: string;
+  /** With the hair tip, which is graded like the others. */
   stylingSuggestions: string[];
   grade?: OutfitGrade;
   /** The newest one, if there is any. */
@@ -51,11 +52,12 @@ export async function listPastOutfits(userId: string): Promise<PastOutfit[]> {
   // Oldest first, so that the latest one about the same outfit is kept
   const feedbackOn = new Map(feedback.reverse().map(entry => [outfitKey(entry.itemIds), entry]));
 
-  const outfits = shown.map(({ id, ...outfit }) => {
+  const outfits = shown.map(({ id, hairTip, ...outfit }) => {
     const entry = feedbackOn.get(outfitKey(outfit.itemIds));
     return {
       ...outfit,
       ...refresh(outfit),
+      stylingSuggestions: withHairTip(outfit.stylingSuggestions, hairTip),
       outfitId: id,
       grade: outfitGrades.get(id),
       picture: pictureOf.get(outfitKey(outfit.itemIds)),
@@ -68,6 +70,8 @@ export async function listPastOutfits(userId: string): Promise<PastOutfit[]> {
     .map(({ itemIds, createdAt, picture }) => ({ ...refresh({ itemIds }), createdAt, picture, stylingSuggestions: [] }));
   return [...outfits, ...others];
 }
+
+const withHairTip = (suggestions: string[], hairTip?: string): string[] => (hairTip ? [...suggestions, hairTip] : suggestions);
 
 async function loadGradablePictures(userId: string) {
   const [pictures, grades] = await Promise.all([getSavedPictures(userId), db.getPictureGrades(userId)]);
@@ -93,7 +97,7 @@ export async function gradeOutfit(userId: string, outfitId: string, form: GradeF
   const grade: OutfitGrade = {
     verdict: OUTFIT_VERDICTS.find(verdict => verdict === form.verdict),
     fitsRequest: typeof form.fitsRequest === 'boolean' ? form.fitsRequest : undefined,
-    unwantedSuggestions: outfit.stylingSuggestions.filter(suggestion => unwanted.includes(suggestion.trim())),
+    unwantedSuggestions: withHairTip(outfit.stylingSuggestions, outfit.hairTip).filter(suggestion => unwanted.includes(suggestion.trim())),
     note: parseText(form.note) || undefined,
   };
   const isEmpty = !grade.verdict && grade.fitsRequest === undefined && !grade.note && grade.unwantedSuggestions.length === 0;

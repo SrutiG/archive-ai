@@ -28,6 +28,8 @@ export interface UserProfile {
   hairColor?: string;
   hairTexture?: string;
   hairLength?: string;
+  hairTime?: string; // How long they want to spend on it
+  hairNotes?: string[]; // What a hair tip has to work with. Can end with something they typed
   skinColor?: string;
   skinUndertone?: string;
 }

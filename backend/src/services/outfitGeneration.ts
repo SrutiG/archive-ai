@@ -3,6 +3,7 @@ import * as db from '../database';
 import type { WardrobeItem } from '../domain';
 import { ignoreComfort, OUTFIT_COMFORTS, staysComfortable } from '../domain/comfort';
 import { findColdGaps, hasLayersForCold, isFreezing } from '../domain/coldWeather';
+import { findHairDetails } from '../domain/hair';
 import { leaveOutWarmPieces } from '../domain/hotWeather';
 import { canBeWornTogether, clothesIn, findMissingParts, includesShoes } from '../domain/outfitChecks';
 import { readPickedFahrenheit } from '../domain/requestedTemperature';
@@ -37,11 +38,12 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
   await saveOutfitSet(userId, { ...request, selectedItems: brief.selectedItems }, set);
   await recordClick(userId, clicksUsed);
   return {
-    outfits: outfits.map(({ items, worn, reason, tips }) => ({
+    outfits: outfits.map(({ items, worn, reason, tips, hairTip }) => ({
       items: items.map(item => item.title),
       worn,
       justification: reason,
       stylingSuggestions: tips,
+      hairTip,
     })),
     warning: [explainFewOutfits(outfits.length, allItems), warnAboutCold({ outfits, fahrenheit }, allItems)].filter(Boolean).join(' ') || undefined,
     clicksUsed,
@@ -68,12 +70,13 @@ async function saveOutfitSet(
   await db.insertShownOutfits(userId, outfits.map(toShownOutfit), { id, prompt });
 }
 
-const toShownOutfit = ({ items, worn, reason, tips }: GeneratedOutfit) => ({
+const toShownOutfit = ({ items, worn, reason, tips, hairTip }: GeneratedOutfit) => ({
   itemIds: items.map(item => item.id),
   pieces: items,
   worn,
   justification: reason,
   stylingSuggestions: tips,
+  hairTip,
 });
 
 /** What a generator gets for this request. Leaves out the clothes that the request or the person rules out. */
@@ -122,6 +125,7 @@ export async function loadTaste(userId: string): Promise<Taste> {
   return {
     stylePreferences: profile?.stylePreferences,
     tastePicks: describeTastePicks(profile ?? {}),
+    hair: findHairDetails(profile ?? {}),
     onlyLikesBlack: onlyLikesBlack(profile ?? {}),
     styleRules,
     savedOutfits,

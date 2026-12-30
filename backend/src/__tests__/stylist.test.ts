@@ -1,7 +1,7 @@
 import request from 'supertest';
 import * as db from '../database';
 import { app } from '../app';
-import type { OutfitComparison, OutfitFeedback, WardrobeItem } from '../domain';
+import type { OutfitComparison, OutfitFeedback, UserProfile, WardrobeItem } from '../domain';
 import { prepareBrief } from '../services/outfitGeneration';
 import { OUTFIT_GENERATORS, type OutfitBrief } from '../services/outfitGenerators';
 import { fakeCreateCompletion, queueAIResponse, resetFakeAI } from './fakeOpenAI';
@@ -233,6 +233,53 @@ describe('layers in the cold', () => {
 
   it('shows the lighter outfits when no other can be made', async () => {
     expect(await countAt(-20, twoLayers)).toEqual([2]);
+  });
+});
+
+describe('hair tips', () => {
+  const HEADING = '# Their hair';
+  const briefFor = async (profile: UserProfile) => {
+    const user = await createTestUser();
+    for (const owned of WARDROBE) await db.insertItem({ ...owned, id: `${user.id} ${owned.id}` }, user.id);
+    await db.upsertProfile(user.id, profile);
+    const brief = await prepareBrief(user.id, await db.getItemsByUser(user.id), {});
+    await cleanupTestUser(user.id);
+    return brief;
+  };
+  const styleOne = async (brief: OutfitBrief, hairTip: string | null) => {
+    queueAIResponse({ outfits: [{ items: [1, 3, 5], reason: 'It works.', tips: [], hairstyle: hairTip && 'low bun', hairTip }] });
+    return (await OUTFIT_GENERATORS.stylist.makeOutfits(brief)).outfits[0];
+  };
+
+  it('are based on what the profile says, and are kept apart from the other tips', async () => {
+    const brief = await briefFor({
+      hairColor: 'Black', hairTexture: 'Curly 3B', hairTime: 'Up to 10 minutes', hairNotes: ['Gets frizzy', 'never flat'],
+    });
+    const outfit = await styleOne(brief, 'Twist your curls at the nape. ');
+
+    expect(lastPrompt()).toContain(
+      `${HEADING}\nblack, curly (type 3B)\nTime they want to spend on it: up to 10 minutes\nWhat they say about it: Gets frizzy, never flat\n`
+    );
+    expect(outfit).toMatchObject({ tips: [], hairTip: 'Low bun: Twist your curls at the nape.' });
+  });
+
+  it('offer only hairstyles that suit the length and the time', async () => {
+    await styleOne(await briefFor({ hairTexture: 'Curly', hairTime: 'As little as possible' }), 'Pin one side back.');
+    const [, offered] = lastPrompt().split('# Hairstyles');
+    expect(offered).toContain('low side ponytail');
+    expect(offered).not.toContain('two low puffs');
+
+    resetFakeAI();
+    await styleOne(await briefFor({ hairLength: 'Very short' }), 'Pin one side back.');
+    const [, offeredForShortHair] = lastPrompt().split('# Hairstyles');
+    expect(offeredForShortHair).toContain('one side pinned back');
+    expect(offeredForShortHair).not.toContain('low bun');
+  });
+
+  it.each([['nothing', {}], ['only the color', { hairColor: 'Black' }]])('are not asked for when the profile has %s', async (_name, profile) => {
+    const outfit = await styleOne(await briefFor(profile), null);
+    expect(lastPrompt()).not.toContain(HEADING);
+    expect(outfit.hairTip).toBeUndefined();
   });
 });
 

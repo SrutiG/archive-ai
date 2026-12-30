@@ -93,7 +93,7 @@ function describeLike(isSaving: boolean, isKept: boolean): string {
   return isKept ? 'Liked and saved' : 'Like and save';
 }
 
-const StylistAdvice: React.FC<{ outfit: GeneratedOutfit }> = ({ outfit: { justification, stylingSuggestions } }) => (
+const StylistAdvice: React.FC<{ outfit: GeneratedOutfit }> = ({ outfit: { justification, stylingSuggestions, hairTip } }) => (
   <div className="GeneratedOutfitCard__advice">
     {justification && (
       <section>
@@ -109,6 +109,12 @@ const StylistAdvice: React.FC<{ outfit: GeneratedOutfit }> = ({ outfit: { justif
             <li key={suggestion}>{suggestion}</li>
           ))}
         </ul>
+      </section>
+    )}
+    {hairTip && (
+      <section>
+        <h4 className="ds-label">Hair</h4>
+        <p>{hairTip}</p>
       </section>
     )}
   </div>

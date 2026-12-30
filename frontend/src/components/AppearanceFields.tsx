@@ -1,8 +1,9 @@
 import React from 'react';
-import { APPEARANCE_DETAILS, HAIR_LENGTHS } from '../utils/appearanceChoices';
+import { APPEARANCE_DETAILS, HAIR_LENGTHS, HAIR_NOTES, HAIR_TIMES } from '../utils/appearanceChoices';
 import type { ProfileFieldsProps } from '../utils/profileFields';
 import ChoiceChips from './ChoiceChips';
 import HairTextureField from './HairTextureField';
+import MultiChoiceChips from './MultiChoiceChips';
 
 /** The Attributes tab. The code says appearance, because attributes are details of clothes here. */
 const AppearanceFields: React.FC<ProfileFieldsProps> = ({ profile, onChange }) => (
@@ -28,6 +29,23 @@ const AppearanceFields: React.FC<ProfileFieldsProps> = ({ profile, onChange }) =
       value={profile.hairLength}
       onChange={hairLength => onChange({ hairLength })}
       onClear={() => onChange({ hairLength: undefined })}
+    />
+    <ChoiceChips
+      name="hairTime"
+      label="Time for your hair"
+      hint="Each outfit comes with a hair tip that fits in this time."
+      choices={HAIR_TIMES}
+      value={profile.hairTime}
+      onChange={hairTime => onChange({ hairTime })}
+      onClear={() => onChange({ hairTime: undefined })}
+    />
+    <MultiChoiceChips
+      label="What is your hair like to style?"
+      hint="Pick any."
+      choices={HAIR_NOTES}
+      values={profile.hairNotes ?? []}
+      onChange={hairNotes => onChange({ hairNotes })}
+      otherPlaceholder="In your own words"
     />
   </div>
 );

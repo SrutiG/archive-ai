@@ -291,7 +291,7 @@ describe('outfits', () => {
 
   it("keeps the stylist's reason and suggestions with a saved outfit", async () => {
     const tee = await addItem('Black Tee', 'Tops');
-    const advice = { justification: 'Simple and sharp.', stylingSuggestions: ['Tuck it in, loosely.', 'Roll the sleeves.'], worn: [{ itemId: tee.id, how: 'back to front' }] };
+    const advice = { justification: 'Simple and sharp.', stylingSuggestions: ['Tuck it in, loosely.', 'Roll the sleeves.'], worn: [{ itemId: tee.id, how: 'back to front' }], hairTip: 'Wear it in a loose low bun.' };
     await call('post', '/api/outfits/save').send({ itemIds: [tee.id], prompt: 'Dinner', ...advice });
 
     const [saved] = (await call('get', '/api/outfits/saved')).body;
