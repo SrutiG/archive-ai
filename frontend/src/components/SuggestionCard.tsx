@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
-import { Button, Message } from '../design-system';
+import { Button, CloseButton, Message } from '../design-system';
 import type { SuggestedKind, Suggestions } from '../hooks/usePieceSuggestions';
 import { addPicks, countPieces, NO_ANSWER, picksFor, type KindAnswer } from '../utils/suggestedPieces';
 import SuggestedKindChoices from './SuggestedKindChoices';
@@ -71,9 +71,7 @@ const SuggestionCard: React.FC<SuggestionCardProps> = ({ suggestions, onNotOwned
 
   return (
     <section className="SuggestionCard" aria-label="Suggestions">
-      <button type="button" className="SuggestionCard__close" onClick={handleDismiss} aria-label="Dismiss suggestions">
-        ×
-      </button>
+      <CloseButton onClick={handleDismiss} label="Dismiss suggestions" />
       <h2>{headingFor(suggestions)}</h2>
       <p>{isOpen ? "Tap what you own, and we'll add it." : listKinds(suggestions.kinds)}</p>
       {isOpen && suggestions.kinds.map(kind => (

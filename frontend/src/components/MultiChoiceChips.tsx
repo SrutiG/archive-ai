@@ -44,7 +44,7 @@ const MultiChoiceChips: React.FC<MultiChoiceChipsProps> = ({
 
   return (
     <fieldset className="ChoiceChips" disabled={disabled}>
-      <legend>{label}</legend>
+      <legend className="ds-label">{label}</legend>
       {hint && <small>{hint}</small>}
       <div className="ChoiceChips__options">
         {choices.map(({ value, label: choiceLabel = value, swatch }) => {

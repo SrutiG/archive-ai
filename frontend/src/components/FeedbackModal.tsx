@@ -1,22 +1,20 @@
 import React, { useRef, useState } from 'react';
 import './FeedbackModal.css';
 import type { WardrobeItem } from '../App';
-import { Button, Heading, Message } from '../design-system';
-import ModalDialog from './ModalDialog';
+import { Button, Message } from '../design-system';
+import DialogWindow from './DialogWindow';
 import PhraseButtons from './PhraseButtons';
 import UncomfortablePiece, { type UncomfortableAnswer } from './UncomfortablePiece';
 
 const QUESTIONS = {
   like: {
     title: 'You like this outfit',
-    submitLabel: 'Save',
     label: 'What works?',
     example: 'The boots make the skirt look less formal',
     phrases: ['love the colors', 'love the shapes', 'feels like me', 'easy to wear', 'a good surprise'],
   },
   dislike: {
-    title: 'Dislike Outfit',
-    submitLabel: 'Submit Dislike',
+    title: 'You dislike this outfit',
     label: 'What was off? (Optional)',
     example: 'The shoes feel too heavy for this skirt',
     phrases: ['too plain', 'too much', 'too casual', 'too dressy', 'too warm', 'uncomfortable', "don't go together"],
@@ -49,7 +47,7 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
   const [feedbackText, setFeedbackText] = useState('');
   const [uncomfortable, setUncomfortable] = useState<UncomfortableAnswer>();
   const [error, setError] = useState<string | null>(null);
-  const { title, submitLabel } = QUESTIONS[type];
+  const { title } = QUESTIONS[type];
 
   const asksWhichPiece = type === 'dislike' && mentionsDiscomfort(feedbackText) && wornPieces.length > 0;
 
@@ -78,36 +76,24 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
   };
 
   return (
-    <ModalDialog label={title} className="modal-overlay" onRequestClose={handleClose}>
-      <div className="modal-content">
-        <div className="modal-header">
-          <Heading level={2}>{title}</Heading>
-          <button className="modal-close" onClick={handleClose} aria-label="Close">×</button>
+    <DialogWindow title={title} onRequestClose={handleClose}>
+      <p className="FeedbackModal__pieces">{outfitItems.join(' + ')}</p>
+      <form onSubmit={handleSubmit}>
+        <ReasonField type={type} text={feedbackText} onChange={setFeedbackText} />
+        {asksWhichPiece && (
+          <UncomfortablePiece pieces={wornPieces} answer={uncomfortable} onChange={setUncomfortable} apiUrl={apiUrl} />
+        )}
+        <div className="DialogWindow__actions">
+          {error && <Message tone="error" inline>{error}</Message>}
+          <Button type="button" variant="secondary" size="medium" onClick={handleClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" size="medium" disabled={type === 'like' && !feedbackText.trim()}>
+            Save
+          </Button>
         </div>
-        
-        <div className="modal-body">
-          <p className="modal-outfit-items">
-            {outfitItems.join(' + ')}
-          </p>
-          
-          <form onSubmit={handleSubmit}>
-            <ReasonField type={type} text={feedbackText} onChange={setFeedbackText} />
-            {asksWhichPiece && (
-              <UncomfortablePiece pieces={wornPieces} answer={uncomfortable} onChange={setUncomfortable} apiUrl={apiUrl} />
-            )}
-            {error && <Message tone="error" className="modal-error">{error}</Message>}
-            <div className="modal-actions">
-              <Button type="button" variant="secondary" size="medium" onClick={handleClose}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary" size="medium" disabled={type === 'like' && !feedbackText.trim()}>
-                {submitLabel}
-              </Button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </ModalDialog>
+      </form>
+    </DialogWindow>
   );
 };
 
@@ -140,7 +126,6 @@ const ReasonField: React.FC<ReasonFieldProps> = ({ type, text, onChange }) => {
         onChange={event => onChange(event.target.value)}
         placeholder={example}
         rows={3}
-        className="feedback-textarea"
       />
       <PhraseButtons label="Add words" phrases={phrases} onPick={addPhrase} />
     </div>

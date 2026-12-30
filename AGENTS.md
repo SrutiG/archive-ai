@@ -43,7 +43,7 @@ These files at the top of `backend/src` predate this layout and are being split 
 
 ## Frontend
 
-- Use the components in `src/design-system` before you write a new button, heading or divider.
+- Use the components in `src/design-system` before you write a new button, heading or divider. Its [README](frontend/src/design-system/README.md) has the rules for how things look. New windows use `DialogWindow`.
 - Call the API through `src/utils/api.ts`, which adds the login.
 - Pages arrange components. Move data loading into a hook, and a section with its own state into its own component.
 

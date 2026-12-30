@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import './SavedOutfitDialog.css';
-import { Button, Heading, Message } from '../design-system';
+import { Button, Message } from '../design-system';
 import type { SavedOutfit } from '../hooks/useSavedOutfits';
 import type { OutfitPiece } from '../utils/outfitPieces';
 import { formatSavedDate } from '../utils/savedDate';
+import DialogWindow from './DialogWindow';
 import SavedOutfitNotes from './SavedOutfitNotes';
 import StockPhotoImage from './StockPhotoImage';
 import VisualizeOutfit from './VisualizeOutfit';
@@ -18,16 +19,9 @@ interface SavedOutfitDialogProps {
 
 /** One saved outfit up close, with the name of each piece and what can be done with it. */
 const SavedOutfitDialog: React.FC<SavedOutfitDialogProps> = ({ outfit, pieces, onDelete, onClose, apiUrl }) => {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
   const itemIds = pieces.flatMap(({ item }) => item?.id ?? []);
-
-  useEffect(() => {
-    if (!dialogRef.current?.open) {
-      dialogRef.current?.showModal();
-    }
-  }, []);
 
   const handleDelete = async () => {
     if (!window.confirm('Are you sure you want to delete this saved outfit?')) return;
@@ -41,16 +35,8 @@ const SavedOutfitDialog: React.FC<SavedOutfitDialogProps> = ({ outfit, pieces, o
     }
   };
 
-  const handleClose = (event: React.SyntheticEvent<HTMLDialogElement>) => {
-    // React sends this event for the Visualize dialog inside this one too
-    if (event.target === event.currentTarget) {
-      onClose();
-    }
-  };
-
   return (
-    <dialog ref={dialogRef} className="SavedOutfitDialog" aria-label="Saved outfit" onClose={handleClose}>
-      <Heading level={2}>{formatSavedDate(outfit.createdAt)}</Heading>
+    <DialogWindow title={formatSavedDate(outfit.createdAt)} label="Saved outfit" size="large" onRequestClose={onClose}>
       <div className="SavedOutfitDialog__content">
         {outfit.pictureUrl && (
           <img
@@ -77,19 +63,16 @@ const SavedOutfitDialog: React.FC<SavedOutfitDialogProps> = ({ outfit, pieces, o
           <SavedOutfitNotes outfit={outfit} />
         </div>
       </div>
-      {deleteFailed && <Message tone="error" inline>We couldn't delete this outfit. Please try again.</Message>}
-      <footer>
-        <Button variant="secondary" size="small" onClick={handleDelete} disabled={deleting}>
+      <div className="DialogWindow__actions">
+        {deleteFailed && <Message tone="error" inline>We couldn't delete this outfit. Please try again.</Message>}
+        <Button variant="secondary" size="small" className="SavedOutfitDialog__delete" onClick={handleDelete} disabled={deleting}>
           {deleting ? 'Deleting...' : 'Delete'}
         </Button>
         {itemIds.length === pieces.length && (
           <VisualizeOutfit itemIds={itemIds} apiUrl={apiUrl} hasPicture={Boolean(outfit.pictureUrl)} />
         )}
-        <Button size="small" onClick={() => dialogRef.current?.close()}>
-          Close
-        </Button>
-      </footer>
-    </dialog>
+      </div>
+    </DialogWindow>
   );
 };
 

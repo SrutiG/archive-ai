@@ -19,7 +19,7 @@ interface MoreMeasurementsProps {
 /** Every measurement except height and weight. Few people fill them in, so they are closed until asked for. */
 const MoreMeasurements: React.FC<MoreMeasurementsProps> = ({ profile, onChange, unit }) => (
   <details className="MoreMeasurements">
-    <summary>
+    <summary className="ds-label">
       <span>
         More measurements <small>Waist, chest, hips, inseam and shoe size</small>
       </span>

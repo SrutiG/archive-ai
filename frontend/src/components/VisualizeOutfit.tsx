@@ -1,7 +1,8 @@
-import React, { useRef } from 'react';
+import React, { useState } from 'react';
 import './VisualizeOutfit.css';
-import { Button, Heading, Message } from '../design-system';
+import { Button, Message } from '../design-system';
 import { useOutfitPicture } from '../hooks/useOutfitPicture';
+import DialogWindow from './DialogWindow';
 
 interface VisualizeOutfitProps {
   itemIds: string[];
@@ -19,11 +20,11 @@ const describeSources = (drawnFromPhotos: string[]): string =>
 
 /** A button that shows the outfit on a mannequin. Nothing is paid for until it is pressed. */
 const VisualizeOutfit: React.FC<VisualizeOutfitProps> = ({ itemIds, apiUrl, hasPicture = false, children }) => {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [isShown, setIsShown] = useState(false);
   const { picture, error, isLoading, open, redraw } = useOutfitPicture(itemIds);
 
   const show = () => {
-    dialogRef.current?.showModal();
+    setIsShown(true);
     open();
   };
 
@@ -38,27 +39,27 @@ const VisualizeOutfit: React.FC<VisualizeOutfitProps> = ({ itemIds, apiUrl, hasP
           {hasPicture ? 'Open picture' : 'Visualize'}
         </Button>
       )}
-      <dialog ref={dialogRef} className="VisualizeOutfit" aria-label="Your outfit on a mannequin">
-        <Heading level={2}>Visualize</Heading>
-        <div aria-live="polite">
-          {isLoading && <p className="VisualizeOutfit__wait">Getting your picture. A new one takes about 10 seconds.</p>}
-          {error && <Message tone="error" inline className="VisualizeOutfit__error">{error.message}</Message>}
-          {picture && (
-            <>
-              {/* Without Supabase, the picture is a path on the API's own server */}
-              <img src={new URL(picture.imageUrl, apiUrl).href} alt="The outfit on a mannequin" />
-              <p>{describeSources(picture.drawnFromPhotos)}</p>
-            </>
+      {isShown && (
+        <DialogWindow title="Visualize" label="Your outfit on a mannequin" onRequestClose={() => setIsShown(false)}>
+          <div className="VisualizeOutfit" aria-live="polite">
+            {isLoading && <p className="VisualizeOutfit__wait">Getting your picture. A new one takes about 10 seconds.</p>}
+            {error && <Message tone="error" inline className="VisualizeOutfit__error">{error.message}</Message>}
+            {picture && (
+              <>
+                {/* Without Supabase, the picture is a path on the API's own server */}
+                <img src={new URL(picture.imageUrl, apiUrl).href} alt="The outfit on a mannequin" />
+                <p>{describeSources(picture.drawnFromPhotos)}</p>
+              </>
+            )}
+            {picture?.isOutdated && <p>Your items or your body details have changed since this picture was drawn.</p>}
+          </div>
+          {picture?.isOutdated && (
+            <div className="DialogWindow__actions">
+              <Button onClick={redraw}>Update picture</Button>
+            </div>
           )}
-          {picture?.isOutdated && <p>Your items or your body details have changed since this picture was drawn.</p>}
-        </div>
-        <footer>
-          {picture?.isOutdated && <Button size="small" onClick={redraw}>Update picture</Button>}
-          <Button variant="secondary" size="small" onClick={() => dialogRef.current?.close()}>
-            Close
-          </Button>
-        </footer>
-      </dialog>
+        </DialogWindow>
+      )}
     </>
   );
 };

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import './WardrobePage.css';
 import ItemList from '../components/ItemList';
 import type { WardrobeItem } from '../App';
-import { Button, PageHeader } from '../design-system';
+import { Button, CloseButton, PageHeader } from '../design-system';
 import { useItemFilter } from '../hooks/useItemFilter';
 import { useWardrobeItems } from '../hooks/useWardrobeItems';
 import { useLikelyFabrics } from '../hooks/useLikelyFabrics';
@@ -47,7 +47,7 @@ const WardrobePage: React.FC<WardrobePageProps> = ({ apiUrl }) => {
       {aiWarning && (
         <div className="WardrobePage__ai-warning" role="status">
           <span>Item saved. {aiWarning}</span>
-          <button type="button" onClick={() => setAiWarning(null)} aria-label="Dismiss">×</button>
+          <CloseButton onClick={() => setAiWarning(null)} label="Dismiss" />
         </div>
       )}
 

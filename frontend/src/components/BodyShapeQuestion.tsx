@@ -63,7 +63,7 @@ const BodyShapeQuestion: React.FC<BodyShapeQuestionProps> = ({ value, onChange }
 
   return (
     <fieldset className="ChoiceChips BodyShapeQuestion">
-      <legend>{QUESTION}</legend>
+      <legend className="ds-label">{QUESTION}</legend>
       {(value || isTyping) && (
         <button type="button" className="ChoiceChips__clear" onClick={() => pick(undefined)} aria-label="Clear body shape">
             Clear

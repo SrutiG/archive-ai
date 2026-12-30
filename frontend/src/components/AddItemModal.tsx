@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import './AddItemModal.css';
 import AddClothes from './AddClothes';
+import DialogWindow from './DialogWindow';
 import ProductSearch, { ProductSearchResult } from './ProductSearch';
 import ItemInput from './ItemInput';
-import ModalDialog from './ModalDialog';
 import type { WardrobeItem } from '../App';
 import { apiPost } from '../utils/api';
-import CloseIcon from '@mui/icons-material/Close';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { reportFailure } from '../utils/errorReports';
 
 interface AddItemModalProps {
@@ -99,78 +97,40 @@ const AddItemModal: React.FC<AddItemModalProps> = ({
   };
 
   return (
-    <ModalDialog label={TITLES[mode]} className="add-item-modal-overlay" onRequestClose={requestClose}>
+    <DialogWindow
+      title={TITLES[mode]}
+      size="medium"
+      onRequestClose={requestClose}
+      onBack={mode === 'find' ? undefined : goBack}
+    >
       {loading && (
-        <div className="add-item-modal-loading-overlay">
-          <div className="add-item-modal-loading-spinner"></div>
-          <p>Adding item to wardrobe...</p>
+        <div className="AddItemModal__loading">
+          <div className="loading-spinner"></div>
+          <p className="loading-text">Adding item to wardrobe...</p>
         </div>
       )}
-      <div className="add-item-modal-container">
-        {mode === 'find' && (
-          <div className="add-item-modal-content">
-            <div className="add-item-modal-header">
-              <h2>{TITLES.find}</h2>
-              <button className="add-item-modal-close" onClick={requestClose} aria-label="Close">
-                <CloseIcon />
-              </button>
-            </div>
-            <div className="add-item-modal-body">
-              <AddClothes
-                ownedTitles={ownedTitles}
-                onItemsAdded={onFoundItemsAdded}
-                onItemUpdated={onItemUpdated}
-                onDone={closeModal}
-                onUnsavedChange={setHasUnsavedInput}
-                apiUrl={apiUrl}
-                onSearchShops={() => leaveFor('search')}
-                onFillInForm={() => leaveFor('manual')}
-              />
-            </div>
-          </div>
-        )}
-
-        {mode === 'search' && (
-          <div className="add-item-modal-content">
-            <div className="add-item-modal-header">
-              <button className="add-item-modal-back" onClick={goBack}>
-                <ArrowBackIcon /> Back
-              </button>
-              <h2>{TITLES.search}</h2>
-              <button className="add-item-modal-close" onClick={requestClose} aria-label="Close">
-                <CloseIcon />
-              </button>
-            </div>
-            <ProductSearch
-              onSelectProduct={handleProductSelect}
-              onClose={goBack}
-            />
-          </div>
-        )}
-
-        {mode === 'manual' && (
-          <div className="add-item-modal-content">
-            <div className="add-item-modal-header">
-              <button className="add-item-modal-back" onClick={goBack}>
-                <ArrowBackIcon /> Back
-              </button>
-              <h2>{TITLES.manual}</h2>
-              <button className="add-item-modal-close" onClick={requestClose} aria-label="Close">
-                <CloseIcon />
-              </button>
-            </div>
-            <div className="add-item-modal-body">
-              <ItemInput
-                onItemAdded={handleManualItemAdded}
-                onUnsavedChange={setHasUnsavedInput}
-                loading={loading}
-                setLoading={setLoading}
-              />
-            </div>
-          </div>
-        )}
-      </div>
-    </ModalDialog>
+      {mode === 'find' && (
+        <AddClothes
+          ownedTitles={ownedTitles}
+          onItemsAdded={onFoundItemsAdded}
+          onItemUpdated={onItemUpdated}
+          onDone={closeModal}
+          onUnsavedChange={setHasUnsavedInput}
+          apiUrl={apiUrl}
+          onSearchShops={() => leaveFor('search')}
+          onFillInForm={() => leaveFor('manual')}
+        />
+      )}
+      {mode === 'search' && <ProductSearch onSelectProduct={handleProductSelect} onClose={goBack} />}
+      {mode === 'manual' && (
+        <ItemInput
+          onItemAdded={handleManualItemAdded}
+          onUnsavedChange={setHasUnsavedInput}
+          loading={loading}
+          setLoading={setLoading}
+        />
+      )}
+    </DialogWindow>
   );
 };
 

@@ -25,7 +25,7 @@ const measurement = (label: string) =>
   screen.getByText(label).parentElement!.querySelector<HTMLInputElement>('input')!;
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 const attribute = (label: string) =>
-  within(screen.getByText(label, { selector: '.attribute-group-title' }).parentElement!);
+  within(screen.getByText(label, { selector: '.ds-label' }).parentElement!);
 const chooseAttribute = async (label: string, option: string) => {
   await userEvent.click(attribute(label).getByRole('combobox'));
   await userEvent.click(attribute(label).getByRole('option', { name: option }));
@@ -167,7 +167,7 @@ describe('editing an item', () => {
       await openForm(wardrobeItem('1', title, category, { subCategory }) as WardrobeItem);
       await click(/More details/);
     };
-    const shown = (label: string) => screen.queryByText(label, { selector: '.attribute-group-title' }) !== null;
+    const shown = (label: string) => screen.queryByText(label, { selector: '.ds-label' }) !== null;
 
     it('asks nothing about the size, warmth or sheerness of sunglasses', async () => {
       await openDetails('Cat Eye Sunglasses', 'Accessories', 'Sunglasses');

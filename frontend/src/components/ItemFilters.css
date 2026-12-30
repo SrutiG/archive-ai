@@ -28,12 +28,6 @@
   color: #fff;
 }
 
-.ItemFilters button:focus-visible,
-.ItemFilters select:focus-visible {
-  outline: 3px solid #000;
-  outline-offset: 2px;
-}
-
 .ItemFilters__selects {
   display: flex;
   gap: 0.5rem;
@@ -53,7 +47,7 @@
   align-items: center;
   min-height: 44px;
   margin-top: 0.5rem;
-  color: #595959;
+  color: var(--color-text-secondary);
   font-size: 0.875rem;
 }
 

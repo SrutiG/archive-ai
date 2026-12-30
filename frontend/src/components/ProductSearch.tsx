@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Message } from '../design-system';
+import { Button, Message } from '../design-system';
 import { apiGet } from '../utils/api';
 import { reportFailure } from '../utils/errorReports';
 import './ProductSearch.css';
@@ -118,98 +118,91 @@ const ProductSearch: React.FC<ProductSearchProps> = ({ onSelectProduct, onClose 
   };
 
   return (
-    <div className="product-search-overlay" onClick={onClose}>
-      <div className="product-search-container" onClick={(e) => e.stopPropagation()}>
-        <div className="product-search-header">
-          <h3>Search for Products</h3>
-          <button className="product-search-close" onClick={onClose}>×</button>
-        </div>
-
-        <div className="product-search-input-wrapper">
-          <input
-            ref={inputRef}
-            type="text"
-            className="product-search-input"
-            placeholder="Type a product and press Enter (e.g., 'everlane ribbed turtleneck')"
-            value={query}
-            onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-          />
-          <button
-            type="button"
-            className="product-search-submit"
-            onClick={performSearch}
-            disabled={isSearching || !query.trim()}
-          >
-            {isSearching ? 'Searching...' : 'Search'}
-          </button>
-        </div>
-
-        {error && <Message tone="error" className="product-search-error">{error}</Message>}
-
-        {searchedQuery && !isSearching && results.length === 0 && (
-          <div className="product-search-empty">
-            No products found for “{searchedQuery}”. Try a different search term.
-          </div>
-        )}
-
-        {results.length > 0 && (
-          <div className="product-search-results" ref={resultsRef}>
-            {results.map((product, index) => (
-              <div
-                key={index}
-                className={`product-search-result ${index === selectedIndex ? 'selected' : ''}`}
-                onClick={() => handleSelectProduct(product)}
-                onMouseEnter={() => setSelectedIndex(index)}
-              >
-                {product.imageUrl && (
-                  <img
-                    src={product.imageUrl}
-                    alt={product.title}
-                    className="product-search-result-image"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = 'none';
-                    }}
-                  />
-                )}
-                <div className="product-search-result-content">
-                  <div className="product-search-result-title">
-                    {product.brand && <span className="product-search-result-brand">{product.brand}</span>}
-                    {product.title}
-                  </div>
-                  {product.description && (
-                    <div className="product-search-result-description">
-                      {product.description.substring(0, 100)}
-                      {product.description.length > 100 ? '...' : ''}
-                    </div>
-                  )}
-                  {product.productUrl && (
-                    <a
-                      href={product.productUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      View at shop
-                    </a>
-                  )}
-                  {product.colors && product.colors.length > 0 && (
-                    <div className="product-search-result-tags">
-                      Colors: {product.colors.join(', ')}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {query && results.length > 0 && (
-          <div className="product-search-footer">
-            Use ↑↓ to navigate, Enter to select, Esc to close
-          </div>
-        )}
+    <div className="ProductSearch">
+      <div className="product-search-input-wrapper">
+        <input
+          ref={inputRef}
+          type="text"
+          className="product-search-input"
+          aria-label="Product"
+          placeholder="Everlane ribbed turtleneck"
+          value={query}
+          onChange={handleInputChange}
+          onKeyDown={handleKeyDown}
+        />
+        <Button
+          type="button"
+          onClick={performSearch}
+          disabled={isSearching || !query.trim()}
+        >
+          {isSearching ? 'Searching...' : 'Search'}
+        </Button>
       </div>
+
+      {error && <Message tone="error" className="product-search-error">{error}</Message>}
+
+      {searchedQuery && !isSearching && results.length === 0 && (
+        <div className="product-search-empty">
+          No products found for “{searchedQuery}”. Try a different search term.
+        </div>
+      )}
+
+      {results.length > 0 && (
+        <div className="product-search-results" ref={resultsRef}>
+          {results.map((product, index) => (
+            <div
+              key={index}
+              className={`product-search-result ${index === selectedIndex ? 'selected' : ''}`}
+              onClick={() => handleSelectProduct(product)}
+              onMouseEnter={() => setSelectedIndex(index)}
+            >
+              {product.imageUrl && (
+                <img
+                  src={product.imageUrl}
+                  alt={product.title}
+                  className="product-search-result-image"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = 'none';
+                  }}
+                />
+              )}
+              <div className="product-search-result-content">
+                <div className="product-search-result-title">
+                  {product.brand && <span className="product-search-result-brand">{product.brand}</span>}
+                  {product.title}
+                </div>
+                {product.description && (
+                  <div className="product-search-result-description">
+                    {product.description.substring(0, 100)}
+                    {product.description.length > 100 ? '...' : ''}
+                  </div>
+                )}
+                {product.productUrl && (
+                  <a
+                    href={product.productUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    View at shop
+                  </a>
+                )}
+                {product.colors && product.colors.length > 0 && (
+                  <div className="product-search-result-tags">
+                    Colors: {product.colors.join(', ')}
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {query && results.length > 0 && (
+        <div className="product-search-footer">
+          Use ↑↓ to navigate, Enter to select, Esc to close
+        </div>
+      )}
     </div>
   );
 };

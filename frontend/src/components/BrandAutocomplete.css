@@ -20,11 +20,6 @@
   transition: border-color 0.2s;
 }
 
-.brand-input:focus {
-  outline: none;
-  border-color: #666;
-}
-
 .brand-input:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -65,11 +60,10 @@
 }
 
 .brand-remove:hover:not(:disabled) {
-  color: #666;
+  color: var(--color-text-secondary);
 }
 
 .brand-remove:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
-

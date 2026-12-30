@@ -68,7 +68,7 @@ const MeasurementFieldInput: React.FC<MeasurementFieldInputProps> = ({ field, va
   const id = `measurement-${name}`;
   return (
     <div className="measurement-field">
-      <label htmlFor={id}>{label}</label>
+      <label className="ds-label" htmlFor={id}>{label}</label>
       {choices ? (
         <select id={id} value={value || ''} onChange={event => onChange(event.target.value)} disabled={disabled}>
           <option value="">{placeholder}</option>
@@ -125,7 +125,7 @@ const ItemMeasurements: React.FC<ItemMeasurementsProps> = ({ category, subCatego
       <div className="form-group">{renderField(size)}</div>
       {others.length > 0 && (
         <details className="MoreMeasurements form-group" open={startsOpen}>
-          <summary>
+          <summary className="ds-label">
             <span>
               More measurements <small>{describeFields(others)}</small>
             </span>

@@ -298,3 +298,7 @@
     z-index: 999;
   }
 }
+
+.Navigation :focus-visible {
+  outline-color: #fff;
+}

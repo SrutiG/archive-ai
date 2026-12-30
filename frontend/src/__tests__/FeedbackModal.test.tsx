@@ -46,7 +46,7 @@ describe('FeedbackModal', () => {
     await userEvent.type(screen.getByLabelText(/What was off/), 'The trousers are');
     await userEvent.click(screen.getByRole('button', { name: 'too plain' }));
     await userEvent.click(screen.getByRole('button', { name: 'too warm' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Submit Dislike' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(onSubmit).toHaveBeenCalledWith('The trousers are too plain, too warm', undefined);
   });

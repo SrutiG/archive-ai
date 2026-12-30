@@ -311,7 +311,7 @@ describe('WardrobePage', () => {
       await openItem('Silk Blouse');
       await userEvent.click(screen.getByRole('button', { name: /More details/ }));
       const choose = async (label: string, option: string) => {
-        const field = screen.getByText(label, { selector: '.attribute-group-title' }).closest('.attribute-autocomplete') as HTMLElement;
+        const field = screen.getByText(label, { selector: '.ds-label' }).closest('.attribute-autocomplete') as HTMLElement;
         await userEvent.click(within(field).getByRole('combobox'));
         await userEvent.click(within(field).getByText(option));
       };

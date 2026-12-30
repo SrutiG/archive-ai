@@ -9,17 +9,12 @@
   padding: 0 1rem;
   border: none;
   background: #fff;
-  color: #595959;
+  color: var(--color-text-secondary);
   font-size: 0.875rem;
   font-weight: 400;
   letter-spacing: normal;
   text-align: left;
   text-transform: none;
-}
-
-.FoldToggle:focus-visible {
-  outline: 3px solid #000;
-  outline-offset: 2px;
 }
 
 .FoldToggle strong {

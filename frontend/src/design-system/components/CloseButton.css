@@ -1,0 +1,18 @@
+@import '../tokens/colors.css';
+
+.ds-close-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-primary);
+}
+
+.ds-close-button:hover:not(:disabled) {
+  background: var(--color-background-alt);
+}

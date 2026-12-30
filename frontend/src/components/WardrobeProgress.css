@@ -7,7 +7,7 @@
 
 .WardrobeProgress > p {
   margin: 0;
-  color: #555;
+  color: var(--color-text-secondary);
   font-size: 0.9375rem;
   line-height: 1.5;
 }

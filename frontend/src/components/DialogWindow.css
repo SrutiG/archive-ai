@@ -1,0 +1,118 @@
+.DialogWindow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.DialogWindow__frame {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  max-height: 100%;
+  border: 1px solid var(--color-border-primary);
+  background: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+/* As wide as the fields, which are 400px */
+.DialogWindow__frame--small {
+  width: calc(400px + 4rem);
+}
+
+.DialogWindow__frame--medium {
+  width: calc(560px + 4rem);
+}
+
+.DialogWindow__frame--large {
+  width: 960px;
+}
+
+.DialogWindow__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.75rem 1.25rem 0.75rem 2rem;
+  border-bottom: 1px solid var(--color-border-secondary);
+}
+
+.DialogWindow__header .ds-heading {
+  flex: 1;
+  margin: 0;
+}
+
+.DialogWindow__back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  /* Lines the arrow up with the content below */
+  margin-left: -0.625rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-primary);
+}
+
+.DialogWindow__back:hover:not(:disabled) {
+  background: var(--color-background-alt);
+}
+
+.DialogWindow__content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Keeps a focused field clear of the buttons that stay in view */
+  scroll-padding-bottom: 6rem;
+  padding: 1.5rem 2rem;
+}
+
+/* The buttons that finish the task stay in view while the rest scrolls under them */
+.DialogWindow__actions {
+  position: sticky;
+  bottom: -1.5rem;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin: 1.5rem -2rem 0;
+  padding: 1rem 2rem;
+  border-top: 1px solid var(--color-border-secondary);
+  background: var(--color-background);
+}
+
+.DialogWindow__actions:last-child {
+  margin-bottom: -1.5rem;
+}
+
+.DialogWindow__actions .ds-message {
+  flex-basis: 100%;
+}
+
+@media (max-width: 768px) {
+  .DialogWindow {
+    padding: 0;
+  }
+
+  .DialogWindow__frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+
+  .DialogWindow__header {
+    padding: 0.5rem 0.75rem 0.5rem 1.5rem;
+  }
+
+  .DialogWindow__content {
+    padding-inline: 1.5rem;
+  }
+
+  .DialogWindow__actions {
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+  }
+}

@@ -1,6 +1,19 @@
 # Design System
 
-A comprehensive design system for ARCHIVE wardrobe app, ensuring consistency across all pages and components.
+How the app looks, and the parts to build it from.
+
+## Rules
+
+- **Three voices for text.** Headings are bold Playfair. The small title above a question, field or note is in light capitals (`ds-label`), never bold. Everything else is sentence case: help text in gray, answers in black.
+- **Black fill means picked, or the main action.** Choices have a gray outline until they are picked. A picked picture keeps its colors and gets a thick black outline with a light gray background.
+- **Lines.** Black around a page's own sections and buttons, `--color-border-input` around boxes to type in, `--color-border-secondary` between rows.
+- **Square corners, no shadows.**
+- **One gray for text**, `--color-text-secondary`. Lighter grays are too hard to read.
+- **Tabs** use `TabBar`: a black line under the open one.
+- **Windows** use `DialogWindow` in `src/components`: title on the left, `CloseButton` on the right, and the buttons that finish the task in `DialogWindow__actions`, which stays in view. On a phone, a window fills the screen.
+- **Focus** is drawn in `App.css` for every button, link and field. Do not remove it.
+
+The quick questions (`MissingFieldsQuiz.css`) break these rules on purpose. They have rounded gray tiles so that they feel like a game.
 
 ## Structure
 
@@ -12,6 +25,8 @@ design-system/
 │   └── spacing.css     # Spacing variables
 ├── components/
 │   ├── Button.tsx      # Reusable button component
+│   ├── CloseButton.tsx # The X that closes a window or a card
+│   ├── Form.css        # The small titles, fields and help text of forms
 │   ├── Heading.tsx     # Reusable heading component
 │   ├── Text.tsx        # Reusable text component
 │   ├── Divider.tsx     # Reusable divider component
@@ -92,7 +107,7 @@ import { Button, Heading, Text, PageHeader, SectionHeader } from '../design-syst
 ## Components
 
 ### Button
-- Variants: `primary`, `secondary`
+- Variants: `primary`, `secondary`, `link`
 - Sizes: `small`, `medium`, `large`
 - All standard button props supported
 

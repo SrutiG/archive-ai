@@ -63,7 +63,7 @@ const StyleRuleForm: React.FC<StyleRuleFormProps> = ({ saved, items, apiUrl, onS
         />
       </div>
       <fieldset>
-        <legend>Items to keep apart (optional)</legend>
+        <legend className="ds-label">Items to keep apart (optional)</legend>
         <small>You will never be shown an outfit that has an item from both lists.</small>
         <div className="form-group">
           <label htmlFor="ruleFirstItems">Never wear</label>
