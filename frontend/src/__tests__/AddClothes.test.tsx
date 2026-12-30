@@ -278,7 +278,7 @@ describe('adding clothes from photos, links and lists', () => {
 
     it('searches again with what is different', async () => {
       const { sentTo } = await openVersions(boots);
-      await screen.findByText('Which shop photo is yours?');
+      await screen.findByText('Which shop photo is it?');
       await click('None of these');
       await click('Shorter');
 
@@ -305,7 +305,7 @@ describe('adding clothes from photos, links and lists', () => {
       await userEvent.type(screen.getByLabelText('What brand is it?'), 'Everlane');
       await click('Search shops');
 
-      await screen.findByText('Which shop photo is yours?');
+      await screen.findByText('Which shop photo is it?');
       expect(sentTo('/shop-versions')[0].description).toBe('Everlane Black Boots');
     });
 

@@ -54,12 +54,12 @@ const SearchBox: React.FC<SearchBoxProps> = ({ label, placeholder, suggestions =
 };
 
 interface OwnPhotoButtonProps {
-  isMain?: boolean;
+  look: 'primary' | 'secondary' | 'link';
   onPhoto: (photo: File) => void;
   disabled: boolean;
 }
 
-const OwnPhotoButton: React.FC<OwnPhotoButtonProps> = ({ isMain = false, onPhoto, disabled }) => {
+const OwnPhotoButton: React.FC<OwnPhotoButtonProps> = ({ look, onPhoto, disabled }) => {
   const input = useRef<HTMLInputElement>(null);
 
   const usePhoto = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -69,18 +69,23 @@ const OwnPhotoButton: React.FC<OwnPhotoButtonProps> = ({ isMain = false, onPhoto
 
   return (
     <div>
-      <Button variant={isMain ? 'primary' : 'secondary'} onClick={() => input.current?.click()} disabled={disabled}>
-        Use my own photo
-      </Button>
+      <Button variant={look} onClick={() => input.current?.click()} disabled={disabled}>Use my own photo</Button>
       <input ref={input} type="file" accept="image/*" aria-label="Use my own photo" onChange={usePhoto} hidden />
     </div>
   );
 };
 
+const PhotosHeader: React.FC<{ title: string; ownPhoto: React.ReactNode }> = ({ title, ownPhoto }) => (
+  <div className="ShopVersions__header">
+    <h4 className="ds-label">{title}</h4>
+    {ownPhoto}
+  </div>
+);
+
 /** Empty tiles where the photos will be. */
-const Searching: React.FC<{ title: string }> = ({ title }) => (
+const Searching: React.FC<{ title: string; ownPhoto: React.ReactNode }> = ({ title, ownPhoto }) => (
   <div>
-    <h4 className="ds-label">Looking in shops</h4>
+    <PhotosHeader title="Looking in shops" ownPhoto={ownPhoto} />
     <div className="PhotoTiles" aria-hidden="true">
       {[1, 2, 3].map(tile => <span key={tile} className="PhotoTile__photo" />)}
     </div>
@@ -96,17 +101,15 @@ interface VersionChoiceProps {
   question: string;
   versions: ShopVersion[];
   brand: string;
+  ownPhoto: React.ReactNode;
   onChoose: (version: ShopVersion) => void;
   onNone: () => void;
   disabled: boolean;
 }
 
-const VersionChoice: React.FC<VersionChoiceProps> = ({ question, versions, brand, onChoose, onNone, disabled }) => (
+const VersionChoice: React.FC<VersionChoiceProps> = ({ question, versions, brand, ownPhoto, onChoose, onNone, disabled }) => (
   <div>
-    <div className="ShopVersions__question">
-      <h4 className="ds-label">{question}</h4>
-      <Button variant="link" onClick={onNone} disabled={disabled}>None of these</Button>
-    </div>
+    <PhotosHeader title={question} ownPhoto={ownPhoto} />
     <ul className="PhotoTiles">
       {versions.map(version => (
         <PhotoTile
@@ -119,6 +122,7 @@ const VersionChoice: React.FC<VersionChoiceProps> = ({ question, versions, brand
         />
       ))}
     </ul>
+    <Button variant="secondary" className="ShopVersions__none" onClick={onNone} disabled={disabled}>None of these</Button>
   </div>
 );
 
@@ -177,8 +181,8 @@ const ShopVersions: React.FC<ShopVersionsProps> = props => {
     // A search that found nothing has none to show, so this goes back to the first one
     if (versions.length === 0) setDifference('');
   };
-  const ownPhoto = (isMain: boolean) => (
-    <OwnPhotoButton isMain={isMain} onPhoto={photo => save(preparePhoto(photo).then(onPhoto))} disabled={isSaving} />
+  const ownPhoto = (look: OwnPhotoButtonProps['look']) => (
+    <OwnPhotoButton look={look} onPhoto={photo => save(preparePhoto(photo).then(onPhoto))} disabled={isSaving} />
   );
   const photosAgain = <Button variant="link" onClick={showPhotosAgain}>Show the photos again</Button>;
 
@@ -186,18 +190,18 @@ const ShopVersions: React.FC<ShopVersionsProps> = props => {
     if (!brand) {
       return <>
         <SearchBox label="What brand is it?" placeholder="Everlane" onSearch={onBrand} />
-        {ownPhoto(false)}
+        {ownPhoto('secondary')}
       </>;
     }
     if (isSearching) {
-      return <><Searching title={title} />{ownPhoto(false)}</>;
+      return <Searching title={title} ownPhoto={ownPhoto('link')} />;
     }
     if (versions.length === 0) {
       return <>
         {searchFailed
           ? <Message tone="error" inline>We couldn't search the shops. You can still use your own photo.</Message>
           : <p>We couldn't find it in the shops. A photo of yours works best.</p>}
-        {ownPhoto(true)}
+        {ownPhoto('primary')}
         <SearchBox label="Or describe it" placeholder="In brown suede" onSearch={searchAgain} />
         {difference && photosAgain}
       </>;
@@ -205,15 +209,16 @@ const ShopVersions: React.FC<ShopVersionsProps> = props => {
     if (isDescribing) {
       return <>
         <SearchBox label="What's different?" placeholder="In brown suede" suggestions={DIFFERENCES} onSearch={searchAgain} />
-        {ownPhoto(false)}
+        {ownPhoto('secondary')}
         {photosAgain}
       </>;
     }
     return (
       <VersionChoice
-        question={isReplacing ? 'Pick another shop photo' : 'Which shop photo is yours?'}
+        question={isReplacing ? 'Pick another shop photo' : 'Which shop photo is it?'}
         versions={versions}
         brand={brand}
+        ownPhoto={ownPhoto('link')}
         onChoose={version => save(onChoose(version))}
         onNone={() => setIsDescribing(true)}
         disabled={isSaving}

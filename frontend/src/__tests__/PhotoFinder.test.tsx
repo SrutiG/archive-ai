@@ -56,6 +56,7 @@ it('goes back to a skipped piece, also after the last one, without searching aga
   render(<Wardrobe />, { wrapper: ServerData });
   await press('Find photos of 2 pieces');
   await screen.findByRole('button', { name: 'Black coat' });
+  screen.getByRole('button', { name: 'Use my own photo' });
   expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
   await press('Skip');
   await press('Skip');

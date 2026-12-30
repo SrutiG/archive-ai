@@ -26,16 +26,23 @@
   align-self: flex-start;
 }
 
-/* The link is tall for fingers. This keeps the photos where the empty tiles were. */
-.ShopVersions__question {
+.ShopVersions__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  column-gap: 0.5rem;
+  /* The link is tall for fingers, and brings space of its own */
   margin-block: -0.75rem -0.25rem;
 }
 
-.ShopVersions__question .ds-label {
+.ShopVersions__header .ds-label {
   margin: 0;
+}
+
+.ShopVersions__none {
+  width: 100%;
+  margin-top: 1.5rem;
 }
 
 .ShopVersions__suggestions {
