@@ -25,6 +25,8 @@
 
 .BodyShapeQuestion .ChoiceChips__options small {
   margin: 0;
+  font-size: 0.75rem;
+  line-height: normal;
 }
 
 .BodyShapeQuestion .ChoiceChips__options .BodyShapeQuestion__ownWords {

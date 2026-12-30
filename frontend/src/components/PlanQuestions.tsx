@@ -1,8 +1,8 @@
 import React from 'react';
 import type { WardrobeItem } from '../App';
-import { BOLDNESS_CHOICES, FORMALITY_CHOICES, MAX_ANSWER_LENGTH, meaningOf, type OutfitPlan } from '../utils/outfitPlan';
-import ExplainedChoices from './ExplainedChoices';
+import { BOLDNESS_CHOICES, FORMALITY_CHOICES, MAX_ANSWER_LENGTH, meaningOf, USUAL_BOLDNESS_HINT, type OutfitPlan } from '../utils/outfitPlan';
 import ItemAutocomplete from './ItemAutocomplete';
+import OpenQuestion from './OpenQuestion';
 import OutfitComfortField from './OutfitComfortField';
 import PlanQuestion from './PlanQuestion';
 import WeatherQuestion from './WeatherQuestion';
@@ -25,23 +25,25 @@ const PlanQuestions: React.FC<PlanQuestionsProps> = ({ plan, changePlan, selecte
     <OutfitComfortField comfort={plan.comfort} onChange={comfort => changePlan({ comfort })} items={items} />
     <WeatherQuestion plan={plan} changePlan={changePlan} />
     <PlanQuestion question="How formal?" answer={plan.formality ?? ANY_FORMALITY}>
-      <ExplainedChoices
+      <OpenQuestion
         name="formality"
         label="How formal?"
+        hint="Casual is everyday clothes, like jeans and a t-shirt. Dressy casual suits dinner out. Formal suits a wedding."
         choices={FORMALITY_CHOICES}
         openChoice={ANY_FORMALITY}
         value={plan.formality}
-        onChange={formality => changePlan({ formality: formality || undefined })}
+        onChange={formality => changePlan({ formality })}
       />
     </PlanQuestion>
     <PlanQuestion question="How bold?" answer={meaningOf(plan.boldness, BOLDNESS_CHOICES) ?? ANY_BOLDNESS}>
-      <ExplainedChoices
+      <OpenQuestion
         name="boldness"
         label="How bold?"
+        hint={`${USUAL_BOLDNESS_HINT} Surprise is things you would not have put together yourself.`}
         choices={BOLDNESS_CHOICES}
         openChoice={ANY_BOLDNESS}
         value={plan.boldness}
-        onChange={boldness => changePlan({ boldness: boldness || undefined })}
+        onChange={boldness => changePlan({ boldness })}
       />
     </PlanQuestion>
     <PlanQuestion

@@ -51,8 +51,9 @@
   min-width: 0;
 }
 
-.OutfitRequestForm__temperature legend {
-  margin-bottom: 0.75rem;
+.OutfitRequestForm__temperature .ChoiceChips__options label {
+  box-sizing: border-box;
+  min-height: 2.75rem;
 }
 
 .OutfitRequestForm__checkbox {

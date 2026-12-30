@@ -167,7 +167,7 @@ describe('OutfitsPage', () => {
     it('asks how long an outfit should stay comfortable, for any plan', async () => {
       const fetchMock = showWith(rated(3, 'all-day'));
       await ask(/stay comfortable/);
-      await userEvent.click(screen.getByLabelText(/^All day:/));
+      await userEvent.click(screen.getByLabelText('All day'));
       await userEvent.type(screen.getByLabelText("What's it for?"), 'A wedding');
       await generate();
       await screen.findByText('Sharp and simple.');
@@ -186,8 +186,8 @@ describe('OutfitsPage', () => {
     it('does not offer all day when too few pieces last that long', async () => {
       showWith(rated(3, 'few-hours'));
       await ask(/stay comfortable\? As long as the plan needs/);
-      screen.getByLabelText(/^A few hours:/);
-      expect(screen.queryByLabelText(/^All day:/)).toBeNull();
+      screen.getByLabelText('A few hours');
+      expect(screen.queryByLabelText('All day')).toBeNull();
     });
 
     it.each([
@@ -228,12 +228,12 @@ describe('OutfitsPage', () => {
       });
       renderPage();
       await ask(/stay comfortable/);
-      await userEvent.click(screen.getByLabelText(/^All day:/));
+      await userEvent.click(screen.getByLabelText('All day'));
       await userEvent.click(await screen.findByRole('button', { name: /Ready to wear · 1 saved outfit for 40°F in Oslo/ }));
       screen.getByText('Warm and lasting');
       expect(screen.queryByText('No coat')).toBeNull();
 
-      await userEvent.click(screen.getByLabelText(/^A few hours:/));
+      await userEvent.click(screen.getByLabelText('A few hours'));
       screen.getByText('With heels');
       // A temperature in the plan counts for more than today's weather
       await ask(/the weather/);
@@ -345,7 +345,7 @@ describe('OutfitsPage', () => {
       renderPage();
       await ask(/How bold\? Easy/);
       expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull();
-      await userEvent.click(screen.getByLabelText(/^Bold:/));
+      await userEvent.click(screen.getByLabelText('Bold'));
       await ask(/certain piece/);
       await userEvent.type(screen.getByPlaceholderText(/Search and add items/), 'silk');
       await userEvent.click(await screen.findByText('Silk Blouse'));
@@ -434,9 +434,9 @@ describe('OutfitsPage', () => {
     renderPage();
     await userEvent.type(await screen.findByLabelText("What's it for?"), 'Dinner with friends.');
     await ask(/How formal/);
-    await userEvent.click(screen.getByLabelText(/^Formal:/));
+    await userEvent.click(screen.getByLabelText('Formal'));
     await ask(/How bold/);
-    await userEvent.click(screen.getByLabelText(/^Bold:/));
+    await userEvent.click(screen.getByLabelText('Bold'));
     await ask(/the weather/);
     await userEvent.selectOptions(screen.getByLabelText('Temperature'), '65°F, mild');
     await userEvent.click(screen.getByLabelText('It might rain'));
@@ -455,7 +455,7 @@ describe('OutfitsPage', () => {
     const fetchMock = stubServer(baseReplies());
     renderPage();
     await ask(/How bold/);
-    await userEvent.click(screen.getByLabelText(/^Safe:/));
+    await userEvent.click(screen.getByLabelText('Safe'));
     await userEvent.click(screen.getByLabelText('A mix, from easy to daring'));
     await generate();
 
@@ -477,7 +477,7 @@ describe('OutfitsPage', () => {
     const fetchMock = stubServer({ ...baseReplies(), 'GET /api/user/profile': { body: { usualBoldness: 'Safe' } } });
     renderPage();
     await ask(/How bold\? Easy, familiar combinations/);
-    expect(screen.getByLabelText<HTMLInputElement>(/^Safe:/).checked).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>('Safe').checked).toBe(true);
     await userEvent.click(screen.getByLabelText('A mix, from easy to daring'));
     await generate();
 
@@ -635,9 +635,9 @@ describe('OutfitsPage', () => {
       stubServer(baseReplies());
       renderPage();
       await ask(/How bold/);
-      await userEvent.click(screen.getByLabelText(/^Safe:/));
+      await userEvent.click(screen.getByLabelText('Safe'));
       await ask(/How formal/);
-      await userEvent.click(screen.getByLabelText(/^Formal:/));
+      await userEvent.click(screen.getByLabelText('Formal'));
       await generate();
 
       const options = within(await screen.findByRole('region', { name: 'Not quite right?' })).getAllByRole('button');

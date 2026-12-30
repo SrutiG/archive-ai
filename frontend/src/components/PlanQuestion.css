@@ -35,7 +35,7 @@
 }
 
 /* The line above already shows the question, but screen readers need it with the choices too */
-.PlanQuestion .ExplainedChoices legend,
+.PlanQuestion__choices > .ChoiceChips > legend,
 .PlanQuestion__label {
   position: absolute;
   width: 1px;

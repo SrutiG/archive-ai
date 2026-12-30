@@ -14,12 +14,10 @@
 }
 
 .form-group label {
-  margin-bottom: 0.75rem;
-  font-weight: 500;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
   color: #000;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.9375rem;
 }
 
 .outfits-tabs {
@@ -43,9 +41,9 @@
 
 .form-group small {
   color: #666;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   margin-top: 0.5rem;
-  font-weight: 300;
+  font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
 }

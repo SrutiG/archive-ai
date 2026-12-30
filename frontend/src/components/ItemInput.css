@@ -29,12 +29,10 @@
 
 .form-group label {
   display: block;
-  margin-bottom: 0.75rem;
-  font-weight: 500;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
   color: #000;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.9375rem;
 }
 
 .form-group input[type="text"],
@@ -43,7 +41,7 @@
 .form-group textarea {
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid #000;
+  border: 1px solid var(--color-border-input);
   border-radius: 0;
   font-size: 0.875rem;
   transition: all 0.2s;
@@ -89,17 +87,15 @@
 }
 
 .measurement-field label {
-  font-size: 0.75rem;
+  font-size: 0.9375rem;
   margin-bottom: 0.5rem;
   color: #000;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .measurement-field input {
   padding: 0.75rem;
-  border: 1px solid #000;
+  border: 1px solid var(--color-border-input);
   border-radius: 0;
   font-size: 0.875rem;
   transition: all 0.2s;
@@ -261,10 +257,9 @@
 }
 
 .attribute-group-title {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #111;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #000;
 }
 
 .attribute-autocomplete {
@@ -283,7 +278,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.45rem 0.65rem;
-  border: 1px solid #000;
+  border: 1px solid var(--color-border-input);
   background: #fff;
   cursor: text;
   min-height: 44px;
@@ -309,10 +304,7 @@
   background: #000;
   color: #fff;
   padding: 0.3rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 0.8125rem;
 }
 
 .attribute-chip button {
@@ -327,11 +319,9 @@
 
 .attribute-single-input {
   width: 100%;
-  border: 1px solid #000;
+  border: 1px solid var(--color-border-input);
   padding: 0.6rem 0.75rem;
   font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .attribute-clear {
@@ -350,7 +340,7 @@
 
 .attribute-textarea {
   width: 100%;
-  border: 1px solid #000;
+  border: 1px solid var(--color-border-input);
   padding: 0.75rem;
   font-size: 0.8rem;
   resize: vertical;
