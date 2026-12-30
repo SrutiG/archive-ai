@@ -65,7 +65,7 @@ const SavedOutfitDialog: React.FC<SavedOutfitDialogProps> = ({ outfit, pieces, o
       </div>
       <div className="DialogWindow__actions">
         {deleteFailed && <Message tone="error" inline>We couldn't delete this outfit. Please try again.</Message>}
-        <Button variant="secondary" size="small" className="SavedOutfitDialog__delete" onClick={handleDelete} disabled={deleting}>
+        <Button variant="link" className="DialogWindow__delete" onClick={handleDelete} disabled={deleting}>
           {deleting ? 'Deleting...' : 'Delete'}
         </Button>
         {itemIds.length === pieces.length && (

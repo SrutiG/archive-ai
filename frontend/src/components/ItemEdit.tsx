@@ -20,13 +20,15 @@ interface ItemEditProps {
   onCancel: () => void;
   onUnsavedChange: (hasUnsavedChanges: boolean) => void;
   apiUrl: string;
+  /** Shown before the buttons that finish the form. */
+  children?: React.ReactNode;
 }
 
 /** Photos kept by the server itself have an address without its name. */
 const toFullUrl = (imageUrl: string, apiUrl: string) =>
   /^https?:\/\//.test(imageUrl) ? imageUrl : `${apiUrl}${imageUrl}`;
 
-const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUnsavedChange, apiUrl }) => {
+const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUnsavedChange, apiUrl, children }) => {
   const { values, change, fillIn, hasChanges } = useItemForm(toFormValues(item));
   const photo = useItemPhoto(item.imageUrl && toFullUrl(item.imageUrl, apiUrl));
   const shopPage = useShopPage({ savedLink: item.productUrl ?? '', photo, onDetails: fillIn });
@@ -61,6 +63,7 @@ const ItemEdit: React.FC<ItemEditProps> = ({ item, onItemUpdated, onCancel, onUn
         <ItemDescriptionFields values={values} onChange={change} shopPage={shopPage} disabled={loading} />
 
         <div className="DialogWindow__actions">
+          {children}
           {error && <Message tone="error" inline>{error}</Message>}
           <Button type="button" variant="secondary" size="medium" onClick={onCancel} disabled={loading}>
             Cancel

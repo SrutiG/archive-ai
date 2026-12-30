@@ -46,11 +46,6 @@
   object-fit: cover;
 }
 
-/* Away from the button that is pressed more often */
-.SavedOutfitDialog__delete {
-  margin-right: auto;
-}
-
 .SavedOutfitNotes section {
   max-width: 65ch;
   margin-top: 1.5rem;
