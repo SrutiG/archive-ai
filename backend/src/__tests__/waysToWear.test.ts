@@ -299,7 +299,7 @@ describe('other ways to wear a piece in a set of outfits', () => {
     return OUTFIT_GENERATORS.stylist.makeOutfits(brief);
   };
   const prompts = (): string[] => fakeCreateCompletion.mock.calls.map(([call]) => call.messages[1].content);
-  const outfit = { items: [1, 4, 7], reason: 'It works.', tips: ['Roll the cuffs.'] };
+  const outfit = { items: [1, 4, 7], reason: 'It works.', tips: [{ about: [7], tip: 'Roll the cuffs.' }] };
 
   beforeAll(() => db.initializeSchema());
   afterAll(() => db.closeDatabase());
@@ -352,5 +352,34 @@ describe('other ways to wear a piece in a set of outfits', () => {
     expect(outfits[0].items).toContain(CARDIGAN);
     expect(outfits[0].worn).toEqual([{ itemId: 'cardigan', how }]);
     expect(outfits[0].tips).toEqual([`Black Cardigan: ${how}`, 'Roll the cuffs.']);
+  });
+
+  it('come without tips that say something else about the piece, or that mention one that is not in the outfit', async () => {
+    const tips = [
+      { about: [2], tip: 'Wear the cardigan open.' },
+      { about: [3], tip: 'Let the long sleeves show.' },
+      { about: [4, 7], tip: 'Let the hems fall over the boots.' },
+    ];
+    queueAIResponse({ outfits: [{ ...outfit, tips, worn: [{ item: 2, how: 'Wear it back to front' }] }] });
+    const { outfits } = await makeOutfits('Boldness: Surprise');
+
+    expect(outfits[0].tips).toEqual(['Black Cardigan: Wear it back to front', 'Let the hems fall over the boots.']);
+  });
+
+  it.each([
+    ['the piece on top', 'Wear it back to front', ['Black Cardigan: Wear it back to front', `Layers, from the inside out: ${WARDROBE[0].title}, then Black Cardigan.`]],
+    ['a piece with its cuffs folded back', 'Fold its cuffs back over the sleeves', ['Black Cardigan: Fold its cuffs back over the sleeves', `Layers, from the inside out: ${WARDROBE[0].title}, then Black Cardigan.`]],
+    ['a piece turned into something else', 'Wear it as a little cape', ['Black Cardigan: Wear it as a little cape']],
+    ['a piece that is only tied on', 'Tie it around your waist by its sleeves', ['Black Cardigan: Tie it around your waist by its sleeves']],
+  ])('name every layer in order, for %s', async (_name, how, tips) => {
+    queueAIResponse({ outfits: [{ ...outfit, tips: [], worn: [{ item: 2, how }], layers: [1, 2] }] });
+    const { outfits } = await makeOutfits('Boldness: Surprise');
+    expect(outfits[0].tips).toEqual(tips);
+  });
+
+  it('put a layer in the outfit that the AI planned and left out of the items', async () => {
+    queueAIResponse({ outfits: [{ ...outfit, layers: [1, 2] }] });
+    const { outfits } = await makeOutfits('Boldness: Surprise');
+    expect(outfits[0].items).toContain(CARDIGAN);
   });
 });

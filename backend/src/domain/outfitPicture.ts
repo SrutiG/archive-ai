@@ -1,6 +1,7 @@
 import { describeBody, type BodyInPicture } from './bodyInPicture';
 import { bodyOutline } from './bodyOutline';
 import { hemPosition, isTooShortToTuck } from './hemPosition';
+import { readLayerOrder } from './layerOrder';
 import type { WornPiece } from './outfit';
 import type { WardrobeItem } from './wardrobeItem';
 
@@ -82,7 +83,7 @@ function notesOn(item: WardrobeItem, outfit: OutfitToDraw): string[] {
   const length = how ? undefined : lengthNote(item, outfit.body);
   // The note on overalls puts the bib on the chest
   const kind = how && /\bbib\b/i.test(how) ? undefined : kindNote(item);
-  return [kind, length, wornNote(item, outfit)].filter(note => note !== undefined);
+  return [kind, length, wornNote(item, outfit), coveredNote(item, outfit)].filter(note => note !== undefined);
 }
 
 const typeOf = (item: WardrobeItem): string => [item.category, item.subCategory].filter(saysSomething).join(', ');
@@ -182,6 +183,44 @@ function wornNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined 
   ].filter(Boolean);
   return `On this mannequin it is worn like this, and not the way its photo or type suggests: ${asSentence(how)} ${notes.join('')}It may cover other pieces.`;
 }
+
+const isTop = ({ category }: WardrobeItem): boolean => category === 'Tops';
+
+const GOES_OVER = /\b(over|on top of)\b/i;
+const LEAVES_AN_OPENING = /shoulders|unbutton|undone|top three/i;
+
+/** Whether it is worn over other tops where people do not expect it, and hides what is under it. */
+function coversInAnotherWay(top: WardrobeItem, outfit: OutfitToDraw): boolean {
+  const how = howWorn(top, outfit) ?? '';
+  const isSeeThrough = top.sheerness === 'sheer' || top.sheerness === 'semi-sheer';
+  return GOES_OVER.test(how) && !LEAVES_AN_OPENING.test(how) && !isSeeThrough;
+}
+
+/**
+ * On the pieces under a top that is worn over them in another way. Told only on that top, the AI draws a shirt open over
+ * a tee that goes over it, and leaves out what is under the shirt.
+ */
+function coveredNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined {
+  const tops = readLayerOrder(outfit.stylingSuggestions, outfit.pieces).filter(isTop);
+  const place = tops.indexOf(item);
+  const above = place < 0 ? [] : tops.slice(place + 1);
+  if (!above.some(top => coversInAnotherWay(top, outfit))) return undefined;
+  return [
+    `It is under the ${above.map(({ title }) => title).join(' and the ')}.`,
+    isShirt(item) && !howWorn(item, outfit) && CLOSED_SHIRT,
+    'It is seen only where it reaches beyond what is over it, such as at the neck, the wrists or the hem. Show it there.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** People file shirts under other types too, and a polo has a collar but no buttons down to the hem. */
+const isShirt = ({ subCategory, silhouettes, title }: WardrobeItem): boolean =>
+  subCategory === 'Button-Ups' || (/\bshirt\b/i.test(title) && Boolean(silhouettes?.includes('collared')));
+
+const CLOSED_SHIRT =
+  'It is buttoned from the chest down to the hem, so that its front is one closed piece of fabric, with only the collar ' +
+  'open. Never draw it open like a jacket, also if its photo shows it open.';
 
 const TOP_BUTTONS_ONLY = /\b(fasten|button|close)( up)?( only)?( the)? (top|first|upper)\b|\b(top|first|upper) \w+ buttons (done|fastened|closed)\b/i;
 

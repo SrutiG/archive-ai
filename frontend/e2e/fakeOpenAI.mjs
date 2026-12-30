@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 const outfit = {
   items: [1, 2, 3],
   reason: 'Light on top and darker below.',
-  tips: ['Roll up the sleeves'],
+  tips: [{ about: [1], tip: 'Roll up the sleeves' }],
 };
 
 const answer = {
