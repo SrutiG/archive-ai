@@ -262,18 +262,23 @@ function closedNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefine
  * show them.
  */
 function sleevesNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined {
+  if (howWorn(item, outfit) || !['Tops', 'Dresses', 'Outerwear'].includes(item.category)) return undefined;
   const coat = outermost(outfit);
-  if (!coat?.silhouettes?.includes('long-sleeve') || howWorn(coat, outfit) || howWorn(item, outfit)) return undefined;
-  if (item === coat) {
-    return (
-      'Both arms are in its own long sleeves, of the same fabric as the rest of it, which cover the arms from the ' +
-      'shoulders to the wrists, even if the stylist says that the sleeves under them show.'
-    );
+  if (!coat || !hasLongSleeves(coat) || howWorn(coat, outfit)) {
+    return hasLongSleeves(item) ? SLEEVES_COVER_BOTH_ARMS : undefined;
   }
-  return ['Tops', 'Dresses', 'Outerwear'].includes(item.category)
-    ? `Its sleeves are inside the sleeves of the ${coat.title} and cannot be seen, apart from a cuff that is longer.`
-    : undefined;
+  return item === coat
+    ? 'Both arms are in its own long sleeves, of the same fabric as the rest of it, which cover the arms from the ' +
+        'shoulders to the wrists, even if the stylist says that the sleeves under them show.'
+    : `Its sleeves are inside the sleeves of the ${coat.title} and cannot be seen, apart from a cuff that is longer.`;
 }
+
+const hasLongSleeves = ({ silhouettes }: WardrobeItem): boolean => Boolean(silhouettes?.includes('long-sleeve'));
+
+/** Otherwise the AI draws a bare arm where a shirt over it is worn with one arm out, or on the shoulders. */
+const SLEEVES_COVER_BOTH_ARMS =
+  'It has long sleeves, and both arms are in them. An arm that is outside of another piece is not bare: it shows this ' +
+  'sleeve down to the wrist, unless the stylist says to roll or push it up.';
 
 const isTop = ({ category }: WardrobeItem): boolean => category === 'Tops';
 

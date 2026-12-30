@@ -43,7 +43,7 @@ export const SHIRT_WAYS: OtherWay[] = [
     name: 'one arm out of a shirt, sweater or coat',
     how: 'with only one arm in, the other side buttoned under the arm, and the empty sleeve wrapped around the waist, over a slim top if it is cool',
     steps:
-      'Put one arm in its sleeve. Pass the other side of the shirt under your bare arm and button it from there down. Wrap the empty sleeve around your waist and tuck its end into your waistband.',
+      'Put one arm in its sleeve. Pass the other side of the shirt under your other arm and button it from there down. Wrap the empty sleeve around your waist and tuck its end into your waistband.',
     boldness: 'surprise',
     seenAs: ONE_ARM,
     from: 65,
