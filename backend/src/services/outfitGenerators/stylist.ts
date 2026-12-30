@@ -1,12 +1,28 @@
 import { arrayOf, objectSchema, requestJson, STRING } from '../../aiClient';
 import { AI_FEATURES } from '../../aiConfig';
-import type { WardrobeItem } from '../../domain';
-import { type OutfitBrief, OutfitGenerator, type OutfitSet } from './outfitGenerator';
+import type { WardrobeItem, WornPiece } from '../../domain';
+import { describeLayerOrder } from '../../domain/layerOrder';
+import { type GeneratedOutfit, type OutfitBrief, OutfitGenerator, type OutfitSet } from './outfitGenerator';
 import { buildStylistMessages } from './stylistPrompt';
+
+interface Tip {
+  /** The numbers of the pieces that it mentions. */
+  about: number[];
+  tip: string;
+}
+
+interface AnsweredOutfit {
+  worn?: Array<{ item: number; how: string }>;
+  /** What is on the upper body, from the skin outwards. */
+  layers?: number[];
+  items: number[];
+  reason: string;
+  tips: Tip[];
+}
 
 interface OutfitAnswer {
   fahrenheit: number | null;
-  outfits: Array<{ worn?: Array<{ item: number; how: string }>; items: number[]; reason: string; tips: string[] }>;
+  outfits: AnsweredOutfit[];
 }
 
 const ANSWER_SCHEMA = objectSchema({
@@ -18,9 +34,12 @@ const ANSWER_SCHEMA = objectSchema({
       idea: STRING,
       // Before the items and the tips, so that they are chosen to go with it
       worn: arrayOf(objectSchema({ item: { type: 'integer' }, how: STRING })),
+      // Before the items too, or a layer that the AI has in mind is missing from them
+      layers: arrayOf({ type: 'integer' }),
       items: arrayOf({ type: 'integer' }),
       reason: STRING,
-      tips: arrayOf(STRING),
+      // The item numbers come first, so that the AI looks up what it is about to mention
+      tips: arrayOf(objectSchema({ about: arrayOf({ type: 'integer' }), tip: STRING })),
     })
   ),
 });
@@ -41,15 +60,49 @@ export class StylistGenerator extends OutfitGenerator {
       ANSWER_SCHEMA,
       buildStylistMessages(brief, count, isFirstTry)
     );
-    const usable = outfits.flatMap(({ worn = [], items: numbers, reason, tips }) => {
-      const items = findItems([...numbers, ...worn.map(({ item }) => item)], brief.wardrobe);
-      const wornByItem = worn.map(({ item, how }) => ({ itemId: brief.wardrobe[item - 1]?.id, how }));
-      const waysToWear = wornByItem.map(({ itemId, how }) => `${items?.find(({ id }) => id === itemId)?.title}: ${how}`);
-      // First, because without them the person would not know that a piece is worn in another way
-      return items ? [{ items, worn: wornByItem, reason, tips: [...waysToWear, ...tips] }] : [];
-    });
+    const usable = outfits.flatMap(outfit => readOutfit(outfit, brief.wardrobe) ?? []);
     return { outfits: usable, fahrenheit: fahrenheit ?? null };
   }
+}
+
+function readOutfit({ worn = [], layers = [], items: numbers, reason, tips }: AnsweredOutfit, wardrobe: WardrobeItem[]): GeneratedOutfit | null {
+  const wornNumbers = worn.map(({ item }) => item);
+  const allNumbers = [...numbers, ...wornNumbers, ...layers];
+  const items = findItems(allNumbers, wardrobe);
+  if (!items) return null;
+
+  const itemAt = (number: number) => wardrobe[number - 1];
+  const wornPieces = worn.map(({ item, how }) => ({ itemId: itemAt(item).id, how }));
+  // The AI may give a piece in "worn" a second tip that says something else, or mention a piece that it left out
+  const canBeFollowed = ({ about }: Tip) =>
+    about.length > 0 && about.every(number => allNumbers.includes(number) && !wornNumbers.includes(number));
+  return {
+    items,
+    worn: wornPieces,
+    reason,
+    tips: [
+      // First, because without them the person would not know that a piece is worn in another way
+      ...worn.map(({ item, how }) => `${itemAt(item).title}: ${how}`),
+      ...describeLayers([...new Set(layers)].map(itemAt), items, wornPieces),
+      ...tips.filter(canBeFollowed).map(({ tip }) => tip),
+    ],
+  };
+}
+
+const isOnUpperBody = ({ category }: WardrobeItem): boolean => ['Tops', 'Dresses', 'Outerwear'].includes(category);
+
+/** Tied at the waist, knotted across the body or folded into a band, a piece is not a layer. */
+const IS_TIED_ON =
+  /\b(diagonal(ly)?|across (the|your) body|cummerbund|wide band|overskirt|(around|over) (the|your) (waist|hips|shoulders)|(tie|tied|knot|knotted)\b.*\b(sleeves|waist))\b/i;
+
+/** Written here and not by the AI, which leaves out a layer or says two things about the same one. */
+function describeLayers(layers: WardrobeItem[], items: WardrobeItem[], worn: WornPiece[]): string[] {
+  const isTiedOn = ({ id }: WardrobeItem) => worn.some(({ itemId, how }) => itemId === id && IS_TIED_ON.test(how));
+  const putOn = layers.filter(item => isOnUpperBody(item) && !isTiedOn(item));
+  // Without one of the tops, the order would be wrong
+  const isIncomplete = items.some(item => item.category === 'Tops' && !isTiedOn(item) && !layers.includes(item));
+  const hasOneUnderACoat = putOn.length === 2 && putOn[1].category === 'Outerwear';
+  return isIncomplete || putOn.length < 2 || hasOneUnderACoat ? [] : [describeLayerOrder(putOn)];
 }
 
 /** Returns null if a number is not in the wardrobe, because the outfit was planned around that item. */

@@ -41,11 +41,12 @@ const answer = (...outfits: number[][]) => ({
 });
 
 const style = async (...outfits: number[][]) => styleWith({}, ...outfits);
+const EMPTY_BRIEF: OutfitBrief = {
+  wardrobe: WARDROBE, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [], seenOutfits: [], onlyLikesBlack: false,
+};
 const styleWith = async (details: Partial<OutfitBrief>, ...outfits: number[][]) => {
   queueAIResponse(answer(...outfits));
-  const styled = await OUTFIT_GENERATORS.stylist.makeOutfits({
-    wardrobe: WARDROBE, selectedItems: [], tastePicks: [], styleRules: [], savedOutfits: [], feedback: [], comparisons: [], recentOutfits: [], seenOutfits: [], onlyLikesBlack: false, ...details,
-  });
+  const styled = await OUTFIT_GENERATORS.stylist.makeOutfits({ ...EMPTY_BRIEF, ...details });
   return styled.outfits.map(outfit => outfit.items.map(({ id }) => id));
 };
 const lastPrompt = (): string => fakeCreateCompletion.mock.calls[0][0].messages[1].content;
@@ -69,6 +70,29 @@ beforeAll(async () => {
 afterAll(async () => {
   await auth.close();
   await db.closeDatabase();
+});
+
+describe('the order of the layers in the tips', () => {
+  const tipsFor = async (items: number[], layers: number[]) => {
+    queueAIResponse({ outfits: [{ items, layers, reason: 'It works.', tips: [] }] });
+    const { outfits } = await OUTFIT_GENERATORS.stylist.makeOutfits(EMPTY_BRIEF);
+    return outfits[0].tips;
+  };
+
+  it('names every top and the coat', async () => {
+    const upperBody = [TEE, BLOUSE, COAT];
+    expect(await tipsFor([...upperBody, JEANS, BOOTS], upperBody)).toEqual([
+      'Layers, from the inside out: Item tee, then Item blouse, then Item coat.',
+    ]);
+  });
+
+  it('goes without saying for one top under a coat', async () => {
+    expect(await tipsFor([TEE, COAT, JEANS, BOOTS], [TEE, COAT])).toEqual([]);
+  });
+
+  it('is left out when the AI forgot a top', async () => {
+    expect(await tipsFor([TEE, BLOUSE, DRESS, COAT, BOOTS], [DRESS, TEE, COAT])).toEqual([]);
+  });
 });
 
 describe('checks on the AI\'s outfits', () => {

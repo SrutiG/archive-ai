@@ -117,7 +117,7 @@ describe('Outfit generation with AI', () => {
         {
           items: [1, 2, 3],
           reason: 'Fake AI justification',
-          tips: ['Tuck in the blouse'],
+          tips: [{ about: [1], tip: 'Tuck in the blouse' }],
         },
       ],
     });
