@@ -111,7 +111,7 @@ const OutfitsHeader: React.FC<{ showSaved: boolean; savedCount: number }> = ({ s
       title="Outfits"
       description={showSaved ? 'The outfits you kept.' : 'Tell us the plan. Everything here is optional.'}
     />
-    <nav className="outfits-tabs" aria-label="Outfits">
+    <nav className="TabBar OutfitsPage__tabs" aria-label="Outfits">
       <Link to="?" aria-current={showSaved ? undefined : 'page'}>
         Create
       </Link>

@@ -17,11 +17,6 @@
   text-decoration: underline;
 }
 
-.item-card:focus-visible {
-  outline: 3px solid #000;
-  outline-offset: 2px;
-}
-
 .item-image-container {
   position: relative;
   display: block;

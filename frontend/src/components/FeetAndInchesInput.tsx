@@ -41,7 +41,7 @@ const FeetAndInchesInput: React.FC<FeetAndInchesInputProps> = ({ label, value, o
 
   return (
     <fieldset className="form-group">
-      <legend>{label}</legend>
+      <legend className="ds-label">{label}</legend>
       <div className="input-with-unit">
         <input
           type="text"

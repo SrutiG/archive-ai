@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useUser } from '../contexts/UserContext';
-import { Message } from '../design-system';
+import { Button, Message } from '../design-system';
 import { signInLocally } from '../utils/auth';
 import './LoginPage.css';
 
@@ -109,9 +109,8 @@ const LoginPage: React.FC = () => {
           <form onSubmit={handleSubmit} className="login-form">
             {showName && (
               <label className="login-field">
-                Name
+                <span className="ds-label">Name</span>
                 <input
-                  className="login-input"
                   type="text"
                   value={name}
                   onChange={event => setName(event.target.value)}
@@ -123,9 +122,8 @@ const LoginPage: React.FC = () => {
             )}
             {showEmail && (
               <label className="login-field">
-                Email
+                <span className="ds-label">Email</span>
                 <input
-                  className="login-input"
                   type="email"
                   value={email}
                   onChange={event => setEmail(event.target.value)}
@@ -136,9 +134,8 @@ const LoginPage: React.FC = () => {
             )}
             {showPassword && (
               <label className="login-field">
-                {view === 'new-password' ? 'New password' : 'Password'}
+                <span className="ds-label">{view === 'new-password' ? 'New password' : 'Password'}</span>
                 <input
-                  className="login-input"
                   type="password"
                   value={password}
                   onChange={event => setPassword(event.target.value)}
@@ -148,27 +145,27 @@ const LoginPage: React.FC = () => {
                 />
               </label>
             )}
-            <button type="submit" className="login-submit" disabled={submitting}>
+            <Button type="submit" size="large" disabled={submitting}>
               {submitting ? 'Please wait...' : COPY[view].submit}
-            </button>
+            </Button>
           </form>
         )}
 
         {view === 'sign-in' && authClient && (
           <div className="login-links">
-            <button type="button" className="login-link" onClick={() => changeMode('sign-up')}>
+            <Button type="button" variant="link" onClick={() => changeMode('sign-up')}>
               Create an account
-            </button>
-            <button type="button" className="login-link" onClick={() => changeMode('forgot')}>
+            </Button>
+            <Button type="button" variant="link" onClick={() => changeMode('forgot')}>
               Forgot password?
-            </button>
+            </Button>
           </div>
         )}
         {(view === 'sign-up' || view === 'forgot') && (
           <div className="login-links">
-            <button type="button" className="login-link" onClick={() => changeMode('sign-in')}>
+            <Button type="button" variant="link" onClick={() => changeMode('sign-in')}>
               Back to sign in
-            </button>
+            </Button>
           </div>
         )}
       </div>

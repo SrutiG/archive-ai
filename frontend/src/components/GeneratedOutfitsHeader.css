@@ -10,7 +10,7 @@
 
 .GeneratedOutfitsHeader__pictures p {
   margin: 0.5rem 0 0;
-  color: #595959;
+  color: var(--color-text-secondary);
   font-size: 0.8125rem;
 }
 

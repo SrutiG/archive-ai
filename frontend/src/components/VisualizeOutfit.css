@@ -1,26 +1,10 @@
-.VisualizeOutfit {
-  width: min(480px, calc(100vw - 2rem));
-  max-height: calc(100dvh - 2rem);
-  margin: auto;
-  padding: 1.5rem;
-  border: 1px solid #000;
-  background: #fff;
-  color: #000;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.VisualizeOutfit::backdrop {
-  background: rgba(0, 0, 0, 0.5);
-}
-
 /* The shape of the picture, so that nothing jumps when it arrives. Its height leaves room for the buttons. */
 .VisualizeOutfit img,
 .VisualizeOutfit__wait {
   max-width: 100%;
   height: min(648px, calc(100dvh - 17rem));
   aspect-ratio: 2 / 3;
-  margin: 1rem auto 0;
+  margin: 0 auto;
 }
 
 .VisualizeOutfit img {
@@ -31,7 +15,7 @@
 .VisualizeOutfit .VisualizeOutfit__wait {
   display: grid;
   place-items: center;
-  margin: 1rem auto 0;
+  margin: 0 auto;
   padding: 1rem;
   background: #f9f9f9;
   text-align: center;
@@ -47,13 +31,6 @@
   margin-top: 0.75rem;
 }
 
-.VisualizeOutfit footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
 .VisualizeOutfit__picture {
   display: block;
   width: 100%;
@@ -61,9 +38,4 @@
   border: none;
   background: #f5f5f5;
   cursor: zoom-in;
-}
-
-.VisualizeOutfit__picture:focus-visible {
-  outline: 3px solid #000;
-  outline-offset: 3px;
 }

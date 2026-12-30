@@ -39,7 +39,7 @@ export const MultiSelectAutocomplete: React.FC<MultiSelectAutocompleteProps> = (
 
   return (
     <div className="attribute-autocomplete">
-      <label className="attribute-group-title" {...getInputLabelProps()}>{label}</label>
+      <label className="ds-label" {...getInputLabelProps()}>{label}</label>
       <div className="attribute-autocomplete-control" ref={setAnchorEl} {...getRootProps()}>
         <div className="attribute-chips">
           {selected.map((option, index) => {
@@ -89,7 +89,7 @@ export const SingleSelectAutocomplete: React.FC<SingleSelectAutocompleteProps> =
 
   return (
     <div className="attribute-autocomplete">
-      <label className="attribute-group-title" {...getInputLabelProps()}>{label}</label>
+      <label className="ds-label" {...getInputLabelProps()}>{label}</label>
       <div className="attribute-autocomplete-control" ref={setAnchorEl} {...getRootProps()}>
         <input type="text" className="attribute-single-input" placeholder={placeholder} {...getInputProps()} />
         {value && (

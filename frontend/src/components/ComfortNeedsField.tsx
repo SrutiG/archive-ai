@@ -20,7 +20,7 @@ const ComfortNeedsField: React.FC<ComfortNeedsFieldProps> = ({ needs, onChange }
 
   return (
     <fieldset className="ChoiceChips ComfortNeedsField">
-      <legend>What makes clothes comfortable for you?</legend>
+      <legend className="ds-label">What makes clothes comfortable for you?</legend>
       <small>Pick any. Outfits will lean this way.</small>
       {COMFORT_NEEDS.map(({ group, choices }) => {
         const isInGroup = (need: string) => choices.some(({ value }) => value === need);

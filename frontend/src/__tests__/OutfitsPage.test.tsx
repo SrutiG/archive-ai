@@ -713,7 +713,7 @@ describe('OutfitsPage', () => {
     const dislike = async (reason: string) => {
       await userEvent.click(await screen.findByRole('button', { name: 'Dislike' }));
       await userEvent.type(screen.getByLabelText(/What was off/), reason);
-      await userEvent.click(screen.getByRole('button', { name: 'Submit Dislike' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     };
     const like = async () => userEvent.click(await screen.findByRole('button', { name: 'Like and save' }));
 
@@ -847,7 +847,7 @@ describe('OutfitsPage', () => {
       await userEvent.click(screen.getByRole('button', { name: 'uncomfortable' }));
       await userEvent.click(screen.getByRole('button', { name: 'Wool Trousers' }));
       await userEvent.click(screen.getByLabelText('A few hours'));
-      await userEvent.click(screen.getByRole('button', { name: 'Submit Dislike' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
       await waitFor(() => expect(screen.queryByText('Sharp and simple.')).toBeNull());
       const change = fetchMock.mock.calls.find(([, options]) => options?.method === 'PUT');

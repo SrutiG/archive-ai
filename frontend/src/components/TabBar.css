@@ -1,3 +1,10 @@
+/* The tabs draw the line under the header */
+.ds-page-header:has(+ .TabBar) {
+  margin-bottom: 0;
+  padding-bottom: 0.75rem;
+  border-bottom: none;
+}
+
 /* The look of a row of tabs that stays in view while the page scrolls */
 .TabBar {
   position: sticky;
@@ -11,7 +18,7 @@
   scrollbar-width: none;
 }
 
-.TabBar button {
+.TabBar :is(button, a) {
   flex: none;
   min-height: 48px;
   padding: 0;
@@ -23,23 +30,29 @@
   font-size: 0.9375rem;
   font-weight: 400;
   letter-spacing: normal;
+  text-decoration: none;
   text-transform: none;
   white-space: nowrap;
 }
 
-.TabBar button[aria-pressed='true'],
-.TabBar button[aria-selected='true'] {
+/* Centers the text up and down, as a button does by itself */
+.TabBar a {
+  display: flex;
+  align-items: center;
+}
+
+.TabBar :is([aria-pressed='true'], [aria-selected='true'], [aria-current='page']) {
   border-bottom-color: #000;
   font-weight: 600;
 }
 
-.TabBar button:focus-visible {
+.TabBar :is(button, a):focus-visible {
   outline: 3px solid #000;
   outline-offset: -3px;
 }
 
 .TabBar span {
-  color: #595959;
+  color: var(--color-text-secondary);
   font-size: 0.8125rem;
   font-weight: 400;
 }

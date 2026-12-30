@@ -21,7 +21,7 @@ interface UncomfortablePieceProps {
 const UncomfortablePiece: React.FC<UncomfortablePieceProps> = ({ pieces, answer, onChange, apiUrl }) => (
   <div className="UncomfortablePiece">
     <fieldset>
-      <legend>Which piece? (Optional)</legend>
+      <legend className="ds-label">Which piece? (Optional)</legend>
       <PieceGrid
         items={pieces}
         pickedIds={answer ? [answer.itemId] : []}

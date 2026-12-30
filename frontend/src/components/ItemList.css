@@ -10,11 +10,6 @@
   font-size: 1rem;
 }
 
-.ItemList__search:focus-visible {
-  outline: 3px solid #000;
-  outline-offset: 2px;
-}
-
 .ItemList section {
   margin-top: 1.25rem;
 }
@@ -49,7 +44,7 @@
 
 .ItemList__empty {
   padding: 3rem 0;
-  color: #595959;
+  color: var(--color-text-secondary);
   font-size: 0.875rem;
   text-align: center;
 }
