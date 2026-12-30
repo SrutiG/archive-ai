@@ -76,7 +76,8 @@ export const COMBINATIONS: Idea[] = [
     boldness: 'bold',
     from: 40,
     to: 60,
-    suits: item => item.subCategory === 'Jacket' && hasShape(item, ...TO_THE_WAIST) && !hasShape(item, 'hooded'),
+    // A slim jacket does not close or move over a blazer
+    suits: item => item.subCategory === 'Jacket' && hasShape(item, ...TO_THE_WAIST) && !hasShape(item, 'hooded') && isRoomy(item),
     goesWith: (blazer, item) =>
       isBlazer(blazer) && hasShape(blazer, ...TO_THE_HIP_OR_LONGER) && !/balloon|puff/i.test(blazer.title) && standsOutFrom(blazer, item),
   },

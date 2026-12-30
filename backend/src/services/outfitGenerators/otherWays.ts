@@ -1,7 +1,7 @@
 import { isPants, isSkort } from '../../domain/outfitChecks';
 import {
-  type OtherWay, BELOW_THE_KNEE, TO_THE_HIP_OR_LONGER, hasFabric, hasShape, isBlazer, isButtonCardigan, isButtonShirt, isCardigan, isDelicate, isFittedTop,
-  isKnit, isLongSheerSkirt, isNarrowPants, isRoomy, isScarf, isSheer, isShirt, isSilkScarf, isSlimTop, isSportswear,
+  type OtherWay, TO_THE_HIP_OR_LONGER, hasFabric, hasShape, hasStretchyWaist, isBlazer, isButtonCardigan, isButtonShirt, isCardigan, isDelicate, isFittedTop,
+  isFullSkirt, isKnit, isLongSheerSkirt, isLongSkirt, isNarrowPants, isRoomy, isScarf, isSheer, isShirt, isSilkScarf, isSlimTop, isSportswear,
   isTee, isTop, isWarmCoat, reaches, standsOutFrom,
 } from './pieceKinds';
 import { COAT_AND_BLAZER_WAYS } from './coatAndBlazerWays';
@@ -149,8 +149,7 @@ export const OTHER_WAYS: OtherWay[] = [
     seenAs: /\bpin.*\bhip/i,
     from: 10,
     to: 65,
-    suits: item =>
-      item.subCategory === 'Skirt' && hasShape(item, ...BELOW_THE_KNEE) && item.fit !== 'slim' && !isSheer(item) && !isDelicate(item),
+    suits: isFullSkirt,
     goesWith: isNarrowPants,
   },
   {
@@ -200,7 +199,7 @@ export const OTHER_WAYS: OtherWay[] = [
     steps:
       'Lay it flat, fold the bottom and the neck to the middle until it is a band as wide as your hand, put it on your stomach and knot the sleeves behind you.',
     boldness: 'surprise',
-    seenAs: /cummerbund|wide band/i,
+    seenAs: /cummerbund|(wide|flat),? (\w+ )?band/i,
     from: 33,
     to: 65,
     suits: item => isKnit(item) && !isRoomy(item) && !isSheer(item) && !hasShape(item, 'cropped'),
@@ -218,7 +217,7 @@ export const OTHER_WAYS: OtherWay[] = [
   },
   {
     name: 'a shirt collar over blazer lapels',
-    how: 'with its collar pulled out flat on top of the blazer lapels, and its cuffs folded back over the sleeves',
+    how: 'under the blazer, with its collar pulled out flat on top of the blazer lapels, and its cuffs folded back over the sleeves',
     boldness: 'balanced',
     seenAs: /lapels/i,
     from: 45,
@@ -252,7 +251,7 @@ export const OTHER_WAYS: OtherWay[] = [
   },
   {
     name: 'overalls with the bib down',
-    how: 'with the bib folded down over the hips and the straps tied around the waist as a belt, under a slim top',
+    how: 'with the bib folded down over the hips and the straps tied around the waist as a belt, with a slim top that is tucked in or ends above them',
     steps:
       'Undo the straps, let the bib fall forward over your hips, bring the straps around your waist and tie them in front, just above the bib.',
     boldness: 'surprise',
@@ -261,14 +260,14 @@ export const OTHER_WAYS: OtherWay[] = [
   },
   {
     name: 'a skirt as a strapless top or dress',
-    how: 'pulled up to the bust as a strapless dress over the slim top, with a belt at the waist, only if its waistband fits there',
+    how: 'pulled up to the bust as a strapless dress over the slim top, with a belt at the waist',
     steps:
       'Pull the skirt up until the waistband sits above your bust, turn the zipper to your side and close it. Buckle a belt at your waist over it.',
     boldness: 'surprise',
     seenAs: STRAPLESS,
     from: 55,
     to: 80,
-    suits: item => item.subCategory === 'Skirt' && hasShape(item, ...BELOW_THE_KNEE) && item.fit !== 'slim' && !isSheer(item) && !/\bslit/i.test(`${item.title} ${item.description ?? ''}`),
+    suits: item => isLongSkirt(item) && item.fit !== 'slim' && !isSheer(item) && !/\bslit/i.test(`${item.title} ${item.description ?? ''}`) && hasStretchyWaist(item),
     goesWith: top => isSlimTop(top) && top.layering !== 'alone' && hasShape(top, 'long-sleeve', 'short-sleeve'),
   },
   {
@@ -286,7 +285,7 @@ export const OTHER_WAYS: OtherWay[] = [
     name: 'a short skirt over a long one',
     how: 'over the long see-through skirt, which shows below it, with tights',
     boldness: 'surprise',
-    seenAs: /see-through skirt/i,
+    seenAs: /over the (long )?see-through skirt/i,
     from: 33,
     to: 70,
     suits: item => item.subCategory === 'Skirt' && hasShape(item, 'mini', 'mid-thigh') && !isSkort(item),

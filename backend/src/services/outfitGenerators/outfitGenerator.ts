@@ -7,6 +7,9 @@ import type { HairDetails } from '../../domain/hair';
 import { isCoolEnough } from '../../domain/hotWeather';
 import { hasSameClothes, includesShoes, isRepeat, isWearable, layersPieceWornAlone, layersSkortOverPants } from '../../domain/outfitChecks';
 import { log } from '../../shared/log';
+import { takeOffClashingJewelry } from './clashingJewelry';
+import { readBoldness } from './pieceKinds';
+import { isAsBoldAs } from './waysToWear';
 
 /** Everything a generator may use to make outfits for one person. */
 export interface OutfitBrief {
@@ -75,7 +78,9 @@ export abstract class OutfitGenerator {
   async makeOutfits(brief: OutfitBrief): Promise<CheckedOutfitSet> {
     // Items chosen for this request win over a rule that keeps them apart.
     const styleRules = brief.styleRules.filter(rule => !breaksRule(brief.selectedItems, rule));
-    const { outfits, fahrenheit } = await this.suggestOutfits({ ...brief, styleRules }, OUTFITS_REQUESTED, true);
+    const suggestion = await this.suggestOutfits({ ...brief, styleRules }, OUTFITS_REQUESTED, true);
+    const { fahrenheit } = suggestion;
+    const outfits = suggestion.outfits.map(outfit => takeOffClashingJewelry(outfit, { ...brief, styleRules }));
     let suggested = outfits;
     let shown = chooseOutfits(suggested, { ...brief, styleRules }, fahrenheit);
 
@@ -100,7 +105,7 @@ export abstract class OutfitGenerator {
         missing + SPARES_IN_SECOND_TRY,
         false
       );
-      return outfits;
+      return outfits.map(outfit => takeOffClashingJewelry(outfit, brief));
     } catch (error) {
       log.warn('Could not fill up a set of outfits', error);
       return [];
@@ -121,6 +126,10 @@ function chooseOutfits(suggested: GeneratedOutfit[], brief: OutfitBrief, fahrenh
       !accepted.some(other => isRepeat(outfit.items, other.items, brief.selectedItems));
     (isNew ? accepted : repeats).push(outfit);
   }
+
+  // The last ones are left out when there are more than fit
+  const boldness = readBoldness(brief.prompt);
+  if (boldness) accepted.sort((a, b) => Number(isAsBoldAs(boldness, b)) - Number(isAsBoldAs(boldness, a)));
 
   const isForWeather = (outfit: GeneratedOutfit) => suitsWeather(outfit, fahrenheit, brief);
   // A repeat is better than freezing or sweating, and both are better than nothing

@@ -374,6 +374,29 @@ describe('style rules', () => {
     await expect(styleWith({ styleRules }, [TEE, JEANS, BOOTS])).rejects.toMatchObject({ code: 'bad_response' });
   });
 
+  describe('takes off jewelry that breaks a rule', () => {
+    const cuff = item('cuff', 'Jewelry', { title: 'Neck Cuff' });
+    const wardrobe = [...WARDROBE, cuff];
+    const styleRules = [rule('No cuff with the blouse', [['cuff'], ['blouse']])];
+    const outfit = { items: [BLOUSE, JEANS, HEELS, wardrobe.length], reason: 'It works.', tips: [] };
+    const makeOutfits = (suggested: object, brief: Partial<OutfitBrief> = {}) => {
+      queueAIResponse({ outfits: [suggested] });
+      queueAIResponse({ outfits: [] });
+      return OUTFIT_GENERATORS.stylist.makeOutfits({ ...EMPTY_BRIEF, wardrobe, styleRules, ...brief });
+    };
+
+    it('and the tips about it, but keeps the outfit', async () => {
+      const tips = [{ about: [wardrobe.length], tip: 'Turn the cuff to the front.' }, { about: [JEANS], tip: 'Roll the hem.' }];
+      const { outfits: [shown] } = await makeOutfits({ ...outfit, tips });
+      expect(shown.items.map(({ id }) => id)).toEqual(['blouse', 'jeans', 'heels']);
+      expect(shown.tips).toEqual(['Roll the hem.']);
+    });
+
+    it('but turns the outfit down when it is about the jewelry', async () => {
+      await expect(makeOutfits({ ...outfit, reason: 'The cuff is the point.' })).rejects.toMatchObject({ code: 'bad_response' });
+    });
+  });
+
   it('allows one item of a group that may not be combined', async () => {
     const styleRules = [rule('Never two tops', [['tee', 'blouse'], ['tee', 'blouse']])];
     const styled = await styleWith({ styleRules }, [TEE, BLOUSE, JEANS, BOOTS], [DRESS, TEE, HEELS]);

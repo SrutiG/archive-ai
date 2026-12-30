@@ -1,6 +1,6 @@
 import { isPants } from '../../domain/outfitChecks';
 import {
-  type OtherWay, hasShape, isDelicate, isDressyShorts, isFullSkirt, isKnit, isLongSkirt, isNarrowPants, isRoomy, isScarf, isSheer,
+  type OtherWay, hasBeltLoops, hasShape, hasStretchyWaist, isDelicate, isDressyShorts, isFullSkirt, isKnit, isNarrowPants, isRoomy, isScarf, isSheer,
   isShortSkirt, isSilkScarf, isSkinnyBelt, isSlimTop, isSportswear, reaches,
 } from './pieceKinds';
 import { STRAPLESS } from './seenAs';
@@ -22,13 +22,13 @@ export const SKIRT_AND_PANTS_WAYS: OtherWay[] = [
   },
   {
     name: 'a skirt as a strapless top or dress',
-    how: 'pulled up over the bust as a strapless top, over the slim long-sleeved top and with pants, only if its waistband stretches enough to fit there',
+    how: 'pulled up over the bust as a strapless top, over the slim long-sleeved top and with pants',
     steps: 'Pull the skirt up until the waistband sits above your bust, over the slim top. Turn the zipper to your side or back. It only works if the waistband stretches over your bust and is still snug.',
     boldness: 'surprise',
     seenAs: STRAPLESS,
     from: 50,
     to: 75,
-    suits: item => isShortSkirt(item) && !isSheer(item) && /elastic|stretch|smocked|jersey|knit/i.test(`${item.title} ${item.description ?? ''}`),
+    suits: item => isShortSkirt(item) && !isSheer(item) && hasStretchyWaist(item),
     goesWith: top => isSlimTop(top) && top.layering !== 'alone' && hasShape(top, 'long-sleeve'),
   },
   {
@@ -38,7 +38,7 @@ export const SKIRT_AND_PANTS_WAYS: OtherWay[] = [
     boldness: 'surprise',
     seenAs: /knot\w* .*knee/i,
     from: 60,
-    suits: item => isLongSkirt(item) && item.warmth === 'lightweight' && item.fit !== 'slim' && !isSheer(item) && !isDelicate(item),
+    suits: item => isFullSkirt(item) && item.warmth === 'lightweight',
   },
   {
     name: 'the front of a skirt tucked up',
@@ -52,12 +52,12 @@ export const SKIRT_AND_PANTS_WAYS: OtherWay[] = [
   },
   {
     name: 'loose pants tied in with a bow behind',
-    how: 'pulled in behind with a ribbon through the two back belt loops, tied in a bow, with a top that ends above it, only if the pants have belt loops',
+    how: 'pulled in behind with a ribbon through the two back belt loops, tied in a bow, with a top that ends above it',
     steps: `Thread a ribbon through the two belt loops at your back, pull until the waist fits, and tie a bow. ${FIND_A_RIBBON}`,
     boldness: 'surprise',
     seenAs: /ribbon.*loops|back (belt )?loops/i,
     from: 50,
-    suits: item => isPants(item) && isRoomy(item) && !isSportswear(item) && item.subCategory === 'Pants',
+    suits: item => item.subCategory === 'Pants' && isRoomy(item) && hasBeltLoops(item),
   },
   {
     name: 'pants tied in at the ankles',
@@ -85,14 +85,14 @@ export const SKIRT_AND_PANTS_WAYS: OtherWay[] = [
 export const SCARF_AND_BELT_WAYS: OtherWay[] = [
   {
     name: 'a scarf through the belt loops',
-    how: 'through the belt loops of the pants in place of a belt, knotted at one hip, only if they have belt loops',
+    how: 'through the belt loops of the pants in place of a belt, knotted at one hip',
     steps:
       'Roll it into a strip and thread it through the belt loops, with the knot at one hip and the ends hanging. If it is too short to go all the way around, thread it through the loops on one side only and tie it in a small loop there.',
     boldness: 'surprise',
     seenAs: /^(?!.*(ribbon|back)).*\bbelt loops\b/i,
     from: 45,
     suits: item => isSilkScarf(item) && reaches(item, 65),
-    goesWith: pants => isPants(pants) && !isSportswear(pants) && pants.subCategory !== 'Overalls',
+    goesWith: pants => isPants(pants) && hasBeltLoops(pants),
   },
   {
     name: 'a small scarf around one ankle',

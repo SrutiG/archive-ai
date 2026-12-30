@@ -7,6 +7,7 @@ import { HAT_TYPES } from '../../domain/hats';
 import { hidesPantsUnderIt } from '../../domain/hemPosition';
 import { canBeWornTogether, findMissingParts, hasSameClothes, includesShoes, isPants, isRepeat, layersPieceWornAlone, layersSkortOverPants } from '../../domain/outfitChecks';
 import type { GeneratedOutfit } from '../../services/outfitGenerators';
+import { canBeWornLike, isAsBoldAs } from '../../services/outfitGenerators/waysToWear';
 import type { Expectations } from './testRequests';
 
 export type CheckedOutfit = Pick<GeneratedOutfit, 'items' | 'worn' | 'hairTip'>;
@@ -161,6 +162,16 @@ export const OUTFIT_CHECKS: Check<CheckedOutfit>[] = [
     isBrokenBy: ({ items }, { selectedItems }) => hasExtraLayer(items, selectedItems),
   },
   { problem: 'bare legs in the rain', appliesTo: ({ mayRain }) => mayRain === true, isBrokenBy: ({ items }) => !items.some(coversLegs) },
+  {
+    problem: 'a surprise without an idea that is one',
+    appliesTo: ({ boldness }) => boldness === 'surprise',
+    isBrokenBy: outfit => !isAsBoldAs('surprise', outfit),
+  },
+  {
+    problem: 'an idea that the piece is not made for',
+    isBrokenBy: ({ items, worn }) =>
+      worn.some(({ itemId, how }) => items.some(item => item.id === itemId && !canBeWornLike({ how, item }))),
+  },
   { problem: 'no hair tip', appliesTo: saysHowHairIs, isBrokenBy: ({ hairTip }) => !hairTip },
   {
     problem: 'a hairstyle that does not fit under the hat',

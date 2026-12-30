@@ -27,7 +27,7 @@ const setProblemsOf = (outfits: CheckedOutfit[], asked: Partial<CheckContext> = 
 
 describe('checks on an outfit', () => {
   const coat: WardrobeItem = { ...item('coat', 'Outerwear'), warmth: 'warm' };
-  const maxi: WardrobeItem = { ...skirt, subCategory: 'Skirt', silhouettes: ['maxi'] };
+  const maxi: WardrobeItem = { ...skirt, subCategory: 'Skirt', silhouettes: ['maxi', 'a-line'] };
 
   it('finds incomplete outfits, extra shoes and outfits they disliked', () => {
     expect(problemsOf([tee, jeans, heels])).toEqual([]);
@@ -66,6 +66,16 @@ describe('checks on an outfit', () => {
     expect(findProblems([wear(tee, jeans, boots, beanie)], context)[0]).toEqual([]);
     expect(tipProblems('Twist it into a claw clip.')).toEqual(['a hairstyle that does not fit under the hat']);
     expect(tipProblems('Smooth it into a sleek low bun.')).toEqual(['a hairstyle that needs heat or sleek hair']);
+  });
+
+  it('finds a surprise without an idea, and an idea on a piece that cannot do it', () => {
+    const longSkirt: WardrobeItem = { ...maxi, warmth: 'lightweight' };
+    const knotted = (bottom: WardrobeItem) =>
+      findProblems([{ items: [blouse, bottom, boots], worn: [{ itemId: 'skirt', how: 'Knot the hem at one knee' }] }], context)[0];
+    expect(problemsOf([tee, jeans, boots], { boldness: 'surprise' })).toEqual(['a surprise without an idea that is one']);
+    expect(problemsOf([tee, jeans, boots], { boldness: 'bold' })).toEqual([]);
+    expect(knotted(longSkirt)).toEqual([]);
+    expect(knotted({ ...longSkirt, description: 'Skirt with slight slit' })).toEqual(['an idea that the piece is not made for']);
   });
 
   it('finds loose hair under a scarf, unless the scarf is worn in another way', () => {

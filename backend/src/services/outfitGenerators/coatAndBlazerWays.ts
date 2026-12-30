@@ -1,6 +1,6 @@
 import { isPants } from '../../domain/outfitChecks';
 import {
-  type OtherWay, LONG_COAT, hasFabric, hasShape, isBlazer, isDelicate, isFullSkirt, isPuffer, isRoomy, isSkinnyBelt, isSportswear,
+  type OtherWay, LONG_COAT, hasFabric, hasShape, hasStretchyWaist, isBlazer, isDelicate, isFullSkirt, isLoose, isPuffer, isRoomy, isSkinnyBelt, isSportswear,
   isWarmCoat, standsOutFrom,
 } from './pieceKinds';
 import { ONE_ARM } from './seenAs';
@@ -20,7 +20,7 @@ export const COAT_AND_BLAZER_WAYS: OtherWay[] = [
     onlyFor: AN_EXHIBITION,
     from: 45,
     to: 62,
-    suits: item => item.category === 'Outerwear' && hasShape(item, ...LONG_COAT) && !hasShape(item, 'hooded') && !isPuffer(item) && item.fit !== 'oversized',
+    suits: item => item.category === 'Outerwear' && hasShape(item, ...LONG_COAT) && !hasShape(item, 'hooded') && !isPuffer(item) && isLoose(item),
   },
   {
     name: 'a coat as a belted cape',
@@ -59,7 +59,7 @@ export const COAT_AND_BLAZER_WAYS: OtherWay[] = [
     seenAs: /outermost|\bgown\b/i,
     onlyFor: OUTDOORS_ALL_THE_TIME,
     to: 32,
-    suits: isFullSkirt,
+    suits: item => isFullSkirt(item) && (isRoomy(item) || hasStretchyWaist(item)),
     goesWith: coat => isWarmCoat(coat) && ['slim', 'tailored', 'regular'].includes(coat.fit ?? '') && !hasShape(coat, 'hooded') && !isPuffer(coat),
   },
   {
@@ -100,11 +100,11 @@ export const COAT_AND_BLAZER_WAYS: OtherWay[] = [
     // Cooler than that, it needs a coat, which hides the collar
     from: 55,
     to: 70,
-    suits: item => isBlazer(item) && item.warmth !== 'warm' && !isDelicate(item),
+    suits: item => isBlazer(item) && item.warmth !== 'warm' && !isDelicate(item) && isLoose(item),
   },
   {
     name: 'a blazer tucked in',
-    how: 'buttoned and tucked into the high-waisted pants like a shirt, with a belt, only if it is thin enough to lie flat',
+    how: 'buttoned and tucked into the high-waisted pants like a shirt, over a slim top, with a belt',
     boldness: 'balanced',
     seenAs: /tucked? (it )?into .*(pants|trousers).*like a shirt|tuck.* into .*high-waisted|like a shirt/i,
     from: 50,
