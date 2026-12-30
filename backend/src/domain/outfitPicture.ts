@@ -119,7 +119,7 @@ export function outfitPicturePrompt(outfit: OutfitToDraw, withPhotos: WardrobeIt
     const photoNumber = withPhotos.indexOf(item) + 1;
     const piece =
       photoNumber > 0 ? `- ${item.title} (${typeOf(item)}): the item in input image ${photoNumber}.` : describePiece(item);
-    return [piece, ...notesOn(item, outfit), backToFrontNote(item, outfit)].filter(Boolean).join(' ');
+    return [piece, ...notesOn(item, outfit), backToFrontNote(item, outfit), sleevesNote(item, outfit)].filter(Boolean).join(' ');
   };
   const photoRules =
     withPhotos.length > 0
@@ -215,6 +215,24 @@ function closedNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefine
     'It is closed: its two front edges overlap and are fastened from the chest down to the hem, and nothing that is ' +
     `under it shows between them. On the outside of it, never under it, is the ${over.map(({ title }) => title).join(' and the ')}${coversIt}.`
   );
+}
+
+/**
+ * On the coat and on each piece under it. Otherwise the AI gives the coat the sleeves of the blazer under it, or none, to
+ * show them.
+ */
+function sleevesNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined {
+  const coat = outermost(outfit);
+  if (!coat?.silhouettes?.includes('long-sleeve') || howWorn(coat, outfit) || howWorn(item, outfit)) return undefined;
+  if (item === coat) {
+    return (
+      'Both arms are in its own long sleeves, of the same fabric as the rest of it, which cover the arms from the ' +
+      'shoulders to the wrists, even if the stylist says that the sleeves under them show.'
+    );
+  }
+  return ['Tops', 'Dresses', 'Outerwear'].includes(item.category)
+    ? `Its sleeves are inside the sleeves of the ${coat.title} and cannot be seen, apart from a cuff that is longer.`
+    : undefined;
 }
 
 const isTop = ({ category }: WardrobeItem): boolean => category === 'Tops';

@@ -512,6 +512,23 @@ describe("the stylist's suggestions", () => {
     expect(promptSent().includes('Leave the outerwear open')).toBe(!isClosed);
   });
 
+  it('cover the sleeves under a coat with its own, unless it has none or is not put on', async () => {
+    const top = await addTop();
+    const coat = await addItem('Wool coat', 'Outerwear', { colors: ['black'], silhouettes: ['long-sleeve'] });
+    const vest = await addItem('Down vest', 'Outerwear', { colors: ['black'], silhouettes: ['sleeveless'] });
+    const ownSleeves = 'Both arms are in its own long sleeves';
+
+    await visualize({ itemIds: [top, coat] });
+    expect(fakeGenerateImage.mock.lastCall?.[0].prompt).toMatch(new RegExp(`- Wool coat .*${ownSleeves}`));
+    expect(fakeGenerateImage.mock.lastCall?.[0].prompt).toMatch(/- Silk blouse .*Its sleeves are inside the sleeves of the Wool coat/);
+
+    await visualize({ itemIds: [top, vest] });
+    expect(fakeGenerateImage.mock.lastCall?.[0].prompt).not.toContain(ownSleeves);
+
+    await visualizeWorn(coat, 'Tie it around your waist by its sleeves');
+    expect(fakeGenerateImage.mock.lastCall?.[0].prompt).not.toContain(ownSleeves);
+  });
+
   it('close only the coat when there is a blazer under it', async () => {
     const coat = await addItem('Wool coat', 'Outerwear', { colors: ['black'], fabrics: ['wool'] });
     const blazer = await addItem('Leather blazer', 'Outerwear', { colors: ['black'], fabrics: ['leather'] });
