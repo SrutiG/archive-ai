@@ -120,6 +120,15 @@ it.each<[string, Partial<WardrobeItem>, string | undefined]>([
   }
 });
 
+it('describes the flare of pants, but not for bootcut or wide legs', async () => {
+  for (const silhouettes of [['flared-leg'], ['flared-leg', 'bootcut'], ['wide-leg']] as WardrobeItem['silhouettes'][]) {
+    await visualize({ itemIds: [await addItem(`Pants ${silhouettes}`, 'Bottoms', { subCategory: 'Pants', colors: ['black'], silhouettes })] });
+  }
+
+  const showsFlare = fakeGenerateImage.mock.calls.map(([{ prompt }]) => prompt.includes('flared like bell-bottoms'));
+  expect(showsFlare).toEqual([true, false, false]);
+});
+
 it('shows pants under a skirt, unless the skirt is long enough to hide them', async () => {
   const pants = await addItem('Wool trousers', 'Bottoms', { subCategory: 'Pants', colors: ['black'], fit: 'slim' });
   const midi = await addItem('Midi skirt', 'Bottoms', { subCategory: 'Skirt', colors: ['gray'], silhouettes: ['midi'] });
