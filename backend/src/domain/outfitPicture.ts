@@ -1,6 +1,6 @@
 import { describeBody, type BodyInPicture } from './bodyInPicture';
 import { bodyOutline } from './bodyOutline';
-import { hemPosition, isLegwear, isTooShortToTuck, TOP_OF_THIGHS } from './hemPosition';
+import { hemPosition, isLegwear, isLongTop, isTooShortToTuck } from './hemPosition';
 import { readLayerOrder } from './layerOrder';
 import type { WornPiece } from './outfit';
 import { describePersonInPicture, type OwnPhoto } from './ownPhoto';
@@ -126,11 +126,9 @@ function lengthNote(item: WardrobeItem, body: BodyInPicture): string | undefined
   return hem ? `On this person it ends ${hem}.` : undefined;
 }
 
-/** Even with the note on where it ends, the AI stops a long shirt at the hips. With this one, it still draws it a little too short. */
+/** Even with the note on where it ends, the AI stops a long shirt at the hips. With this one, it draws one that ends just above the knees a little too short. */
 function longTopNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefined {
-  const hem = hemPosition(item, outfit.body);
-  const isLong = isTop(item) && hem !== undefined && hem !== TOP_OF_THIGHS;
-  if (!isLong || howWorn(item, outfit) || !outfit.pieces.some(isLegwear)) return undefined;
+  if (!isLongTop(item, outfit.body) || howWorn(item, outfit) || !outfit.pieces.some(isLegwear)) return undefined;
   return (
     'Unless it is tucked in, it is a long top that hangs over the pants: it covers the hips and the crotch, and it ends ' +
     'as low as this says, also when a shorter piece is worn over it.'

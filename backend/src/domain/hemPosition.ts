@@ -38,11 +38,9 @@ const CATEGORIES_WITH_A_HEM = ['Tops', 'Bottoms', 'Dresses', 'Outerwear'];
 /** A saved length that is further off than this contradicts the item's own words, and is more likely wrong. */
 const MAX_INCHES_FROM_WORDS = 6;
 
-export const TOP_OF_THIGHS = 'at the top of the thighs';
-
 /** The lowest share of the person's height that each place starts at, from the top down. */
 const PLACES: [number, string][] = [
-  [0.42, TOP_OF_THIGHS],
+  [0.42, 'at the top of the thighs'],
   [0.335, 'at mid-thigh'],
   [0.305, 'just above the knees'],
   [0.255, 'at the knees'],
@@ -59,15 +57,26 @@ export const isLegwear = ({ category, subCategory }: WardrobeItem): boolean => c
  * Where a piece ends on a person of this height, such as "just below the knees", because the same skirt covers
  * more of a short person. Undefined when the item does not say how long it is, or the person how tall.
  */
-export function hemPosition(item: WardrobeItem, { heightInInches, inseamInInches }: BodyInPicture): string | undefined {
+export function hemPosition(item: WardrobeItem, body: BodyInPicture): string | undefined {
+  const hem = hemHeight(item, body);
+  return hem === undefined ? undefined : (PLACES.find(([lowest]) => hem >= lowest)?.[1] ?? 'at the top of the shoes');
+}
+
+/** Whether a top hangs down over the hips and the crotch of this person when it is not tucked in. */
+export function isLongTop(item: WardrobeItem, body: BodyInPicture): boolean {
+  const hem = hemHeight(item, body);
+  return item.category === 'Tops' && hem !== undefined && hem < CROTCH;
+}
+
+/** Where a piece ends, as a share of the person's height. */
+function hemHeight(item: WardrobeItem, { heightInInches, inseamInInches }: BodyInPicture): number | undefined {
   const inches = inchesLong(item);
   if (inches === undefined || !heightInInches) {
     return undefined;
   }
   const hasOwnInseam = inseamInInches && isLegwear(item);
   const start = hasOwnInseam ? inseamInInches / heightInInches + ANKLE : startOf(item);
-  const hem = start - inches / heightInInches;
-  return PLACES.find(([lowest]) => hem >= lowest)?.[1] ?? 'at the top of the shoes';
+  return start - inches / heightInInches;
 }
 
 function startOf(item: WardrobeItem): number {
