@@ -20,6 +20,7 @@ const OTHER_FIELDS = [
   'shoeSize',
   'hairColor',
   'hairTexture',
+  'hairLength',
   'skinColor',
   'skinUndertone',
 ] as const;

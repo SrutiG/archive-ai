@@ -27,6 +27,7 @@ export interface UserProfile {
   // Appearance details (optional, helps with outfit generation)
   hairColor?: string;
   hairTexture?: string;
+  hairLength?: string;
   skinColor?: string;
   skinUndertone?: string;
 }
@@ -38,6 +39,20 @@ export const wearsShoes = ({ comfortNeeds }: UserProfile): boolean => !comfortNe
 
 export const describeSkin = ({ skinColor, skinUndertone }: UserProfile): string | undefined =>
   [skinColor, skinUndertone && `${skinUndertone.toLowerCase()} undertone`].filter(Boolean).join(', ') || undefined;
+
+/** The profile's choices say it in a word, which is too vague to draw. */
+const HAIR_LENGTH_MEANINGS: Record<string, string> = {
+  'Very short': 'very short, cropped close to the head with the ears and neck bare',
+  Long: 'long, down to the chest',
+  'Very long': 'very long, down to the waist',
+};
+
+/** Such as "dark brown, curly (type 3B), shoulder length". */
+export function describeHair({ hairColor, hairTexture, hairLength }: UserProfile): string | undefined {
+  const texture = hairTexture?.toLowerCase().replace(/(?: -)? (\d[abc])$/, (_, type: string) => ` (type ${type.toUpperCase()})`);
+  const length = hairLength && (HAIR_LENGTH_MEANINGS[hairLength] ?? hairLength.toLowerCase());
+  return [hairColor?.toLowerCase(), texture, length].filter(Boolean).join(', ') || undefined;
+}
 
 const FIT_MEANINGS: Record<string, string> = {
   Closer: 'close to the body',

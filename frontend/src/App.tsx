@@ -342,6 +342,7 @@ export interface UserProfile {
   // Appearance details (optional, helps with outfit generation)
   hairColor?: string;
   hairTexture?: string;
+  hairLength?: string;
   skinColor?: string;
   skinUndertone?: string;
 }

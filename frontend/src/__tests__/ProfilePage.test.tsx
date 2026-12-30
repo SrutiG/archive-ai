@@ -273,6 +273,12 @@ describe('ProfilePage', () => {
     expect(isPicked('3B')).toBe(false);
   });
 
+  it('saves how long the hair is', async () => {
+    const fetchMock = await openProfile('Attributes');
+    await pick('Shoulder length');
+    await expectSaved(fetchMock, { hairLength: 'Shoulder length' });
+  });
+
   it('saves the city once it is typed, and says next to it when it is refused', async () => {
     const fetchMock = await openProfile('Comfort', {
       'POST /api/user/profile': { status: 400, body: { error: "We couldn't find that city." } },
