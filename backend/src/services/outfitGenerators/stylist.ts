@@ -3,6 +3,7 @@ import { AI_FEATURES } from '../../aiConfig';
 import type { WardrobeItem } from '../../domain';
 import { type OutfitBrief, OutfitGenerator, type OutfitSet } from './outfitGenerator';
 import { buildStylistMessages } from './stylistPrompt';
+import { explainWorn } from './waysToWear';
 
 interface OutfitAnswer {
   fahrenheit: number | null;
@@ -43,10 +44,15 @@ export class StylistGenerator extends OutfitGenerator {
     );
     const usable = outfits.flatMap(({ worn = [], items: numbers, reason, tips }) => {
       const items = findItems([...numbers, ...worn.map(({ item }) => item)], brief.wardrobe);
-      const wornByItem = worn.map(({ item, how }) => ({ itemId: brief.wardrobe[item - 1]?.id, how }));
-      const waysToWear = wornByItem.map(({ itemId, how }) => `${items?.find(({ id }) => id === itemId)?.title}: ${how}`);
-      // First, because without them the person would not know that a piece is worn in another way
-      return items ? [{ items, worn: wornByItem, reason, tips: [...waysToWear, ...tips] }] : [];
+      if (!items) return [];
+      const pieces = worn.map(({ item, how }) => ({ item: brief.wardrobe[item - 1], how }));
+      return [{
+        items,
+        worn: pieces.map(({ item, how }) => ({ itemId: item.id, how })),
+        reason,
+        // First, because without them the person would not know that a piece is worn in another way
+        tips: [...explainWorn(pieces), ...tips],
+      }];
     });
     return { outfits: usable, fahrenheit: fahrenheit ?? null };
   }
