@@ -389,6 +389,7 @@ describe('the body of the person', () => {
       promptFor([pants, await addItem(`Shirt ${inches}`, 'Tops', { colors: ['white'], fabrics: ['cotton'], measurements: { length: inches } })]);
 
     expect(await promptWithTop(32)).toContain('hangs over the pants');
+    expect(await promptWithTop(26)).toContain('hangs over the pants');
     expect(await promptWithTop(22)).not.toContain('hangs over the pants');
   });
 
