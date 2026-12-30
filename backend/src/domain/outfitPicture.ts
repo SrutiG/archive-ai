@@ -63,7 +63,7 @@ export function describeSources(outfit: OutfitToDraw, photoUrls: string[]): stri
     person && `Body: ${person}`,
     hair && `Hair: ${hair}`,
     hairstyle && `Hairstyle: ${hairstyle}`,
-    ownPhotos && `Drawn on: ${ownPhotos.map(({ imageUrl }) => imageUrl).join(' ')}`,
+    ownPhotos && `Drawn without tattoos on: ${ownPhotos.map(({ imageUrl }) => imageUrl).join(' ')}`,
     stylingSuggestions.length > 0 && `Styling: ${stylingSuggestions.join(' ')}`,
   ]
     .filter(Boolean)

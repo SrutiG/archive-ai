@@ -114,6 +114,7 @@ it('draws the outfit on the person once they choose that, with the full-length p
   expect(images).toHaveLength(2);
   expect(prompt).toContain('Input image 1 shows their whole body, and input image 2 shows their face and hair closely.');
   expect(prompt).not.toContain('mannequin');
+  expect(prompt).toContain('leave out every tattoo');
   expect(prompt).toContain('- Silk blouse (Tops): navy, silk.');
   expect((await call('get', '/api/outfits/pictures')).body.figure).toBe('me');
 });

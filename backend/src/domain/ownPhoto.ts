@@ -26,8 +26,8 @@ export function describePersonInPicture({ ownPhotos, body, hairstyle }: PersonTo
   return (
     `Realistic full-length photo of one real person wearing one outfit, for their own wardrobe app. ${describeOwnPhotos(ownPhotos.length - 1, firstImage)}${describeOwnHair(ownPhotos.length - 1, firstImage, hairstyle)}` +
     'It must be recognizably the same person: keep their face, age, skin tone, skin texture, hair color and curl, ' +
-    'tattoos, and the build of their body exactly as in those photos. Do not beautify, slim, lengthen, smooth or ' +
-    `lighten anything, and add no makeup. ${SLEEVES_HIDE_TATTOOS}${HONEST_FIT}` +
+    'and the build of their body exactly as in those photos. Do not beautify, slim, lengthen, smooth or ' +
+    `lighten anything, and add no makeup. ${NO_TATTOOS}${HONEST_FIT}` +
     'Take nothing else from those photos: not their clothes, jewelry, what they carry, or the room. ' +
     'They stand straight and relaxed, arms at their sides, facing the camera with a calm expression, seen from the ' +
     'front at waist height, whole from head to shoes. Plain light warm gray background and soft even light. No text or logo. ' +
@@ -54,11 +54,10 @@ function describeOwnHair(faceCount: number, firstImage: number, hairstyle: strin
     : `Their hair is as in ${photo}, and falls behind the shoulders where it would hide the clothes. `;
 }
 
-/** Told only to keep tattoos, the AI cuts sleeves open to show them. */
-const SLEEVES_HIDE_TATTOOS =
-  'Dress them first, with every sleeve whole and at its full length on both arms. A tattoo that is under a sleeve is ' +
-  'hidden by it: never shorten, roll up, cut open or make a sleeve see-through to show it. Only where an arm is bare ' +
-  'anyway, its tattoo is there, on the same arm and at the same place. ';
+/** Copied from a photo, a tattoo comes out as another one, and the AI cuts sleeves open to show it. */
+const NO_TATTOOS =
+  'The one exception is tattoos: leave out every tattoo that the photos show, and draw plain skin in its place, in their own ' +
+  'skin tone. No tattoo, ink or writing is anywhere on their body. Every sleeve is whole and at its full length on both arms. ';
 
 /** Otherwise the AI shortens and smooths clothes until they flatter. */
 const HONEST_FIT =
