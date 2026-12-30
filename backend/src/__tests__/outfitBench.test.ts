@@ -198,7 +198,7 @@ describe('the regression test', () => {
   const count = (failed: number, checked = 150, mustNeverHappen = false): CheckCount => ({ problem: 'bare legs', mustNeverHappen, checked, failed });
   const regressionRun = (counts: CheckCount[]): RegressionRun => ({
     strategy: 'stylist', model: 'test-model', ranAt: '2026-01-01T00:00:00Z', dollars: 0.11, counts,
-    answers: [{ prompt: 'Picnic', problems: ['fewer than five outfits'], outfits: [{ titles: ['Tee', 'Jeans'], worn: ['Tee: Back to front'], problems: ['bare legs'], critiques: ['Grader, not their style: Too plain.'] }] }],
+    answers: [{ prompt: 'Picnic', problems: ['fewer than five outfits'], outfits: [{ itemIds: ['tee', 'jeans'], titles: ['Tee', 'Jeans'], reason: 'Easy.', tips: [], worn: ['Tee: Back to front'], problems: ['bare legs'], critiques: ['Grader, not their style: Too plain.'] }] }],
   });
   const compare = (before: CheckCount, now: CheckCount) => findRegressions(regressionRun([now]), regressionRun([before]));
 

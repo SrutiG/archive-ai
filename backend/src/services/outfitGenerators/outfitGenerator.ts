@@ -9,7 +9,7 @@ import { hasSameClothes, includesShoes, isRepeat, isWearable, layersPieceWornAlo
 import { log } from '../../shared/log';
 import { takeOffClashingJewelry } from './clashingJewelry';
 import { readBoldness } from './pieceKinds';
-import { isAsBoldAs } from './waysToWear';
+import { canBeWornLike, isAsBoldAs } from './waysToWear';
 
 /** Everything a generator may use to make outfits for one person. */
 export interface OutfitBrief {
@@ -117,14 +117,15 @@ export abstract class OutfitGenerator {
 function chooseOutfits(suggested: GeneratedOutfit[], brief: OutfitBrief, fahrenheit: number | null): GeneratedOutfit[] {
   const seen = findOutfits(brief.recentOutfits, brief.wardrobe);
   const accepted: GeneratedOutfit[] = [];
-  const repeats: GeneratedOutfit[] = [];
+  /** Repeats, and outfits with an idea that the piece cannot do. */
+  const lastResorts: GeneratedOutfit[] = [];
   for (const outfit of suggested.filter(({ items }) => meetsBrief(items, brief))) {
     // A piece worn in another way makes familiar clothes look new, but not the very same ones again
     const looksLikeRecent = outfit.worn.length > 0 ? hasSameClothes : isRepeat;
     const isNew =
       !seen.some(other => looksLikeRecent(outfit.items, other, brief.selectedItems)) &&
       !accepted.some(other => isRepeat(outfit.items, other.items, brief.selectedItems));
-    (isNew ? accepted : repeats).push(outfit);
+    (isNew && isPossible(outfit) ? accepted : lastResorts).push(outfit);
   }
 
   // The last ones are left out when there are more than fit
@@ -133,7 +134,7 @@ function chooseOutfits(suggested: GeneratedOutfit[], brief: OutfitBrief, fahrenh
 
   const isForWeather = (outfit: GeneratedOutfit) => suitsWeather(outfit, fahrenheit, brief);
   // A repeat is better than freezing or sweating, and both are better than nothing
-  const best = [accepted.filter(isForWeather), repeats.filter(isForWeather), accepted, repeats].find(({ length }) => length > 0);
+  const best = [accepted.filter(isForWeather), lastResorts.filter(isForWeather), accepted, lastResorts].find(({ length }) => length > 0);
   return (best ?? []).slice(0, OUTFITS_SHOWN);
 }
 
@@ -150,7 +151,7 @@ function addFamiliarOutfits(shown: GeneratedOutfit[], { outfits, fahrenheit }: O
     const isTooClose =
       avoided.some(other => hasSameClothes(outfit.items, other, brief.selectedItems)) ||
       filled.some(other => isRepeat(outfit.items, other.items, brief.selectedItems));
-    if (!isTooClose && suitsWeather(outfit, fahrenheit, brief)) filled.push(outfit);
+    if (!isTooClose && isPossible(outfit) && suitsWeather(outfit, fahrenheit, brief)) filled.push(outfit);
   }
   return filled.slice(0, OUTFITS_SHOWN);
 }
@@ -159,6 +160,10 @@ function findOutfits(itemIds: string[][], wardrobe: WardrobeItem[]): WardrobeIte
   const itemById = new Map(wardrobe.map(item => [item.id, item]));
   return itemIds.map(ids => ids.flatMap(id => itemById.get(id) ?? []));
 }
+
+/** The AI also has ideas of its own, such as a narrow skirt pinned up. */
+const isPossible = ({ items, worn }: GeneratedOutfit): boolean =>
+  worn.every(({ itemId, how }) => items.every(item => item.id !== itemId || canBeWornLike({ how, item })));
 
 const suitsWeather = ({ items }: GeneratedOutfit, fahrenheit: number | null, { selectedItems }: OutfitBrief): boolean =>
   fahrenheit === null || (hasLayersForCold(items, fahrenheit) && isCoolEnough(items, fahrenheit, selectedItems));

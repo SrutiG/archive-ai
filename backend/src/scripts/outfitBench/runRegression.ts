@@ -89,9 +89,12 @@ function describeAnswer({ prompt, failure, set, context, grades }: TestedAnswer)
     prompt,
     failure,
     problems: findSetProblems(set, context),
-    outfits: set.outfits.map(({ items, worn, hairTip }, index) => ({
+    outfits: set.outfits.map(({ items, worn, reason, tips, hairTip }, index) => ({
+      itemIds: items.map(({ id }) => id),
       titles: items.map(({ title }) => title),
       worn: worn.map(({ itemId, how }) => `${titleOf(itemId)}: ${how}`),
+      reason,
+      tips,
       hairTip,
       problems: problems[index],
       critiques: grades ? describeGrades(grades[index]) : [],

@@ -393,6 +393,14 @@ describe('other ways to wear a piece in a set of outfits', () => {
     expect(prompts()[0]).not.toContain(HEADING);
   });
 
+  it('leave out an outfit whose idea the piece cannot do, when there are others', async () => {
+    const pinned = { ...outfit, items: [1, 8, 3, 7], worn: [{ item: 8, how: 'Pin it up at one hip, so that the pants show' }] };
+    queueAIResponse({ outfits: [pinned, { ...outfit, items: [1, 4, 7] }] });
+    queueAIResponse({ outfits: [] });
+    const { outfits } = await makeOutfits('Boldness: Bold');
+    expect(outfits.map(({ worn }) => worn)).toEqual([[]]);
+  });
+
   it('make an outfit new when most of its clothes were shown lately, but not when all of them were', async () => {
     const worn = [{ item: 2, how: 'Wear it back to front' }];
     const backToFront = { ...outfit, items: [1, 2, 4, 7], worn };
