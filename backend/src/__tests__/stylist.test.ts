@@ -323,6 +323,18 @@ it('names the pieces of an earlier outfit that are left out of this request', as
   expect(lastPrompt()).toContain('Disliked 1, Silk scarf shirt: Too nice for this');
 });
 
+it('keeps an old note when there are many newer ones', async () => {
+  const createdAt = '2026-01-01T00:00:00Z';
+  const newer = Array.from({ length: 60 }, (_, index): OutfitFeedback => ({
+    id: `newer-${index}`, itemIds: ['tee'], itemTitles: ['Item tee'], type: 'like', feedback: 'Easy to wear', createdAt,
+  }));
+  const oldest: OutfitFeedback = {
+    id: 'oldest', itemIds: ['jeans'], itemTitles: ['Item jeans'], type: 'dislike', feedback: 'Too casual', prompt: 'Club', createdAt,
+  };
+  await styleWith({ feedback: [...newer, oldest] }, [TEE, JEANS, BOOTS]);
+  expect(lastPrompt()).toContain('Disliked 3 for "Club": Too casual');
+});
+
 it('tells the AI how comfortable each item is, and nothing about the ones the user was not asked about', async () => {
   const wardrobe = [
     item('corset', 'Tops', { comfort: 'few-minutes', discomforts: ['Digs in', 'Heavy'], wearableWhen: 'special-occasion' }),
