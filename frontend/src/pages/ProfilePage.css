@@ -51,7 +51,7 @@
 .profile-grid {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: 2.5rem;
 }
 
 .form-group {
@@ -79,6 +79,50 @@ fieldset.form-group {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+/* Every question on the profile looks the same: sentence case, and gray outlines so that only the answers stand out */
+.ProfilePage .profile-grid > .ChoiceChips > legend,
+.ProfilePage .form-group legend,
+.ProfilePage .form-group label,
+.ProfilePage .MoreMeasurements summary {
+  margin-bottom: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.ProfilePage .MoreMeasurements summary {
+  margin-bottom: 0;
+}
+
+.ProfilePage .profile-grid > .ChoiceChips > small,
+.ProfilePage .form-group small,
+.ProfilePage .MoreMeasurements small,
+.ProfilePage .ChoiceChips__clear {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.ProfilePage .ChoiceChips__options label:not(:has(input:checked)),
+.ProfilePage .brand-tag {
+  border-color: var(--color-gray-400);
+}
+
+.ProfilePage .brand-tag {
+  font-size: 0.8125rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Darker than the chips, because an empty box has only its outline to be seen by */
+.ProfilePage input[type='text']:not(:focus),
+.ProfilePage textarea:not(:focus),
+.ProfilePage .MoreMeasurements {
+  border-color: #8c8c8c;
 }
 
 .height-and-weight {
@@ -170,7 +214,7 @@ fieldset.form-group {
   }
   
   .profile-grid {
-    gap: 1.5rem;
+    gap: 2rem;
   }
   
   .form-group {

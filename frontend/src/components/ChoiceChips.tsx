@@ -11,7 +11,7 @@ interface ChoiceChipsProps {
   /** Leave out when one of the choices must be picked. */
   onClear?: () => void;
   hint?: string;
-  /** One bar instead of separate chips, for a short scale such as safe to bold. */
+  /** One bar instead of separate chips, for a switch such as °F or °C. */
   isJoined?: boolean;
   disabled?: boolean;
 }
