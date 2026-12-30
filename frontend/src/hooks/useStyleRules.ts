@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDelete, apiGet, apiPost, apiPut } from '../utils/api';
 import { readJson } from '../utils/readJson';
+import { requireSuccess } from '../utils/requireSuccess';
 
 export interface StyleRuleDraft {
   text: string;
@@ -14,15 +15,6 @@ export interface StyleRule extends StyleRuleDraft {
 
 const RULES = ['style rules'];
 const PATH = '/api/style-rules';
-
-async function requireSuccess(request: Promise<Response>, failure: string): Promise<Response> {
-  const response = await request;
-  if (!response.ok) {
-    const { error } = await response.json();
-    throw new Error(error || failure);
-  }
-  return response;
-}
 
 /** If `add`, `change`, `remove` or `suggest` fails, it throws an error whose message can be shown. */
 export function useStyleRules() {

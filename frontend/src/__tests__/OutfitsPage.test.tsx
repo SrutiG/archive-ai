@@ -1000,7 +1000,7 @@ describe('OutfitsPage', () => {
         .filter(([url]) => url.endsWith('/api/outfits/picture'))
         .map(([, options]) => JSON.parse(String(options?.body)));
     const shownPictures = () =>
-      screen.queryAllByRole<HTMLImageElement>('img', { name: 'The outfit on a mannequin' }).map(picture => picture.src);
+      screen.queryAllByRole<HTMLImageElement>('img', { name: 'The outfit, drawn by AI' }).map(picture => picture.src);
     const drawButtons = () => screen.findAllByRole<HTMLButtonElement>('button', { name: 'See it on a mannequin' });
 
     it('shows a picture that is already made, whatever the order of its pieces, and asks for no new one', async () => {
@@ -1146,7 +1146,7 @@ describe('OutfitsPage', () => {
       renderPage();
       await openSaved();
 
-      const picture = await screen.findByRole<HTMLImageElement>('img', { name: 'The outfit on a mannequin' });
+      const picture = await screen.findByRole<HTMLImageElement>('img', { name: 'The outfit, drawn by AI' });
       expect(picture.src).toBe('http://api.test/uploads/a.webp');
       within(await openOutfit(0)).getByRole('button', { name: 'Open picture' });
       expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/api/outfits/picture'))).toBe(false);

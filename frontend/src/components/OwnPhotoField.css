@@ -1,0 +1,60 @@
+.OwnPhotos__rules {
+  max-width: 42rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.OwnPhotoField {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.OwnPhotoField small {
+  display: block;
+  margin-bottom: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.OwnPhotoField ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.OwnPhotoField li {
+  width: 150px;
+}
+
+.OwnPhotoField img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  background: #f5f5f5;
+}
+
+.OwnPhotoField li button,
+.OwnPhotoField li button:hover:not(:disabled) {
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #000;
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.DeletePictures__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}

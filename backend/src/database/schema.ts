@@ -1,4 +1,5 @@
 import type { Database, Queryable } from './connection';
+import { closePublicAccess } from './publicAccess';
 import { fileBaseballCaps, moveOverallsToBottoms } from './wardrobeFixes';
 
 type Columns = Record<string, string>;
@@ -54,6 +55,7 @@ const TABLES: Record<string, Columns> = {
     hair_length: 'TEXT',
     hair_time: 'TEXT',
     hair_notes: 'TEXT',
+    visualize_on: 'TEXT',
     skin_color: 'TEXT',
     skin_undertone: 'TEXT',
   },
@@ -115,6 +117,14 @@ const TABLES: Record<string, Columns> = {
     saved: 'BOOLEAN NOT NULL DEFAULT FALSE',
     created_at: 'TEXT NOT NULL',
   },
+  // Photos of the user themselves
+  own_photos: {
+    id: 'TEXT PRIMARY KEY',
+    user_id: `TEXT NOT NULL ${OWNER}`,
+    kind: 'TEXT NOT NULL',
+    image_url: 'TEXT NOT NULL',
+    created_at: 'TEXT NOT NULL',
+  },
   // Every picture ever drawn. The newest one of an outfit is the one that the app shows
   outfit_pictures: {
     id: 'TEXT NOT NULL UNIQUE DEFAULT gen_random_uuid()::text',
@@ -122,6 +132,7 @@ const TABLES: Record<string, Columns> = {
     item_ids: 'TEXT NOT NULL',
     image_url: 'TEXT NOT NULL',
     pieces_drawn: 'TEXT NOT NULL',
+    drawn_on: `TEXT NOT NULL DEFAULT 'mannequin'`,
     prompt: 'TEXT',
     model: 'TEXT',
     app_version: 'TEXT',
@@ -241,6 +252,7 @@ const INDEXES: Record<string, string> = {
   idx_listing_matches_user: 'INDEX idx_listing_matches_user ON listing_matches(user_id)',
   idx_saved_outfits_user: 'INDEX idx_saved_outfits_user ON saved_outfits(user_id)',
   idx_outfit_pictures_user: 'INDEX idx_outfit_pictures_user ON outfit_pictures(user_id, created_at)',
+  idx_own_photos_user: 'INDEX idx_own_photos_user ON own_photos(user_id)',
   idx_picture_grades_user: 'INDEX idx_picture_grades_user ON picture_grades(user_id)',
   idx_outfit_feedback_user: 'INDEX idx_outfit_feedback_user ON outfit_feedback(user_id)',
   idx_shown_outfits_user: 'INDEX idx_shown_outfits_user ON shown_outfits(user_id, created_at)',
@@ -269,7 +281,7 @@ export async function prepareSchema(database: Database): Promise<void> {
     await moveOverallsToBottoms(transaction);
     await fileBaseballCaps(transaction);
   });
-  await closePublicAccess(database);
+  await closePublicAccess(database, Object.keys(TABLES));
 }
 
 async function createMissingColumns(transaction: Queryable): Promise<void> {
@@ -308,23 +320,5 @@ async function updateIndexes(transaction: Queryable): Promise<void> {
   }
   if (existing.has(OLD_PICTURE_INDEX)) {
     await transaction.query(`DROP INDEX ${OLD_PICTURE_INDEX}`);
-  }
-}
-
-/**
- * Closes Supabase's public data API. The browser holds the project's publishable key, which can read
- * any public table that has row level security off. The app reaches its tables only through this
- * server, which owns them and so is not restricted, so security is on with no policies.
- *
- * One table at a time, so that live traffic never waits for a lock on all of them.
- */
-async function closePublicAccess(database: Database): Promise<void> {
-  const open = await database.query<{ tablename: string }>(
-    'SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND NOT rowsecurity'
-  );
-  for (const { tablename } of open) {
-    if (tablename in TABLES) {
-      await database.query(`ALTER TABLE ${tablename} ENABLE ROW LEVEL SECURITY`);
-    }
   }
 }

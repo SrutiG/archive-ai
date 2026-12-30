@@ -42,7 +42,7 @@ const SavedOutfitDialog: React.FC<SavedOutfitDialogProps> = ({ outfit, pieces, o
           <img
             className="SavedOutfitDialog__picture"
             src={new URL(outfit.pictureUrl, apiUrl).href}
-            alt="The outfit on a mannequin"
+            alt="The outfit, drawn by AI"
           />
         )}
         <div className="SavedOutfitDialog__details">

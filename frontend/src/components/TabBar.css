@@ -66,9 +66,13 @@
   }
 }
 
-/* So that all five profile tabs fit on a small phone */
-@media (max-width: 380px) {
-  .TabBar {
-    gap: 1rem;
+/* So that all six profile tabs fit on a phone */
+@media (max-width: 430px) {
+  .ProfilePage .TabBar {
+    gap: 0.7rem;
+  }
+
+  .ProfilePage .TabBar button {
+    font-size: 0.8125rem;
   }
 }

@@ -64,7 +64,7 @@ export const EXAMPLE_PHOTO: PictureSettings = {
   timeoutMs: 120_000,
 };
 
-/** One picture per outfit, when someone asks for it. Costs 3 to 4 cents, plus up to 1 cent for each photo sent. */
+/** One picture per outfit, when someone asks for it. Costs about 4 cents, plus almost 1 cent for each image sent. */
 export const OUTFIT_PICTURE: PictureSettings = {
   ...EXAMPLE_PHOTO,
   size: '1024x1536',

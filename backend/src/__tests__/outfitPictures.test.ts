@@ -217,7 +217,7 @@ it('shows the picture with the saved outfit, and draws nothing for outfits witho
 it("lists the user's own pictures and how many new ones are left today, and draws nothing", async () => {
   process.env.OUTFIT_PICTURES_PER_DAY = '3';
   const [top, skirt] = [await addTop(), await addSkirt()];
-  expect((await call('get', '/api/outfits/pictures')).body).toEqual({ pictures: [], remaining: 3 });
+  expect((await call('get', '/api/outfits/pictures')).body).toEqual({ pictures: [], remaining: 3, figure: 'mannequin' });
   await visualize({ itemIds: [top, skirt] });
   fakeGenerateImage.mockClear();
   const other = await createTestUser('Stranger');
@@ -227,8 +227,9 @@ it("lists the user's own pictures and how many new ones are left today, and draw
   expect(body).toEqual({
     pictures: [{ itemIds: [top, skirt].sort(), imageUrl: `https://signed/${[...stored][0]}` }],
     remaining: 2,
+    figure: 'mannequin',
   });
-  expect((await call('get', '/api/outfits/pictures', other)).body).toEqual({ pictures: [], remaining: 3 });
+  expect((await call('get', '/api/outfits/pictures', other)).body).toEqual({ pictures: [], remaining: 3, figure: 'mannequin' });
   expect(fakeGenerateImage).not.toHaveBeenCalled();
   await cleanupTestUser(other.id);
 });
@@ -379,6 +380,16 @@ describe('the body of the person', () => {
     } else {
       expect(prompt).not.toContain('On this person');
     }
+  });
+
+  it('says that a long top hangs over the pants, but not that a shorter one does', async () => {
+    await saveProfile({ height: 62 });
+    const pants = await addItem('Jeans', 'Bottoms', { subCategory: 'Jeans', colors: ['blue'], fabrics: ['denim'] });
+    const promptWithTop = async (inches: number) =>
+      promptFor([pants, await addItem(`Shirt ${inches}`, 'Tops', { colors: ['white'], fabrics: ['cotton'], measurements: { length: inches } })]);
+
+    expect(await promptWithTop(32)).toContain('hangs over the pants');
+    expect(await promptWithTop(22)).not.toContain('hangs over the pants');
   });
 
   it('ends the same pants higher on someone with longer legs', async () => {

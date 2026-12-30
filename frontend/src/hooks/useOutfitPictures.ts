@@ -10,6 +10,8 @@ interface OutfitPictures {
   pictures: { itemIds: string[]; imageUrl: string }[];
   /** How many new pictures the user can still make today. */
   remaining: number;
+  /** Who wears the outfit in a new picture. */
+  figure: 'mannequin' | 'me';
 }
 
 /** Few, because the server has little memory for opening the photos that a picture is drawn from. */
@@ -19,11 +21,12 @@ const DRAWN_AT_ONCE = 2;
 const outfitKey = (itemIds: string[]): string => [...itemIds].sort().join(' ');
 
 const withNewPicture = (known: OutfitPictures, itemIds: string[], imageUrl: string): OutfitPictures => ({
+  ...known,
   pictures: [...known.pictures, { itemIds, imageUrl }],
   remaining: Math.max(0, known.remaining - 1),
 });
 
-/** The pictures of outfits on a mannequin that are already made, and a way to make more. Only `draw` costs money. */
+/** The pictures of outfits that are already made, and a way to make more. Only `draw` costs money. */
 export function useOutfitPictures() {
   const queryClient = useQueryClient();
   const { data } = useQuery({
@@ -61,6 +64,7 @@ export function useOutfitPictures() {
 
   return {
     remaining: data?.remaining,
+    isOnMe: data?.figure === 'me',
     draw,
     find: (itemIds: string[]) => {
       const key = outfitKey(itemIds);

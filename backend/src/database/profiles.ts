@@ -30,6 +30,7 @@ interface ProfileRow {
   hair_length: string | null;
   hair_time: string | null;
   hair_notes: string | null;
+  visualize_on: UserProfile['visualizeOn'] | null;
   skin_color: string | null;
   skin_undertone: string | null;
 }
@@ -69,6 +70,7 @@ export async function getProfile(userId: string): Promise<UserProfile | null> {
     hairLength: row.hair_length ?? undefined,
     hairTime: row.hair_time ?? undefined,
     hairNotes: readOptionalList(row.hair_notes),
+    visualizeOn: row.visualize_on ?? undefined,
     skinColor: row.skin_color ?? undefined,
     skinUndertone: row.skin_undertone ?? undefined,
   };
@@ -104,6 +106,7 @@ export async function upsertProfile(userId: string, profile: UserProfile): Promi
     hair_length: profile.hairLength,
     hair_time: profile.hairTime,
     hair_notes: toJson(profile.hairNotes),
+    visualize_on: profile.visualizeOn,
     skin_color: profile.skinColor,
     skin_undertone: profile.skinUndertone,
   };

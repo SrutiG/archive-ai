@@ -38,9 +38,11 @@ const CATEGORIES_WITH_A_HEM = ['Tops', 'Bottoms', 'Dresses', 'Outerwear'];
 /** A saved length that is further off than this contradicts the item's own words, and is more likely wrong. */
 const MAX_INCHES_FROM_WORDS = 6;
 
+export const TOP_OF_THIGHS = 'at the top of the thighs';
+
 /** The lowest share of the person's height that each place starts at, from the top down. */
 const PLACES: [number, string][] = [
-  [0.42, 'at the top of the thighs'],
+  [0.42, TOP_OF_THIGHS],
   [0.335, 'at mid-thigh'],
   [0.305, 'just above the knees'],
   [0.255, 'at the knees'],
@@ -51,7 +53,7 @@ const PLACES: [number, string][] = [
   [0.035, 'at the ankles'],
 ];
 
-const isLegwear = ({ category, subCategory }: WardrobeItem): boolean => category === 'Bottoms' && subCategory !== 'Skirt';
+export const isLegwear = ({ category, subCategory }: WardrobeItem): boolean => category === 'Bottoms' && subCategory !== 'Skirt';
 
 /**
  * Where a piece ends on a person of this height, such as "just below the knees", because the same skirt covers
