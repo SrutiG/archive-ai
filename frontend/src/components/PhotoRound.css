@@ -1,0 +1,53 @@
+.PhotoRound {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-bottom: 1.5rem;
+}
+
+/* Keeps its height when there is nothing to say, so that the piece below stays in place */
+.PhotoRound__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 1.25rem;
+  margin-bottom: -1rem;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.PhotoRound__status > span {
+  flex: none;
+}
+
+.PhotoRound__status .ds-message {
+  min-width: 0;
+  margin-left: auto;
+}
+
+.PhotoRound__status .ds-message__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.PhotoRound .ds-heading {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+}
+
+.PhotoRound p {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* On top of the buttons that change the step, which stay in view too */
+.PhotoRound .ShopVersions__actions {
+  bottom: 3rem;
+}
+
+.PhotoRound .ds-heading + p {
+  margin-top: 0.5rem;
+}

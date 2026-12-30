@@ -278,21 +278,34 @@ describe('adding clothes from photos, links and lists', () => {
 
     it('searches again with what is different', async () => {
       const { sentTo } = await openVersions(boots);
-      await screen.findByText('Which one is yours?');
+      await screen.findByText('Which shop photo is it?');
+      await click('None of these');
       await click('Shorter');
-      await click('Search');
 
       await waitFor(() => expect(sentTo('/shop-versions')).toHaveLength(2));
       expect(sentTo('/shop-versions')[1]).toEqual({ description: 'Ganni Black Boots', difference: 'Shorter' });
+    });
+
+    it('asks what is different when none of the photos in the list is theirs', async () => {
+      openModal({
+        'POST /api/found-items/from-text': { body: { items: [boots] } },
+        'POST /api/found-items/shop-versions': { body: { versions: [tall, short] } },
+      });
+      await findIn('ganni boots');
+      await screen.findByRole('button', { name: 'Short boots' });
+      await click('None of these');
+      screen.getByLabelText("What's different?");
+      await click('Show the photos again');
+      screen.getByRole('button', { name: 'Short boots' });
     });
 
     it('asks for the brand before it searches', async () => {
       const { sentTo } = await openVersions({ ...boots, brand: undefined });
       expect(sentTo('/shop-versions')).toEqual([]);
       await userEvent.type(screen.getByLabelText('What brand is it?'), 'Everlane');
-      await click('Search');
+      await click('Search shops');
 
-      await screen.findByText('Which one is yours?');
+      await screen.findByText('Which shop photo is it?');
       expect(sentTo('/shop-versions')[0].description).toBe('Everlane Black Boots');
     });
 

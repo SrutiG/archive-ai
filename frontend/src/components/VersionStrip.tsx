@@ -7,12 +7,12 @@ import { describePiece, type ShopVersion } from '../utils/shopVersions';
 interface VersionStripProps {
   item: FoundItem;
   onChoose: (version: ShopVersion) => Promise<void>;
-  onMore: () => void;
+  onNoneTheirs: () => void;
   disabled: boolean;
 }
 
 /** Shop photos to pick from, right under a found piece. */
-const VersionStrip: React.FC<VersionStripProps> = ({ item, onChoose, onMore, disabled }) => {
+const VersionStrip: React.FC<VersionStripProps> = ({ item, onChoose, onNoneTheirs, disabled }) => {
   const { title } = item.values;
   const { versions, isSearching } = useShopVersions({ description: describePiece(item.values), enabled: true });
   const [isChoosing, setIsChoosing] = useState(false);
@@ -51,7 +51,7 @@ const VersionStrip: React.FC<VersionStripProps> = ({ item, onChoose, onMore, dis
           </li>
         ))}
         <li>
-          <button type="button" onClick={onMore} disabled={disabled || isChoosing}>None of these</button>
+          <button type="button" onClick={onNoneTheirs} disabled={disabled || isChoosing}>None of these</button>
         </li>
       </ul>
     </div>

@@ -10,6 +10,9 @@ import FoundItemDetails from './FoundItemDetails';
 import FoundItemPhoto from './FoundItemPhoto';
 import FoundItemList from './FoundItemList';
 
+/** What is open for one piece. The last is for when none of the photos in the list was theirs. */
+type OpenStep = 'details' | 'photo' | 'other photo';
+
 interface AddClothesProps extends OtherWaysToAdd {
   /** The titles in the user's wardrobe, to point out what they may be adding twice. */
   ownedTitles: string[];
@@ -26,7 +29,7 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
   const [isListOpen, setIsListOpen] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [addedItems, setAddedItems] = useState<WardrobeItem[]>([]);
-  const [isFindingPhoto, setIsFindingPhoto] = useState(false);
+  const [openStep, setOpenStep] = useState<OpenStep>('details');
   const openItem = found.items.find(({ key }) => key === openKey);
   const hasFound = found.items.length > 0 || found.readingCount > 0;
 
@@ -48,9 +51,9 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
     setAddedItems(current => [...current, ...added]);
   };
 
-  const open = (key: string, forPhoto: boolean) => {
+  const open = (key: string, step: OpenStep) => {
     setOpenKey(key);
-    setIsFindingPhoto(forPhoto);
+    setOpenStep(step);
   };
 
   const closeItem = () => setOpenKey(null);
@@ -65,8 +68,8 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
     return <ClothesAdded items={addedItems} onItemUpdated={onItemUpdated} onAddMore={startAgain} onDone={onDone} apiUrl={apiUrl} />;
   }
 
-  if (openItem && isFindingPhoto) {
-    return <FoundItemPhoto item={openItem} found={found} onBack={closeItem} />;
+  if (openItem && openStep !== 'details') {
+    return <FoundItemPhoto item={openItem} found={found} areNoneTheirs={openStep === 'other photo'} onBack={closeItem} />;
   }
 
   if (openItem) {
@@ -88,8 +91,9 @@ const AddClothes: React.FC<AddClothesProps> = ({ ownedTitles, onItemsAdded, onIt
       <FoundItemList
         found={found}
         ownedTitles={ownedTitles}
-        onOpen={key => open(key, false)}
-        onFindPhoto={key => open(key, true)}
+        onOpen={key => open(key, 'details')}
+        onFindPhoto={key => open(key, 'photo')}
+        onNoneTheirs={key => open(key, 'other photo')}
         onAddMore={() => setIsListOpen(false)}
         onAddAll={addAll}
       />

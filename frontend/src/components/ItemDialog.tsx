@@ -61,7 +61,7 @@ const ItemDialog: React.FC<ItemDialogProps> = ({ item, onItemUpdated, onItemDele
         <Button
           type="button"
           variant="link"
-          className="DialogWindow__delete"
+          className="DialogWindow__apart"
           onClick={handleDelete}
           disabled={deleting}
           aria-label="Delete item"

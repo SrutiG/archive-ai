@@ -29,6 +29,25 @@
   width: 960px;
 }
 
+.DialogWindow__frame--steps {
+  height: 720px;
+}
+
+.DialogWindow__frame--steps .DialogWindow__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.DialogWindow__frame--steps .DialogWindow__content > * {
+  flex-shrink: 0;
+}
+
+/* Pushed to the bottom of a short step */
+.DialogWindow__frame--steps .DialogWindow__content > .DialogWindow__actions {
+  margin-top: auto;
+}
+
 .DialogWindow__header {
   display: flex;
   flex: none;
@@ -92,8 +111,8 @@
   flex-basis: 100%;
 }
 
-/* A link at the far side, so that it is not pressed in place of the buttons that finish the task */
-.DialogWindow__delete {
+/* At the far side, so that it is not pressed in place of the buttons that go on */
+.DialogWindow__apart {
   margin-right: auto;
 }
 

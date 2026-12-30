@@ -12,6 +12,8 @@ interface DialogWindowProps {
   onRequestClose: () => void;
   /** Shows a back button before the title. */
   onBack?: () => void;
+  /** Which step of a flow is shown. Each starts at its top, and the window keeps one height, so that its buttons stay in one place. */
+  step?: number;
   children: React.ReactNode;
 }
 
@@ -22,10 +24,11 @@ const DialogWindow: React.FC<DialogWindowProps> = ({
   size = 'small',
   onRequestClose,
   onBack,
+  step,
   children,
 }) => (
   <ModalDialog label={label} className="DialogWindow" onRequestClose={onRequestClose}>
-    <div className={`DialogWindow__frame DialogWindow__frame--${size}`}>
+    <div className={`DialogWindow__frame DialogWindow__frame--${size} ${step === undefined ? '' : 'DialogWindow__frame--steps'}`}>
       <header className="DialogWindow__header">
         {onBack && (
           <button type="button" className="DialogWindow__back" onClick={onBack} aria-label="Back">
@@ -35,7 +38,7 @@ const DialogWindow: React.FC<DialogWindowProps> = ({
         <Heading level={2}>{title}</Heading>
         <CloseButton onClick={onRequestClose} />
       </header>
-      <div className="DialogWindow__content">{children}</div>
+      <div key={step} className="DialogWindow__content">{children}</div>
     </div>
   </ModalDialog>
 );

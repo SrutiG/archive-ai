@@ -25,7 +25,3 @@ export function describeFilled(filled: string[], title: string): string {
   const names = FIELDS.filter(field => filled.includes(field)).map(field => DETAIL_NAMES[field]);
   return names.length > 0 ? `Added to ${title}: ${names.join(', ')}.` : `Thanks. ${title} already had everything.`;
 }
-
-/** The details that an item has now and did not have before. */
-export const listFilled = (before: WardrobeItem, after: WardrobeItem): string[] =>
-  FIELDS.filter(field => !before[field]?.length && after[field]?.length);

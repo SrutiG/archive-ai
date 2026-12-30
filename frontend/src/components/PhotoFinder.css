@@ -1,0 +1,5 @@
+.PhotoFinder > p {
+  margin-top: 0.75rem;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
