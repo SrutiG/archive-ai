@@ -18,9 +18,6 @@ export const TEXT_MODEL_PRICES: Record<string, { prompt: number; completion: num
 
 const IMAGE_MODEL = 'gpt-image-2.6-flare';
 
-/** Copies a face more closely. At about the same price it takes two to three times as long. */
-const PRECISE_IMAGE_MODEL = 'gpt-image-2.6-sunburst';
-
 export interface AIFeatureConfig {
   model: string;
   reasoningEffort: ReasoningEffort;
@@ -73,11 +70,4 @@ export const OUTFIT_PICTURE: PictureSettings = {
   size: '1024x1536',
   // Left to choose, the AI cuts the mannequin out when it is given photos
   background: 'opaque',
-};
-
-/** An outfit on the user themselves. Costs about 9 cents with two photos of them and three of clothes. */
-export const PICTURE_OF_USER: PictureSettings = {
-  ...OUTFIT_PICTURE,
-  model: PRECISE_IMAGE_MODEL,
-  quality: 'high',
 };

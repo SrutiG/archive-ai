@@ -382,6 +382,16 @@ describe('the body of the person', () => {
     }
   });
 
+  it('says that a long top hangs over the pants, but not that a shorter one does', async () => {
+    await saveProfile({ height: 62 });
+    const pants = await addItem('Jeans', 'Bottoms', { subCategory: 'Jeans', colors: ['blue'], fabrics: ['denim'] });
+    const promptWithTop = async (inches: number) =>
+      promptFor([pants, await addItem(`Shirt ${inches}`, 'Tops', { colors: ['white'], fabrics: ['cotton'], measurements: { length: inches } })]);
+
+    expect(await promptWithTop(32)).toContain('hangs over the pants');
+    expect(await promptWithTop(22)).not.toContain('hangs over the pants');
+  });
+
   it('ends the same pants higher on someone with longer legs', async () => {
     const itemIds = [await addMidi({ subCategory: 'Pants', silhouettes: ['full-length'], measurements: { inseam: 26 } })];
     await saveProfile({ height: 62, inseam: 28 });

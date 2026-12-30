@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { OUTFIT_PICTURE, PICTURE_OF_USER } from '../aiConfig';
+import { OUTFIT_PICTURE } from '../aiConfig';
 import * as db from '../database';
 import {
   bodyInPicture,
@@ -133,8 +133,7 @@ async function draw(userId: string, outfit: OutfitToDraw): Promise<OutfitPicture
 
   const withPhotos = [...photos.keys()];
   const prompt = outfitPicturePrompt(outfit, withPhotos);
-  const settings = ownPhotos ? PICTURE_OF_USER : OUTFIT_PICTURE;
-  const bytes = await generatePicture(prompt, settings, [...photos.values(), ...personOrOutline]);
+  const bytes = await generatePicture(prompt, OUTFIT_PICTURE, [...photos.values(), ...personOrOutline]);
   const picture: OutfitPicture = {
     imageUrl: await storePhoto({ bytes, contentType: 'image/webp' }, 'outfit.webp'),
     piecesDrawn: describeSources(outfit, photoUrlsOf(withPhotos)),
@@ -143,7 +142,7 @@ async function draw(userId: string, outfit: OutfitToDraw): Promise<OutfitPicture
     ...picture,
     drawnOn: figureOf(ownPhotos),
     prompt,
-    model: settings.model,
+    model: OUTFIT_PICTURE.model,
     appVersion: getAppVersion(),
   });
   return picture;

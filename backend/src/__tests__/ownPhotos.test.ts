@@ -3,7 +3,6 @@ import request from 'supertest';
 import sharp from 'sharp';
 import { Response } from 'undici';
 import { app } from '../app';
-import { PICTURE_OF_USER } from '../aiConfig';
 import * as db from '../database';
 import type { WardrobeItem } from '../domain';
 import { safeFetch } from '../security/urlGuard';
@@ -34,6 +33,7 @@ const deletePhotoOf = async (kind: string) => {
 };
 const showOn = (visualizeOn: string) => call('post', '/api/user/profile').send({ visualizeOn });
 const visualize = async (redraw = false) => (await call('post', '/api/outfits/picture').send({ itemIds, redraw })).body;
+const saveOutfit = (hairTip: string) => call('post', '/api/outfits/save').send({ itemIds, stylingSuggestions: [], hairTip });
 const ownPhotos = async (caller = user) => (await call('get', '/api/user/photos', caller)).body;
 
 beforeAll(async () => {
@@ -110,8 +110,7 @@ it('draws the outfit on the person once they choose that, with the full-length p
 
   expect((await visualize()).isOutdated).toBe(false);
 
-  const [{ prompt, images, model }] = fakeEditImage.mock.calls[0];
-  expect(model).toBe(PICTURE_OF_USER.model);
+  const [{ prompt, images }] = fakeEditImage.mock.calls[0];
   expect(images).toHaveLength(2);
   expect(prompt).toContain('Input image 1 shows their whole body, and input image 2 shows their face and hair closely.');
   expect(prompt).not.toContain('mannequin');
@@ -129,6 +128,22 @@ it('says which images show the face when there are more of them', async () => {
   const [{ prompt, images }] = fakeEditImage.mock.calls[0];
   expect(images).toHaveLength(3);
   expect(prompt).toContain('input images 2 to 3 show the face and hair of the same person closely, from different angles');
+});
+
+it('wears the hair the way the tip on the outfit says, without the reason', async () => {
+  await call('post', '/api/user/profile').send({ hairColor: 'Black' });
+  await saveOutfit('Low puff: Gather it at the nape with a soft tie. It shows your earrings.');
+  await visualize();
+  await addPhoto('full-length');
+  await showOn('me');
+  expect((await visualize(true)).isOutdated).toBe(false);
+
+  const prompts = [fakeGenerateImage.mock.calls[0][0].prompt, fakeEditImage.mock.calls[0][0].prompt];
+  for (const prompt of prompts) {
+    expect(prompt).toContain('Low puff: Gather it at the nape with a soft tie.');
+    expect(prompt).not.toContain('It shows your earrings');
+    expect(prompt).not.toContain('falls behind the shoulders');
+  }
 });
 
 it('stays on the mannequin without a full-length photo, or until the person chooses otherwise', async () => {

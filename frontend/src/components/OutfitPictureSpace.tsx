@@ -35,7 +35,7 @@ const OutfitPictureSpace: React.FC<OutfitPictureSpaceProps> = ({ picture, itemId
     return (
       <div className="OutfitPictureSpace OutfitPictureSpace--drawing" role="status">
         <MannequinOutline />
-        <p>Drawing this outfit. A picture takes about {isOnMe ? 25 : 10} seconds.</p>
+        <p>Drawing this outfit. A picture takes about 10 seconds.</p>
       </div>
     );
   }
