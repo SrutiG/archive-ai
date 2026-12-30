@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import type { SeenOutfit, WornPiece } from '../domain';
+import type { SeenOutfit, WardrobeItem, WornPiece } from '../domain';
 import { database } from './connection';
 import { insertRows, readJson, readList, toJson } from './rows';
 
@@ -10,8 +10,40 @@ export interface StylistNotes {
   worn?: WornPiece[];
 }
 
-interface ShownOutfit extends StylistNotes {
+interface OutfitToShow extends StylistNotes {
   itemIds: string[];
+  /** The items as they are now. Their details change later, and then nobody could tell what the stylist knew. */
+  pieces?: WardrobeItem[];
+}
+
+interface OutfitSetRecord {
+  id: string;
+  prompt?: string;
+  comfort?: string;
+  selectedItemIds: string[];
+  /** The temperature that the stylist read in the request. */
+  fahrenheit: number | null;
+  model: string;
+  appVersion?: string;
+  /** What the AI suggested and the user never saw. */
+  leftOut: OutfitToShow[];
+}
+
+export async function insertOutfitSet(userId: string, set: OutfitSetRecord): Promise<void> {
+  await insertRows('outfit_sets', [
+    {
+      id: set.id,
+      user_id: userId,
+      prompt: set.prompt,
+      comfort: set.comfort,
+      selected_item_ids: toJson(set.selectedItemIds),
+      fahrenheit: set.fahrenheit,
+      model: set.model,
+      app_version: set.appVersion,
+      left_out: toJson(set.leftOut),
+      created_at: new Date().toISOString(),
+    },
+  ]);
 }
 
 /** The outfits that the user was shown last, newest first. */
@@ -23,21 +55,53 @@ export async function getSeenOutfits(userId: string, limit: number): Promise<See
   return rows.map(row => ({ itemIds: readList(row.item_ids), worn: readJson<WornPiece[]>(row.worn) ?? [] }));
 }
 
-export async function insertShownOutfits(userId: string, outfits: ShownOutfit[], prompt?: string): Promise<void> {
+export async function insertShownOutfits(userId: string, outfits: OutfitToShow[], set?: { id: string; prompt?: string }): Promise<void> {
   const createdAt = new Date().toISOString();
   await insertRows(
     'shown_outfits',
-    outfits.map(({ itemIds, justification, stylingSuggestions, worn }) => ({
+    outfits.map(({ itemIds, pieces, justification, stylingSuggestions, worn }) => ({
       id: uuidv4(),
       user_id: userId,
+      set_id: set?.id,
       item_ids: toJson(itemIds),
-      prompt,
+      item_titles: toJson(pieces?.map(({ title }) => title)),
+      pieces: toJson(pieces),
+      prompt: set?.prompt,
       justification,
       styling_suggestions: toJson(stylingSuggestions),
       worn: toJson(worn),
       created_at: createdAt,
     }))
   );
+}
+
+export interface ShownOutfit {
+  id: string;
+  itemIds: string[];
+  /** Empty for outfits from before 2026-12-31. */
+  itemTitles: string[];
+  prompt?: string;
+  justification?: string;
+  stylingSuggestions: string[];
+  createdAt: string;
+}
+
+/** Every outfit that the app made for the user, newest first. */
+export async function getShownOutfits(userId: string): Promise<ShownOutfit[]> {
+  const rows = await database.query<Record<'id' | 'item_ids' | 'created_at', string> & Record<'item_titles' | 'prompt' | 'justification' | 'styling_suggestions', string | null>>(
+    `SELECT id, item_ids, item_titles, prompt, justification, styling_suggestions, created_at
+     FROM shown_outfits WHERE user_id = $1 ORDER BY created_at DESC, id`,
+    [userId]
+  );
+  return rows.map(row => ({
+    id: row.id,
+    itemIds: readList(row.item_ids),
+    itemTitles: readList(row.item_titles),
+    prompt: row.prompt ?? undefined,
+    justification: row.justification ?? undefined,
+    stylingSuggestions: readList(row.styling_suggestions),
+    createdAt: row.created_at,
+  }));
 }
 
 /** What the stylist last said about wearing exactly these pieces, in any order. Empty when the user put them together. */

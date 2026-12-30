@@ -5,8 +5,8 @@ import type { SavedOutfit } from '../hooks/useSavedOutfits';
 import type { OutfitPiece } from '../utils/outfitPieces';
 import { formatSavedDate } from '../utils/savedDate';
 import DialogWindow from './DialogWindow';
+import OutfitPieces from './OutfitPieces';
 import SavedOutfitNotes from './SavedOutfitNotes';
-import StockPhotoImage from './StockPhotoImage';
 import VisualizeOutfit from './VisualizeOutfit';
 
 interface SavedOutfitDialogProps {
@@ -46,20 +46,7 @@ const SavedOutfitDialog: React.FC<SavedOutfitDialogProps> = ({ outfit, pieces, o
           />
         )}
         <div className="SavedOutfitDialog__details">
-          <ul className="SavedOutfitDialog__pieces">
-            {pieces.map(({ item, title }, index) => (
-              <li key={index}>
-                <div className="SavedOutfitDialog__photo">
-                  {item ? (
-                    <StockPhotoImage item={item} apiUrl={apiUrl} alt="" exampleLabel="Example" />
-                  ) : (
-                    <span>No longer in your wardrobe</span>
-                  )}
-                </div>
-                {title}
-              </li>
-            ))}
-          </ul>
+          <OutfitPieces pieces={pieces} apiUrl={apiUrl} />
           <SavedOutfitNotes outfit={outfit} />
         </div>
       </div>

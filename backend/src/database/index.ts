@@ -4,6 +4,7 @@ import { prepareSchema } from './schema';
 export * from './cityForecasts';
 export * from './explore';
 export * from './feedback';
+export * from './grades';
 export * from './items';
 export * from './listingMatches';
 export * from './outfitPictures';
