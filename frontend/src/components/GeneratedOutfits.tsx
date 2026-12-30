@@ -11,6 +11,7 @@ import { changeItem } from '../utils/saveItem';
 import FeedbackHistory from './FeedbackHistory';
 import FeedbackModal from './FeedbackModal';
 import GeneratedOutfitList, { type ActionFailure, type PendingAction } from './GeneratedOutfitList';
+import ItemUpdates from './ItemUpdates';
 import type { UncomfortableAnswer } from './UncomfortablePiece';
 
 interface GeneratedOutfitsProps {
@@ -99,6 +100,10 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
     await ratings.removeFeedback(id);
   };
 
+  const renderItemUpdates = (dislikeId: string) => (
+    <ItemUpdates {...{ dislikeId, items, onItemUpdated, apiUrl }} isNew={dislikeId === newDislikeId} />
+  );
+
   const explainedTitles = explaining ? outfits[explaining.index]?.items ?? [] : [];
 
   return (
@@ -118,6 +123,7 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
             onUndoLike={handleUndoLike}
             onUndoDislike={handleUndoDislike}
             newDislikeId={newDislikeId}
+            renderItemUpdates={renderItemUpdates}
             apiUrl={apiUrl}
           />
         </div>

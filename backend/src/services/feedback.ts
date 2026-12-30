@@ -74,20 +74,21 @@ export async function explainFeedback(userId: string, feedbackId: string, reason
   if (!text) {
     throw new RequestError(400, 'Say what you think of the outfit.');
   }
-  await requireOwnFeedback(userId, feedbackId);
+  await getOwnFeedback(userId, feedbackId);
   await db.updateFeedbackReason(feedbackId, text);
   await rebuildFeedbackSummary(userId, await db.getFeedback(userId));
 }
 
-async function requireOwnFeedback(userId: string, feedbackId: string): Promise<void> {
-  const entries: OutfitFeedback[] = await db.getFeedback(userId);
-  if (!entries.some(entry => entry.id === feedbackId)) {
+export async function getOwnFeedback(userId: string, feedbackId: string): Promise<OutfitFeedback> {
+  const entry = (await db.getFeedback(userId)).find(({ id }) => id === feedbackId);
+  if (!entry) {
     throw new RequestError(404, 'Feedback not found');
   }
+  return entry;
 }
 
 export async function deleteFeedback(userId: string, feedbackId: string): Promise<void> {
-  await requireOwnFeedback(userId, feedbackId);
+  await getOwnFeedback(userId, feedbackId);
   await db.deleteFeedback(feedbackId);
   await rebuildFeedbackSummary(userId, await db.getFeedback(userId));
 }

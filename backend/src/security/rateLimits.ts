@@ -31,7 +31,7 @@ const byUser = (req: Request): string => {
 /** Outfit, explore and quick-entry generation, plus page scraping. */
 export const aiLimiter = hourlyLimit('AI_RATE_LIMIT_PER_HOUR', 30, byUser);
 
-/** Adding single items, which makes at most one small AI call each. */
+/** Adding a single item, or learning about items from a dislike. Each makes at most one small AI call. */
 export const itemLimiter = hourlyLimit('ITEM_RATE_LIMIT_PER_HOUR', 120, byUser);
 
 /** Reading a photo, link or list for items. Someone adding their whole wardrobe sends many photos. */

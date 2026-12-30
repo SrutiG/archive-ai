@@ -838,6 +838,82 @@ describe('OutfitsPage', () => {
       screen.getByRole('button', { name: 'Dislike' });
     });
 
+    describe('what a dislike says about a piece', () => {
+      const DISLIKED = { ...LIKED, type: 'dislike', feedback: 'The blouse is too tight for a blazer' };
+      const BLOUSE = wardrobeItem('1', 'Silk Blouse', 'Tops', { subCategory: 'Blouses', description: 'Ivory silk', fit: 'regular' });
+      const UPDATE = { itemId: '1', note: 'Too tight to wear over a blazer.', details: { fit: 'slim' } };
+      const dislikeWith = async (updates: { status?: number; body: unknown }) => {
+        const replies: Parameters<typeof stubServer>[0] = {
+          ...baseReplies(),
+          'GET /api/items': { body: [BLOUSE, wardrobeItem('2', 'Wool Trousers', 'Bottoms'), wardrobeItem('3', 'Suede Loafers', 'Shoes')] },
+          'POST /api/outfits/feedback': { body: DISLIKED },
+          'POST /api/outfits/feedback/f1/item-updates': updates,
+          'PUT /api/items/1': { status: 500, body: { error: 'Not saved' } },
+        };
+        const fetchMock = stubServer(replies);
+        const page = renderPage();
+        await generate();
+        await screen.findByText('Sharp and simple.');
+        replies['GET /api/outfits/feedback'] = { body: [DISLIKED] };
+        await dislike(DISLIKED.feedback);
+        return { fetchMock, replies, page };
+      };
+      const offer = () => screen.findByRole('region', { name: 'Update Silk Blouse' });
+
+      it('adds the note and the new detail to the piece once the user agrees', async () => {
+        const { fetchMock, replies } = await dislikeWith({ body: [UPDATE] });
+        within(await offer()).getByText('Too tight to wear over a blazer.');
+        within(await offer()).getByText('Fit: Slim (was Regular)');
+        const save = async () => userEvent.click(within(await offer()).getByRole('button', { name: 'Save' }));
+        await save();
+        expect((await screen.findByRole('alert')).textContent).toBe('Not saved');
+        replies['PUT /api/items/1'] = { body: {} };
+        await save();
+
+        await screen.findByText('Saved to Silk Blouse.');
+        expect(screen.queryByRole('region', { name: 'Update Silk Blouse' })).toBeNull();
+        const change = fetchMock.mock.calls.filter(([, options]) => options?.method === 'PUT').pop();
+        expect(JSON.parse(String(change?.[1]?.body))).toEqual({
+          description: 'Ivory silk. Too tight to wear over a blazer.',
+          subCategory: 'Blouses',
+          fit: 'slim',
+        });
+      });
+
+      it('checks a dislike only once, also after a reload', async () => {
+        const { fetchMock, page } = await dislikeWith({ body: [UPDATE] });
+        await offer();
+        page.unmount();
+        renderPage();
+        await screen.findByText('Outfit 1: dislike saved.');
+        await screen.findByRole('button', { name: /Your likes and dislikes/ });
+        expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/item-updates'))).toHaveLength(1);
+      });
+
+      it('changes nothing when the user skips it', async () => {
+        const { fetchMock } = await dislikeWith({ body: [UPDATE] });
+        await userEvent.click(within(await offer()).getByRole('button', { name: 'Skip' }));
+        expect(screen.queryByRole('region', { name: 'Update Silk Blouse' })).toBeNull();
+        expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'PUT')).toBe(false);
+      });
+
+      it('says so when the check fails, and keeps the dislike', async () => {
+        await dislikeWith({ status: 503, body: {} });
+        await screen.findByText("We couldn't check what this says about your pieces.");
+        screen.getByText('Outfit 1: dislike saved.');
+      });
+
+      it('does not check a dislike without a reason', async () => {
+        const fetchMock = stubServer(baseReplies());
+        renderPage();
+        await generate();
+        await userEvent.click(await screen.findByRole('button', { name: 'Dislike' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+        await screen.findByText('Outfit 1: dislike saved.');
+        expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/item-updates'))).toBe(false);
+      });
+    });
+
     it('asks which piece is uncomfortable, and remembers it', async () => {
       const fetchMock = stubServer({ ...baseReplies(), 'POST /api/outfits/feedback': { body: { id: 'f1' } }, 'PUT /api/items/2': { body: {} } });
       renderPage();
