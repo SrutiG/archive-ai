@@ -1,3 +1,4 @@
+import { isFreezing } from '../../domain/coldWeather';
 import type { WardrobeItem, WornPiece } from '../../domain';
 import type { Check, CheckContext, CheckedOutfit } from './checks';
 
@@ -13,6 +14,14 @@ const ARMS_OUT_OF_THE_SLEEVES = /\barms? out\b|under your arms|overskirt|\bcape\
 const isOuterwear = ({ category }: WardrobeItem): boolean => category === 'Outerwear';
 const isLayer = ({ category }: WardrobeItem): boolean => LAYER_CATEGORIES.includes(category);
 const hasLongSleeves = (item: WardrobeItem): boolean => isLayer(item) && Boolean(item.silhouettes?.includes('long-sleeve'));
+
+/** A shirt or cardigan may be open under a closed coat. */
+const COAT_WORN_OPEN = /\b(wear|leave|keep)\b[^.]*\b(coat|jacket|puffer|trench|sherpa)\b[^.]*\bopen\b(?! (neck|collar))/i;
+/** How people write it in the notes on a piece. */
+const NOT_FOR_RAIN = /\bnot (good )?for (the )?rain\b/i;
+const KEEPS_RAIN_OUT = /\brain (jacket|coat)\b|raincoat|waterproof|good for (the )?rain\b/i;
+
+const keepsRainOut = (item: WardrobeItem): boolean => isOuterwear(item) && KEEPS_RAIN_OUT.test(`${item.title} ${item.description}`);
 
 const isWornOffTheArms = ({ id }: WardrobeItem, worn: WornPiece[]): boolean =>
   worn.some(({ itemId, how }) => itemId === id && ARMS_OUT_OF_THE_SLEEVES.test(how));
@@ -56,5 +65,20 @@ export const WEATHER_CHECKS: Check<CheckedOutfit>[] = [
       const jackets = items.filter(isOuterwear);
       return jackets.length > 0 && jackets.every(({ warmth }) => warmth === 'lightweight') && items.filter(isLayer).length < 4;
     },
+  },
+  {
+    problem: 'fewer than two layers that are more than thin at 32°F or below',
+    appliesTo: ({ fahrenheit }) => fahrenheit !== undefined && isFreezing(fahrenheit),
+    isBrokenBy: ({ items }) => items.filter(item => isLayer(item) && item.warmth !== 'lightweight').length < 2,
+  },
+  {
+    problem: 'a tip to wear the coat open at 32°F or below',
+    appliesTo: ({ fahrenheit }) => fahrenheit !== undefined && isFreezing(fahrenheit),
+    isBrokenBy: ({ tips }) => tips.some(tip => COAT_WORN_OPEN.test(tip)),
+  },
+  {
+    problem: 'a layer that is not for rain, with no rain jacket over it',
+    appliesTo: ({ mayRain }) => Boolean(mayRain),
+    isBrokenBy: ({ items }) => !items.some(keepsRainOut) && items.some(item => isLayer(item) && NOT_FOR_RAIN.test(item.description ?? '')),
   },
 ];
