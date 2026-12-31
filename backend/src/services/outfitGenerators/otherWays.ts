@@ -5,7 +5,8 @@ import {
   isTee, isTop, isWarmCoat, reaches, standsOutFrom,
 } from './pieceKinds';
 import { COAT_AND_BLAZER_WAYS } from './coatAndBlazerWays';
-import { BACK_TO_FRONT, OVERSKIRT, OVER_A_SHIRT, STRAPLESS } from './seenAs';
+import { COLD_AND_HEAT_WAYS } from './coldAndHeatWays';
+import { AS_A_HOOD, BACK_TO_FRONT, OVERSKIRT, OVER_A_SHIRT, STRAPLESS } from './seenAs';
 import { KNIT_WAYS, SHIRT_WAYS } from './shirtAndKnitWays';
 import { SCARF_AND_BELT_WAYS, SKIRT_AND_PANTS_WAYS } from './skirtPantsAndScarfWays';
 
@@ -15,6 +16,8 @@ export const OTHER_WAYS: OtherWay[] = [
   ...KNIT_WAYS,
   ...COAT_AND_BLAZER_WAYS,
   ...SKIRT_AND_PANTS_WAYS,
+  // Before the scarves, because a headscarf under earmuffs is tied in its own way
+  ...COLD_AND_HEAT_WAYS,
   ...SCARF_AND_BELT_WAYS,
   {
     name: 'a scarf thrown behind like a cape',
@@ -28,7 +31,7 @@ export const OTHER_WAYS: OtherWay[] = [
     name: 'a scarf or sweater as a hood',
     how: 'over the head like a hood, crossed at the neck with both ends thrown back, with no hat or earmuffs',
     boldness: 'bold',
-    seenAs: /\bhood\b/i,
+    seenAs: AS_A_HOOD,
     to: 40,
     suits: item => isScarf(item) && item.warmth === 'warm',
   },
