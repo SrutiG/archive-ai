@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { WardrobeItem } from '../App';
 import { apiGet } from '../utils/api';
 import { readJson } from '../utils/readJson';
+import { SAVED_OUTFITS } from './useSavedOutfits';
 
 const ITEMS = ['items'];
 const NO_ITEMS: WardrobeItem[] = [];
@@ -33,8 +34,12 @@ export function useWardrobeItems() {
     [changeItems]
   );
   const removeItem = useCallback(
-    (id: string) => changeItems(items => items.filter(item => item.id !== id)),
-    [changeItems]
+    (id: string) => {
+      changeItems(items => items.filter(item => item.id !== id));
+      // Saved outfits come with their deleted pieces
+      void queryClient.invalidateQueries({ queryKey: SAVED_OUTFITS });
+    },
+    [changeItems, queryClient]
   );
 
   return {

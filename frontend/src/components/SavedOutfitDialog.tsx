@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import './SavedOutfitDialog.css';
 import { Button, Message } from '../design-system';
 import type { SavedOutfit } from '../hooks/useSavedOutfits';
-import type { OutfitPiece } from '../utils/outfitPieces';
+import { ownedItems, type OutfitPiece } from '../utils/outfitPieces';
 import { formatSavedDate } from '../utils/savedDate';
 import DialogWindow from './DialogWindow';
 import OutfitPieces from './OutfitPieces';
@@ -21,7 +21,7 @@ interface SavedOutfitDialogProps {
 const SavedOutfitDialog: React.FC<SavedOutfitDialogProps> = ({ outfit, pieces, onDelete, onClose, apiUrl }) => {
   const [deleting, setDeleting] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
-  const itemIds = pieces.flatMap(({ item }) => item?.id ?? []);
+  const itemIds = ownedItems(pieces).map(({ id }) => id);
 
   const handleDelete = async () => {
     if (!window.confirm('Are you sure you want to delete this saved outfit?')) return;

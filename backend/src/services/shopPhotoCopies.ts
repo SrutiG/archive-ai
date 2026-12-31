@@ -26,7 +26,7 @@ export async function copyShopPhotos(): Promise<void> {
     const link = externalImageUrl(imageUrl);
     const kept = link && (await keepShopPhoto(link));
     if (kept && kept !== link && !(await db.replacePhoto(id, { from: imageUrl!, to: kept }))) {
-      // The owner changed the photo or deleted the item in the meantime
+      // The owner changed the photo in the meantime
       await deletePhoto(kept);
     }
   }

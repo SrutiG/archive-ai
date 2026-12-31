@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import fs from 'fs';
 import http from 'http';
 import type { AddressInfo } from 'net';
@@ -459,7 +460,9 @@ describe('a guess at the material', () => {
   beforeEach(async () => {
     const db = await import('../database');
     for (const { id } of await listItems()) await db.deleteItem(id);
-    ids = { jeans: `${user.id}-jeans`, coat: `${user.id}-coat`, ring: `${user.id}-ring`, mystery: `${user.id}-mystery` };
+    // A deleted item keeps its id, so each test needs new ones
+    const prefix = `${user.id}-${randomUUID()}`;
+    ids = { jeans: `${prefix}-jeans`, coat: `${prefix}-coat`, ring: `${prefix}-ring`, mystery: `${prefix}-mystery` };
     const addSaved = (id: string, title: string, details: object) =>
       db.insertItem({ id, title, category: 'Bottoms', createdAt: new Date().toISOString(), ...details }, user.id);
     await addSaved(ids.jeans, 'Stretch Jeans', {});

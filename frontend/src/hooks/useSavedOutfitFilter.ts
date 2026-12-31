@@ -3,7 +3,7 @@ import type { WardrobeItem } from '../App';
 import { countValues, matchesSearch, searchableText } from '../utils/filterItems';
 import { DRESSINESS_ORDER, findDressiness } from '../utils/outfitDressiness';
 import { meetsNeeds, type OutfitNeeds } from '../utils/outfitNeeds';
-import { findOutfitPieces, ownedItems, type OutfitWithPieces } from '../utils/outfitPieces';
+import { findOutfitPieces, knownItems, type OutfitWithPieces } from '../utils/outfitPieces';
 import { useHomeWeather } from './useHomeWeather';
 import type { SavedOutfit } from './useSavedOutfits';
 
@@ -33,7 +33,7 @@ const NO_FILTER: SavedOutfitFilter = {
 };
 
 function bottomsOf({ pieces }: OutfitWithPieces): string[] {
-  const kinds = ownedItems(pieces).flatMap(({ category, subCategory }) => {
+  const kinds = knownItems(pieces).flatMap(({ category, subCategory }) => {
     if (category === 'Dresses') return category;
     return category === 'Bottoms' && subCategory ? subCategory : [];
   });

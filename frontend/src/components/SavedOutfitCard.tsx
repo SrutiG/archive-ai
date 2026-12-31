@@ -31,13 +31,17 @@ const SavedOutfitCard: React.FC<SavedOutfitCardProps> = ({ outfit, pieces, onOpe
               loading="lazy"
             />
           )}
-          {shown.map(({ item, title }, index) =>
-            item ? (
-              <StockPhotoImage key={index} item={item} apiUrl={apiUrl} alt={title} loading="lazy" />
+          {shown.map(({ item, title, isDeleted }, index) => {
+            const photo = item && <StockPhotoImage key={index} item={item} apiUrl={apiUrl} alt={title} loading="lazy" />;
+            return isDeleted ? (
+              <span key={index} className="SavedOutfitCard__deleted">
+                {photo}
+                <span>Deleted</span>
+              </span>
             ) : (
-              <span key={index} className="SavedOutfitCard__deleted">Deleted</span>
-            )
-          )}
+              photo
+            );
+          })}
           {hiddenCount > 0 && <span className="SavedOutfitCard__more">+{hiddenCount}</span>}
         </span>
         {outfit.prompt && <span className="SavedOutfitCard__prompt">{shortenPlan(outfit.prompt)}</span>}

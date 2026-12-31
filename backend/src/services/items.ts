@@ -101,9 +101,9 @@ export async function updateItem(
 const storeNewPhoto = async (photo: Photo, shopPhotoUrl: unknown): Promise<string | undefined> =>
   photo ? storePhoto(await cleanPhoto(photo.buffer), photo.originalname) : keepShopPhoto(shopPhotoUrl);
 
+/** Keeps the photo, because saved outfits still show the item. */
 export async function deleteItem(userId: string, itemId: string): Promise<void> {
-  const item = await getOwnItem(userId, itemId);
-  await deletePhoto(item.imageUrl);
+  await getOwnItem(userId, itemId);
   await db.deleteItem(itemId);
 }
 

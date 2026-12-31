@@ -164,6 +164,9 @@ describe('wardrobe items', () => {
     await db.deleteItem(item.id);
 
     expect(await db.getItemsByUser(user.id)).toEqual([]);
+    expect(await db.getItemById(item.id)).toBeNull();
+    expect(await db.getUserIdsWithItems()).not.toContain(user.id);
+    expect(await db.getDeletedItems(user.id)).toEqual([item]);
   });
 });
 

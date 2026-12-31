@@ -160,8 +160,9 @@ describe('adding and editing an item', () => {
     expect(fs.existsSync(uploadedFile(item.imageUrl))).toBe(false);
     expect(fs.existsSync(uploadedFile(updated.imageUrl))).toBe(true);
 
+    // Saved outfits still show a deleted item
     await call('delete', `/api/items/${item.id}`);
-    expect(fs.existsSync(uploadedFile(updated.imageUrl))).toBe(false);
+    expect(fs.existsSync(uploadedFile(updated.imageUrl))).toBe(true);
   });
 
   it('removes only the photo of an item', async () => {
@@ -287,6 +288,25 @@ describe('outfits', () => {
     const [feedback] = (await call('get', '/api/outfits/feedback')).body;
     expect(feedback).toMatchObject({ itemIds, itemTitles: ['Faded Tee', 'Blue Jeans'] });
     expect(feedback.outfit.itemTitles).toEqual(['Faded Tee', 'Blue Jeans']);
+  });
+
+  it('sends a deleted item along with the saved outfits that have it, and nowhere else', async () => {
+    const tee = await addItem('Black Tee', 'Tops');
+    const jeans = await addItem('Blue Jeans', 'Bottoms');
+    await call('post', '/api/outfits/save').send({ itemIds: [tee.id] });
+    await call('post', '/api/outfits/save').send({ itemIds: [tee.id, jeans.id] });
+
+    expect((await call('delete', `/api/items/${jeans.id}`)).status).toBe(200);
+
+    const saved: { itemIds: string[]; deletedItems: unknown[] }[] = (await call('get', '/api/outfits/saved')).body;
+    const deletedFrom = (count: number) => saved.find(({ itemIds }) => itemIds.length === count)?.deletedItems;
+    expect(deletedFrom(1)).toEqual([]);
+    expect(deletedFrom(2)).toEqual([expect.objectContaining({ id: jeans.id, title: 'Blue Jeans', category: 'Bottoms' })]);
+    const wardrobe: { id: string }[] = (await call('get', '/api/items')).body;
+    expect(wardrobe.map(({ id }) => id)).toEqual([tee.id]);
+    expect((await call('put', `/api/items/${jeans.id}`).send({ title: 'Jeans' })).status).toBe(404);
+    expect((await call('delete', `/api/items/${jeans.id}`)).status).toBe(404);
+    expect((await call('post', '/api/outfits/save').send({ itemIds: [jeans.id] })).status).toBe(400);
   });
 
   it("keeps the stylist's reason and suggestions with a saved outfit", async () => {

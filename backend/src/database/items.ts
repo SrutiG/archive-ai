@@ -1,6 +1,6 @@
 import type { WardrobeItem } from '../domain';
 import { database } from './connection';
-import { deleteRow, insertRows, readJson, readList, toJson, updateRow, type ColumnValues } from './rows';
+import { insertRows, readJson, readList, toJson, updateRow, type ColumnValues } from './rows';
 
 const TEXT_COLUMNS = {
   title: 'title',
@@ -40,18 +40,29 @@ export type OwnedItem = WardrobeItem & { userId: string };
 
 export async function getItemsByUser(userId: string): Promise<WardrobeItem[]> {
   const rows = await database.query<ItemRow>(
-    'SELECT * FROM wardrobe_items WHERE user_id = $1 ORDER BY created_at DESC',
+    'SELECT * FROM wardrobe_items WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC',
+    [userId]
+  );
+  return rows.map(toItem);
+}
+
+/** What the user deleted from their wardrobe. Only for showing outfits that had these items. */
+export async function getDeletedItems(userId: string): Promise<WardrobeItem[]> {
+  const rows = await database.query<ItemRow>(
+    'SELECT * FROM wardrobe_items WHERE user_id = $1 AND deleted_at IS NOT NULL',
     [userId]
   );
   return rows.map(toItem);
 }
 
 export async function getUserIdsWithItems(): Promise<string[]> {
-  const rows = await database.query<{ user_id: string }>('SELECT DISTINCT user_id FROM wardrobe_items');
+  const rows = await database.query<{ user_id: string }>(
+    'SELECT DISTINCT user_id FROM wardrobe_items WHERE deleted_at IS NULL'
+  );
   return rows.map(row => row.user_id);
 }
 
-/** Every user's items that have a photo. */
+/** Every user's items that have a photo, also the deleted ones, because saved outfits still show those. */
 export async function getAllItems(): Promise<WardrobeItem[]> {
   const rows = await database.query<ItemRow>(
     "SELECT * FROM wardrobe_items WHERE image_url IS NOT NULL AND image_url != ''"
@@ -59,8 +70,12 @@ export async function getAllItems(): Promise<WardrobeItem[]> {
   return rows.map(toItem);
 }
 
+/** Null when the item was deleted. */
 export async function getItemById(itemId: string): Promise<OwnedItem | null> {
-  const [row] = await database.query<ItemRow>('SELECT * FROM wardrobe_items WHERE id = $1', [itemId]);
+  const [row] = await database.query<ItemRow>(
+    'SELECT * FROM wardrobe_items WHERE id = $1 AND deleted_at IS NULL',
+    [itemId]
+  );
   return row ? { ...toItem(row), userId: row.user_id } : null;
 }
 
@@ -84,8 +99,9 @@ export async function replacePhoto(itemId: string, { from, to }: { from: string;
   return rows.length > 0;
 }
 
+/** Takes the item out of the wardrobe, and keeps its row for the outfits that had it. */
 export async function deleteItem(itemId: string): Promise<void> {
-  await deleteRow('wardrobe_items', itemId);
+  await updateRow('wardrobe_items', itemId, { deleted_at: new Date().toISOString() });
 }
 
 function toColumns(item: ItemDetails): ColumnValues {

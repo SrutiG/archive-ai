@@ -1183,6 +1183,22 @@ describe('OutfitsPage', () => {
       expect(pieceNames(await openOutfit(1))).toEqual(['ExampleSilk Dress', 'No longer in your wardrobeLost Hat']);
     });
 
+    it('still shows a piece that was deleted since, and marks it', async () => {
+      const replies = withSaved();
+      const deletedItems = [wardrobeItem('9', 'Old Trench', 'Outerwear')];
+      Object.assign(replies['GET /api/outfits/saved'].body[0], { itemIds: ['2', '9'], itemTitles: ['Knit', 'Trench'], deletedItems });
+      stubServer(replies);
+      renderPage();
+      await openSaved();
+
+      const dialog = await openOutfit(0);
+      expect(pieceNames(dialog)).toEqual(['ExampleOld Trench (deleted)', `Example${LONG_NAME}`]);
+      expect(within(dialog).queryByRole('button', { name: 'Visualize' })).toBeNull();
+      const card = within(outfitCards()[0]);
+      card.getByRole('img', { name: 'Old Trench' });
+      expect(card.getAllByText('Deleted')).toHaveLength(1);
+    });
+
     it('shows the saved picture of an outfit, without asking for a new one', async () => {
       const replies = withSaved();
       Object.assign(replies['GET /api/outfits/saved'].body[0], { pictureUrl: '/uploads/a.webp' });
