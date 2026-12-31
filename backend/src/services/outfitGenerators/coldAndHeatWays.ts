@@ -3,7 +3,6 @@ import {
   type OtherWay, TO_THE_HIP_OR_LONGER, TO_THE_HIP_OR_SHORTER, hasBeltLoops, hasFabric, hasShape, isCardigan, isDressyShorts, isFullSkirt, isKnit, isRoomy,
   isScarf, isSheer, isSilkScarf, isSlimTop, isWarmCoat, reaches,
 } from './pieceKinds';
-import { FIND_A_RIBBON } from './skirtPantsAndScarfWays';
 
 const STRETCHY: WardrobeFabricOption[] = ['synthetic', 'polyester', 'nylon', 'knit'];
 
@@ -85,7 +84,8 @@ export const COLD_AND_HEAT_WAYS: OtherWay[] = [
   {
     name: 'sandals laced up the leg',
     how: 'each with a long ribbon through its straps, crossed up the calf and tied below the knee, with the short skirt or shorts',
-    steps: `Pull a ribbon of about two meters under the straps of each sandal until both ends are the same length. Cross them up your calf and tie them below the knee, snug but not tight. ${FIND_A_RIBBON}`,
+    steps:
+      'Pull a ribbon of about two meters under the straps of each sandal until both ends are the same length. Cross them up your calf and tie them below the knee, snug but not tight. Craft and fabric stores sell satin ribbon by the meter, so ask for four.',
     boldness: 'surprise',
     seenAs: /ribbon.*\b(calf|calves|knees?|up (the|your|each) leg)\b/i,
     from: 75,

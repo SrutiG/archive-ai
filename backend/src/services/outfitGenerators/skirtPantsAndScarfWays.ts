@@ -5,7 +5,7 @@ import {
 } from './pieceKinds';
 import { STRAPLESS } from './seenAs';
 
-export const FIND_A_RIBBON = 'Any ribbon will do: one from a gift box, a spare shoelace, or a meter of satin ribbon from a craft or fabric store.';
+const FIND_A_RIBBON = 'Any ribbon will do: one from a gift box, a spare shoelace, or a meter of satin ribbon from a craft or fabric store.';
 
 export const SKIRT_AND_PANTS_WAYS: OtherWay[] = [
   {
