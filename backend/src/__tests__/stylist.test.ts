@@ -188,6 +188,18 @@ describe('checks on the AI\'s outfits', () => {
     expect(await styleSkirtWith(JEANS)).toContainEqual(['tee', 'skirt', 'jeans', 'boots']);
   });
 
+  it('drops an outfit with a belt over a coat that will come off', async () => {
+    const wardrobe = [...WARDROBE, item('belt', 'Accessories', { subCategory: 'Belt' })];
+    const styleBeltFor = async (prompt: string) => {
+      const belted = { items: [TEE, JEANS, BOOTS, COAT, wardrobe.length], worn: [{ item: wardrobe.length, how: 'Buckle it over the closed coat' }], reason: 'It works.', tips: [] };
+      queueAIResponse({ fahrenheit: 40, outfits: [belted, { items: [DRESS, HEELS, COAT], reason: 'It works.', tips: [] }] });
+      const { outfits } = await OUTFIT_GENERATORS.stylist.makeOutfits({ ...EMPTY_BRIEF, wardrobe, prompt });
+      return outfits.map(({ items }) => items.some(({ id }) => id === 'belt'));
+    };
+    expect(await styleBeltFor('A winter market')).toContain(true);
+    expect(await styleBeltFor('Dinner with friends')).not.toContain(true);
+  });
+
   it('drops outfits without the items the user selected', async () => {
     const styled = await styleWith({ selectedItems: [WARDROBE[SKIRT - 1]] }, [TEE, JEANS, BOOTS], [TEE, SKIRT, BOOTS]);
     expect(styled).toEqual([['tee', 'skirt', 'boots']]);

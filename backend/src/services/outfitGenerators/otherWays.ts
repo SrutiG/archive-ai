@@ -5,6 +5,7 @@ import {
   isTee, isTop, isWarmCoat, reaches, standsOutFrom,
 } from './pieceKinds';
 import { COAT_AND_BLAZER_WAYS } from './coatAndBlazerWays';
+import { BELT_WAYS } from './coatBelts';
 import { COLD_AND_HEAT_WAYS } from './coldAndHeatWays';
 import { AS_A_HOOD, BACK_TO_FRONT, OVERSKIRT, OVER_A_SHIRT, STRAPLESS } from './seenAs';
 import { KNIT_WAYS, SHIRT_WAYS } from './shirtAndKnitWays';
@@ -19,6 +20,7 @@ export const OTHER_WAYS: OtherWay[] = [
   // Before the scarves, because a headscarf under earmuffs is tied in its own way
   ...COLD_AND_HEAT_WAYS,
   ...SCARF_AND_BELT_WAYS,
+  ...BELT_WAYS,
   {
     name: 'a scarf thrown behind like a cape',
     how: 'over the coat, across the front of the neck with both ends thrown behind like a cape, and a turtleneck under the coat',
@@ -34,15 +36,6 @@ export const OTHER_WAYS: OtherWay[] = [
     seenAs: AS_A_HOOD,
     to: 40,
     suits: item => isScarf(item) && item.warmth === 'warm',
-  },
-  {
-    name: 'a scarf flat under a belt',
-    how: 'hanging flat down the front of the closed coat, with the belt over both at the waist, and a turtleneck under the coat',
-    boldness: 'bold',
-    seenAs: /flat down/i,
-    to: 45,
-    suits: item => isScarf(item) && item.warmth === 'warm',
-    goesWith: belt => belt.subCategory === 'Belt',
   },
   {
     name: 'a sweater over the shoulders of a coat',
@@ -174,17 +167,6 @@ export const OTHER_WAYS: OtherWay[] = [
     to: 70,
     suits: item => item.subCategory === 'Skirt' && hasShape(item, 'mini', 'mid-thigh', 'knee-length') && !isSkort(item),
     goesWith: item => isPants(item) && !isSportswear(item) && !hasShape(item, 'mini'),
-  },
-  {
-    name: 'two crossed belts',
-    how: 'two of them crossed over each other at the waist, over a closed coat or knit that has no belt of its own',
-    steps:
-      'Buckle one belt at your waist, a little lower on the left. Buckle the second over it, a little lower on the right, so that they cross in front.',
-    boldness: 'surprise',
-    seenAs: /cross.*belt|belt.*cross|cross (it|them).*waist/i,
-    to: 60,
-    suits: item => item.subCategory === 'Belt',
-    piecesNeeded: 2,
   },
   {
     name: 'a sweater as a band around the waist',

@@ -319,6 +319,17 @@ describe('picking other ways to wear the pieces someone owns', () => {
     expect(waysFor(belts.slice(1))).toEqual([]);
   });
 
+  it('puts a belt over a coat only for a cold plan outdoors, and never over a puffer', () => {
+    const belts = ['thin', 'wide'].map(id => item(id, 'Accessories', { subCategory: 'Belt' }));
+    const coat = item('coat', 'Outerwear', { title: 'Wool Coat', subCategory: 'Coat', warmth: 'warm', fit: 'slim', silhouettes: ['long'] });
+    const OVER_THE_COAT = expect.stringContaining('over the closed');
+    const waysToBelt = (outerwear: WardrobeItem, plan: string) =>
+      Array.from({ length: 20 }, () => waysNamed('two crossed belts', [...belts, outerwear], `${plan}. Temperature: 25°F`)[0]?.how);
+    expect(waysToBelt(coat, 'A winter market')).toContainEqual(OVER_THE_COAT);
+    expect(waysToBelt({ ...coat, title: 'Long Puffer' }, 'A winter market')).not.toContainEqual(OVER_THE_COAT);
+    expect(waysToBelt(coat, 'Dinner with friends')).not.toContainEqual(OVER_THE_COAT);
+  });
+
   it('puts a jacket over a blazer only when the jacket is the shorter one and roomy', () => {
     const blazer = item('blazer', 'Outerwear', { subCategory: 'Blazer', colors: ['purple'], fabrics: ['leather'], silhouettes: ['hip-length', 'lapel'] });
     const jacket = (length: 'cropped' | 'hip-length', fit: WardrobeItem['fit'] = 'oversized') =>

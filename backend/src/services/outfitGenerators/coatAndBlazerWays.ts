@@ -3,12 +3,11 @@ import {
   type OtherWay, LONG_COAT, hasFabric, hasShape, hasStretchyWaist, isBlazer, isDelicate, isFullSkirt, isLoose, isPuffer, isRoomy, isSkinnyBelt, isSportswear,
   isWarmCoat, standsOutFrom,
 } from './pieceKinds';
+import { COLD_ENOUGH_TO_BELT_A_COAT, OUTDOORS_ALL_THE_TIME, canBeBelted } from './coatBelts';
 import { ONE_ARM } from './seenAs';
 
 /** They are only comfortable for a while, with nothing to carry. */
 const AN_EXHIBITION = /galler|museum|exhibit/i;
-/** The skirt has to come off before the coat can. */
-const OUTDOORS_ALL_THE_TIME = /outdoors|outside|market|parade|fireworks/i;
 
 export const COAT_AND_BLAZER_WAYS: OtherWay[] = [
   {
@@ -38,9 +37,10 @@ export const COAT_AND_BLAZER_WAYS: OtherWay[] = [
     how: 'over the heavier coat, sleeves inside sleeves, with one belt around both coats, so that both collars and both hems can be seen',
     boldness: 'bold',
     seenAs: /both coats|both collars|inside sleeves|sleeves? inside/i,
+    onlyFor: OUTDOORS_ALL_THE_TIME,
     to: 32,
     suits: item => item.subCategory === 'Trench' && isRoomy(item) && item.warmth !== 'warm',
-    goesWith: (coat, trench) => isWarmCoat(coat) && !isRoomy(coat) && !hasShape(coat, 'hooded') && standsOutFrom(coat, trench),
+    goesWith: (coat, trench) => isWarmCoat(coat) && !isPuffer(coat) && !isRoomy(coat) && !hasShape(coat, 'hooded') && standsOutFrom(coat, trench),
   },
   {
     name: 'a coat closed only at the top',
@@ -57,6 +57,7 @@ export const COAT_AND_BLAZER_WAYS: OtherWay[] = [
     steps: 'Close the coat, step into the skirt and pull it up over the coat to your waist. Smooth the hem of the coat flat under it. The waistband needs room for the coat.',
     boldness: 'surprise',
     seenAs: /outermost|\bgown\b/i,
+    // The skirt has to come off before the coat can
     onlyFor: OUTDOORS_ALL_THE_TIME,
     to: 32,
     suits: item => isFullSkirt(item) && (isRoomy(item) || hasStretchyWaist(item)),
@@ -77,9 +78,10 @@ export const COAT_AND_BLAZER_WAYS: OtherWay[] = [
     how: 'high on the ribs over the closed coat, in place of the waist, so that everything below it looks longer',
     boldness: 'balanced',
     seenAs: /\bribs\b/i,
-    to: 50,
+    onlyFor: OUTDOORS_ALL_THE_TIME,
+    to: COLD_ENOUGH_TO_BELT_A_COAT,
     suits: item => item.subCategory === 'Belt',
-    goesWith: coat => coat.category === 'Outerwear' && hasShape(coat, ...LONG_COAT) && !isRoomy(coat) && !hasFabric(coat, ['leather', 'suede']),
+    goesWith: coat => canBeBelted(coat) && !isRoomy(coat) && !hasFabric(coat, ['leather', 'suede']),
   },
   {
     name: 'a jacket tied across the chest',
