@@ -1,6 +1,6 @@
 import type { WardrobeItem } from '../../domain';
 import { isTooShortToTuck } from '../../domain/hemPosition';
-import { isButtonShirt, isSheer } from '../../services/outfitGenerators/pieceKinds';
+import { hasShape, isButtonShirt, isSheer, TO_THE_WAIST } from '../../services/outfitGenerators/pieceKinds';
 import type { Check, CheckContext, CheckedOutfit } from './checks';
 
 /** A top that is tied or knotted around another is not a layer, and its own step says what to do with it. */
@@ -29,6 +29,7 @@ const WRAPPED = /\brobe\b|one side (over|across) the other/i;
 const SHOWS_THE_FABRIC = /strapless|back to front|backwards?\b/i;
 /** How people write it in the notes on a piece. "Not sheer" and "no stretch" say the opposite. */
 const STRETCHY_OR_SEE_THROUGH = /(?<!\b(not|no|isn.t|without)( \w+)? )\b(stretchy|see-through|sheer)\b/i;
+const BOW_AT_THE_BACK = /ribbon.*loops|back (belt )?loops/i;
 
 const isThinShirt = (item: WardrobeItem): boolean =>
   isButtonShirt(item) && (isSheer(item) || STRETCHY_OR_SEE_THROUGH.test(item.description ?? ''));
@@ -68,5 +69,11 @@ export const STYLING_CHECKS: Check<CheckedOutfit>[] = [
     problem: 'a stretchy or see-through shirt worn strapless or back to front',
     isBrokenBy: ({ items, worn }) =>
       worn.some(({ itemId, how }) => SHOWS_THE_FABRIC.test(how) && items.some(item => item.id === itemId && isThinShirt(item))),
+  },
+  {
+    problem: 'a bow at the back of the waist, under a jacket that hides it',
+    isBrokenBy: ({ items, worn }) =>
+      worn.some(({ how }) => BOW_AT_THE_BACK.test(how)) &&
+      items.some(item => item.category === 'Outerwear' && !hasShape(item, ...TO_THE_WAIST)),
   },
 ];
