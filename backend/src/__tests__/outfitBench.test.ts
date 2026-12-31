@@ -264,6 +264,18 @@ describe('checks on the styling', () => {
     expect(tiedWith()).not.toContain(hidden);
   });
 
+  it('finds a belt over a puffer, but not over another coat or under it', () => {
+    const belt: WardrobeItem = { ...item('belt', 'Accessories'), subCategory: 'Belt' };
+    const wool: WardrobeItem = { ...item('wool', 'Outerwear'), title: 'Wool Coat' };
+    const puffer: WardrobeItem = { ...wool, title: 'Long Puffer' };
+    const beltedWith = (outerwear: WardrobeItem, how: string) =>
+      findProblems([{ ...wear(tee, jeans, boots, belt, outerwear), worn: [{ itemId: 'belt', how }] }], context)[0];
+    const problem = 'a belt over a puffer';
+    expect(beltedWith(puffer, 'Fasten it over the scarf and closed coat at the waist')).toContain(problem);
+    expect(beltedWith(wool, 'Fasten it over the scarf and closed coat at the waist')).not.toContain(problem);
+    expect(beltedWith(puffer, 'Cross it over the other belt, over the cardigan')).not.toContain(problem);
+  });
+
   describe('of a shirt worn in another way', () => {
     const shirt: WardrobeItem = {
       ...item('shirt', 'Tops'), subCategory: 'Button-Ups', fit: 'relaxed', silhouettes: ['collared', 'hip-length', 'long-sleeve'],
