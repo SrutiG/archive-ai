@@ -22,20 +22,32 @@ describe('whether an outfit is warm enough', () => {
     expect(isWarm([TEE, THIN_HOODIE, PUFFER], 38)).toBe(true);
   });
 
-  it('needs a sweater under a rain jacket when it is cold', () => {
+  it('needs a sweater and two tops under a rain jacket when it is cold', () => {
     expect(isWarm([TEE, SHORT_SLEEVED_SHIRT, RAIN_JACKET], 45)).toBe(false);
-    expect(isWarm([TEE, SWEATER, RAIN_JACKET], 45)).toBe(true);
+    expect(isWarm([TEE, SWEATER, RAIN_JACKET], 45)).toBe(false);
+    expect(isWarm([TEE, SHORT_SLEEVED_SHIRT, SWEATER, RAIN_JACKET], 45)).toBe(true);
   });
 
   it('does not count a sweater that is tied around the waist', () => {
     const worn = [{ itemId: SWEATER.id, how: 'Tie the sleeves at your waist as an overskirt' }];
-    expect(isWarmEnough({ items: [TEE, SWEATER, RAIN_JACKET], worn }, 45, WARDROBE)).toBe(false);
+    expect(isWarmEnough({ items: [TEE, SHORT_SLEEVED_SHIRT, SWEATER, RAIN_JACKET], worn }, 45, WARDROBE)).toBe(false);
   });
 
   it('needs sleeves or something warmer on a cool day', () => {
     expect(isWarm([TANK, SHORT_SLEEVED_SHIRT], 62)).toBe(false);
     expect(isWarm([TANK, TEE], 62)).toBe(true);
     expect(isWarm([TANK, SHORT_SLEEVED_SHIRT], 70)).toBe(true);
+  });
+
+  it('needs more than a sweatshirt below 55°F', () => {
+    expect(isWarm([TEE, THIN_HOODIE], 54)).toBe(false);
+    expect(isWarm([TEE, THIN_HOODIE, RAIN_JACKET], 54)).toBe(true);
+  });
+
+  it('asks a wardrobe with few warm layers for the most it can do', () => {
+    const wardrobe = [TEE, THIN_HOODIE, RAIN_JACKET];
+    expect(isWarm([TEE, THIN_HOODIE], 38, wardrobe)).toBe(false);
+    expect(isWarm(wardrobe, 38, wardrobe)).toBe(true);
   });
 
   it('accepts what there is when the wardrobe has nothing warmer', () => {

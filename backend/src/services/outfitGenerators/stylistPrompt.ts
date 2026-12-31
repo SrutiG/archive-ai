@@ -130,7 +130,7 @@ function describeWarmthNeeded({ prompt, wardrobe }: OutfitBrief): string {
     'This comes before boldness and variety, and before what is said above about a hoodie in place of a coat.',
     `Add up the warmth of every top, dress and piece of outerwear in an outfit: 1 for lightweight, 2 for medium or when it does not say, 3 for warm. Every outfit has at least ${needed.points}. A piece that is tied on or worn without its sleeves on the arms counts for nothing.`,
     needed.needsCoat ? 'Every outfit has a coat or jacket on top. A hoodie, blazer or vest is not one, but goes well under it.' : '',
-    'If a light jacket has to be on top, for example in the rain, wear a warm sweater or two layers of knitwear under it.',
+    'A rain jacket or other thin shell hardly warms, so wear a warm sweater and one more top or knit under it.',
   ]);
 }
 

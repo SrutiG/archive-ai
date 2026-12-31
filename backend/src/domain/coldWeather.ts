@@ -31,13 +31,12 @@ export interface WarmthNeeded {
   needsCoat: boolean;
 }
 
-/** The coldest first. From what one person called too cold: two hoodies at 38°F, and no coat at 45°F. */
+/** The coldest first. From what one person called too cold: two hoodies at 38°F, a cardigan under a rain jacket at 45°F, and a sweatshirt at 54°F. */
 const WARMTH_NEEDED: Array<WarmthNeeded & { upTo: number }> = [
   { upTo: FREEZING, points: 7, needsCoat: true },
-  { upTo: 40, points: 6, needsCoat: true },
-  { upTo: 45, points: 5, needsCoat: true },
-  { upTo: COLD, points: 5, needsCoat: false },
-  { upTo: 55, points: 3, needsCoat: false },
+  { upTo: 45, points: 6, needsCoat: true },
+  { upTo: COLD, points: 6, needsCoat: false },
+  { upTo: 55, points: 4, needsCoat: false },
 ];
 /** Below this, bare arms need warm layers over them. */
 const LONG_SLEEVES_BELOW = 65;
@@ -55,15 +54,13 @@ const ARMS_OUT_OF_THE_SLEEVES = /\barms? out\b|under your arms|overskirt|\bcape\
 export const isWornOffTheArms = ({ id }: WardrobeItem, worn: WornPiece[]): boolean =>
   worn.some(({ itemId, how }) => itemId === id && ARMS_OUT_OF_THE_SLEEVES.test(how));
 
-/** What an outfit from this wardrobe needs. Undefined when it is mild, or when the wardrobe has no layers to meet it with. */
+/** What an outfit from this wardrobe needs. A wardrobe without enough warm layers has to meet the need of a milder day. Undefined when it is mild, or when it cannot do that either. */
 export function findWarmthNeeded(wardrobe: WardrobeItem[], fahrenheit: number): WarmthNeeded | undefined {
-  const needed = WARMTH_NEEDED.find(({ upTo }) => fahrenheit <= upTo);
-  if (!needed) return undefined;
   const warmest = (pieces: WardrobeItem[]): number => Math.max(0, ...pieces.map(pointsOf));
   const coats = wardrobe.filter(isCoat);
   // With a thin top under them, which nearly everyone owns
-  const canBeMet = warmest(coats) + warmest(wardrobe.filter(item => isLayer(item) && !isCoat(item))) + 1 >= needed.points;
-  return canBeMet ? { points: needed.points, needsCoat: needed.needsCoat } : undefined;
+  const most = warmest(coats) + warmest(wardrobe.filter(item => isLayer(item) && !isCoat(item))) + 1;
+  return WARMTH_NEEDED.find(({ upTo, points }) => fahrenheit <= upTo && points <= most);
 }
 
 /** Whether the layers are warm enough together. True when the wardrobe has nothing warmer. */
