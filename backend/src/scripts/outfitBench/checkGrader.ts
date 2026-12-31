@@ -1,8 +1,8 @@
-/** Measures how often the graders agree with what the user already said. See README.md. */
+/** Measures how often the grader agrees with what the user already said. See README.md. */
 import * as db from '../../database';
 import { describeAgreement, splitJudgments } from './agreement';
 import { dollarsSpent } from './dollarsSpent';
-import { gradeOutfit, QUESTIONS } from './grader';
+import { describeFailedGrades, gradeOutfit, QUESTIONS } from './grader';
 import { mapInParallel } from './mapInParallel';
 import { loadPersonalStyle, loadSnapshot } from './snapshot';
 
@@ -17,7 +17,8 @@ async function main() {
 
   const cases = splitJudgments(judgments).flatMap(group => {
     const others = judgments.filter(judgment => !group.includes(judgment));
-    return group.map(judgment => ({ judgment, others }));
+    // The rest are likes and dislikes in the app, which do not say what is wrong
+    return group.filter(({ problems }) => problems).map(judgment => ({ judgment, others }));
   });
   const graded = await mapInParallel(cases, async ({ judgment, others }) => (
     { judgment, grades: await gradeOutfit({ ...style, judgments: others }, judgment) }
@@ -31,9 +32,7 @@ async function main() {
       `For: ${judgment.prompt ?? '-'}`,
       `They said ${judgment.verdict}: ${judgment.reason ?? '-'}`,
       `Problems they named: ${judgment.problems?.map(question => QUESTIONS[question]).join(', ') ?? 'not asked'}`,
-      `Grader on what is wrong for anyone: ${grades.anyone.verdict}. ${grades.anyone.critique}`,
-      `Grader on their style: ${grades.person.verdict}. ${grades.person.critique}`,
-      `Grader on the brief: ${grades.brief.verdict}. ${grades.brief.critique}`,
+      ...describeFailedGrades(grades),
     ].join('\n'));
   }
   console.log(`\n${describeAgreement(graded)}\nSpent $${dollarsSpent().toFixed(2)}.`);

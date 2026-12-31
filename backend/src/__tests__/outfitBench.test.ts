@@ -3,7 +3,7 @@ import {
   type CheckContext, type CheckCount, type CheckedOutfit, countProblems, findProblems, findSetProblems,
 } from '../scripts/outfitBench/checks';
 import { describeAgreement, type GradedJudgment, splitJudgments } from '../scripts/outfitBench/agreement';
-import { type Grade, gradeOutfit, type Judgment } from '../scripts/outfitBench/grader';
+import { gradeOutfit, type Grades, type Judgment, type Question } from '../scripts/outfitBench/grader';
 import {
   chanceOfLuck, findRegressions, type RegressionRun, writeRegressionReport,
 } from '../scripts/outfitBench/regressionReport';
@@ -340,11 +340,14 @@ it('forgets a dislike of clothes that they liked for another plan', () => {
   expect(findDisliked(feedback, [tee, blouse, jeans, boots, heels])).toEqual([[blouse, jeans]]);
 });
 
-describe('the graders', () => {
-  function findGrader(instructions: string): 'anyone' | 'person' | 'brief' {
-    if (instructions.startsWith('You stand in for one person')) return 'person';
-    return instructions.startsWith('You judge whether an outfit delivers') ? 'brief' : 'anyone';
-  }
+describe('the grader', () => {
+  const gradesFailing = (...failed: Question[]): Grades => {
+    const grade = (question: Question) => ({ critique: `About ${question}`, verdict: failed.includes(question) ? 'fail' as const : 'pass' as const });
+    return {
+      pieces: grade('pieces'), style: grade('style'), plan: grade('plan'),
+      tips: grade('tips'), possible: grade('possible'), boldness: grade('boldness'),
+    };
+  };
 
   beforeAll(() => db.initializeSchema());
   beforeEach(() => {
@@ -356,40 +359,38 @@ describe('the graders', () => {
   });
   afterAll(() => db.closeDatabase());
 
-  it('see the outfit as it is worn, and only the one about the person sees their taste', async () => {
-    // They are asked at the same time, so their requests can arrive in any order
-    const prompts = { anyone: '', person: '', brief: '' };
-    fakeCreateCompletion.mockImplementation(async ({ messages: [{ content: instructions }, { content: prompt }] }) => {
-      const grader = findGrader(instructions);
-      prompts[grader] = prompt;
-      return { choices: [{ message: { content: JSON.stringify({ critique: grader, verdict: grader === 'person' ? 'pass' : 'fail' }) } }] };
+  it('sees the outfit as it is worn, the tips and what the person said before', async () => {
+    let prompt = '';
+    fakeCreateCompletion.mockImplementation(async ({ messages }) => {
+      prompt = messages[1].content;
+      return { choices: [{ message: { content: JSON.stringify({ picture: 'A tee back to front', ...gradesFailing('plan', 'tips') }) } }] };
     });
-    const overalls: WardrobeItem = { ...jeans, fit: 'oversized', silhouettes: ['wide-leg'], formalities: ['casual'] };
+    const overalls: WardrobeItem = { ...jeans, fit: 'oversized', silhouettes: ['wide-leg'], formalities: ['casual'], sheerness: 'sheer' };
     const grades = await gradeOutfit(
       {
         stylePreferences: 'Mostly black',
         styleRules: ['No bulky shoes'],
-        judgments: [{ prompt: 'Office day', items: [tee, skirt], verdict: 'fail', reason: 'Too\nplain' }],
+        ideaRatings: [{ name: 'Halter shirt', how: 'Sleeves tied behind the neck', boldness: 8, wouldNotWear: true }],
+        judgments: [{
+          prompt: 'Office day', items: [tee, skirt], worn: [{ itemId: 'tee', how: 'Tied at the waist' }],
+          verdict: 'fail', reason: 'Too\nplain', problems: ['boldness'],
+        }],
       },
-      { prompt: 'Picnic', items: [tee, overalls, boots], worn: [{ itemId: 'tee', how: 'Back to front' }] }
+      { prompt: 'Picnic', items: [tee, overalls, boots], worn: [{ itemId: 'tee', how: 'Back to front' }], tips: ['Roll the hems'] }
     );
 
-    expect(grades).toEqual({
-      anyone: { critique: 'anyone', verdict: 'fail' },
-      person: { critique: 'person', verdict: 'pass' },
-      brief: { critique: 'brief', verdict: 'fail' },
-    });
-    const { anyone, person, brief } = prompts;
-    for (const prompt of [anyone, person, brief]) {
-      expect(prompt).toContain('# Request\nPicnic');
-      expect(prompt).toContain('Item tee | Tops | worn like this: Back to front');
-      expect(prompt).toContain('Item jeans | Bottoms | fit: oversized | shape: wide-leg | formality: casual');
-      expect(prompt).toContain('Item boots | Shoes | In repair');
-    }
-    expect(person).toContain('Mostly black');
-    expect(person).toContain('- No bulky shoes');
-    expect(person).toContain('FAIL | asked for: Office day | Item tee + Item skirt | Too plain');
-    expect(anyone + brief).not.toMatch(/Mostly black|No bulky shoes|Office day/);
+    expect(grades).toEqual(gradesFailing('plan', 'tips'));
+    expect(prompt).toContain('# Request\nPicnic');
+    expect(prompt).toContain('Item tee | Tops | worn like this: Back to front');
+    expect(prompt).toContain('Item jeans | Bottoms | fit: oversized | shape: wide-leg | formality: casual | sheer');
+    expect(prompt).toContain('Item boots | Shoes | In repair');
+    expect(prompt).toContain('- Roll the hems');
+    expect(prompt).toContain('Mostly black');
+    expect(prompt).toContain('- No bulky shoes');
+    expect(prompt).toContain('- 8 | Halter shirt: Sleeves tied behind the neck | would not do it');
+    expect(prompt).toContain(
+      'TURNED DOWN | asked for: Office day | Item tee: Tied at the waist + Item skirt | not as bold as asked | Too plain'
+    );
   });
 
   it('never learns from another outfit for the request that it is tested on', () => {
@@ -403,25 +404,25 @@ describe('the graders', () => {
     expect(groups.filter(group => group.some(({ prompt }) => !prompt))).toHaveLength(2);
   });
 
-  it('are compared with what the person said about each kind of problem', () => {
-    const graded = (judgment: Omit<Judgment, 'items'>, failed: string[]): GradedJudgment => {
-      const grade = (question: string): Grade => ({ critique: '', verdict: failed.includes(question) ? 'fail' : 'pass' });
-      return {
-        judgment: { ...judgment, items: [tee] },
-        grades: { anyone: grade('anyone'), person: grade('person'), brief: grade('brief') },
-      };
-    };
+  it('is compared with what the person said about each kind of problem', () => {
+    const graded = (judgment: Omit<Judgment, 'items'>, ...failed: Question[]): GradedJudgment => (
+      { judgment: { ...judgment, items: [tee] }, grades: gradesFailing(...failed) }
+    );
     expect(describeAgreement([
-      graded({ verdict: 'fail', problems: ['anyone'] }, ['anyone', 'brief']),
-      graded({ verdict: 'fail', problems: ['person'] }, []),
-      graded({ verdict: 'pass', problems: ['brief'] }, ['brief']),
-      graded({ verdict: 'pass', problems: [] }, ['anyone']),
-      graded({ verdict: 'fail' }, ['person']),
-    ])).toBe([
-      'wrong for anyone: agrees on 3 of 4 (75%). Fails 1 of 1 that they failed, and 1 of 3 that they passed.',
-      'not their style: agrees on 2 of 3 (67%). Fails 0 of 1 that they failed, and 0 of 2 that they passed.',
-      'off the brief: agrees on 3 of 3 (100%). Fails 1 of 1 that they failed, and 0 of 2 that they passed.',
-      'would not wear it, for either of the first two: agrees on 3 of 5 (60%). Fails 2 of 3 that they failed, and 1 of 2 that they passed.',
-    ].join('\n'));
+      graded({ verdict: 'fail', problems: ['pieces'] }, 'pieces', 'boldness'),
+      graded({ verdict: 'fail', problems: ['style'] }),
+      graded({ verdict: 'pass', problems: ['boldness'] }, 'boldness'),
+      graded({ verdict: 'pass', problems: [] }, 'pieces'),
+      // Not asked what is wrong with it
+      graded({ verdict: 'fail' }, 'style'),
+    ]).split('\n')).toEqual([
+      'pieces that do not go together: agrees on 3 of 4 (75%). Fails 1 of 1 that they failed, and 1 of 3 that they passed.',
+      'not their style: agrees on 3 of 4 (75%). Fails 0 of 1 that they failed, and 0 of 3 that they passed.',
+      'does not suit the plan: agrees on 4 of 4 (100%). Fails 0 of 0 that they failed, and 0 of 4 that they passed.',
+      'tips that do not match the outfit: agrees on 4 of 4 (100%). Fails 0 of 0 that they failed, and 0 of 4 that they passed.',
+      'cannot be worn like that: agrees on 4 of 4 (100%). Fails 0 of 0 that they failed, and 0 of 4 that they passed.',
+      'not as bold as asked: agrees on 3 of 4 (75%). Fails 1 of 1 that they failed, and 1 of 3 that they passed.',
+      'anything wrong: agrees on 2 of 4 (50%). Fails 2 of 3 that they failed, and 1 of 1 that they passed.',
+    ]);
   });
 });

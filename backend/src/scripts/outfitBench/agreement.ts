@@ -1,4 +1,4 @@
-import { type Grade, type Judgment, type Question, QUESTIONS } from './grader';
+import { type Grade, type Grades, type Judgment, type Question, QUESTION_NAMES } from './grader';
 
 const GROUPS = 5;
 
@@ -18,7 +18,7 @@ export function splitJudgments(judgments: Judgment[]): Judgment[][] {
 
 export interface GradedJudgment {
   judgment: Judgment;
-  grades: Record<Question, Grade>;
+  grades: Grades;
 }
 
 interface Verdicts {
@@ -29,17 +29,17 @@ interface Verdicts {
 const toVerdict = (failed: boolean): Grade['verdict'] => (failed ? 'fail' : 'pass');
 
 export function describeAgreement(graded: GradedJudgment[]): string {
-  const askedAbout = (question: Question) => graded.flatMap(({ judgment: { problems }, grades }) => {
-    // What is wrong for anyone says nothing about their own taste or the brief
-    if (!problems || (question !== 'anyone' && problems.includes('anyone'))) return [];
-    return [{ said: toVerdict(problems.includes(question)), graderSaid: grades[question].verdict }];
-  });
-  const wouldWear = graded.map(({ judgment, grades }) => (
-    { said: judgment.verdict, graderSaid: toVerdict(grades.anyone.verdict === 'fail' || grades.person.verdict === 'fail') }
+  // A like in the app does not say that nothing is wrong, and a dislike does not say what is
+  const known = graded.flatMap(({ judgment: { problems }, grades }) => (problems ? [{ problems, grades }] : []));
+  const askedAbout = (question: Question) => known.map(({ problems, grades }) => (
+    { said: toVerdict(problems.includes(question)), graderSaid: grades[question].verdict }
+  ));
+  const anythingWrong = known.map(({ problems, grades }) => (
+    { said: toVerdict(problems.length > 0), graderSaid: toVerdict(Object.values(grades).some(({ verdict }) => verdict === 'fail')) }
   ));
   return [
-    ...Object.entries(QUESTIONS).map(([question, name]) => countAgreement(name, askedAbout(question as Question))),
-    countAgreement('would not wear it, for either of the first two', wouldWear),
+    ...QUESTION_NAMES.map(([question, name]) => countAgreement(name, askedAbout(question))),
+    countAgreement('anything wrong', anythingWrong),
   ].join('\n');
 }
 
