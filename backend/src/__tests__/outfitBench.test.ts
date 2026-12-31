@@ -252,6 +252,18 @@ describe('checks on the styling', () => {
     expect(withTips(['Tuck Item tee into the jeans.'], tee)).toEqual([]);
   });
 
+  it('finds a bow at the back of the waist that a jacket hides', () => {
+    const jacket: WardrobeItem = { ...item('jacket', 'Outerwear'), silhouettes: ['hip-length'] };
+    const tiedWith = (...jackets: WardrobeItem[]) => findProblems([{
+      ...wear(tee, jeans, boots, ...jackets),
+      worn: [{ itemId: 'jeans', how: 'Pull the back in with a ribbon through the two back belt loops and tie it in a bow' }],
+    }], context)[0];
+    const hidden = 'a bow at the back of the waist, under a jacket that hides it';
+    expect(tiedWith(jacket)).toContain(hidden);
+    expect(tiedWith({ ...jacket, silhouettes: ['cropped'] })).not.toContain(hidden);
+    expect(tiedWith()).not.toContain(hidden);
+  });
+
   describe('of a shirt worn in another way', () => {
     const shirt: WardrobeItem = {
       ...item('shirt', 'Tops'), subCategory: 'Button-Ups', fit: 'relaxed', silhouettes: ['collared', 'hip-length', 'long-sleeve'],
