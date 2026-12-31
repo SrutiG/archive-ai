@@ -7,6 +7,7 @@ import type { HairDetails } from '../../domain/hair';
 import { hidesPantsUnderIt, isTooShortToTuck } from '../../domain/hemPosition';
 import { readFahrenheit } from '../../domain/requestedTemperature';
 import { describeHairstyles } from './hairstyles';
+import { findNeglectedPieces } from './neglectedPieces';
 import type { OutfitBrief } from './outfitGenerator';
 import { type IdeaBoldness, readBoldness } from './pieceKinds';
 import { type OutfitPlan, planOutfits } from './outfitPlans';
@@ -151,12 +152,24 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
     ...describeWaysToWear(request, toNumbers, withWaysToWear ? outfitCount : 0),
     describeHeat(request.prompt),
     ...describeHair(request.hair),
+    describeNeglectedPieces(request, toNumbers),
     LAST_CHECK,
   ];
   return [
     { role: 'system', content: INSTRUCTIONS },
     { role: 'user', content: sections.filter(Boolean).join('\n\n') },
   ];
+}
+
+/** Near the end, because the AI hardly used pieces that were only in the wardrobe list. */
+function describeNeglectedPieces({ wardrobe, seenOutfits }: OutfitBrief, toNumbers: (itemIds: string[]) => string): string {
+  const pieces = findNeglectedPieces(wardrobe, seenOutfits);
+  return section('Hardly ever suggested', pieces.length === 0 ? [] : [
+    `They own these too, but the outfits they get leave them out: ${toNumbers(pieces.map(({ id }) => id))}. ` +
+    'Each outfit of the set has at least one of these, a different one each time, wherever it suits the plan, the weather and their rules. ' +
+    'Choose it first and build the outfit around it. It takes the place of the usual piece of its kind. ' +
+    'It is never one more on top of a complete outfit, such as a third top or a second pair of pants.',
+  ]);
 }
 
 /**
