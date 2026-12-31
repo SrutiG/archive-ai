@@ -1,5 +1,5 @@
 import type { WardrobeItem } from '../domain';
-import { canBeWornLike, explainWorn, findWaysToWear, isAsBoldAs } from '../services/outfitGenerators/waysToWear';
+import { addGuides, canBeWornLike, explainWorn, findWaysToWear, isAsBoldAs } from '../services/outfitGenerators/waysToWear';
 
 const item = (id: string, category: string, details: Partial<WardrobeItem> = {}): WardrobeItem => ({
   id,
@@ -57,6 +57,11 @@ describe('ideas for all-day clothes in the cold and the heat', () => {
     expect(canBeWornLike({ item: CAP, how: 'Wear it over the hood, with the brim in front' })).toBe(true);
     expect(isAsBoldAs('balanced', { items: [CAP, HOODIE], worn: [{ itemId: CAP.id, how: 'Wear it over the hood, with the brim in front' }] })).toBe(true);
     expect(canBeWornLike({ item: SILK_SCARF, how: 'Wear it over your head like a hood' })).toBe(false);
+  });
+
+  it('shows how to lace sandals, step by step', () => {
+    const how = 'Thread a long ribbon through the straps, cross it up each calf, and tie it below the knee';
+    expect(addGuides([{ itemId: SANDALS.id, how }], [SANDALS])).toEqual([{ itemId: SANDALS.id, how, guide: 'laced-sandals' }]);
   });
 
   it('counts a headscarf under earmuffs as one bold idea, tied under the chin', () => {

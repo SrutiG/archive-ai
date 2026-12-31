@@ -8,7 +8,7 @@ export interface WornPiece {
 }
 
 /** The window with drawn steps for an idea that words do not explain well. The app has the drawings. */
-export type HowToGuide = 'strapless-shirt' | 'headscarf' | 'sweater-across' | 'sweater-band';
+export type HowToGuide = 'strapless-shirt' | 'headscarf' | 'sweater-across' | 'sweater-band' | 'laced-sandals';
 
 /** What the user saw of an earlier outfit. */
 export interface SeenOutfit {

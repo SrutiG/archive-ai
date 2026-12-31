@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" stroke-linecap="round" stroke-linejoin="round">
+<defs><marker id="arrowhead" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 Z" fill="#c2185b"/></marker></defs>
+<path d="M124 214 C110 232 104 262 116 280 C126 292 174 292 184 280 C196 262 190 232 176 214 Z" fill="#8a8378" stroke="#222" stroke-width="2"/>
+<path d="M118 -5 C118 14 125 30 124 48 C116 70 110 84 112 104 C115 140 132 168 133 194 C133 208 124 222 119 240 C115 258 122 276 150 276 C178 276 185 258 181 240 C176 222 167 208 167 194 C168 168 185 140 188 104 C190 84 184 70 176 48 C175 30 182 14 182 -5 Z" fill="#dcdcdc" stroke="#222" stroke-width="2"/>
+<path d="M136 268 Q134 273 137 276 M147 270 V276 M158 269 Q159 273 158 276 M168 266 Q170 270 168 274" fill="none" stroke="#222" stroke-width="1.2" opacity=".5"/>
+<path d="M136 219 C112 204 78 214 52 246" fill="none" stroke="#222" stroke-width="12"/>
+<path d="M136 219 C112 204 78 214 52 246" fill="none" stroke="#a9c8ee" stroke-width="8"/>
+<path d="M164 219 C188 204 222 214 248 246" fill="none" stroke="#222" stroke-width="12"/>
+<path d="M164 219 C188 204 222 214 248 246" fill="none" stroke="#f6c48b" stroke-width="8"/>
+<path d="M121 226 Q150 212 179 226 L181 241 Q150 227 119 241 Z" fill="#4a4a4a" stroke="#222" stroke-width="2"/>
+<path d="M113 252 Q150 238 187 252 L189 267 Q150 253 111 267 Z" fill="#4a4a4a" stroke="#222" stroke-width="2"/>
+<text x="52" y="266" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="#222" stroke="#f5f5f5" stroke-width="4" paint-order="stroke">same length</text>
+<text x="248" y="266" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" fill="#222" stroke="#f5f5f5" stroke-width="4" paint-order="stroke">same length</text>
+</svg>
