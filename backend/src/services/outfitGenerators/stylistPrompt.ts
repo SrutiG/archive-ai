@@ -2,6 +2,7 @@ import type { ChatCompletionMessageParam } from 'openai/resources/chat/completio
 import type {
   OutfitComparison, OutfitFeedback, StyleRule, WardrobeComfortOption, WardrobeItem, WardrobeLayeringOption, WardrobeWearableWhenOption,
 } from '../../domain';
+import { isFreezing } from '../../domain/coldWeather';
 import { HAT_TYPES } from '../../domain/hats';
 import { HOT } from '../../domain/hotWeather';
 import type { HairDetails } from '../../domain/hair';
@@ -107,12 +108,15 @@ function describeHeat(prompt?: string): string {
   return fahrenheit === undefined || fahrenheit >= HOT ? section('In hot weather', HEAT_INSTRUCTIONS) : '';
 }
 
-/** The instructions speak of the head mostly for warmth, and then no outfit had a cap. */
-const describeCaps = (wardrobe: WardrobeItem[]): string =>
-  section('Caps and hats', wardrobe.some(isHatForStyle) ? [
+/** The instructions speak of the head mostly for warmth, and then no outfit had a cap. Not sent for freezing weather, where a cap took the place of a warm hat. */
+function describeCaps({ wardrobe, prompt }: OutfitBrief): string {
+  const fahrenheit = readFahrenheit(prompt);
+  if (!wardrobe.some(isHatForStyle) || (fahrenheit !== undefined && isFreezing(fahrenheit))) return '';
+  return section('Caps and hats', [
     'A cap or hat that is not warm is worn for style, above freezing and in any season. ' +
     'For a casual plan, put one on in one or two outfits of the set where it adds to the look. It takes the place of earmuffs or a beanie.',
-  ] : []);
+  ]);
+}
 
 const isHatForStyle = ({ subCategory, warmth }: WardrobeItem): boolean =>
   subCategory !== undefined && HAT_TYPES.includes(subCategory) && warmth !== 'warm';
@@ -162,7 +166,7 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
     ...describeWaysToWear(request, toNumbers, withWaysToWear ? outfitCount : 0),
     describeHeat(request.prompt),
     ...describeHair(request.hair),
-    describeCaps(request.wardrobe),
+    describeCaps(request),
     LAST_CHECK,
   ];
   return [
