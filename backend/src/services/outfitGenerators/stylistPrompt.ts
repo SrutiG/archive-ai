@@ -2,7 +2,7 @@ import type { ChatCompletionMessageParam } from 'openai/resources/chat/completio
 import type {
   OutfitComparison, OutfitFeedback, StyleRule, WardrobeComfortOption, WardrobeItem, WardrobeLayeringOption, WardrobeWearableWhenOption,
 } from '../../domain';
-import { isFreezing } from '../../domain/coldWeather';
+import { findWarmthNeeded, isFreezing } from '../../domain/coldWeather';
 import { HAT_TYPES } from '../../domain/hats';
 import { HOT } from '../../domain/hotWeather';
 import type { HairDetails } from '../../domain/hair';
@@ -121,6 +121,19 @@ function describeCaps({ wardrobe, prompt }: OutfitBrief): string {
 const isHatForStyle = ({ subCategory, warmth }: WardrobeItem): boolean =>
   subCategory !== undefined && HAT_TYPES.includes(subCategory) && warmth !== 'warm';
 
+/** The same count as in the code that checks the answer. "Warm enough" alone gave two hoodies at 38°F. */
+function describeWarmthNeeded({ prompt, wardrobe }: OutfitBrief): string {
+  const fahrenheit = readFahrenheit(prompt);
+  const needed = fahrenheit === undefined ? undefined : findWarmthNeeded(wardrobe, fahrenheit);
+  if (!needed) return '';
+  return section('Warm enough for this weather', [
+    'This comes before boldness and variety, and before what is said above about a hoodie in place of a coat.',
+    `Add up the warmth of every top, dress and piece of outerwear in an outfit: 1 for lightweight, 2 for medium or when it does not say, 3 for warm. Every outfit has at least ${needed.points}. A piece that is tied on or worn without its sleeves on the arms counts for nothing.`,
+    needed.needsCoat ? 'Every outfit has a coat or jacket on top. A hoodie, blazer or vest is not one, but goes well under it.' : '',
+    'If a light jacket has to be on top, for example in the rain, wear a warm sweater or two layers of knitwear under it.',
+  ]);
+}
+
 const HAIR_INSTRUCTIONS = [
   '"hairstyle" is the name of one style from "Hairstyles" below. No two outfits of the set have the same one, unless there are too few. Mix the kinds across the set: braids, buns, ponytails or puffs, half up and worn down.',
   '"hairTip" tells the person how to do that style and why it goes with this outfit, in two short sentences. The first says what to do with their hands, ties and pins, so that someone who finds their hair hard to manage can follow it. The person sees the name of the style in front of it. The second names one thing in this outfit that the style really changes, such as earrings, a neckline or a detail at the back that shows, or a hood, collar or scarf that stays clear of hair. Check "items" first: earrings only if they are listed and not under earmuffs, a collar or hood only if the piece has one. Only a style that gathers all the hair keeps it off a hood, collar or scarf. Never say that hair balances, echoes or complements something. No tip in "tips" is about hair.',
@@ -164,6 +177,7 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
     ),
     `# Request\n${request.prompt?.trim() || 'No details given.'}\n\nMake ${outfitCount} outfits.`,
     ...describeWaysToWear(request, toNumbers, withWaysToWear ? outfitCount : 0),
+    describeWarmthNeeded(request),
     describeHeat(request.prompt),
     ...describeHair(request.hair),
     describeCaps(request),

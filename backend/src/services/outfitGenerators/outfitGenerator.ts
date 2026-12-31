@@ -2,7 +2,7 @@ import { AIServiceError } from '../../aiClient';
 import {
   breaksRule, type OutfitComparison, type OutfitFeedback, type SavedOutfit, type SeenOutfit, type StyleRule, type WardrobeItem, type WornPiece,
 } from '../../domain';
-import { hasLayersForCold } from '../../domain/coldWeather';
+import { hasLayersForCold, isWarmEnough } from '../../domain/coldWeather';
 import type { HairDetails } from '../../domain/hair';
 import { isCoolEnough } from '../../domain/hotWeather';
 import { hasSameClothes, includesShoes, isRepeat, isWearable, layersPieceWornAlone, layersSkortOverPants } from '../../domain/outfitChecks';
@@ -168,8 +168,14 @@ function findOutfits(itemIds: string[][], wardrobe: WardrobeItem[]): WardrobeIte
 const isPossible = ({ items, worn }: GeneratedOutfit): boolean =>
   worn.every(({ itemId, how }) => items.every(item => item.id !== itemId || canBeWornLike({ how, item })));
 
-const suitsWeather = ({ items }: GeneratedOutfit, fahrenheit: number | null, { selectedItems }: OutfitBrief): boolean =>
-  fahrenheit === null || (hasLayersForCold(items, fahrenheit) && isCoolEnough(items, fahrenheit, selectedItems));
+function suitsWeather(outfit: GeneratedOutfit, fahrenheit: number | null, { selectedItems, wardrobe }: OutfitBrief): boolean {
+  if (fahrenheit === null) return true;
+  return (
+    hasLayersForCold(outfit.items, fahrenheit) &&
+    isWarmEnough(outfit, fahrenheit, wardrobe) &&
+    isCoolEnough(outfit.items, fahrenheit, selectedItems)
+  );
+}
 
 /** Whether a person can wear the outfit, and it has what they picked and nothing that they ruled out. */
 function meetsBrief(items: WardrobeItem[], { wardrobe, selectedItems, styleRules }: OutfitBrief): boolean {
