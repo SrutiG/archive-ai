@@ -251,6 +251,32 @@ describe('checks on the styling', () => {
     expect(withTips(['Leave Item tee untucked.'], cropped)).toEqual([]);
     expect(withTips(['Tuck Item tee into the jeans.'], tee)).toEqual([]);
   });
+
+  describe('of a shirt worn in another way', () => {
+    const shirt: WardrobeItem = {
+      ...item('shirt', 'Tops'), subCategory: 'Button-Ups', fit: 'relaxed', silhouettes: ['collared', 'hip-length', 'long-sleeve'],
+    };
+    const tooThin = 'a stretchy or see-through shirt worn strapless or back to front';
+    const stretchy: WardrobeItem = { ...shirt, description: 'A bit stretchy and slightly see-through.' };
+    const wornAs = (how: string, ...tops: WardrobeItem[]) =>
+      findProblems([{ ...wear(...tops, jeans, boots), worn: [{ itemId: 'shirt', how }] }], context)[0];
+
+    it('wants a top under one that is wrapped shut without buttons', () => {
+      const wrapped = 'Wrap it like a robe, pull one side across the other and tuck it in';
+      expect(wornAs(wrapped, shirt)).toEqual(['a shirt wrapped shut without buttons, with no top under it']);
+      expect(wornAs(wrapped, shirt, tee)).toEqual([]);
+    });
+
+    it.each(['As a strapless top, with the sleeves tied in front', 'Back to front, buttoned down the back'])('wants a firm, opaque one: %s', how => {
+      expect(wornAs(how, stretchy)).toEqual([tooThin]);
+      expect(wornAs(how, { ...shirt, sheerness: 'semi-sheer' })).toContain(tooThin);
+      expect(wornAs(how, { ...shirt, description: 'Crisp cotton, not sheer.' })).toEqual([]);
+    });
+
+    it('allows a stretchy one to be worn as usual', () => {
+      expect(problemsOf([stretchy, jeans, boots])).toEqual([]);
+    });
+  });
 });
 
 it('checks style rules that were written out for code', () => {
