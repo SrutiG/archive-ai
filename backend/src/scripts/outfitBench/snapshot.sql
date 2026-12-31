@@ -6,7 +6,7 @@ SELECT json_build_object(
     'brand', brand, 'created_at', created_at, 'color_palette', color_palette, 'fabric', fabric, 'pattern', pattern,
     'silhouette', silhouette, 'silhouettes', silhouettes, 'fit', fit, 'formalities', formalities,
     'style_tags', style_tags, 'seasons', seasons, 'occasion_tags', occasion_tags,
-    'warmth', warmth, 'sheerness', sheerness,
+    'warmth', warmth, 'sheerness', sheerness, 'layering', layering,
     'comfort', comfort, 'discomforts', discomforts, 'wearable_when', wearable_when
   ))) FROM wardrobe_items WHERE user_id = 'USER_ID'),
   'user_profiles', (SELECT json_agg(json_strip_nulls(json_build_object(
@@ -33,5 +33,5 @@ SELECT json_build_object(
   ))) FROM outfit_comparisons WHERE user_id = 'USER_ID'),
   'shown_outfits', (SELECT json_agg(json_strip_nulls(json_build_object(
     'id', id, 'item_ids', item_ids, 'prompt', prompt, 'worn', worn, 'created_at', created_at
-  ))) FROM (SELECT * FROM shown_outfits WHERE user_id = 'USER_ID' ORDER BY created_at DESC LIMIT 20) AS latest)
+  ))) FROM (SELECT * FROM shown_outfits WHERE user_id = 'USER_ID' ORDER BY created_at DESC LIMIT 60) AS latest)
 ) AS snapshot;

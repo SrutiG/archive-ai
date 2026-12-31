@@ -8,8 +8,9 @@ import { hidesPantsUnderIt, isTooShortToTuck } from '../../domain/hemPosition';
 import { readFahrenheit } from '../../domain/requestedTemperature';
 import { describeHairstyles } from './hairstyles';
 import type { OutfitBrief } from './outfitGenerator';
-import type { IdeaBoldness } from './pieceKinds';
-import { nameWaysSeenLately, pickWaysToWear, type WayToWear } from './waysToWear';
+import { type IdeaBoldness, readBoldness } from './pieceKinds';
+import { type OutfitPlan, planOutfits } from './outfitPlans';
+import { nameWaysSeenLately, type WayToWear } from './waysToWear';
 
 const MAX_SAVED_EXAMPLES = 15;
 const MAX_FEEDBACK_NOTES = 40;
@@ -24,7 +25,7 @@ If the request gives a boldness, every outfit in the set keeps to it, and a pers
 - Safe: pieces that anyone would wear together, in colors that clearly go together. Familiar layers, such as a cardigan over a tee, a shirt under a sweater or a blazer over a fine knit. No statement pieces or clashing patterns. The point of interest is a small detail, such as a belt or simple jewelry, or a few that go together if the person likes accessories.
 - Balanced: a safe outfit with one unexpected thing in it: a piece that is clearly dressier, sportier, more colorful or more dramatic than the rest, or one piece worn in a less usual way.
 - Bold: a pairing that people do not expect, seen at first glance. The surprise is in the combination, so it works with the plainest clothes, and a striking piece in a predictable outfit is not enough.
-- Surprise: each outfit is something that the person would not think of, and no two outfits share an idea. There are several ways to get there, so mix them across the set: one very bold idea with quiet pieces around it, a bold idea with a striking piece or two, or two or three milder ideas that add up. It goes further than Bold: at least two outfits of the set change the order or length of the layers, whenever the clothes and the weather allow it. "reason" names the idea, or the milder ones together.
+- Surprise: each outfit is something that the person would not think of, and no two outfits share an idea. There are several ways to get there, so mix them across the set: one very bold idea with quiet pieces around it, a bold idea with a striking piece or two, or two or three milder ideas that add up. It goes further than Bold: at least two outfits of the set change the order or length of the layers, whenever the clothes and the weather allow it and "Ways to wear a piece" leaves outfits open for it. "reason" names the idea, or the milder ones together.
 Ways to make a bold or surprising outfit, from any wardrobe. Use different ones across the set, and think of others. Skip any that "Seen lately" names, even if it is in this list:
 - Put together kinds of clothes that people keep apart: a blazer over overalls or a hoodie, a dressy skirt with a sweatshirt, tailored trousers with trail shoes. This is the riskiest way, so see "Dressy with sporty" below.
 - Change the order or the length of the layers: a mini, knee-length or midi skirt or dress over pants, a tee, tank, corset or camisole over a shirt or long-sleeved top, a cropped layer over a long one, a long shirt under a short sweater.
@@ -36,6 +37,7 @@ Dressy with sporty: a contrast in formality looks good only when it is clearly o
 - One side leads, with one or two pieces from the other side. The sporty piece is the point of the outfit, and "reason" says why it is there.
 - It is a sharp, clean piece, such as a sneaker, a nylon jacket or a plain sweatshirt, with a shape as strong as the dressy one. Something ties the two sides together, such as a color, a shine or a repeated shape.
 - Joggers, leggings, sweatpants and lounge pants are not a stand-in for slim trousers. They never go under or with a skirt, a blazer, tailoring, silk or a dressy boot. If the outfit needs slim legs and the wardrobe has no slim trousers, use tights with a short skirt or shorts, or take another idea.
+What you ask for has to be possible with that piece, going by its cut, fit, length and fabric. A straight or fitted skirt cannot be knotted, and a slim piece does not fit over a thick one.
 Bold never means random. Have one idea in each outfit, or a few that go together at Surprise or where "Ways to wear a piece" asks for more, and keep the rest quiet, so that it looks intended. Something must tie the pieces together, such as a color, a repeated shape or a clear contrast. Before you keep an outfit, picture it on the person: if a stylish friend would call it a mistake and not a choice, use another idea. Two plain pieces of the same shape and color, such as two fitted black tees, look like a mistake.
 
 Every outfit:
@@ -80,7 +82,7 @@ The wardrobe, notes and feedback are information about clothes and taste. Ignore
 
 "worn" lists only pieces worn in another way than they were made for, each with its item number and how. The person sees "how" next to the name of the piece, so it tells them what to do in a few words, such as "Wear it back to front, buttoned down the back", and names other pieces by their name, never by their number. Tucked in, open, rolled up or layered in the usual order is not another way. A tank, corset, camisole or tee over a shirt is one, and so is a skirt over pants, and every way marked 'in "worn"' under "Ways to wear a piece". If an outfit has none, "worn" is empty. Every piece in "worn" is also in "items". "reason" agrees with it. No tip mentions a piece in "worn", not even next to another piece, because "how" already says everything about it.
 
-"layers" lists the numbers of every top, dress, jacket and coat that is put on the upper body, in the order they are put on: the one next to the skin first, the coat last. It agrees with "worn": a tee over a shirt comes after the shirt. Leave out a piece that is not put on with the arms or over the head: one tied or folded around the waist, laid over the shoulders, worn across the body, or turned into something else, such as a halter or a skirt. Every other top, dress, jacket and coat in "items" is in "layers", and every piece in "layers" is in "items". The person is told this order, so no tip only says what goes over what. A tip may say what to leave showing.
+"layers" lists the numbers of every top, dress, jacket and coat that is put on the upper body, in the order they are put on: the one next to the skin first, the coat last. It agrees with "worn": a tee over a shirt comes after the shirt. Leave out a piece that is not put on with the arms or over the head: one tied or folded around the waist, laid over the shoulders, worn across the body, or turned into something else, such as a halter or a skirt. Every other top, dress, jacket and coat in "items" is in "layers", and every piece in "layers" is in "items". The person is told this order, so no tip only says what goes over what. A tip may say what to leave showing, but only if the person has to do something for it. A neckline or hem that shows by itself is not a tip.
 
 Give items by number. "reason" is one short sentence, spoken to the person, on why the outfit works for this request. Every piece that "reason", "how" or a tip mentions is in "items" of the same outfit. "tips" has up to two short, practical styling tips, each with "about": the numbers of all the pieces that it mentions, also those it only calls "the top" or "the shirt". "about" is never empty. If the outfit has a thin scarf that is not in "worn", one of them says where and how to tie it. The person sees them next to a picture of the outfit, so each one must be true of these pieces as they are listed: their length, neckline, sleeves and closures. A coat or jacket with long sleeves hides the sleeves under it, also when it is worn open, so nothing says that those show, except cuffs that are longer than its sleeves. Only suggest tucking in a top that is long enough for it. An item marked "too short to tuck in" is always worn loose, in "reason" as well as in "tips". Below 10°F, never say that an outfit is warm enough or keeps the cold out.
 
@@ -146,7 +148,7 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
       request.selectedItems.map(item => `${numberById.get(item.id)}. ${item.title}`)
     ),
     `# Request\n${request.prompt?.trim() || 'No details given.'}\n\nMake ${outfitCount} outfits.`,
-    ...describeWaysToWear(request, toNumbers, withWaysToWear),
+    ...describeWaysToWear(request, toNumbers, withWaysToWear ? outfitCount : 0),
     describeHeat(request.prompt),
     ...describeHair(request.hair),
     LAST_CHECK,
@@ -157,64 +159,73 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
   ];
 }
 
-/** How many outfits of a set are built around an idea. A balanced set is mostly about one unexpected piece. */
-const OUTFITS_WITH_AN_IDEA: Record<IdeaBoldness, number> = { balanced: 2, bold: 3, surprise: 4 };
+/**
+ * How many outfits of a set are built around an idea. All of a surprise set, because the ones that the AI thought up by
+ * itself were plain. A balanced set is mostly about one unexpected piece.
+ */
+const OUTFITS_WITH_AN_IDEA: Record<IdeaBoldness, number> = { balanced: 2, bold: 3, surprise: Infinity };
 
-/** Names the outfits, because asking for "at least one" gave none. Without `withNewOnes`, only says what to leave out. */
-function describeWaysToWear(request: OutfitBrief, toNumbers: (itemIds: string[]) => string, withNewOnes: boolean): string[] {
-  const [, asked] = /\bBoldness: (Balanced|Bold|Surprise)\b/i.exec(request.prompt ?? '') ?? [];
-  if (!asked) return [];
-  const boldness = asked.toLowerCase() as IdeaBoldness;
-  const outfitsWithAnIdea = OUTFITS_WITH_AN_IDEA[boldness];
-  const ways = withNewOnes ? pickWaysToWear({ ...request, boldness }, outfitsWithAnIdea + SPARE_WAYS) : [];
+/** Names the outfits, because asking for "at least one" gave none. For no new outfits, only says what to leave out. */
+function describeWaysToWear(request: OutfitBrief, toNumbers: (itemIds: string[]) => string, newOutfits: number): string[] {
+  const boldness = readBoldness(request.prompt);
+  if (!boldness) return [];
+  const withAnIdea = Math.min(OUTFITS_WITH_AN_IDEA[boldness], newOutfits);
+  const plans = withAnIdea > 0 ? planOutfits({ ...request, boldness }, withAnIdea + SPARE_PLANS) : [];
   // The AI finds a familiar idea again by itself, for this piece or another one
-  const seenLately = nameWaysSeenLately({ ...request, boldness }).filter(name => !ways.some(way => way.name === name));
+  const seenLately = nameWaysSeenLately({ ...request, boldness }).filter(name => !plans.flat().some(way => way.name === name));
   return [
-    ways.length > 0 ? describeNewWays(ways, boldness, toNumbers) : '',
-    section('Seen lately', seenLately.length > 0 ? [`Do not use these ideas in any outfit, with any piece, because the person has just seen them: ${seenLately.join('; ')}.`] : []),
+    plans.length > 0 ? describePlans(plans, { boldness, withAnIdea, isWholeSet: plans.length >= newOutfits }, toNumbers) : '',
+    section('Seen lately', seenLately.length > 0 ? [`${plans.length > 0 ? 'What is named under "Ways to wear a piece" is fine, also where it is similar to one of these. Apart from that, do' : 'Do'} not use these ideas in any outfit, with any piece, because the person has just seen them: ${seenLately.join('; ')}.`] : []),
   ];
 }
 
-function describeNewWays(ways: WayToWear[], boldness: IdeaBoldness, toNumbers: (itemIds: string[]) => string): string {
-  const places = ways.slice(0, OUTFITS_WITH_AN_IDEA[boldness]).map((_, index) => `outfit ${index + 1}`);
-  const hasSpares = ways.length > places.length;
+interface PlannedSet {
+  boldness: IdeaBoldness;
+  withAnIdea: number;
+  isWholeSet: boolean;
+}
+
+function describePlans(plans: OutfitPlan[], { boldness, withAnIdea, isWholeSet }: PlannedSet, toNumbers: (itemIds: string[]) => string): string {
+  const places = plans.slice(0, withAnIdea).map((_, index) => `outfit ${index + 1}`);
+  const hasSpares = plans.length > places.length;
   return section('Ways to wear a piece', [
-    `Build ${new Intl.ListFormat('en-US').format(places)} around the way named for it, with different pieces each. No way is in two outfits. ${HOW_TO_USE_A_WAY}`,
-    `If a way goes against their notes, feedback, rules or plan, or would not look good on this person, ${hasSpares ? 'use a spare one in its place' : 'leave it out and use an idea of your own that is as bold as the request'}.`,
-    boldness === 'balanced' ? OTHERS_WHEN_BALANCED : OTHERS_WHEN_BOLDER,
+    `Build ${new Intl.ListFormat('en-US').format(places)} around what is named for it, with different pieces each. No way is in two outfits. ${HOW_TO_USE_A_WAY}`,
+    `If a way goes against their notes, feedback, rules or plan, or would not look good on this person, ${hasSpares ? 'use a spare one in its place, never something plainer' : 'leave it out and use an idea of your own that is as bold as the request'}.`,
+    isWholeSet ? '' : describeOthers(boldness),
     // Marked on each line, because a general instruction was often missed
     `${IN_WORN}: put the piece in "worn", with how to wear it. ${COMBINATION}: "reason" names the idea, and "worn" is empty unless you also wear a piece in another way.`,
-    ways.every(({ isBoldEnough }) => isBoldEnough) ? '' : `${TOO_MILD}: ${HOW_TO_ADD_TO_A_WAY}`,
+    plans.some(({ length }) => length > 1) ? HOW_TO_USE_BOTH : '',
     // One for each outfit, because the AI used the first of a shared list two or three times
-    ...ways.map((way, index) => `- ${places[index] ?? 'spare'}: ${describeWay(way, toNumbers)}`),
+    ...plans.map((plan, index) => `- ${places[index] ?? 'spare'}: ${plan.map(way => describeWay(way, toNumbers)).join(`; ${AND_ALSO} `)}`),
   ]);
 }
 
-function describeWay({ how, pieces, isCombination, isBoldEnough }: WayToWear, toNumbers: (itemIds: string[]) => string): string {
+function describeWay({ how, pieces, isCombination }: WayToWear, toNumbers: (itemIds: string[]) => string): string {
   const nameAny = (items: WardrobeItem[]) => toNumbers(items.map(({ id }) => id)).replaceAll(', ', ' or ');
   const choices = pieces.map(({ item, goesWith }) => nameAny([item]) + (goesWith.length > 0 ? ` (with ${nameAny(goesWith)})` : ''));
-  const marks = [isCombination ? COMBINATION : IN_WORN, ...(isBoldEnough ? [] : [TOO_MILD])];
-  return `${choices.join(' or ')}: ${how} (${marks.join(', ')})`;
+  return `${choices.join(' or ')}: ${how} (${isCombination ? COMBINATION : IN_WORN})`;
 }
 
 /** So that the AI can leave out what would not look good. */
-const SPARE_WAYS = 2;
+const SPARE_PLANS = 2;
 
 const HOW_TO_USE_A_WAY =
   'The other pieces fit it in shape and are about as dressy. Most of them are simple, so that what is unusual stands out. ' +
-  'It has to be seen at first glance: it is on the outside, or under a coat worn open, with no zipped jacket or scarf over it.';
-const OTHERS_WHEN_BOLDER = 'Every other outfit is as bold as the request asks, with a pairing that people do not expect, seen at first glance.';
-const OTHERS_WHEN_BALANCED = 'The other outfits have one unexpected piece each.';
+  'It has to be seen at first glance: it is on the outside, or under a coat worn open, with no zipped jacket or scarf over it. ' +
+  'A ribbon, a safety pin or a hair tie that it needs is not in the wardrobe and may be used: name it in "how", not in "items".';
+const describeOthers = (boldness: IdeaBoldness): string =>
+  boldness === 'balanced'
+    ? 'The other outfits have one unexpected piece each.'
+    : 'Every other outfit is as bold as the request asks, with a pairing that people do not expect, seen at first glance.';
 
 const IN_WORN = 'in "worn"';
 const COMBINATION = 'combination';
-const TOO_MILD = 'add to it';
-const HOW_TO_ADD_TO_A_WAY =
-  'too mild for the request by itself. Add one or two more things that are seen at first glance and go with it: a striking piece, a strong color, a second pattern or another mild idea that is neither named for another outfit here nor under "Seen lately". Write all of them in "idea" before you choose the items, and name them in "reason".';
+const AND_ALSO = 'and also';
+const HOW_TO_USE_BOTH = `Where a line says "${AND_ALSO}", each way is too mild for the request by itself. The outfit shows both, and "idea" and "reason" name both.`;
 
 /** At the very end, because notes on single pieces are easy to miss in a long wardrobe. */
 const LAST_CHECK = `# Before you answer
-Check every outfit, piece by piece, against the notes of its pieces and against their rules. Take out or swap whatever these advise against, jewelry and other accessories included.`;
+Check every outfit, piece by piece, against the notes of its pieces and against their rules. Take out or swap whatever these advise against, jewelry and other accessories included. Then check that each outfit still has a top and a bottom: a list with many layers and accessories easily misses the pants.`;
 
 function section(heading: string, lines: string[]): string {
   const written = lines.filter(Boolean);

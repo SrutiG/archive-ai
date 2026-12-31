@@ -35,6 +35,7 @@ export const TEST_REQUESTS: TestRequest[] = [
   { occasion: 'Dinner with friends', formality: 'dressy casual (nicer than every day, like for dinner out)', fahrenheit: 58, boldness: 'surprise', comfort: 'few-hours' },
   { occasion: 'Concert', fahrenheit: 62, boldness: 'bold', comfort: 'few-hours', include: 'Skirt' },
   { occasion: 'Lunch with relatives', formality: 'dressy casual (nicer than every day, like for dinner out)', fahrenheit: 70, boldness: 'balanced', comfort: 'few-hours' },
+  { occasion: 'Dinner with friends', fahrenheit: 65, boldness: 'surprise' },
   { occasion: 'Going dancing', fahrenheit: 72, boldness: 'surprise', comfort: 'few-hours' },
   { occasion: 'Picnic in the park', fahrenheit: 78, boldness: 'bold', comfort: 'all-day' },
   { occasion: 'Street fair', fahrenheit: 88, boldness: 'safe', comfort: 'all-day' },

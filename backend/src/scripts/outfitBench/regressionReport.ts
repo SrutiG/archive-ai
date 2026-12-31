@@ -7,8 +7,12 @@ export interface RegressionAnswer {
   /** Why there are no outfits. */
   failure?: string;
   outfits: Array<{
+    itemIds: string[];
     titles: string[];
     worn: string[];
+    /** Why the outfit works, and the tips: the person judges these too. */
+    reason: string;
+    tips: string[];
     hairTip?: string;
     problems: string[];
     /** Why the graders turned it down. */

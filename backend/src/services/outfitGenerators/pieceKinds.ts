@@ -4,6 +4,12 @@ import { isSkort } from '../../domain/outfitChecks';
 /** The boldness that someone can ask for and that an idea can meet. A safe outfit has none. */
 export type IdeaBoldness = 'balanced' | 'bold' | 'surprise';
 
+/** From the words that the outfit form writes. */
+export function readBoldness(prompt = ''): IdeaBoldness | undefined {
+  const [, asked] = /\bBoldness: (Balanced|Bold|Surprise)\b/i.exec(prompt) ?? [];
+  return asked?.toLowerCase() as IdeaBoldness | undefined;
+}
+
 export interface Idea {
   /** Ideas that look alike have the same one, and count as one idea when someone has seen them. */
   name: string;
@@ -98,9 +104,19 @@ export const isSilkScarf = (item: WardrobeItem): boolean => isScarf(item) && Boo
 export const isLongSkirt = (item: WardrobeItem): boolean => item.subCategory === 'Skirt' && hasShape(item, ...BELOW_THE_KNEE);
 export const isLongSheerSkirt = (item: WardrobeItem): boolean => isLongSkirt(item) && isSheer(item);
 export const isTurtleneck = (item: WardrobeItem): boolean => isKnit(item) && hasShape(item, 'turtleneck');
-/** Enough fabric to fall in folds. */
+/** What the person is told to do has to be possible, so a piece without a fit counts as neither loose nor roomy. */
+export const isLoose = (item: WardrobeItem): boolean => isRoomy(item) || item.fit === 'regular';
+const saysAny = ({ title, description }: WardrobeItem, words: RegExp): boolean => words.test(`${title} ${description ?? ''}`);
+/** So that a waistband made for the waist goes around something wider. */
+export const hasStretchyWaist = (item: WardrobeItem): boolean => saysAny(item, /elastic|stretch|smocked|jersey|knit/i);
+export const hasBeltLoops = (item: WardrobeItem): boolean =>
+  !isSportswear(item) &&
+  item.subCategory !== 'Overalls' &&
+  !saysAny(item, /elastic|drawstring|pull[- ]on/i) &&
+  (hasFabric(item, ['denim', 'canvas']) || saysAny(item, /\b(belted|belt loops?|trousers|jeans|chinos?|cargos?)\b/i));
+/** Enough fabric to fall in folds, so that it can be knotted, tucked or pinned up. A straight skirt with a slit has none to spare. */
 export const isFullSkirt = (item: WardrobeItem): boolean =>
-  isLongSkirt(item) && !isSheer(item) && !isDelicate(item) && item.fit !== 'slim' && (isRoomy(item) || hasShape(item, 'a-line', 'fit-and-flare'));
+  isLongSkirt(item) && !isSheer(item) && !isDelicate(item) && item.fit !== 'slim' && !saysAny(item, /\bslits?\b/i) && (isRoomy(item) || hasShape(item, 'a-line', 'fit-and-flare'));
 export const isShortSkirt = (item: WardrobeItem): boolean => item.subCategory === 'Skirt' && hasShape(item, 'mini', 'mid-thigh') && !isSkort(item);
 /** Long enough to button or tie around the body. */
 export const isLongShirt = (item: WardrobeItem): boolean => isButtonShirt(item) && hasShape(item, 'long-sleeve') && hasShape(item, ...TO_THE_HIP_OR_LONGER);

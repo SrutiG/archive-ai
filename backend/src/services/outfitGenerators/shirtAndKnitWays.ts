@@ -1,6 +1,6 @@
 import type { WardrobeItem } from '../../domain';
 import {
-  type OtherWay, TO_THE_HIP_OR_LONGER, hasShape, isButtonCardigan, isButtonShirt, isCardigan, isKnit, isLongShirt, isRoomy, isSheer, isSlimTop,
+  type OtherWay, TO_THE_HIP_OR_LONGER, hasShape, isButtonCardigan, isButtonShirt, isCardigan, isKnit, isLongShirt, isLoose, isRoomy, isSheer, isSlimTop,
   isTurtleneck, standsOutFrom,
 } from './pieceKinds';
 import { AS_A_SKIRT, BACK_TO_FRONT, ONE_ARM } from './seenAs';
@@ -17,7 +17,7 @@ export const SHIRT_WAYS: OtherWay[] = [
     boldness: 'surprise',
     seenAs: /^(?!.*\b(sleeves?|neck)\b).*(pulled? (it )?tight|knot\w* (\w+ )*(at the back|behind))/i,
     from: 55,
-    suits: item => isLongShirt(item) && item.fit !== 'slim',
+    suits: item => isLongShirt(item) && isLoose(item),
   },
   {
     name: 'a shirt as a halter',
@@ -35,7 +35,7 @@ export const SHIRT_WAYS: OtherWay[] = [
     steps:
       'Keep your arms out of the sleeves. Wrap the shirt around you under your arms, button it down the front and fold the collar in. Bring each sleeve straight around from its own side to the front and tie them in a tight bow over the top button. The bow holds it up, so check that it stays when you raise your arms.',
     boldness: 'surprise',
-    seenAs: /bow in front|button.*strapless|strapless.*button/i,
+    seenAs: /bow (in|at the) front|button.*strapless|strapless.*button/i,
     from: 70,
     suits: item => isLongShirt(item) && !isSheer(item),
   },
@@ -47,7 +47,8 @@ export const SHIRT_WAYS: OtherWay[] = [
     boldness: 'surprise',
     seenAs: ONE_ARM,
     from: 65,
-    suits: item => isLongShirt(item) && !isSheer(item),
+    // The free shoulder needs room, or the buttons pull
+    suits: item => isLongShirt(item) && !isSheer(item) && isLoose(item),
   },
   {
     name: 'a shirt wrapped like a robe',
@@ -58,7 +59,7 @@ export const SHIRT_WAYS: OtherWay[] = [
     seenAs: /\brobe\b|one side (over|across) the other/i,
     from: 55,
     to: 85,
-    suits: item => isLongShirt(item) && item.fit !== 'slim',
+    suits: item => isLongShirt(item) && isLoose(item),
   },
   {
     name: 'a shirt or cardigan as a skirt',
@@ -69,7 +70,7 @@ export const SHIRT_WAYS: OtherWay[] = [
     seenAs: AS_A_SKIRT,
     from: 60,
     to: 88,
-    suits: item => isLongShirt(item) && !isSheer(item) && item.fit !== 'slim',
+    suits: item => isLongShirt(item) && !isSheer(item) && isLoose(item),
   },
   {
     name: 'a shirt as a little cape',
