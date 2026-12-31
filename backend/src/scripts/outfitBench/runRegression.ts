@@ -10,8 +10,9 @@ import { type CheckContext, type CheckCount, countProblems, findProblems, findSe
 import { dollarsSpent } from './dollarsSpent';
 import { type Grade, gradeOutfit, type PersonalStyle, type Question, QUESTIONS } from './grader';
 import { mapInParallel } from './mapInParallel';
+import type { PersonalCheck } from './personalChecks';
 import { findRegressions, type RegressionAnswer, type RegressionRun, writeRegressionReport } from './regressionReport';
-import { BENCH_USER, findDisliked, loadPersonalStyle, loadSnapshot } from './snapshot';
+import { BENCH_USER, findDisliked, loadPersonalChecks, loadPersonalStyle, loadSnapshot } from './snapshot';
 import { TEST_REQUESTS, toOutfitRequest } from './testRequests';
 
 /** The same request gives other outfits each time, and one try is too few to tell a change from luck. */
@@ -28,7 +29,7 @@ interface TestedAnswer {
   grades?: Array<Record<Question, Grade>>;
 }
 
-async function answerTestRequests(strategy: OutfitStrategy): Promise<TestedAnswer[]> {
+async function answerTestRequests(strategy: OutfitStrategy, personalChecks: PersonalCheck[]): Promise<TestedAnswer[]> {
   const allItems = await db.getItemsByUser(BENCH_USER);
   const disliked = findDisliked(await db.getFeedback(BENCH_USER), allItems);
   const requests = Array.from({ length: TIMES_EACH }, () => TEST_REQUESTS).flat();
@@ -40,7 +41,7 @@ async function answerTestRequests(strategy: OutfitStrategy): Promise<TestedAnswe
     return {
       prompt: [request.prompt, included && `(with ${included.title})`].filter(Boolean).join(' '),
       ...(await makeOutfits(strategy, brief)),
-      context: { ...expectations, ...brief, disliked },
+      context: { ...expectations, ...brief, disliked, personalChecks },
     };
   });
 }
@@ -113,7 +114,7 @@ async function main() {
     throw new Error(`Give a snapshot folder, and a strategy if it is not the stylist: ${Object.keys(OUTFIT_GENERATORS).join(', ')}`);
   }
   await loadSnapshot(folder);
-  const answers = await answerTestRequests(strategy);
+  const answers = await answerTestRequests(strategy, loadPersonalChecks(folder));
   const tested = words.includes(GRADE) ? await gradeAnswers(answers, await loadPersonalStyle(folder)) : answers;
   await db.closeDatabase();
 

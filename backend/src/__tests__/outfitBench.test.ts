@@ -1,4 +1,4 @@
-import type { WardrobeItem } from '../domain';
+import type { WardrobeColorOption, WardrobeItem } from '../domain';
 import {
   type CheckContext, type CheckCount, type CheckedOutfit, countProblems, findProblems, findSetProblems,
 } from '../scripts/outfitBench/checks';
@@ -20,7 +20,9 @@ const [jeans, skirt] = [item('jeans', 'Bottoms'), item('skirt', 'Bottoms')];
 const [boots, heels] = [item('boots', 'Shoes', 'In repair'), item('heels', 'Shoes')];
 
 const context: CheckContext = { wardrobe: [tee, jeans, boots], selectedItems: [], styleRules: [], disliked: [] };
-const wear = (...items: WardrobeItem[]): CheckedOutfit => ({ items, worn: [] });
+/** The app itself writes the tip about the layers. */
+const layerTips = (items: WardrobeItem[]) => [`Layers: ${items.map(({ title }) => title).join(', ')}.`];
+const wear = (...items: WardrobeItem[]): CheckedOutfit => ({ items, worn: [], tips: layerTips(items) });
 const problemsOf = (items: WardrobeItem[], asked: Partial<CheckContext> = {}) => findProblems([wear(...items)], { ...context, ...asked })[0];
 const setProblemsOf = (outfits: CheckedOutfit[], asked: Partial<CheckContext> = {}) =>
   findSetProblems({ outfits, fahrenheit: asked.fahrenheit ?? null }, { ...context, ...asked });
@@ -60,7 +62,7 @@ describe('checks on an outfit', () => {
   it('finds hair tips that are missing, do not fit under a hat, or need sleek hair', () => {
     const beanie: WardrobeItem = { ...item('beanie', 'Accessories'), subCategory: 'Beanie' };
     const tipProblems = (hairTip: string | undefined, hair: CheckContext['hair'] = { description: ['Curly'], hasLittleTime: false }) =>
-      findProblems([{ items: [tee, jeans, boots, beanie], worn: [], hairTip }], { ...context, hair })[0];
+      findProblems([{ items: [tee, jeans, boots, beanie], worn: [], tips: [], hairTip }], { ...context, hair })[0];
     expect(tipProblems('Wear it in a low braid.')).toEqual([]);
     expect(tipProblems(undefined)).toEqual(['no hair tip']);
     expect(findProblems([wear(tee, jeans, boots, beanie)], context)[0]).toEqual([]);
@@ -71,7 +73,7 @@ describe('checks on an outfit', () => {
   it('finds a surprise without an idea, and an idea on a piece that cannot do it', () => {
     const longSkirt: WardrobeItem = { ...maxi, warmth: 'lightweight' };
     const knotted = (bottom: WardrobeItem) =>
-      findProblems([{ items: [blouse, bottom, boots], worn: [{ itemId: 'skirt', how: 'Knot the hem at one knee' }] }], context)[0];
+      findProblems([{ items: [blouse, bottom, boots], worn: [{ itemId: 'skirt', how: 'Knot the hem at one knee' }], tips: [] }], context)[0];
     expect(problemsOf([tee, jeans, boots], { boldness: 'surprise' })).toEqual(['a surprise without an idea that is one']);
     expect(problemsOf([tee, jeans, boots], { boldness: 'bold' })).toEqual([]);
     expect(knotted(longSkirt)).toEqual([]);
@@ -80,7 +82,7 @@ describe('checks on an outfit', () => {
 
   it('finds loose hair under a scarf, unless the scarf is worn in another way', () => {
     const scarf: WardrobeItem = { ...item('scarf', 'Accessories'), subCategory: 'Scarf' };
-    const looseHair = { items: [tee, jeans, boots, scarf], hairTip: 'One side pinned back: Sweep it above the ear.' };
+    const looseHair = { items: [tee, jeans, boots, scarf], tips: [], hairTip: 'One side pinned back: Sweep it above the ear.' };
     const hair = { description: ['Curly'], hasLittleTime: false };
     expect(findProblems([{ ...looseHair, worn: [] }], { ...context, hair })[0]).toEqual(['loose hair under a scarf or a high neck']);
     expect(findProblems([{ ...looseHair, worn: [{ itemId: 'scarf', how: 'As a belt' }] }], { ...context, hair })[0]).toEqual([]);
@@ -89,7 +91,7 @@ describe('checks on an outfit', () => {
   it('finds pants that a skirt hides, unless the skirt is worn in another way', () => {
     const items = [tee, maxi, jeans, boots];
     expect(problemsOf(items)).toEqual(['pants that cannot be seen under a long skirt']);
-    expect(findProblems([{ items, worn: [{ itemId: 'skirt', how: 'Pin it up at one hip' }] }], context)).toEqual([[]]);
+    expect(findProblems([{ items, tips: [], worn: [{ itemId: 'skirt', how: 'Pin it up at one hip' }] }], context)).toEqual([[]]);
     expect(problemsOf([tee, { ...maxi, silhouettes: ['mini'] }, jeans, boots])).toEqual([]);
   });
 
@@ -108,12 +110,15 @@ describe('checks on an outfit', () => {
   });
 
   it('checks warmth only when the request gives a temperature', () => {
-    const cold = ['no outerwear at 50°F or below'];
+    const tooFewLayers = [
+      'fewer than two layers below 60°F', 'fewer than three layers, and nothing warm under the coat, at 50°F or below',
+    ];
+    const noCoat = 'no outerwear at 50°F or below';
     expect(problemsOf([tee, jeans, boots])).toEqual([]);
-    expect(problemsOf([tee, jeans, boots], { fahrenheit: 50 })).toEqual(cold);
-    expect(problemsOf([tee, jeans, boots], { fahrenheit: 51 })).toEqual([]);
+    expect(problemsOf([tee, jeans, boots], { fahrenheit: 50 })).toEqual([noCoat, ...tooFewLayers]);
+    expect(problemsOf([tee, jeans, boots], { fahrenheit: 60 })).toEqual([]);
     expect(problemsOf([tee, jeans, boots], { fahrenheit: 32 })).toEqual([
-      ...cold, 'no warm coat at 32°F or below', 'too few layers for freezing weather',
+      noCoat, 'no warm coat at 32°F or below', 'too few layers for freezing weather', ...tooFewLayers,
     ]);
     expect(problemsOf([tee, blouse, coat, jeans, boots], { fahrenheit: 5 })).toEqual(['too few layers for freezing weather']);
     expect(problemsOf([tee, coat, jeans, boots], { fahrenheit: 75 })).toEqual(['a warm sweater or coat above 70°F']);
@@ -138,6 +143,94 @@ describe('checks on an outfit', () => {
     expect(problemsOf([tee, shorts, boots], { mayRain: true })).toEqual(['bare legs in the rain']);
     expect(problemsOf([tee, jeans, boots], { mayRain: true })).toEqual([]);
   });
+});
+
+describe('checks for the weather', () => {
+  const shirt: WardrobeItem = { ...blouse, subCategory: 'Button-Ups', fit: 'relaxed', silhouettes: ['long-sleeve', 'hip-length'] };
+  const tank: WardrobeItem = { ...tee, silhouettes: ['sleeveless'] };
+  const coat = item('coat', 'Outerwear');
+  const wearShirt = (fahrenheit: number, how?: string, asked: Partial<CheckContext> = {}) =>
+    findProblems([{ items: [shirt, jeans, heels], tips: [], worn: how ? [{ itemId: 'blouse', how }] : [] }], { ...context, fahrenheit, ...asked })[0];
+  const onTheArms = 'long sleeves on the arms at 85°F or above';
+  const atAll = 'a piece with long sleeves at 95°F or above, however it is worn';
+
+  it('allows long sleeves in the heat only off the arms, and not at all from 95°F', () => {
+    expect(wearShirt(84)).toEqual([]);
+    expect(wearShirt(85)).toEqual([onTheArms]);
+    expect(wearShirt(85, 'Push it back off both shoulders')).toEqual([onTheArms]);
+    expect(wearShirt(94, 'Button it under your arms as a halter top')).toEqual([]);
+    expect(wearShirt(95, 'Button it under your arms as a halter top')).toEqual([atAll]);
+    expect(wearShirt(95, undefined, { selectedItems: [shirt] })).toEqual([]);
+  });
+
+  it('wants two layers below 60°F, and a coat counts', () => {
+    const problem = 'fewer than two layers below 60°F';
+    expect(problemsOf([tank, jeans, heels], { fahrenheit: 60 })).toEqual([]);
+    expect(problemsOf([tank, jeans, heels], { fahrenheit: 59 })).toEqual([problem]);
+    expect(problemsOf([tank, coat, jeans, heels], { fahrenheit: 59 })).toEqual([]);
+  });
+
+  it('wants three layers from 50°F down, or something warm under the coat', () => {
+    const problem = 'fewer than three layers, and nothing warm under the coat, at 50°F or below';
+    const sweater: WardrobeItem = { ...blouse, warmth: 'warm' };
+    expect(problemsOf([tank, coat, jeans, heels], { fahrenheit: 51 })).toEqual([]);
+    expect(problemsOf([tank, coat, jeans, heels], { fahrenheit: 50 })).toEqual([problem]);
+    expect(problemsOf([tank, blouse, coat, jeans, heels], { fahrenheit: 50 })).toEqual([]);
+    expect(problemsOf([sweater, coat, jeans, heels], { fahrenheit: 50 })).toEqual([]);
+  });
+
+  it('wants more than two layers under a thin jacket from 40°F down', () => {
+    const problem = 'only a thin jacket over fewer than three layers at 40°F or below';
+    const rainJacket: WardrobeItem = { ...coat, warmth: 'lightweight' };
+    expect(problemsOf([tank, blouse, rainJacket, jeans, heels], { fahrenheit: 41 })).toEqual([]);
+    expect(problemsOf([tank, blouse, rainJacket, jeans, heels], { fahrenheit: 40 })).toEqual([problem]);
+    expect(problemsOf([tank, blouse, item('sweater', 'Tops'), rainJacket, jeans, heels], { fahrenheit: 40 })).toEqual([]);
+    expect(problemsOf([tank, blouse, { ...coat, warmth: 'medium' }, jeans, heels], { fahrenheit: 40 })).toEqual([]);
+  });
+
+  it('does not take a hoodie for a winter coat', () => {
+    const hoodie: WardrobeItem = { ...coat, title: 'Zip Hoodie', warmth: 'warm' };
+    expect(problemsOf([tank, blouse, hoodie, jeans, heels], { fahrenheit: 30 })).toContain('no warm coat at 32°F or below');
+    expect(problemsOf([tank, blouse, { ...hoodie, title: 'Wool Coat' }, jeans, heels], { fahrenheit: 30 })).not.toContain('no warm coat at 32°F or below');
+  });
+});
+
+describe('checks on the styling', () => {
+  const fitted = (id: string, color: WardrobeColorOption): WardrobeItem =>
+    ({ ...item(id, 'Tops'), fit: 'slim', colors: [color], silhouettes: ['long-sleeve'] });
+  const [black, alsoBlack, white] = [fitted('one', 'black'), fitted('two', 'black'), fitted('three', 'white')];
+  const withTips = (tips: string[], ...items: WardrobeItem[]) =>
+    findProblems([{ items: [...items, jeans, boots], tips, worn: [] }], { ...context, wardrobe: [tee, blouse, jeans, boots] })[0];
+
+  it('finds two fitted tops that look the same, unless one is tied around the other', () => {
+    const problem = 'two fitted tops of the same color and sleeve length';
+    expect(problemsOf([black, alsoBlack, jeans, boots])).toEqual([problem]);
+    expect(problemsOf([black, white, jeans, boots])).toEqual([]);
+    const tied = { ...wear(black, alsoBlack, jeans, boots), worn: [{ itemId: 'two', how: 'Knot its sleeves at your hip' }] };
+    expect(findProblems([tied], context)).toEqual([[]]);
+  });
+
+  it('finds tips about pieces that are not worn, and layers without one', () => {
+    expect(withTips(['Knot Item blouse at the front.'], tee)).toEqual(['a tip about a piece that is not in the outfit']);
+    expect(withTips([], tee, blouse)).toEqual(['a top under or over another that no tip mentions']);
+  });
+
+  it('finds a tip to tuck in a cropped top', () => {
+    const cropped: WardrobeItem = { ...tee, silhouettes: ['cropped'] };
+    expect(withTips(['Tuck Item tee into the jeans.'], cropped)).toEqual(['a tip to tuck in a cropped top']);
+    expect(withTips(['Leave Item tee untucked.'], cropped)).toEqual([]);
+    expect(withTips(['Tuck Item tee into the jeans.'], tee)).toEqual([]);
+  });
+});
+
+it('checks style rules that were written out for code', () => {
+  const problem = 'breaks a style rule that the app keeps only as a sentence';
+  const noBoots = { rule: 'No boots for a picnic, unless with a skirt', asked: 'picnic', pieces: [['boots']], unlessWith: ['skirt'] };
+  const asked = { prompt: 'Picnic in the park', personalChecks: [noBoots] };
+  expect(problemsOf([tee, jeans, boots], asked)).toEqual([problem]);
+  expect(problemsOf([tee, skirt, boots], asked)).toEqual([]);
+  expect(problemsOf([tee, jeans, heels], asked)).toEqual([]);
+  expect(problemsOf([tee, jeans, boots], { ...asked, prompt: 'Office' })).toEqual([]);
 });
 
 describe('checks on a set', () => {
@@ -167,14 +260,6 @@ describe('checks on a set', () => {
     expect(setProblemsOf(sameCoat, { wardrobe, fahrenheit: 45 })).toEqual(['the same coat or jacket in three outfits or more']);
     expect(setProblemsOf(sameCoat, { wardrobe, fahrenheit: 5 })).toEqual([]);
     expect(setProblemsOf(sameCoat, { wardrobe, fahrenheit: 45, mayRain: true })).toEqual([]);
-  });
-
-  it('allows two outfits with one layer less below 60°F', () => {
-    const light = tops.map((top, index) => wear(top, pants[index], coats[index], boots));
-    const problem = 'three outfits or more without layers below 60°F';
-    expect(setProblemsOf([...light.slice(0, 2), ...layered.slice(2)], { wardrobe, fahrenheit: 45 })).toEqual([]);
-    expect(setProblemsOf([...light.slice(0, 3), ...layered.slice(3)], { wardrobe, fahrenheit: 45 })).toEqual([problem]);
-    expect(setProblemsOf(light, { wardrobe, fahrenheit: 55 })).toEqual([]);
   });
 
   it('wants a new way to wear something in bold sets, and none in safe ones', () => {
@@ -225,6 +310,14 @@ describe('the regression test', () => {
     const counts = countProblems([answer({ fahrenheit: 40 }), answer({})]);
     expect(counts).toContainEqual({ problem: 'no outerwear at 50°F or below', mustNeverHappen: false, checked: 2, failed: 2 });
     expect(counts).toContainEqual({ problem: 'fewer than five outfits', mustNeverHappen: false, checked: 2, failed: 2 });
+  });
+
+  it('counts outfits with any problem for each boldness', () => {
+    const answer = (boldness: CheckContext['boldness'], ...outfits: CheckedOutfit[]) => ({ set: { outfits, fahrenheit: null }, context: { ...context, boldness } });
+    const counts = countProblems([answer('safe', wear(tee, jeans, boots)), answer('bold', wear(tee, jeans, boots), wear(tee, boots))]);
+    const problem = (boldness: string) => `any problem with an outfit, when asked for ${boldness}`;
+    expect(counts).toContainEqual({ problem: problem('safe'), mustNeverHappen: false, checked: 1, failed: 0 });
+    expect(counts).toContainEqual({ problem: problem('bold'), mustNeverHappen: false, checked: 2, failed: 1 });
   });
 
   it('reports the verdict first, then every outfit', () => {
