@@ -10,6 +10,7 @@ import { restFavorites } from '../../domain/restedPieces';
 import { log } from '../../shared/log';
 import { takeOffClashingJewelry } from './clashingJewelry';
 import { readBoldness } from './pieceKinds';
+import { beltsCoatThatComesOff } from './coatBelts';
 import { canBeWornLike, isAsBoldAs } from './waysToWear';
 
 /** Everything a generator may use to make outfits for one person. */
@@ -120,7 +121,7 @@ export abstract class OutfitGenerator {
 function chooseOutfits(suggested: GeneratedOutfit[], brief: OutfitBrief, fahrenheit: number | null): GeneratedOutfit[] {
   const seen = findOutfits(brief.recentOutfits, brief.wardrobe);
   const accepted: GeneratedOutfit[] = [];
-  /** Repeats, and outfits with an idea that the piece cannot do. */
+  /** Repeats, and outfits with an idea that the piece cannot do or that gets in the way. */
   const lastResorts: GeneratedOutfit[] = [];
   for (const outfit of suggested.filter(({ items }) => meetsBrief(items, brief))) {
     // A piece worn in another way makes familiar clothes look new, but not the very same ones again
@@ -128,7 +129,7 @@ function chooseOutfits(suggested: GeneratedOutfit[], brief: OutfitBrief, fahrenh
     const isNew =
       !seen.some(other => looksLikeRecent(outfit.items, other, brief.selectedItems)) &&
       !accepted.some(other => isRepeat(outfit.items, other.items, brief.selectedItems));
-    (isNew && isPossible(outfit) ? accepted : lastResorts).push(outfit);
+    (isNew && isPractical(outfit, brief.prompt, fahrenheit) ? accepted : lastResorts).push(outfit);
   }
 
   // The last ones are left out when there are more than fit
@@ -154,7 +155,7 @@ function addFamiliarOutfits(shown: GeneratedOutfit[], { outfits, fahrenheit }: O
     const isTooClose =
       avoided.some(other => hasSameClothes(outfit.items, other, brief.selectedItems)) ||
       filled.some(other => isRepeat(outfit.items, other.items, brief.selectedItems));
-    if (!isTooClose && isPossible(outfit) && suitsWeather(outfit, fahrenheit, brief)) filled.push(outfit);
+    if (!isTooClose && isPractical(outfit, brief.prompt, fahrenheit) && suitsWeather(outfit, fahrenheit, brief)) filled.push(outfit);
   }
   return filled.slice(0, OUTFITS_SHOWN);
 }
@@ -164,8 +165,9 @@ function findOutfits(itemIds: string[][], wardrobe: WardrobeItem[]): WardrobeIte
   return itemIds.map(ids => ids.flatMap(id => itemById.get(id) ?? []));
 }
 
-/** The AI also has ideas of its own, such as a narrow skirt pinned up. */
-const isPossible = ({ items, worn }: GeneratedOutfit): boolean =>
+/** The AI also has ideas of its own, such as a narrow skirt pinned up or a belt over a puffer. */
+const isPractical = ({ items, worn }: GeneratedOutfit, prompt: string | undefined, fahrenheit: number | null): boolean =>
+  !beltsCoatThatComesOff({ items, worn }, { prompt, fahrenheit }) &&
   worn.every(({ itemId, how }) => items.every(item => item.id !== itemId || canBeWornLike({ how, item })));
 
 function suitsWeather(outfit: GeneratedOutfit, fahrenheit: number | null, { selectedItems, wardrobe }: OutfitBrief): boolean {

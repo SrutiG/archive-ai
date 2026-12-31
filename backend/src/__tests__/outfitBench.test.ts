@@ -272,16 +272,20 @@ describe('checks on the styling', () => {
     expect(tiedWith()).not.toContain(hidden);
   });
 
-  it('finds a belt over a puffer, but not over another coat or under it', () => {
+  it('finds a belt over a coat, except over a long one for a cold plan outdoors', () => {
     const belt: WardrobeItem = { ...item('belt', 'Accessories'), subCategory: 'Belt' };
     const wool: WardrobeItem = { ...item('wool', 'Outerwear'), title: 'Wool Coat' };
     const puffer: WardrobeItem = { ...wool, title: 'Long Puffer' };
-    const beltedWith = (outerwear: WardrobeItem, how: string) =>
-      findProblems([{ ...wear(tee, jeans, boots, belt, outerwear), worn: [{ itemId: 'belt', how }] }], context)[0];
-    const problem = 'a belt over a puffer';
-    expect(beltedWith(puffer, 'Fasten it over the scarf and closed coat at the waist')).toContain(problem);
-    expect(beltedWith(wool, 'Fasten it over the scarf and closed coat at the waist')).not.toContain(problem);
-    expect(beltedWith(puffer, 'Cross it over the other belt, over the cardigan')).not.toContain(problem);
+    const PROBLEM = 'a belt over a coat that comes off';
+    const OVER_THE_COAT = 'Fasten it over the scarf and closed coat at the waist';
+    const beltedOver = (outerwear: WardrobeItem, prompt: string, fahrenheit: number) => (how: string) =>
+      findProblems([{ ...wear(tee, jeans, boots, belt, outerwear), worn: [{ itemId: 'belt', how }] }], { ...context, prompt, fahrenheit })[0];
+    expect(beltedOver(wool, 'A winter market', 25)(OVER_THE_COAT)).not.toContain(PROBLEM);
+    expect(beltedOver(puffer, 'A winter market', 25)(OVER_THE_COAT)).toContain(PROBLEM);
+    expect(beltedOver(puffer, 'A winter market', 25)('Hang it down the front of the puffer, with the belt over both')).toContain(PROBLEM);
+    expect(beltedOver(wool, 'Dinner with friends', 25)(OVER_THE_COAT)).toContain(PROBLEM);
+    expect(beltedOver(wool, 'An outdoor concert', 60)(OVER_THE_COAT)).toContain(PROBLEM);
+    expect(beltedOver(puffer, 'Dinner with friends', 25)('Cross it over the other belt, over the cardigan')).not.toContain(PROBLEM);
   });
 
   describe('of a shirt worn in another way', () => {
