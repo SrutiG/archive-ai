@@ -10,13 +10,23 @@ Tests how outfits are made, without a deploy or the live database.
 
 Both need a copy of a real wardrobe, which is loaded into a database in memory. Run `snapshot.sql` and save the answer as `snapshot.json` in a folder **outside this repository**. It holds someone's wardrobe and notes, and the repository is public. Set `OPENAI_API_KEY`, and run the commands in `backend/`.
 
+## Before you merge a change to outfits
+
+This covers every change to the stylist's prompt, the ideas for how to wear things, the rules for the weather or what the stylist is told. Make one such change at a time, or nobody can tell which one made outfits worse.
+
+1. Run the regression test on `master` and on your branch, with the same snapshot. It covers every boldness, the weather from -5 to 110°F, plans, comfort and picked pieces. Compare the counts for each boldness too: a change for Surprise can spoil Safe.
+2. Do the same with a basic wardrobe of plain pieces, because the app is not only for people with unusual clothes. It keeps its own baseline, because a small wardrobe fails some checks for what it lacks, such as a warm coat.
+3. Read the outfits. The checks only know mistakes that were made before.
+4. Have the AI grade ten new outfits from the branch and ten from `master`, and save the grades. Then the person grades the same outfits, mixed, without knowing which version or grade they have.
+5. Merge when the person likes the branch at least as well. Write in the pull request what they turned down and how often the AI agreed with them.
+
 ## Regression test
 
 ```bash
 npm run outfit-regression -- <folder>
 ```
 
-It makes outfits for each of the requests in `testRequests.ts` twice, and counts how often each problem in `checks.ts` turns up. It takes about 2 minutes and 11 cents. It fails, with exit code 1, when:
+It makes outfits for each of the requests in `testRequests.ts` twice, and counts how often each problem in `checks.ts` turns up, and how many outfits have one for each boldness. It takes about 2 minutes and 11 cents. It fails, with exit code 1, when:
 
 - a problem that the app's own code rules out turns up even once, or
 - another problem turns up clearly more often than in `<folder>/baseline.json`. "Clearly" means that luck alone would do that in under 1 of 100 runs. From 0 failures in 150 outfits, that takes about 7.
@@ -24,6 +34,10 @@ It makes outfits for each of the requests in `testRequests.ts` twice, and counts
 Passing means that nothing got clearly worse, not that every outfit is good. The report in `<folder>/runs/` lists every outfit with its problems, so read it too.
 
 After you merge a change that you are happy with, or change a check, a request or the snapshot, save a new baseline by adding `--save-baseline`.
+
+Some checks are for rules that the app does not follow yet, such as no long sleeves from 85°F. They fail now and then until it does.
+
+A style rule that is only a sentence cannot be checked, so write it out in `<folder>/personal-checks.json`, as a list of `{ rule, asked, pieces, unlessWith }`. An outfit breaks it with a piece from every group of ids in `pieces`, unless it also has one from `unlessWith`. `asked` limits it to requests that mention that word. For example, `{ "rule": "No boots for a picnic", "asked": "picnic", "pieces": [["<id>", "<id>"]] }`.
 
 When a new kind of bad outfit turns up, add a check for it if code can tell, and a request that brings it out.
 
