@@ -74,6 +74,8 @@ Agreement so far is with one person, on 86 outfits. Each was graded without what
 | Boldness | 64 of 86 | 8 of 13 | 17 of 73 |
 | Anything wrong | 49 of 86 | 23 of 34 | 26 of 52 |
 
+On 30 later outfits, with nothing that the person said about those rounds, it did much worse: it failed 6 of the 13 with a problem and 8 of the 17 without one, which is no better than chance. The problems were read from the person's notes. It found 0 of 6 pairs of pieces that did not suit each other and 3 of 6 outfits that were not bold enough. Showing it a picture, or asking which style each piece comes from, did not help.
+
 Look at what it catches, because passing everything would agree more often on most questions. Tips and what is possible are its strongest questions. Several of those false alarms are right, such as a tip about a collar that the shirt does not have: the person had only not mentioned it. So use the grader to find outfits worth a look and to compare two versions over many outfits, not to decide about one.
 
 It uses the same model as the stylist, so do not let it judge a stronger model against that one.

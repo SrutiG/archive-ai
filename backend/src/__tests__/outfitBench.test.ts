@@ -119,6 +119,7 @@ describe('checks on an outfit', () => {
     expect(problemsOf([tee, jeans, boots], { fahrenheit: 60 })).toEqual([]);
     expect(problemsOf([tee, jeans, boots], { fahrenheit: 32 })).toEqual([
       noCoat, 'no warm coat at 32°F or below', 'too few layers for freezing weather', ...tooFewLayers,
+      'fewer than two layers that are more than thin at 32°F or below',
     ]);
     expect(problemsOf([tee, blouse, coat, jeans, boots], { fahrenheit: 5 })).toEqual(['too few layers for freezing weather']);
     expect(problemsOf([tee, coat, jeans, boots], { fahrenheit: 75 })).toEqual(['a warm sweater or coat above 70°F']);
@@ -186,6 +187,35 @@ describe('checks for the weather', () => {
     expect(problemsOf([tank, blouse, rainJacket, jeans, heels], { fahrenheit: 40 })).toEqual([problem]);
     expect(problemsOf([tank, blouse, item('sweater', 'Tops'), rainJacket, jeans, heels], { fahrenheit: 40 })).toEqual([]);
     expect(problemsOf([tank, blouse, { ...coat, warmth: 'medium' }, jeans, heels], { fahrenheit: 40 })).toEqual([]);
+  });
+
+  it('wants something warmer than thin tops under a coat when it freezes', () => {
+    const problem = 'fewer than two layers that are more than thin at 32°F or below';
+    const thin = (top: WardrobeItem): WardrobeItem => ({ ...top, warmth: 'lightweight' });
+    const winterCoat: WardrobeItem = { ...coat, warmth: 'warm' };
+    expect(problemsOf([thin(tank), thin(blouse), winterCoat, jeans, heels], { fahrenheit: 32 })).toEqual([problem]);
+    expect(problemsOf([thin(tank), thin(blouse), winterCoat, jeans, heels], { fahrenheit: 33 })).toEqual([]);
+    expect(problemsOf([thin(tank), { ...blouse, warmth: 'medium' }, winterCoat, jeans, heels], { fahrenheit: 32 })).toEqual([]);
+  });
+
+  it('finds tips to wear the coat open when it freezes', () => {
+    const problem = 'a tip to wear the coat open at 32°F or below';
+    const withTip = (tip: string, fahrenheit: number) => {
+      const outfit = wear(tank, blouse, coat, jeans, heels);
+      return findProblems([{ ...outfit, tips: [...outfit.tips, tip] }], { ...context, fahrenheit })[0];
+    };
+    expect(withTip('Leave the coat open to show the blouse.', 30)).toContain(problem);
+    expect(withTip('Leave the coat open to show the blouse.', 40)).not.toContain(problem);
+    expect(withTip('Wear the necklace under the coat at the open neckline.', 30)).not.toContain(problem);
+  });
+
+  it('keeps layers out of the rain that their notes say are not for it', () => {
+    const problem = 'a layer that is not for rain, with no rain jacket over it';
+    const silk: WardrobeItem = { ...blouse, description: 'Silk. Not for rain.' };
+    const rainJacket: WardrobeItem = { ...coat, title: 'Long rain jacket' };
+    expect(problemsOf([tank, silk, coat, jeans, heels], { mayRain: true })).toContain(problem);
+    expect(problemsOf([tank, silk, rainJacket, jeans, heels], { mayRain: true })).not.toContain(problem);
+    expect(problemsOf([tank, silk, coat, jeans, heels])).not.toContain(problem);
   });
 
   it('does not take a hoodie for a winter coat', () => {
