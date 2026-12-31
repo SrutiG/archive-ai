@@ -3,10 +3,15 @@
 Tests how outfits are made, without a deploy or the live database.
 
 1. **Code checks**: is something plainly wrong, such as no coat in freezing weather? Run them before you merge a change to the stylist's prompt.
-2. **The graders**: would the person be happy with it? An AI model answers three questions apart, because a person may like an outfit that is not what they asked for:
-   - *Wrong for anyone*: it cannot be worn like that, does not suit the weather, or looks like a mistake.
-   - *Not their style*: fine on someone else, but against this person's rules, likes and dislikes. Only this question sees anything about the person.
-   - *Off the brief*: not as bold, dressy or practical as the request asks.
+2. **The grader**: would the person find something wrong with it? An AI model stands in for them and answers six questions apart, because an outfit can fail one and pass the rest:
+   - *Pieces*: do they go together, on anyone?
+   - *Style*: is it this person's taste, going by their rules and what they said about other outfits?
+   - *Plan*: does it suit the place, the plan and how dressy it is?
+   - *Tips*: do the styling tips match the outfit?
+   - *Possible*: can these very pieces be worn like that?
+   - *Boldness*: is it as bold as the request asks?
+
+The weather is left to the code checks. Nothing here measures whether an outfit excites the person, which matters more than whether they would wear it. The model could not tell that from the text of an outfit, so ask the person.
 
 Both need a copy of a real wardrobe, which is loaded into a database in memory. Run `snapshot.sql` and save the answer as `snapshot.json` in a folder **outside this repository**. It holds someone's wardrobe and notes, and the repository is public. Set `OPENAI_API_KEY`, and run the commands in `backend/`.
 
@@ -41,31 +46,37 @@ A style rule that is only a sentence cannot be checked, so write it out in `<fol
 
 When a new kind of bad outfit turns up, add a check for it if code can tell, and a request that brings it out.
 
-## The graders
+## The grader
 
-Add `--grade` to have the outfits graded too, with reasons. That is about another 17 cents, for one of the two sets for each request. Each question counts as one more problem in the comparison with the baseline, so save a graded baseline first.
+Add `--grade` to have the outfits graded too, with reasons. That is about another 30 cents, for one of the two sets for each request. Each question counts as one more problem in the comparison with the baseline, so save a graded baseline first.
 
-The graders are only worth as much as their agreement with the person. Measure that (about 25 cents) after you change their instructions or model, or when there are many new judgments:
+The grader is only worth as much as its agreement with the person. Measure that (about 30 cents) after you change its instructions or model, or when there are many new judgments:
 
 ```bash
 npm run check-outfit-grader -- <folder>
 ```
 
-The question about the person learns from likes and dislikes in the app, with the reasons. Each judgment is graded without showing it any judgment for the same request.
+It learns from likes and dislikes in the app, with the reasons. Each judgment is graded without showing it any judgment for the same request.
 
-A dislike in the app does not say which of the three it is about, so agreement on each question needs judgments from outside it. Put them in `<folder>/judgments.json`, as a list of `{ prompt, itemIds, worn, verdict: "pass" or "fail", problems, reason }`. `verdict` is whether they would wear it, and `problems` lists any of `"anyone"`, `"person"` and `"brief"`. Grade the outfits before the person answers, and show them the grades only afterwards.
+A dislike in the app does not say what was wrong, so agreement needs judgments from outside it. Put them in `<folder>/judgments.json`, as a list of `{ prompt, itemIds, worn, tips, verdict: "pass" or "fail", problems, reason }`. `verdict` is whether they would wear it, and `problems` lists any of `"pieces"`, `"style"`, `"plan"`, `"tips"`, `"possible"` and `"boldness"`. Grade the outfits before the person answers, and show them the grades only afterwards.
 
-Agreement so far is with one person, on 20 outfits, and those 20 were used to improve the instructions, so expect less on new ones:
+If the person rated how bold ideas are, put that in `<folder>/idea-ratings.json`, as a list of `{ name, how, boldness: 1 to 10, wouldNotWear, note }`.
 
-| | Agrees | Catches |
-| --- | --- | --- |
-| Wrong for anyone | 18 of 20 | 3 of 4 |
-| Not their style | 13 of 16 | 1 of 2 |
-| Off the brief | 13 of 16 | 1 of 2 |
+Agreement so far is with one person, on 86 outfits. Each was graded without what they said about it, but some of their notes had already gone into the details of the pieces, so expect less on new outfits:
 
-Look at what they catch, because passing everything would agree about as often. So use the graders to find outfits worth a look and to compare two versions over many outfits, not to decide about one. A stronger model did not do clearly better, at eight times the price.
+| | Agrees | Catches | False alarms |
+| --- | --- | --- | --- |
+| Pieces | 73 of 86 | 3 of 8 | 8 of 78 |
+| Style | 78 of 86 | 1 of 5 | 4 of 81 |
+| Plan | 77 of 86 | 0 of 2 | 7 of 84 |
+| Tips | 76 of 86 | 3 of 3 | 10 of 83 |
+| Possible | 75 of 86 | 5 of 6 | 10 of 80 |
+| Boldness | 64 of 86 | 8 of 13 | 17 of 73 |
+| Anything wrong | 49 of 86 | 23 of 34 | 26 of 52 |
 
-They use the same model as the stylist, so do not let them judge a stronger model against that one.
+Look at what it catches, because passing everything would agree more often on most questions. Tips and what is possible are its strongest questions. Several of those false alarms are right, such as a tip about a collar that the shirt does not have: the person had only not mentioned it. So use the grader to find outfits worth a look and to compare two versions over many outfits, not to decide about one.
+
+It uses the same model as the stylist, so do not let it judge a stronger model against that one.
 
 ## Adding a strategy
 

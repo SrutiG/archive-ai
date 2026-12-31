@@ -8,7 +8,7 @@ import { prepareBrief } from '../../services/outfitGeneration';
 import { isStrategy, OUTFIT_GENERATORS, type OutfitBrief, type OutfitSet } from '../../services/outfitGenerators';
 import { type CheckContext, type CheckCount, countProblems, findProblems, findSetProblems } from './checks';
 import { dollarsSpent } from './dollarsSpent';
-import { type Grade, gradeOutfit, type PersonalStyle, type Question, QUESTIONS } from './grader';
+import { describeFailedGrades, gradeOutfit, type Grades, type PersonalStyle, QUESTION_NAMES } from './grader';
 import { mapInParallel } from './mapInParallel';
 import type { PersonalCheck } from './personalChecks';
 import { findRegressions, type RegressionAnswer, type RegressionRun, writeRegressionReport } from './regressionReport';
@@ -25,8 +25,8 @@ interface TestedAnswer {
   failure?: string;
   set: OutfitSet;
   context: CheckContext;
-  /** For each outfit, when the graders were asked about this answer. */
-  grades?: Array<Record<Question, Grade>>;
+  /** For each outfit, when the grader was asked about this answer. */
+  grades?: Grades[];
 }
 
 async function answerTestRequests(strategy: OutfitStrategy, personalChecks: PersonalCheck[]): Promise<TestedAnswer[]> {
@@ -56,9 +56,7 @@ async function makeOutfits(strategy: OutfitStrategy, brief: OutfitBrief): Promis
   }
 }
 
-const QUESTION_NAMES = Object.entries(QUESTIONS) as Array<[Question, string]>;
-
-/** Only the first answer to each request. Three grades for each outfit cost more than making it, and count towards the app's daily limit. */
+/** Only the first answer to each request. Grading an outfit costs more than making it, and counts towards the app's daily limit. */
 const gradeAnswers = (answers: TestedAnswer[], style: PersonalStyle): Promise<TestedAnswer[]> =>
   mapInParallel(answers, async (answer, index) => {
     if (index >= TEST_REQUESTS.length) return answer;
@@ -66,7 +64,7 @@ const gradeAnswers = (answers: TestedAnswer[], style: PersonalStyle): Promise<Te
     return { ...answer, grades };
   });
 
-/** Counted like any other problem, so that the baseline shows when the graders start to turn down more. */
+/** Counted like any other problem, so that the baseline shows when the grader starts to turn down more. */
 function countTurnedDown(answers: TestedAnswer[]): CheckCount[] {
   const grades = answers.flatMap(answer => answer.grades ?? []);
   if (grades.length === 0) return [];
@@ -77,11 +75,6 @@ function countTurnedDown(answers: TestedAnswer[]): CheckCount[] {
     failed: grades.filter(grade => grade[question].verdict === 'fail').length,
   }));
 }
-
-const describeGrades = (grades: Record<Question, Grade>): string[] =>
-  QUESTION_NAMES
-    .filter(([question]) => grades[question].verdict === 'fail')
-    .map(([question, name]) => `Grader, ${name}: ${grades[question].critique}`);
 
 function describeAnswer({ prompt, failure, set, context, grades }: TestedAnswer): RegressionAnswer {
   const problems = findProblems(set.outfits, context);
@@ -98,7 +91,7 @@ function describeAnswer({ prompt, failure, set, context, grades }: TestedAnswer)
       tips,
       hairTip,
       problems: problems[index],
-      critiques: grades ? describeGrades(grades[index]) : [],
+      critiques: grades ? describeFailedGrades(grades[index]) : [],
     })),
   };
 }

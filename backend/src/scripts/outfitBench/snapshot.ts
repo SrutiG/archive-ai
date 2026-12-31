@@ -4,7 +4,7 @@ import * as db from '../../database';
 import type { OutfitFeedback, WardrobeItem } from '../../domain';
 import { hasSameClothes } from '../../domain/outfitChecks';
 import { insertRows } from '../../database/rows';
-import type { Judgment, PersonalStyle } from './grader';
+import type { IdeaRating, Judgment, PersonalStyle } from './grader';
 import type { PersonalCheck } from './personalChecks';
 
 /** Database rows by table, without the user's id. Null for a table where the user has none. */
@@ -27,13 +27,16 @@ export async function loadSnapshot(folder: string): Promise<void> {
   }
 }
 
-/** Empty for a person whose rules nobody wrote out for code. */
-export function loadPersonalChecks(folder: string): PersonalCheck[] {
-  const file = path.join(folder, 'personal-checks.json');
+/** A list that not every folder has. */
+function readList<Entry>(folder: string, name: string): Entry[] {
+  const file = path.join(folder, name);
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
 }
 
-/** Judgments from outside the app, such as from a round where they said if an outfit is wrong for anyone. See README.md. */
+/** Empty for a person whose rules nobody wrote out for code. */
+export const loadPersonalChecks = (folder: string): PersonalCheck[] => readList(folder, 'personal-checks.json');
+
+/** Judgments from outside the app, such as from a round where they said what is wrong with each outfit. See README.md. */
 const EXTRA_JUDGMENTS = 'judgments.json';
 type SavedJudgment = Omit<Judgment, 'items'> & { itemIds: string[] };
 /** An outfit that has lost more pieces than this is no longer the one that they judged. */
@@ -50,11 +53,11 @@ export async function loadPersonalStyle(folder: string): Promise<PersonalStyle> 
     verdict: type === 'like' ? 'pass' : 'fail',
     reason,
   }));
-  const file = path.join(folder, EXTRA_JUDGMENTS);
-  const extra: SavedJudgment[] = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
+  const extra = readList<SavedJudgment>(folder, EXTRA_JUDGMENTS);
   return {
     stylePreferences: (await db.getProfile(BENCH_USER))?.stylePreferences,
     styleRules: (await db.getStyleRules(BENCH_USER)).map(({ text }) => text),
+    ideaRatings: readList<IdeaRating>(folder, 'idea-ratings.json'),
     judgments: [...ratings, ...extra].flatMap(({ itemIds, ...judgment }) => {
       const items = findItems(itemIds, wardrobe);
       return items.length > 0 && items.length >= itemIds.length - MAX_PIECES_LOST ? [{ ...judgment, items }] : [];
