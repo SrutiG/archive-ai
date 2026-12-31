@@ -65,7 +65,7 @@ it('answers with a signed link wherever an item is sent, and stores no address',
   expect((await db.getItemById(created.id))?.imageUrl).toBe(`private-photo:${fileName}`);
 });
 
-it('deletes the photo when it is replaced and when the item is deleted', async () => {
+it('deletes a replaced photo, and keeps the photo of a deleted item for saved outfits', async () => {
   const { body: item } = await addTee();
   const [first] = stored;
 
@@ -73,8 +73,10 @@ it('deletes the photo when it is replaced and when the item is deleted', async (
   expect(stored.size).toBe(1);
   expect(stored).not.toContain(first);
 
+  await call('post', '/api/outfits/save').send({ itemIds: [item.id] });
   await call('delete', `/api/items/${item.id}`);
-  expect(stored.size).toBe(0);
+  const [outfit] = (await call('get', '/api/outfits/saved')).body;
+  expect(outfit.deletedItems[0].imageUrl).toBe(SIGNED + [...stored][0]);
 });
 
 it('still shows the wardrobe when links cannot be made', async () => {

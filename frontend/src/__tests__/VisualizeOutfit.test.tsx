@@ -66,7 +66,10 @@ describe('VisualizeOutfit', () => {
   it('is not offered for an outfit with a piece that was deleted', () => {
     stubServer({});
     const outfit = { id: 'a', itemIds: ['1', '9'], itemTitles: ['Silk Blouse', 'Lost Hat'], createdAt: '2026-01-01' };
-    const pieces = [{ title: 'Silk Blouse', item: wardrobeItem('1', 'Silk Blouse', 'Tops') }, { title: 'Lost Hat' }];
+    const pieces = [
+      { title: 'Silk Blouse', item: wardrobeItem('1', 'Silk Blouse', 'Tops'), isDeleted: false },
+      { title: 'Lost Hat', isDeleted: true },
+    ];
     render(<SavedOutfitDialog outfit={outfit} pieces={pieces} onDelete={vi.fn()} onClose={vi.fn()} apiUrl="http://api.test" />, {
       wrapper: ServerData,
     });

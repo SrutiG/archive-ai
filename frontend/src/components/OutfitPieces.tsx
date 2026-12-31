@@ -3,10 +3,10 @@ import './OutfitPieces.css';
 import type { OutfitPiece } from '../utils/outfitPieces';
 import StockPhotoImage from './StockPhotoImage';
 
-/** Each piece of an outfit with its photo and name, also when it has left the wardrobe. */
+/** Each piece of an outfit with its photo and name, also when it was deleted from the wardrobe. */
 const OutfitPieces: React.FC<{ pieces: OutfitPiece[]; apiUrl: string }> = ({ pieces, apiUrl }) => (
   <ul className="OutfitPieces">
-    {pieces.map(({ item, title }, index) => (
+    {pieces.map(({ item, title, isDeleted }, index) => (
       <li key={index}>
         <div className="OutfitPieces__photo">
           {item ? (
@@ -16,6 +16,7 @@ const OutfitPieces: React.FC<{ pieces: OutfitPiece[]; apiUrl: string }> = ({ pie
           )}
         </div>
         {title}
+        {item && isDeleted && ' (deleted)'}
       </li>
     ))}
   </ul>

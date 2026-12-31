@@ -15,7 +15,10 @@ export interface OpenMatch extends FoundListing {
 /** Matches that wait for the user's answer, newest first. */
 export async function getOpenListingMatches(userId: string): Promise<OpenMatch[]> {
   const rows = await database.query<MatchRow>(
-    "SELECT item_id, listing, details FROM listing_matches WHERE user_id = $1 AND status = 'open' ORDER BY created_at DESC",
+    `SELECT item_id, listing, details FROM listing_matches
+     WHERE user_id = $1 AND status = 'open'
+       AND item_id IN (SELECT id FROM wardrobe_items WHERE deleted_at IS NULL)
+     ORDER BY created_at DESC`,
     [userId]
   );
   return rows.map(row => ({

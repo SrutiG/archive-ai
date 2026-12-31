@@ -4,8 +4,9 @@ import { formatTitleForDisplay, normalizeTitleForMatch } from './itemTitles';
 
 export interface OutfitPiece {
   title: string;
-  /** Missing when the item has been deleted from the wardrobe. */
+  /** Missing when nothing but the title is known, as for items deleted before the app kept them. */
   item?: WardrobeItem;
+  isDeleted: boolean;
 }
 
 export interface OutfitWithPieces {
@@ -13,7 +14,9 @@ export interface OutfitWithPieces {
   pieces: OutfitPiece[];
 }
 
-export const ownedItems = (pieces: OutfitPiece[]): WardrobeItem[] => pieces.flatMap(({ item }) => item ?? []);
+export const knownItems = (pieces: OutfitPiece[]): WardrobeItem[] => pieces.flatMap(({ item }) => item ?? []);
+
+export const ownedItems = (pieces: OutfitPiece[]): WardrobeItem[] => knownItems(pieces.filter(({ isDeleted }) => !isDeleted));
 
 /** The order people get dressed in, roughly. Anything else comes after these. */
 const CATEGORY_ORDER = ['Outerwear', 'Tops', 'Dresses', 'Bottoms', 'Shoes', 'Bags', 'Jewelry'];
@@ -24,18 +27,26 @@ const position = ({ item }: OutfitPiece): number => {
 };
 
 /** The clothes in an outfit. New outfits, and saved ones from before items had ids, only know them by title. */
-export function findOutfitPieces({ itemIds, itemTitles }: Pick<SavedOutfit, 'itemIds' | 'itemTitles'>, items: WardrobeItem[]): OutfitPiece[] {
-  const pieces: OutfitPiece[] = itemIds.length
+export function findOutfitPieces(
+  { itemIds, itemTitles, deletedItems = [] }: Pick<SavedOutfit, 'itemIds' | 'itemTitles' | 'deletedItems'>,
+  items: WardrobeItem[]
+): OutfitPiece[] {
+  const pieces = itemIds.length
     ? itemIds.map((id, index) => ({
+        id,
         title: formatTitleForDisplay(itemTitles[index] ?? 'Deleted item'),
         item: items.find(item => item.id === id),
       }))
     : itemTitles.map(title => ({
+        id: undefined,
         title: formatTitleForDisplay(title),
         item: items.find(item => normalizeTitleForMatch(item.title) === normalizeTitleForMatch(title)),
       }));
 
   return pieces
-    .map(piece => ({ ...piece, title: piece.item?.title ?? piece.title }))
+    .map(({ id, title, item: owned }) => {
+      const item = owned ?? deletedItems.find(deleted => deleted.id === id);
+      return { title: item?.title ?? title, item, isDeleted: !owned };
+    })
     .sort((a, b) => position(a) - position(b));
 }

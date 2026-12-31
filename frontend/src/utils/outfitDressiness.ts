@@ -1,6 +1,6 @@
 import type { WardrobeFormalityOption } from '../App';
 import { findFormality } from './outfitPlan';
-import { ownedItems, type OutfitWithPieces } from './outfitPieces';
+import { knownItems, type OutfitWithPieces } from './outfitPieces';
 
 /** From the least to the most dressy. An outfit is in the first one that its score is below. */
 const LEVELS = [
@@ -36,7 +36,7 @@ export function findDressiness({ outfit, pieces }: OutfitWithPieces): string {
   if (asked) {
     return LEVELS.find(({ formality }) => formality === asked)?.name ?? UNKNOWN;
   }
-  const itemScores = ownedItems(pieces)
+  const itemScores = knownItems(pieces)
     .filter(({ category }) => COUNTS.includes(category))
     .map(({ formalities = [] }) => formalities.flatMap(formality => SCORES[formality] ?? []))
     .filter(scores => scores.length > 0)

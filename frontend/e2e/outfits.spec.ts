@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addItem, signIn, uniqueName } from './actions';
+import { addItem, deleteItems, signIn, uniqueName, waitForWardrobe } from './actions';
 
 test('generates an outfit and saves it', async ({ page }) => {
   await signIn(page, uniqueName('Outfit tester'));
@@ -47,4 +47,14 @@ test('generates an outfit and saves it', async ({ page }) => {
   await visualize.getByRole('button', { name: 'Close' }).click();
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(savedOutfit.getByRole('img', { name: 'The outfit, drawn by AI' })).toBeVisible();
+
+  page.on('dialog', confirmation => confirmation.accept());
+  await page.getByRole('link', { name: 'Wardrobe' }).click();
+  await waitForWardrobe(page);
+  await deleteItems(page, 'Navy Wool Trousers');
+  await page.getByRole('link', { name: 'Outfits' }).click();
+  await page.getByRole('link', { name: 'Saved (1)' }).click();
+  // The new outfit is an article too, until the page has changed
+  await page.getByRole('region', { name: 'Saved outfits' }).getByRole('button').click();
+  await expect(dialog).toContainText('Navy Wool Trousers (deleted)');
 });

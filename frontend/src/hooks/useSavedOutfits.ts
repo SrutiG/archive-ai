@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { WardrobeItem } from '../App';
 import { apiDelete, apiGet } from '../utils/api';
 import { readJson } from '../utils/readJson';
 import { reportFailure } from '../utils/errorReports';
@@ -19,6 +20,8 @@ export interface SavedOutfit {
   hairTip?: string;
   /** The picture of the outfit, if the user has visualized it. */
   pictureUrl?: string;
+  /** Its pieces that the user has deleted from the wardrobe since. */
+  deletedItems?: WardrobeItem[];
 }
 
 export const SAVED_OUTFITS = ['saved outfits'];
