@@ -54,6 +54,7 @@ test('generates an outfit and saves it', async ({ page }) => {
   await deleteItems(page, 'Navy Wool Trousers');
   await page.getByRole('link', { name: 'Outfits' }).click();
   await page.getByRole('link', { name: 'Saved (1)' }).click();
-  await savedOutfit.getByRole('button').click();
+  // The new outfit is an article too, until the page has changed
+  await page.getByRole('region', { name: 'Saved outfits' }).getByRole('button').click();
   await expect(dialog).toContainText('Navy Wool Trousers (deleted)');
 });
