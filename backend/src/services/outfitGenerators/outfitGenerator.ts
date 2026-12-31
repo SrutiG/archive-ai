@@ -6,6 +6,7 @@ import { hasLayersForCold } from '../../domain/coldWeather';
 import type { HairDetails } from '../../domain/hair';
 import { isCoolEnough } from '../../domain/hotWeather';
 import { hasSameClothes, includesShoes, isRepeat, isWearable, layersPieceWornAlone, layersSkortOverPants } from '../../domain/outfitChecks';
+import { restFavorites } from '../../domain/restedPieces';
 import { log } from '../../shared/log';
 import { takeOffClashingJewelry } from './clashingJewelry';
 import { readBoldness } from './pieceKinds';
@@ -78,7 +79,9 @@ export abstract class OutfitGenerator {
   async makeOutfits(brief: OutfitBrief): Promise<CheckedOutfitSet> {
     // Items chosen for this request win over a rule that keeps them apart.
     const styleRules = brief.styleRules.filter(rule => !breaksRule(brief.selectedItems, rule));
-    const suggestion = await this.suggestOutfits({ ...brief, styleRules }, OUTFITS_REQUESTED, true);
+    // Only in the first try, so that a set that is not full yet can still use everything
+    const wardrobe = restFavorites(brief.wardrobe, brief.seenOutfits, brief.selectedItems);
+    const suggestion = await this.suggestOutfits({ ...brief, styleRules, wardrobe }, OUTFITS_REQUESTED, true);
     const { fahrenheit } = suggestion;
     const outfits = suggestion.outfits.map(outfit => takeOffClashingJewelry(outfit, { ...brief, styleRules }));
     let suggested = outfits;

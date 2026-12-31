@@ -2,6 +2,8 @@ import type { ChatCompletionMessageParam } from 'openai/resources/chat/completio
 import type {
   OutfitComparison, OutfitFeedback, StyleRule, WardrobeComfortOption, WardrobeItem, WardrobeLayeringOption, WardrobeWearableWhenOption,
 } from '../../domain';
+import { isFreezing } from '../../domain/coldWeather';
+import { HAT_TYPES } from '../../domain/hats';
 import { HOT } from '../../domain/hotWeather';
 import type { HairDetails } from '../../domain/hair';
 import { hidesPantsUnderIt, isTooShortToTuck } from '../../domain/hemPosition';
@@ -106,6 +108,19 @@ function describeHeat(prompt?: string): string {
   return fahrenheit === undefined || fahrenheit >= HOT ? section('In hot weather', HEAT_INSTRUCTIONS) : '';
 }
 
+/** The instructions speak of the head mostly for warmth, and then no outfit had a cap. Not sent for freezing weather, where a cap took the place of a warm hat. */
+function describeCaps({ wardrobe, prompt }: OutfitBrief): string {
+  const fahrenheit = readFahrenheit(prompt);
+  if (!wardrobe.some(isHatForStyle) || (fahrenheit !== undefined && isFreezing(fahrenheit))) return '';
+  return section('Caps and hats', [
+    'A cap or hat that is not warm is worn for style, above freezing and in any season. ' +
+    'For a casual plan, put one on in one or two outfits of the set where it adds to the look. It takes the place of earmuffs or a beanie.',
+  ]);
+}
+
+const isHatForStyle = ({ subCategory, warmth }: WardrobeItem): boolean =>
+  subCategory !== undefined && HAT_TYPES.includes(subCategory) && warmth !== 'warm';
+
 const HAIR_INSTRUCTIONS = [
   '"hairstyle" is the name of one style from "Hairstyles" below. No two outfits of the set have the same one, unless there are too few. Mix the kinds across the set: braids, buns, ponytails or puffs, half up and worn down.',
   '"hairTip" tells the person how to do that style and why it goes with this outfit, in two short sentences. The first says what to do with their hands, ties and pins, so that someone who finds their hair hard to manage can follow it. The person sees the name of the style in front of it. The second names one thing in this outfit that the style really changes, such as earrings, a neckline or a detail at the back that shows, or a hood, collar or scarf that stays clear of hair. Check "items" first: earrings only if they are listed and not under earmuffs, a collar or hood only if the piece has one. Only a style that gathers all the hair keeps it off a hood, collar or scarf. Never say that hair balances, echoes or complements something. No tip in "tips" is about hair.',
@@ -151,6 +166,7 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
     ...describeWaysToWear(request, toNumbers, withWaysToWear ? outfitCount : 0),
     describeHeat(request.prompt),
     ...describeHair(request.hair),
+    describeCaps(request),
     LAST_CHECK,
   ];
   return [
