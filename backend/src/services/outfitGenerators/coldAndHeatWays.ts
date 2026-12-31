@@ -85,7 +85,7 @@ export const COLD_AND_HEAT_WAYS: OtherWay[] = [
     name: 'sandals laced up the leg',
     how: 'each with a long ribbon through its straps, crossed up the calf and tied below the knee, with the short skirt or shorts',
     steps:
-      'Pull a ribbon of about two meters under the straps of each sandal until both ends are the same length. Cross them up your calf and tie them below the knee, snug but not tight. Craft and fabric stores sell satin ribbon by the meter, so ask for four.',
+      'Pull a ribbon of about three meters under the front straps of each sandal until both ends are the same length. Cross them on the front of your leg and behind it, up to just below the knee, where the leg is narrower. Tie a double knot there, snug but not tight. Craft and fabric stores sell satin ribbon by the meter, so ask for six.',
     boldness: 'surprise',
     seenAs: /ribbon.*\b(calf|calves|knees?|up (the|your|each) leg)\b/i,
     from: 75,
