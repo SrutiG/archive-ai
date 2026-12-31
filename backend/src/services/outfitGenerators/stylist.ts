@@ -2,6 +2,7 @@ import { arrayOf, NULLABLE_STRING, objectSchema, requestJson, STRING } from '../
 import { AI_FEATURES } from '../../aiConfig';
 import type { WardrobeItem, WornPiece } from '../../domain';
 import { describeLayerOrder } from '../../domain/layerOrder';
+import { mentionsMissingPants } from '../../domain/outfitChecks';
 import { type GeneratedOutfit, type OutfitBrief, OutfitGenerator, type OutfitSet } from './outfitGenerator';
 import { buildStylistMessages } from './stylistPrompt';
 import { explainWorn } from './waysToWear';
@@ -77,6 +78,8 @@ function readOutfit({ worn = [], layers = [], items: numbers, reason, tips, hair
   const allNumbers = [...numbers, ...wornNumbers, ...layers];
   const items = findItems(allNumbers, wardrobe);
   if (!items) return null;
+  // The AI planned the outfit around pants and forgot to list them, so no other check can see them
+  if ([reason, ...worn.map(({ how }) => how)].some(note => mentionsMissingPants(note, items))) return null;
 
   const itemAt = (number: number) => wardrobe[number - 1];
   const wornPieces = worn.map(({ item, how }) => ({ itemId: itemAt(item).id, how }));

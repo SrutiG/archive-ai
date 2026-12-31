@@ -59,6 +59,10 @@ export const isSkort = ({ title, description }: WardrobeItem): boolean => /\bsko
 /** A skort has shorts built in, so it does not fit over pants. */
 export const layersSkortOverPants = (items: WardrobeItem[]): boolean => items.some(isPants) && items.some(isSkort);
 
+/** Whether a note talks about pants and the outfit has none, such as "wear it over the pants". */
+export const mentionsMissingPants = (note: string, items: WardrobeItem[]): boolean =>
+  /\b(pants|trousers|jeans|joggers|sweatpants)\b/i.test(note) && !items.some(isPants);
+
 const ACCESSORY_CATEGORIES = ['Accessories', 'Bags', 'Jewelry'];
 
 /** From this share of clothes in common, one outfit looks like a repeat of the other. */

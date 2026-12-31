@@ -1,5 +1,6 @@
 import type { WardrobeItem } from '../../domain';
 import { isTooShortToTuck } from '../../domain/hemPosition';
+import { mentionsMissingPants } from '../../domain/outfitChecks';
 import { hasShape, isButtonShirt, isPuffer, isSheer, TO_THE_WAIST } from '../../services/outfitGenerators/pieceKinds';
 import type { Check, CheckContext, CheckedOutfit } from './checks';
 
@@ -48,6 +49,11 @@ export const STYLING_CHECKS: Check<CheckedOutfit>[] = [
     problem: 'a tip about a piece that is not in the outfit',
     isBrokenBy: ({ items, tips }, { wardrobe }: CheckContext) =>
       wardrobe.some(item => isNotWorn(item, items) && tips.some(tip => isNamedIn(item, tip))),
+  },
+  {
+    problem: 'a tip about pants when the outfit has none',
+    mustNeverHappen: true,
+    isBrokenBy: ({ items, tips }) => tips.some(tip => mentionsMissingPants(tip, items)),
   },
   {
     problem: 'a top under or over another that no tip mentions',

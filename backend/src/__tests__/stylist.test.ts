@@ -171,6 +171,23 @@ describe('checks on the AI\'s outfits', () => {
     expect(await styleWith({ wardrobe, selectedItems: picked }, overJeans)).toHaveLength(1);
   });
 
+  it.each([
+    ['how to wear a piece', { worn: [{ item: SKIRT, how: 'Wear it over the full-length pants' }], reason: 'It works.' }],
+    ['the reason', { worn: [], reason: 'The skirt over flared trousers makes a two-level hem.' }],
+  ])('drops an outfit when %s names pants that are not in it', async (_place, notes) => {
+    const skirt = item('skirt', 'Bottoms', { subCategory: 'Skirt' });
+    const wardrobe = WARDROBE.map(piece => (piece.id === 'skirt' ? skirt : piece));
+    const styleSkirtWith = async (...bottoms: number[]) => {
+      const layered = { ...notes, items: [TEE, SKIRT, ...bottoms, BOOTS], tips: [] };
+      const plain = { items: [DRESS, HEELS], reason: 'It works.', tips: [] };
+      queueAIResponse({ outfits: [layered, plain] });
+      const { outfits } = await OUTFIT_GENERATORS.stylist.makeOutfits({ ...EMPTY_BRIEF, wardrobe });
+      return outfits.map(({ items }) => items.map(({ id }) => id));
+    };
+    expect(await styleSkirtWith()).toEqual([['dress', 'heels']]);
+    expect(await styleSkirtWith(JEANS)).toContainEqual(['tee', 'skirt', 'jeans', 'boots']);
+  });
+
   it('drops outfits without the items the user selected', async () => {
     const styled = await styleWith({ selectedItems: [WARDROBE[SKIRT - 1]] }, [TEE, JEANS, BOOTS], [TEE, SKIRT, BOOTS]);
     expect(styled).toEqual([['tee', 'skirt', 'boots']]);
