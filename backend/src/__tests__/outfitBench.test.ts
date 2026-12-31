@@ -103,6 +103,13 @@ describe('checks on an outfit', () => {
     expect(problemsOf([tee, blouse, coat, joggers, jeans, boots], { fahrenheit: 20 })).toEqual([]);
   });
 
+  it('finds a tip about pants when the outfit has none', () => {
+    const mini: WardrobeItem = { ...skirt, subCategory: 'Skirt' };
+    const tips = ['Item skirt: Wear it over the full-length pants'];
+    expect(findProblems([{ items: [tee, mini, boots], tips, worn: [] }], context)[0]).toEqual(['a tip about pants when the outfit has none']);
+    expect(findProblems([{ items: [tee, mini, jeans, boots], tips, worn: [] }], context)[0]).toEqual([]);
+  });
+
   it('wants another top with a sheer one', () => {
     const sheer: WardrobeItem = { ...blouse, sheerness: 'sheer' };
     expect(problemsOf([sheer, jeans, boots])).toEqual(['a sheer top without another top']);
