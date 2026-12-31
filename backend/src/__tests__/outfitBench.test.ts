@@ -173,8 +173,9 @@ describe('checks for the weather', () => {
 
   it('wants two layers below 60°F, and a coat counts', () => {
     const problem = 'fewer than two layers below 60°F';
-    expect(problemsOf([tank, jeans, heels], { fahrenheit: 60 })).toEqual([]);
-    expect(problemsOf([tank, jeans, heels], { fahrenheit: 59 })).toEqual([problem]);
+    const tooCold = 'layers that are not warm enough together';
+    expect(problemsOf([tank, jeans, heels], { fahrenheit: 60 })).toEqual([tooCold]);
+    expect(problemsOf([tank, jeans, heels], { fahrenheit: 59 })).toEqual([problem, tooCold]);
     expect(problemsOf([tank, coat, jeans, heels], { fahrenheit: 59 })).toEqual([]);
   });
 

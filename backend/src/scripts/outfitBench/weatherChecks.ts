@@ -1,5 +1,5 @@
-import { isFreezing } from '../../domain/coldWeather';
-import type { WardrobeItem, WornPiece } from '../../domain';
+import { isFreezing, isWarmEnough, isWornOffTheArms } from '../../domain/coldWeather';
+import type { WardrobeItem } from '../../domain';
 import type { Check, CheckContext, CheckedOutfit } from './checks';
 
 const SLEEVES_ON_THE_ARMS_BELOW = 85;
@@ -9,7 +9,6 @@ const COLD = 50;
 const TOO_COLD_FOR_A_SHELL = 40;
 
 const LAYER_CATEGORIES = ['Tops', 'Dresses', 'Outerwear'];
-const ARMS_OUT_OF_THE_SLEEVES = /\barms? out\b|under your arms|overskirt|\bcape\b|sleeves?\b.{0,40}\b(at|around|across|behind)\b/i;
 
 const isOuterwear = ({ category }: WardrobeItem): boolean => category === 'Outerwear';
 const isLayer = ({ category }: WardrobeItem): boolean => LAYER_CATEGORIES.includes(category);
@@ -22,9 +21,6 @@ const NOT_FOR_RAIN = /\bnot (good )?for (the )?rain\b/i;
 const KEEPS_RAIN_OUT = /\brain (jacket|coat)\b|raincoat|waterproof|good for (the )?rain\b/i;
 
 const keepsRainOut = (item: WardrobeItem): boolean => isOuterwear(item) && KEEPS_RAIN_OUT.test(`${item.title} ${item.description}`);
-
-const isWornOffTheArms = ({ id }: WardrobeItem, worn: WornPiece[]): boolean =>
-  worn.some(({ itemId, how }) => itemId === id && ARMS_OUT_OF_THE_SLEEVES.test(how));
 
 const isAtLeast = (degrees: number) => ({ fahrenheit }: CheckContext) => fahrenheit !== undefined && fahrenheit >= degrees;
 const isBelow = (degrees: number) => ({ fahrenheit }: CheckContext) => fahrenheit !== undefined && fahrenheit < degrees;
@@ -70,6 +66,11 @@ export const WEATHER_CHECKS: Check<CheckedOutfit>[] = [
     problem: 'fewer than two layers that are more than thin at 32°F or below',
     appliesTo: ({ fahrenheit }) => fahrenheit !== undefined && isFreezing(fahrenheit),
     isBrokenBy: ({ items }) => items.filter(item => isLayer(item) && item.warmth !== 'lightweight').length < 2,
+  },
+  {
+    problem: 'layers that are not warm enough together',
+    appliesTo: ({ fahrenheit }) => fahrenheit !== undefined,
+    isBrokenBy: (outfit, { fahrenheit, wardrobe }) => fahrenheit !== undefined && !isWarmEnough(outfit, fahrenheit, wardrobe),
   },
   {
     problem: 'a tip to wear the coat open at 32°F or below',

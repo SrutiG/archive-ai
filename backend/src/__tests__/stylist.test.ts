@@ -242,7 +242,8 @@ describe('layers in the cold', () => {
     [9, [4]],
     [10, [3, 4]],
     [32, [3, 4]],
-    [33, [2, 3, 4]],
+    [33, [3, 4]],
+    [51, [2, 3, 4]],
     [null, [2, 3, 4]],
   ])('at %s°F keeps outfits with %j layers', async (fahrenheit, kept) => {
     expect(await countAt(fahrenheit, twoLayers, threeLayers, fourLayers)).toEqual(kept);
