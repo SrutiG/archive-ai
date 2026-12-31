@@ -240,9 +240,9 @@ describe('hair tips', () => {
   const HEADING = '# Their hair';
   const briefFor = async (profile: UserProfile) => {
     const user = await createTestUser();
-    for (const owned of WARDROBE) await db.insertItem({ ...owned, id: `${user.id} ${owned.id}` }, user.id);
     await db.upsertProfile(user.id, profile);
-    const brief = await prepareBrief(user.id, await db.getItemsByUser(user.id), {});
+    // Not read from the database, which may return items of the same date in any order
+    const brief = await prepareBrief(user.id, WARDROBE, {});
     await cleanupTestUser(user.id);
     return brief;
   };
