@@ -136,4 +136,16 @@ export const SCARF_AND_BELT_WAYS: OtherWay[] = [
     suits: isSkinnyBelt,
     piecesNeeded: 3,
   },
+  {
+    name: 'a scarf as a headscarf',
+    how: 'as a headscarf, knotted at the nape, with no hat',
+    steps:
+      'Fold it into a triangle, lay the long edge along your hairline and tie the two ends behind your head, over the third. Folded into a band instead, it is a headband.',
+    boldness: 'bold',
+    seenAs: /headscarf|nape/i,
+    guide: 'headscarf',
+    from: 33,
+    to: 80,
+    suits: item => isScarf(item) && item.warmth !== 'warm' && reaches(item, 70),
+  },
 ];

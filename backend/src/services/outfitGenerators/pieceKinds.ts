@@ -1,4 +1,4 @@
-import type { WardrobeFabricOption, WardrobeItem, WardrobeSilhouetteOption } from '../../domain';
+import type { HowToGuide, WardrobeFabricOption, WardrobeItem, WardrobeSilhouetteOption } from '../../domain';
 import { isSkort } from '../../domain/outfitChecks';
 
 /** The boldness that someone can ask for and that an idea can meet. A safe outfit has none. */
@@ -37,6 +37,7 @@ export interface Idea {
 export interface OtherWay extends Idea {
   /** Finds it in what the person was told about earlier outfits, where the AI has put it in its own words. */
   seenAs: RegExp;
+  guide?: HowToGuide;
 }
 
 export const DELICATE: WardrobeFabricOption[] = ['silk', 'satin', 'chiffon', 'lace', 'acetate', 'leather', 'suede'];

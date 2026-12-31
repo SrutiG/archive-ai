@@ -10,7 +10,7 @@ import { readPickedFahrenheit } from '../domain/requestedTemperature';
 import { describeTastePicks, onlyLikesBlack, wearsShoes } from '../domain/userProfile';
 import { getAppVersion } from '../shared/appVersion';
 import { RequestError } from '../shared/requestError';
-import { appGenerator, type CheckedOutfitSet, type GeneratedOutfit, OUTFITS_SHOWN, type OutfitBrief, type OutfitSet } from './outfitGenerators';
+import { addGuides, appGenerator, type CheckedOutfitSet, type GeneratedOutfit, OUTFITS_SHOWN, type OutfitBrief, type OutfitSet } from './outfitGenerators';
 import { recordClick, requireClicksLeft } from './outfitQuota';
 
 const RECENT_OUTFITS = 20;
@@ -40,7 +40,7 @@ export async function generateOutfitsForUser(userId: string, request: OutfitRequ
   return {
     outfits: outfits.map(({ items, worn, reason, tips, hairTip }) => ({
       items: items.map(item => item.title),
-      worn,
+      worn: addGuides(worn, items),
       justification: reason,
       stylingSuggestions: tips,
       hairTip,

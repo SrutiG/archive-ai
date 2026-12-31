@@ -1,0 +1,116 @@
+.HowToDialog {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.HowToDialog p,
+.HowToDialog h3 {
+  max-width: 65ch;
+  margin: 0;
+}
+
+.HowToDialog h3 {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Stronger than the list styles of the outfit that opens this window */
+.HowToDialog .HowToDialog__colors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.HowToDialog__colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+}
+
+.HowToDialog__colors li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The word is for screen readers, and the color for everyone else */
+.HowToDialog__swatch {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  overflow: hidden;
+  border: 1px solid #222;
+  text-indent: 2rem;
+  white-space: nowrap;
+}
+
+/* The same colors as in the drawings */
+.HowToDialog__swatch--blue {
+  background: #a9c8ee;
+}
+
+.HowToDialog__swatch--orange {
+  background: #f6c48b;
+}
+
+/* The tips fill the row that the last steps leave open */
+.HowToDialog__steps,
+.HowToDialog__tips {
+  display: contents;
+  list-style: none;
+}
+
+.HowToDialog__cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 2rem 1.5rem;
+}
+
+.HowToDialog__steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.HowToDialog__drawing {
+  position: relative;
+  background: #f5f5f5;
+}
+
+.HowToDialog__drawing img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.HowToDialog__drawing span {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  background: var(--color-background);
+  font-size: 0.8125rem;
+}
+
+.HowToDialog__tips section {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border-primary);
+}
+
+.HowToDialog__sources {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.HowToDialog__sources a {
+  color: inherit;
+}

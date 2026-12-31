@@ -1,12 +1,19 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { OutfitPlan } from '../utils/outfitPlan';
 
+export interface WornPiece {
+  itemId: string;
+  how: string;
+  /** The name of the guide that shows how to do it, if there is one. */
+  guide?: string;
+}
+
 export interface GeneratedOutfit {
   items: string[];
   justification: string;
   stylingSuggestions: string[];
   /** The pieces that are worn in an unusual way. Missing in a set that was stored before there were any. */
-  worn?: { itemId: string; how: string }[];
+  worn?: WornPiece[];
   /** How to wear the hair with it. Only when the profile says what the user's hair is like. */
   hairTip?: string;
   /** The feedback that says the user likes it. */

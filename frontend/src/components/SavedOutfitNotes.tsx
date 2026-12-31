@@ -1,12 +1,13 @@
 import React from 'react';
 import type { SavedOutfit } from '../hooks/useSavedOutfits';
 import { shortenPlan } from '../utils/outfitPlan';
+import StylingSuggestions from './StylingSuggestions';
 
-type OutfitNotes = Pick<SavedOutfit, 'prompt' | 'notes' | 'justification' | 'stylingSuggestions' | 'hairTip'>;
+type OutfitNotes = Pick<SavedOutfit, 'prompt' | 'notes' | 'justification' | 'stylingSuggestions' | 'worn' | 'hairTip'>;
 
 /** What the user asked for and wrote, and what the stylist said about the outfit. Older outfits have only some of these. */
 const SavedOutfitNotes: React.FC<{ outfit: OutfitNotes }> = ({ outfit }) => {
-  const { prompt, notes, justification, stylingSuggestions = [], hairTip } = outfit;
+  const { prompt, notes, justification, stylingSuggestions = [], worn, hairTip } = outfit;
 
   return (
     <div className="SavedOutfitNotes">
@@ -28,16 +29,7 @@ const SavedOutfitNotes: React.FC<{ outfit: OutfitNotes }> = ({ outfit }) => {
           <p>{justification}</p>
         </section>
       )}
-      {stylingSuggestions.length > 0 && (
-        <section>
-          <h4 className="ds-label">Styling suggestions</h4>
-          <ul>
-            {stylingSuggestions.map(suggestion => (
-              <li key={suggestion}>{suggestion}</li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {stylingSuggestions.length > 0 && <StylingSuggestions suggestions={stylingSuggestions} worn={worn} />}
       {hairTip && (
         <section>
           <h4 className="ds-label">Hair</h4>
