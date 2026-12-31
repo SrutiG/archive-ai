@@ -2,12 +2,12 @@ import type { ChatCompletionMessageParam } from 'openai/resources/chat/completio
 import type {
   OutfitComparison, OutfitFeedback, StyleRule, WardrobeComfortOption, WardrobeItem, WardrobeLayeringOption, WardrobeWearableWhenOption,
 } from '../../domain';
+import { HAT_TYPES } from '../../domain/hats';
 import { HOT } from '../../domain/hotWeather';
 import type { HairDetails } from '../../domain/hair';
 import { hidesPantsUnderIt, isTooShortToTuck } from '../../domain/hemPosition';
 import { readFahrenheit } from '../../domain/requestedTemperature';
 import { describeHairstyles } from './hairstyles';
-import { findNeglectedPieces } from './neglectedPieces';
 import type { OutfitBrief } from './outfitGenerator';
 import { type IdeaBoldness, readBoldness } from './pieceKinds';
 import { type OutfitPlan, planOutfits } from './outfitPlans';
@@ -107,6 +107,16 @@ function describeHeat(prompt?: string): string {
   return fahrenheit === undefined || fahrenheit >= HOT ? section('In hot weather', HEAT_INSTRUCTIONS) : '';
 }
 
+/** The instructions speak of the head mostly for warmth, and then no outfit had a cap. */
+const describeCaps = (wardrobe: WardrobeItem[]): string =>
+  section('Caps and hats', wardrobe.some(isHatForStyle) ? [
+    'A cap or hat that is not warm is worn for style, above freezing and in any season. ' +
+    'For a casual plan, put one on in one or two outfits of the set where it adds to the look. It takes the place of earmuffs or a beanie.',
+  ] : []);
+
+const isHatForStyle = ({ subCategory, warmth }: WardrobeItem): boolean =>
+  subCategory !== undefined && HAT_TYPES.includes(subCategory) && warmth !== 'warm';
+
 const HAIR_INSTRUCTIONS = [
   '"hairstyle" is the name of one style from "Hairstyles" below. No two outfits of the set have the same one, unless there are too few. Mix the kinds across the set: braids, buns, ponytails or puffs, half up and worn down.',
   '"hairTip" tells the person how to do that style and why it goes with this outfit, in two short sentences. The first says what to do with their hands, ties and pins, so that someone who finds their hair hard to manage can follow it. The person sees the name of the style in front of it. The second names one thing in this outfit that the style really changes, such as earrings, a neckline or a detail at the back that shows, or a hood, collar or scarf that stays clear of hair. Check "items" first: earrings only if they are listed and not under earmuffs, a collar or hood only if the piece has one. Only a style that gathers all the hair keeps it off a hood, collar or scarf. Never say that hair balances, echoes or complements something. No tip in "tips" is about hair.',
@@ -152,24 +162,13 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
     ...describeWaysToWear(request, toNumbers, withWaysToWear ? outfitCount : 0),
     describeHeat(request.prompt),
     ...describeHair(request.hair),
-    describeNeglectedPieces(request, toNumbers),
+    describeCaps(request.wardrobe),
     LAST_CHECK,
   ];
   return [
     { role: 'system', content: INSTRUCTIONS },
     { role: 'user', content: sections.filter(Boolean).join('\n\n') },
   ];
-}
-
-/** Near the end, because the AI hardly used pieces that were only in the wardrobe list. */
-function describeNeglectedPieces({ wardrobe, seenOutfits }: OutfitBrief, toNumbers: (itemIds: string[]) => string): string {
-  const pieces = findNeglectedPieces(wardrobe, seenOutfits);
-  return section('Hardly ever suggested', pieces.length === 0 ? [] : [
-    `They own these too, but the outfits they get leave them out: ${toNumbers(pieces.map(({ id }) => id))}. ` +
-    'Each outfit of the set has at least one of these, a different one each time, wherever it suits the plan, the weather and their rules. ' +
-    'Choose it first and build the outfit around it. It takes the place of the usual piece of its kind. ' +
-    'It is never one more on top of a complete outfit, such as a third top or a second pair of pants.',
-  ]);
 }
 
 /**
