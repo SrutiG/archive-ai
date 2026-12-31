@@ -8,7 +8,7 @@ import { prepareBrief } from '../../services/outfitGeneration';
 import { isStrategy, OUTFIT_GENERATORS, type OutfitBrief, type OutfitSet } from '../../services/outfitGenerators';
 import { type CheckContext, type CheckCount, countProblems, findProblems, findSetProblems } from './checks';
 import { dollarsSpent } from './dollarsSpent';
-import { describeFailedGrades, gradeOutfit, type Grades, type PersonalStyle, QUESTION_NAMES } from './grader';
+import { COMPLAINT_NAMES, describeComplaints, type Grade, gradeOutfit, isLikely, type PersonalStyle } from './grader';
 import { mapInParallel } from './mapInParallel';
 import type { PersonalCheck } from './personalChecks';
 import { findRegressions, type RegressionAnswer, type RegressionRun, writeRegressionReport } from './regressionReport';
@@ -26,7 +26,7 @@ interface TestedAnswer {
   set: OutfitSet;
   context: CheckContext;
   /** For each outfit, when the grader was asked about this answer. */
-  grades?: Grades[];
+  grades?: Grade[];
 }
 
 async function answerTestRequests(strategy: OutfitStrategy, personalChecks: PersonalCheck[]): Promise<TestedAnswer[]> {
@@ -64,15 +64,15 @@ const gradeAnswers = (answers: TestedAnswer[], style: PersonalStyle): Promise<Te
     return { ...answer, grades };
   });
 
-/** Counted like any other problem, so that the baseline shows when the grader starts to turn down more. */
-function countTurnedDown(answers: TestedAnswer[]): CheckCount[] {
+/** Counted like any other problem, so that the baseline shows when the grader starts to complain more. */
+function countComplaints(answers: TestedAnswer[]): CheckCount[] {
   const grades = answers.flatMap(answer => answer.grades ?? []);
   if (grades.length === 0) return [];
-  return QUESTION_NAMES.map(([question, name]) => ({
+  return COMPLAINT_NAMES.map(([complaint, name]) => ({
     problem: `${name}, says the grader`,
     mustNeverHappen: false,
     checked: grades.length,
-    failed: grades.filter(grade => grade[question].verdict === 'fail').length,
+    failed: grades.filter(grade => isLikely(complaint, grade)).length,
   }));
 }
 
@@ -91,7 +91,7 @@ function describeAnswer({ prompt, failure, set, context, grades }: TestedAnswer)
       tips,
       hairTip,
       problems: problems[index],
-      critiques: grades ? describeFailedGrades(grades[index]) : [],
+      critiques: grades ? describeComplaints(grades[index]) : [],
     })),
   };
 }
@@ -117,7 +117,7 @@ async function main() {
     model: OUTFIT_GENERATORS[strategy].model,
     ranAt,
     dollars: dollarsSpent(),
-    counts: [...countProblems(tested), ...countTurnedDown(tested)],
+    counts: [...countProblems(tested), ...countComplaints(tested)],
     answers: tested.map(describeAnswer),
   };
   const baselineFile = path.join(folder, 'baseline.json');
