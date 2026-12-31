@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" stroke-linecap="round" stroke-linejoin="round">
+<defs><marker id="arrowhead" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 Z" fill="#c2185b"/></marker></defs>
+<path d="M137 -5 V34 C135 46 118 50 102 54 L-5 28 V58 L104 90 C110 96 112 104 112 112 C112 135 118 150 118 168 C118 190 104 205 100 235 L98 305 H202 L200 235 C196 205 182 190 182 168 C182 150 188 135 188 112 C188 104 190 96 196 90 L305 58 V28 L198 54 C182 50 165 46 163 34 V-5 Z" fill="#dcdcdc" stroke="#222" stroke-width="2"/>
+<path d="M150 60 V100" fill="none" stroke="#222" stroke-width="1.2" opacity=".5"/>
+<path d="M106 124 L196 48 Q210 48 216 60 C218 110 208 176 200 214 Q160 236 124 224 C116 190 108 156 106 124 Z" fill="#fbf3e4" stroke="#222" stroke-width="2"/>
+<path d="M201 200 Q160 222 121 210" fill="none" stroke="#222" stroke-width="1.4"/>
+<path d="M190 78 Q186 140 176 200 M160 96 Q158 150 150 206" fill="none" stroke="#222" stroke-width="1" opacity=".6"/>
+<path d="M196 48 C200 38 210 38 218 48 L216 62 Q206 54 196 48 Z" fill="#f6c48b" stroke="#222" stroke-width="2"/>
+<path d="M106 124 L104 104 Q98 116 101 146 L110 156 Z" fill="#a9c8ee" stroke="#222" stroke-width="2"/>
+<path d="M226 74 C254 56 244 14 214 24" fill="none" stroke="#fff" stroke-width="8"/>
+<path d="M226 74 C254 56 244 14 214 24" fill="none" stroke="#c2185b" stroke-width="3.5" marker-end="url(#arrowhead)"/>
+<path d="M88 158 C66 152 66 122 90 116" fill="none" stroke="#fff" stroke-width="8"/>
+<path d="M88 158 C66 152 66 122 90 116" fill="none" stroke="#c2185b" stroke-width="3.5" marker-end="url(#arrowhead)"/>
+<text x="292" y="96" text-anchor="end" font-family="Inter, sans-serif" font-size="13" fill="#222" stroke="#f5f5f5" stroke-width="4" paint-order="stroke">over the</text>
+<text x="292" y="112" text-anchor="end" font-family="Inter, sans-serif" font-size="13" fill="#222" stroke="#f5f5f5" stroke-width="4" paint-order="stroke">shoulder</text>
+<text x="8" y="186" text-anchor="start" font-family="Inter, sans-serif" font-size="13" fill="#222" stroke="#f5f5f5" stroke-width="4" paint-order="stroke">under</text>
+<text x="8" y="202" text-anchor="start" font-family="Inter, sans-serif" font-size="13" fill="#222" stroke="#f5f5f5" stroke-width="4" paint-order="stroke">the arm</text>
+</svg>

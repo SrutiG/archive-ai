@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" stroke-linecap="round" stroke-linejoin="round">
+<defs><marker id="arrowhead" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 Z" fill="#c2185b"/></marker></defs>
+<path d="M104 50 C84 60 84 110 92 180 L104 206 L126 150 Z" fill="#e9dfcc" stroke="#222" stroke-width="2"/>
+<path d="M137 -5 V34 C135 46 118 50 102 54 L-5 28 V58 L104 90 C110 96 112 104 112 112 C112 135 118 150 118 168 C118 190 104 205 100 235 L98 305 H202 L200 235 C196 205 182 190 182 168 C182 150 188 135 188 112 C188 104 190 96 196 90 L305 58 V28 L198 54 C182 50 165 46 163 34 V-5 Z" fill="#dcdcdc" stroke="#222" stroke-width="2"/>
+<path d="M140 58 Q128 57 116 60 M160 58 Q172 57 184 60" fill="none" stroke="#222" stroke-width="1.2" opacity=".5"/>
+<path d="M189 104 C176 118 148 138 112 174 L128 194 C158 168 180 152 188 146 Z" fill="#a9c8ee" stroke="#222" stroke-width="2"/>
+<path d="M120 166 L136 187" fill="none" stroke="#222" stroke-width="1.4"/>
+<path d="M98 52 Q110 42 126 50 C146 82 172 116 192 176 L168 188 C150 140 122 96 98 52 Z" fill="#f6c48b" stroke="#222" stroke-width="2"/>
+<path d="M164 178 L188 166" fill="none" stroke="#222" stroke-width="1.4"/>
+<path d="M64 72 C62 118 82 146 112 144" fill="none" stroke="#fff" stroke-width="8"/>
+<path d="M64 72 C62 118 82 146 112 144" fill="none" stroke="#c2185b" stroke-width="3.5" marker-end="url(#arrowhead)"/>
+<path d="M238 104 C240 138 226 154 200 154" fill="none" stroke="#fff" stroke-width="8"/>
+<path d="M238 104 C240 138 226 154 200 154" fill="none" stroke="#c2185b" stroke-width="3.5" marker-end="url(#arrowhead)"/>
+</svg>

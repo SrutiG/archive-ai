@@ -73,6 +73,50 @@ describe('OutfitsPage', () => {
     await screen.findByText('Sharp and simple.');
   });
 
+  describe('an idea that needs drawn steps', () => {
+    const how = 'as a strapless top.';
+    const stylingSuggestions = ['Silk Blouse: as a strapless top. Keep your arms out of the sleeves.', 'Roll up the hems.'];
+    const showWith = async (guide: string) => {
+      const outfit = { ...OUTFIT, stylingSuggestions, worn: [{ itemId: '1', how, guide }] };
+      const saved = { ...outfit, id: 's1', itemIds: ['1'], itemTitles: ['Silk Blouse'], createdAt: '2026-01-01T00:00:00Z' };
+      stubServer({ ...baseReplies(), 'POST /api/outfits/generate': { body: { ...GENERATED, outfits: [outfit] } }, 'GET /api/outfits/saved': { body: [saved] } });
+      renderPage();
+    };
+    const openAndCloseGuide = async () => {
+      // One link, under the suggestion about the shirt
+      const link = await screen.findByRole('button', { name: /See how to do it/ });
+      expect(link.closest('li')?.textContent).toContain('Silk Blouse');
+      await userEvent.click(link);
+      const guide = within(screen.getByRole('dialog', { name: 'Shirt as a strapless top' }));
+      guide.getByRole('heading', { name: '1. Wrap it around you' });
+      guide.getByRole('heading', { name: 'If the sleeves do not reach' });
+      expect(guide.getAllByRole('img')).toHaveLength(6);
+      await userEvent.click(guide.getByRole('button', { name: 'Close' }));
+      expect(screen.queryByRole('dialog', { name: 'Shirt as a strapless top' })).toBeNull();
+    };
+
+    it('has a guide in a new outfit', async () => {
+      await showWith('strapless-shirt');
+      await generate();
+      await openAndCloseGuide();
+    });
+
+    it('has a guide in a saved outfit, which stays open behind it', async () => {
+      await showWith('strapless-shirt');
+      await openSaved();
+      await userEvent.click(within(await screen.findByRole('article')).getByRole('button'));
+      await openAndCloseGuide();
+      screen.getByRole('dialog', { name: 'Saved outfit' });
+    });
+
+    it('has no link to a guide that this version of the page does not know', async () => {
+      await showWith('from-a-newer-server');
+      await generate();
+      await screen.findByText('Roll up the hems.');
+      expect(screen.queryByRole('button', { name: /See how to do it/ })).toBeNull();
+    });
+  });
+
   it('says when the clothes are not warm enough for the weather, also after clearing is undone', async () => {
     const warning = 'These may not keep you warm in this weather.';
     stubServer({ ...baseReplies(), 'POST /api/outfits/generate': { body: { ...GENERATED, warning } } });

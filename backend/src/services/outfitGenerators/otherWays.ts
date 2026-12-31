@@ -17,17 +17,6 @@ export const OTHER_WAYS: OtherWay[] = [
   ...SKIRT_AND_PANTS_WAYS,
   ...SCARF_AND_BELT_WAYS,
   {
-    name: 'a scarf as a headscarf',
-    how: 'as a headscarf, knotted at the nape, with no hat',
-    steps:
-      'Fold it into a triangle, lay the long edge along your hairline and tie the two ends behind your head, over the third. Folded into a band instead, it is a headband.',
-    boldness: 'bold',
-    seenAs: /headscarf|nape/i,
-    from: 33,
-    to: 80,
-    suits: item => isScarf(item) && item.warmth !== 'warm' && reaches(item, 70),
-  },
-  {
     name: 'a scarf thrown behind like a cape',
     how: 'over the coat, across the front of the neck with both ends thrown behind like a cape, and a turtleneck under the coat',
     boldness: 'balanced',
@@ -105,9 +94,10 @@ export const OTHER_WAYS: OtherWay[] = [
     name: 'a sweater diagonally across the body',
     how: 'diagonally across the body over a slim top, with the sleeves knotted at the hip',
     steps:
-      'Hold the sweater flat against your chest, slanted, with its neck at one shoulder and its hem at the opposite hip. Take the upper sleeve over that shoulder and down your back, take the other sleeve around your waist, and knot them at the hip.',
+      'Keep your arms out of the sleeves. Fold the neck behind the sweater and lay it across your back, with one top corner on a shoulder and the other under the opposite arm. Bring both sleeves to the front, tie them once, and slide the knot down toward your hip.',
     boldness: 'bold',
     seenAs: /diagonal/i,
+    guide: 'sweater-across',
     from: 33,
     to: 65,
     suits: item => isKnit(item) && item.layering !== 'under' && !isSheer(item) && !hasShape(item, 'cropped'),
@@ -197,9 +187,10 @@ export const OTHER_WAYS: OtherWay[] = [
     name: 'a sweater as a band around the waist',
     how: 'folded into a flat, wide band around the waist and tied behind, like a cummerbund, over the closed coat',
     steps:
-      'Lay it flat, fold the bottom and the neck to the middle until it is a band as wide as your hand, put it on your stomach and knot the sleeves behind you.',
+      'Lay it flat and fold the neck, then the bottom, behind it until it is a band as wide as your hand. Put it on your stomach with the smooth side out and knot the sleeves behind you.',
     boldness: 'surprise',
     seenAs: /cummerbund|(wide|flat),? (\w+ )?band/i,
+    guide: 'sweater-band',
     from: 33,
     to: 65,
     suits: item => isKnit(item) && !isRoomy(item) && !isSheer(item) && !hasShape(item, 'cropped'),

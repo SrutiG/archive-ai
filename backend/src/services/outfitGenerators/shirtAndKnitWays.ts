@@ -36,6 +36,7 @@ export const SHIRT_WAYS: OtherWay[] = [
       'Keep your arms out of the sleeves. Wrap the shirt around you under your arms, button it down the front and fold the collar in. Bring each sleeve straight around from its own side to the front and tie them in a tight bow over the top button. The bow holds it up, so check that it stays when you raise your arms.',
     boldness: 'surprise',
     seenAs: /bow (in|at the) front|button.*strapless|strapless.*button/i,
+    guide: 'strapless-shirt',
     from: 70,
     suits: item => isLongShirt(item) && !isSheer(item),
   },

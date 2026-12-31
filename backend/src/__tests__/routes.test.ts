@@ -298,6 +298,33 @@ describe('outfits', () => {
     expect(saved).toMatchObject({ prompt: 'Dinner', ...advice });
   });
 
+  it('says which guide shows how to wear a piece of a new outfit', async () => {
+    process.env.OPENAI_API_KEY = 'test';
+    const shirt = await addItem('White Shirt', 'Tops');
+    await call('put', `/api/items/${shirt.id}`).send({ subCategory: 'Button-Ups', silhouettes: '["long-sleeve","hip-length"]' });
+    await addItem('Black Skirt', 'Bottoms');
+    await addItem('Sandals', 'Shoes');
+    const numberOf = (await db.getItemsByUser(user.id)).findIndex(({ id }) => id === shirt.id) + 1;
+    const worn = [{ item: numberOf, how: 'As a strapless top, with the sleeves tied in a bow in front' }];
+    queueAIResponse({ outfits: [{ items: [1, 2, 3], worn, reason: 'Bare shoulders.', tips: [] }] });
+
+    const [outfit] = (await call('post', '/api/outfits/generate').send({ prompt: 'Dinner' })).body.outfits;
+    expect(outfit.worn).toEqual([{ itemId: shirt.id, how: worn[0].how, guide: 'strapless-shirt' }]);
+  });
+
+  it('says which guide shows how to wear a piece of a saved outfit', async () => {
+    const scarf = await addItem('Silk Scarf', 'Accessories');
+    await call('put', `/api/items/${scarf.id}`).send({ subCategory: 'Scarf', warmth: 'lightweight' });
+    const tee = await addItem('Black Tee', 'Tops');
+    const worn = [scarf, tee].map(({ id }) => ({ itemId: id, how: 'As a headscarf, knotted at the nape' }));
+    await call('post', '/api/outfits/save').send({ itemIds: [scarf.id, tee.id], worn });
+
+    const guides = async () => (await call('get', '/api/outfits/saved')).body[0].worn.map(({ guide }: { guide?: string }) => guide);
+    expect(await guides()).toEqual(['headscarf', undefined]);
+    await call('delete', `/api/items/${scarf.id}`);
+    expect(await guides()).toEqual([undefined, undefined]);
+  });
+
   it('adds a reason to a like that is already saved', async () => {
     const tee = await addItem('Black Tee', 'Tops');
     const liked = (await call('post', '/api/outfits/feedback').send({ itemIds: [tee.id], type: 'like' })).body;

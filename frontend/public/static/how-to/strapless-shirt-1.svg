@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" stroke-linecap="round" stroke-linejoin="round">
+<defs><marker id="arrowhead" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 Z" fill="#c2185b"/></marker></defs>
+<path d="M92 104 H208 L236 250 Q150 268 64 250 Z" fill="#efefef" stroke="#222" stroke-width="2"/>
+<path d="M98 104 C70 104 52 112 40 122 L22 246 Q50 258 88 254 Z" fill="#efefef" stroke="#222" stroke-width="2"/>
+<g transform="matrix(-1 0 0 1 300 0)">
+<path d="M98 104 C70 104 52 112 40 122 L22 246 Q50 258 88 254 Z" fill="#efefef" stroke="#222" stroke-width="2"/>
+</g>
+<circle cx="254" cy="140" r="2.6" fill="#fff" stroke="#222" stroke-width="1.4"/>
+<circle cx="257" cy="166" r="2.6" fill="#fff" stroke="#222" stroke-width="1.4"/>
+<circle cx="261" cy="192" r="2.6" fill="#fff" stroke="#222" stroke-width="1.4"/>
+<circle cx="264" cy="218" r="2.6" fill="#fff" stroke="#222" stroke-width="1.4"/>
+<circle cx="267" cy="240" r="2.6" fill="#fff" stroke="#222" stroke-width="1.4"/>
+<path d="M44 124 L30 247" fill="none" stroke="#222" stroke-width="1.2"/>
+<path d="M137 -5 V34 C135 46 118 50 102 54 L-5 28 V58 L104 90 C110 96 112 104 112 112 C112 135 118 150 118 168 C118 190 104 205 100 235 L98 305 H202 L200 235 C196 205 182 190 182 168 C182 150 188 135 188 112 C188 104 190 96 196 90 L305 58 V28 L198 54 C182 50 165 46 163 34 V-5 Z" fill="#dcdcdc" stroke="#222" stroke-width="2"/>
+<path d="M140 58 Q128 57 116 60 M160 58 Q172 57 184 60" fill="none" stroke="#222" stroke-width="1.2" opacity=".5"/>
+<path d="M108 107 C92 108 80 122 76 146 L64 226 L88 230 L99 160 C101 140 107 128 108 107 Z" fill="#f6c48b" stroke="#222" stroke-width="2"/>
+<path d="M66 213 L90 217" fill="none" stroke="#222" stroke-width="1.4"/>
+<g transform="matrix(-1 0 0 1 300 0)">
+<path d="M108 107 C92 108 80 122 76 146 L64 226 L88 230 L99 160 C101 140 107 128 108 107 Z" fill="#a9c8ee" stroke="#222" stroke-width="2"/>
+<path d="M66 213 L90 217" fill="none" stroke="#222" stroke-width="1.4"/>
+</g>
+<path d="M34 270 Q80 296 128 276" fill="none" stroke="#fff" stroke-width="8"/>
+<path d="M34 270 Q80 296 128 276" fill="none" stroke="#c2185b" stroke-width="3.5" marker-end="url(#arrowhead)"/>
+<path d="M266 270 Q220 296 172 276" fill="none" stroke="#fff" stroke-width="8"/>
+<path d="M266 270 Q220 296 172 276" fill="none" stroke="#c2185b" stroke-width="3.5" marker-end="url(#arrowhead)"/>
+</svg>

@@ -1,4 +1,4 @@
-import type { SeenOutfit, WardrobeItem, WornPiece } from '../../domain';
+import type { HowToGuide, SeenOutfit, WardrobeItem, WornPiece } from '../../domain';
 import { suitsHeat } from '../../domain/hotWeather';
 import { canBeWornTogether, layersPieceWornAlone } from '../../domain/outfitChecks';
 import { readFahrenheit } from '../../domain/requestedTemperature';
@@ -103,9 +103,20 @@ export function nameWaysSeenLately(occasion: Occasion): string[] {
   return [...new Set(seenLately.map(({ name }) => name))];
 }
 
+const findWay = ({ how, item }: { how: string; item: WardrobeItem }): OtherWay | undefined =>
+  OTHER_WAYS.find(way => way.seenAs.test(how) && way.suits(item));
+
+/** Looked up each time and not stored, so that outfits from before a guide was drawn have it too. */
+export function addGuides(worn: WornPiece[], items: WardrobeItem[]): Array<WornPiece & { guide?: HowToGuide }> {
+  return worn.map(piece => {
+    const item = items.find(({ id }) => id === piece.itemId);
+    return { ...piece, guide: item && findWay({ how: piece.how, item })?.guide };
+  });
+}
+
 /** What to do with each piece, followed by the steps when it is an idea that needs them. */
 export function explainWorn(pieces: Array<{ how: string; item: WardrobeItem }>): string[] {
-  const all = pieces.map(({ how, item }) => OTHER_WAYS.find(way => way.seenAs.test(how) && way.suits(item))?.steps);
+  const all = pieces.map(piece => findWay(piece)?.steps);
   return pieces.map(({ how, item }, index) => {
     const steps = all[index];
     // Two belts or cardigans can share an idea

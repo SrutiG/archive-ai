@@ -9,6 +9,7 @@ import { describeOutfitComfort } from '../utils/outfitComfort';
 import { findOutfitPieces } from '../utils/outfitPieces';
 import type { PendingAction } from './GeneratedOutfitList';
 import StockPhotoImage from './StockPhotoImage';
+import StylingSuggestions from './StylingSuggestions';
 
 interface GeneratedOutfitCardProps {
   outfit: GeneratedOutfit;
@@ -93,7 +94,7 @@ function describeLike(isSaving: boolean, isKept: boolean): string {
   return isKept ? 'Liked and saved' : 'Like and save';
 }
 
-const StylistAdvice: React.FC<{ outfit: GeneratedOutfit }> = ({ outfit: { justification, stylingSuggestions, hairTip } }) => (
+const StylistAdvice: React.FC<{ outfit: GeneratedOutfit }> = ({ outfit: { justification, stylingSuggestions, worn, hairTip } }) => (
   <div className="GeneratedOutfitCard__advice">
     {justification && (
       <section>
@@ -101,16 +102,7 @@ const StylistAdvice: React.FC<{ outfit: GeneratedOutfit }> = ({ outfit: { justif
         <p>{justification}</p>
       </section>
     )}
-    {stylingSuggestions.length > 0 && (
-      <section>
-        <h4 className="ds-label">Styling suggestions</h4>
-        <ul>
-          {stylingSuggestions.map(suggestion => (
-            <li key={suggestion}>{suggestion}</li>
-          ))}
-        </ul>
-      </section>
-    )}
+    {stylingSuggestions.length > 0 && <StylingSuggestions suggestions={stylingSuggestions} worn={worn} />}
     {hairTip && (
       <section>
         <h4 className="ds-label">Hair</h4>

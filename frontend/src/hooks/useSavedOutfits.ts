@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDelete, apiGet } from '../utils/api';
 import { readJson } from '../utils/readJson';
 import { reportFailure } from '../utils/errorReports';
+import type { WornPiece } from './useGeneratedOutfits';
 
 export interface SavedOutfit {
   id: string;
@@ -14,6 +15,7 @@ export interface SavedOutfit {
   notes?: string;
   justification?: string;
   stylingSuggestions?: string[];
+  worn?: WornPiece[];
   hairTip?: string;
   /** The picture of the outfit, if the user has visualized it. */
   pictureUrl?: string;

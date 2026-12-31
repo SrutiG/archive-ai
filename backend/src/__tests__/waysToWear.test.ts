@@ -221,7 +221,7 @@ describe('picking other ways to wear the pieces someone owns', () => {
     it.each([
       ['Wear it as a halter top with the sleeves knotted behind your neck', shirt, /behind your neck, tight enough/],
       ['Tie the sleeves around your hips so it hangs open over the pants', shirt, /^Shirt: [^.]*$/],
-      ['Wear it diagonally, over one shoulder and under one arm', sweater, /slanted/],
+      ['Wear it diagonally, over one shoulder and under one arm', sweater, /lay it across your back/],
       ['Wear it over your shoulders on top of the hoodie', sweater, /^Sweater: [^.]*$/],
       ['Tie it as a sash in place of a belt', scarf, /band as wide as your hand/],
     ])('are not those of a similar idea: "%s"', (how, piece, expected) => {
