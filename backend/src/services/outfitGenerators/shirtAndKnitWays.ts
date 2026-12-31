@@ -3,7 +3,7 @@ import {
   type OtherWay, TO_THE_HIP_OR_LONGER, hasShape, isButtonCardigan, isButtonShirt, isCardigan, isKnit, isLongShirt, isLoose, isRoomy, isSheer, isSlimTop,
   isTurtleneck, standsOutFrom,
 } from './pieceKinds';
-import { AS_A_SKIRT, BACK_TO_FRONT, ONE_ARM } from './seenAs';
+import { AS_A_HOOD, AS_A_SKIRT, BACK_TO_FRONT, ONE_ARM } from './seenAs';
 
 const isWholeSweater = (item: WardrobeItem): boolean => isKnit(item) && !isCardigan(item) && !isSheer(item) && !hasShape(item, 'cropped');
 
@@ -122,7 +122,7 @@ export const KNIT_WAYS: OtherWay[] = [
     steps:
       'Pull the turtleneck over your head only until it frames your face. Lift the front of the sweater up over your head, so that the whole body falls down your back over the coat. Tie the sleeves loosely under your chin.',
     boldness: 'bold',
-    seenAs: /\bhood\b/i,
+    seenAs: AS_A_HOOD,
     to: 40,
     suits: item => isTurtleneck(item) && isWholeSweater(item) && item.warmth === 'warm',
   },
