@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" stroke-linecap="round" stroke-linejoin="round">
+<defs><marker id="arrowhead" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+<path d="M0 0 L10 5 L0 10 Z" fill="#c2185b"/></marker></defs>
+<path d="M124 214 C110 232 104 262 116 280 C126 292 174 292 184 280 C196 262 190 232 176 214 Z" fill="#8a8378" stroke="#222" stroke-width="2"/>
+<path d="M118 -5 C118 14 125 30 124 48 C116 70 110 84 112 104 C115 140 132 168 133 194 C133 208 124 222 119 240 C115 258 122 276 150 276 C178 276 185 258 181 240 C176 222 167 208 167 194 C168 168 185 140 188 104 C190 84 184 70 176 48 C175 30 182 14 182 -5 Z" fill="#dcdcdc" stroke="#222" stroke-width="2"/>
+<path d="M136 268 Q134 273 137 276 M147 270 V276 M158 269 Q159 273 158 276 M168 266 Q170 270 168 274" fill="none" stroke="#222" stroke-width="1.2" opacity=".5"/>
+<path d="M166 219 Q150 209.5 134 192" fill="none" stroke="#222" stroke-width="12"/>
+<path d="M166 219 Q150 209.5 134 192" fill="none" stroke="#f6c48b" stroke-width="8"/>
+<path d="M134 219 Q150 209.5 166 192" fill="none" stroke="#222" stroke-width="12"/>
+<path d="M134 219 Q150 209.5 166 192" fill="none" stroke="#a9c8ee" stroke-width="8"/>
+<path d="M170 172 Q150 163.0 123 146" fill="none" stroke="#222" stroke-width="12"/>
+<path d="M170 172 Q150 163.0 123 146" fill="none" stroke="#f6c48b" stroke-width="8"/>
+<path d="M130 172 Q150 163.0 177 146" fill="none" stroke="#222" stroke-width="12"/>
+<path d="M130 172 Q150 163.0 177 146" fill="none" stroke="#a9c8ee" stroke-width="8"/>
+<path d="M181 126 Q150 117.0 113 100" fill="none" stroke="#222" stroke-width="12"/>
+<path d="M181 126 Q150 117.0 113 100" fill="none" stroke="#f6c48b" stroke-width="8"/>
+<path d="M119 126 Q150 117.0 187 100" fill="none" stroke="#222" stroke-width="12"/>
+<path d="M119 126 Q150 117.0 187 100" fill="none" stroke="#a9c8ee" stroke-width="8"/>
+<path d="M185 82 Q150 74.0 121 58" fill="none" stroke="#222" stroke-width="12"/>
+<path d="M185 82 Q150 74.0 121 58" fill="none" stroke="#f6c48b" stroke-width="8"/>
+<path d="M115 82 Q150 74.0 179 58" fill="none" stroke="#222" stroke-width="12"/>
+<path d="M115 82 Q150 74.0 179 58" fill="none" stroke="#a9c8ee" stroke-width="8"/>
+<path d="M121 226 Q150 212 179 226 L181 241 Q150 227 119 241 Z" fill="#4a4a4a" stroke="#222" stroke-width="2"/>
+<path d="M113 252 Q150 238 187 252 L189 267 Q150 253 111 267 Z" fill="#4a4a4a" stroke="#222" stroke-width="2"/>
+<path d="M190 144 C212 138 214 124 194 120" fill="none" stroke="#fff" stroke-width="8"/>
+<path d="M190 144 C212 138 214 124 194 120" fill="none" stroke="#c2185b" stroke-width="3.5" marker-end="url(#arrowhead)"/>
+<path d="M110 144 C88 138 86 124 106 120" fill="none" stroke="#fff" stroke-width="8"/>
+<path d="M110 144 C88 138 86 124 106 120" fill="none" stroke="#c2185b" stroke-width="3.5" marker-end="url(#arrowhead)"/>
+<path d="M198 98 C220 92 220 76 192 74" fill="none" stroke="#fff" stroke-width="8"/>
+<path d="M198 98 C220 92 220 76 192 74" fill="none" stroke="#c2185b" stroke-width="3.5" marker-end="url(#arrowhead)"/>
+<path d="M102 98 C80 92 80 76 108 74" fill="none" stroke="#fff" stroke-width="8"/>
+<path d="M102 98 C80 92 80 76 108 74" fill="none" stroke="#c2185b" stroke-width="3.5" marker-end="url(#arrowhead)"/>
+</svg>

@@ -244,4 +244,54 @@ export const HOW_TO_GUIDES: Partial<Record<string, HowToGuide>> = {
       WARDROBE_CONSULTANT,
     ],
   },
+  'laced-sandals': {
+    title: 'Sandals laced up the leg',
+    intro: 'You need flat sandals with straps, and about three meters of ribbon for each one. Satin ribbon about as wide as your finger looks best, and craft or fabric stores sell it by the meter.',
+    blue: 'one end of the ribbon',
+    orange: 'the other end',
+    steps: [
+      {
+        title: 'Run it under the straps',
+        text: 'Put the sandal on. Slide the ribbon under the front straps and pull it through until both ends are the same length.',
+        view: FRONT,
+        drawing: 'The ribbon runs under the straps of the sandal and comes out on both sides, with ends of the same length',
+      },
+      {
+        title: 'Cross it over your ankle',
+        text: 'Cross the ends on the front of your ankle. Take them around, cross them behind it and bring them forward again. This first turn holds the rest, so pull it snug.',
+        view: FRONT,
+        drawing: 'The ends cross on the front of the ankle and go around behind it',
+      },
+      {
+        title: 'Keep crossing up your leg',
+        text: 'Cross them in front, then behind, a little higher each time. Three more crossings in front reach your knee. Leave the same gap between them.',
+        view: FRONT,
+        drawing: 'The ends cross on the front of the leg three more times, and go around behind it each time',
+      },
+      {
+        title: 'Tie it just below the knee',
+        text: 'Cross the ends behind your leg once more, where it gets narrower below the knee. Bring them to the front and tie a double knot or a bow.',
+        view: FRONT,
+        drawing: 'The ends are tied in a bow on the front of the leg, just below the knee',
+      },
+    ],
+    tips: [
+      {
+        title: 'To keep it from sliding',
+        paragraphs: [
+          'Tie it above the widest part of your calf, so that it cannot slip down over it. You should still get one finger under the ribbon.',
+          'If it slides anyway, stop at the ankle: wrap the ends around it a few times and tie them there.',
+        ],
+      },
+      {
+        title: 'Try it with string first',
+        paragraphs: ['Lace one sandal with string or yarn and measure what you used. Add a hand for the bow before you buy the ribbon.'],
+      },
+    ],
+    sourcesIntro: CHECKED_AGAINST,
+    sources: [
+      { name: 'The Sorry Girls', url: 'https://www.thesorrygirls.com/fashion/diy-gladiator-boho-pom-pom-sandals' },
+      { name: 'Ego', url: 'https://ego.co.uk/blog/?p=19775' },
+    ],
+  },
 };
