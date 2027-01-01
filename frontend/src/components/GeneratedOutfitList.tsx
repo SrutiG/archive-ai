@@ -1,8 +1,9 @@
 import React from 'react';
 import type { WardrobeItem } from '../App';
+import { Button } from '../design-system';
 import type { GeneratedOutfit } from '../hooks/useGeneratedOutfits';
 import type { FeedbackType } from '../hooks/useOutfitFeedback';
-import { useOutfitPictures } from '../hooks/useOutfitPictures';
+import type { useOutfitPictures } from '../hooks/useOutfitPictures';
 import { findOutfitPieces } from '../utils/outfitPieces';
 import DislikedOutfit from './DislikedOutfit';
 import GeneratedOutfitCard from './GeneratedOutfitCard';
@@ -30,6 +31,9 @@ interface GeneratedOutfitListProps {
   /** Opens the question about what works or what was off. */
   onExplain: (index: number, type: FeedbackType) => void;
   onUndoLike: (index: number) => void;
+  /** Opens the window to change its pieces. */
+  onChange: (index: number) => void;
+  pictures: ReturnType<typeof useOutfitPictures>;
   onUndoDislike: (index: number, dislikeId: string) => void;
   /** The dislike that was saved just now. */
   newDislikeId?: string;
@@ -46,21 +50,9 @@ function idsToDraw(outfit: GeneratedOutfit, items: WardrobeItem[]): string[] | u
 }
 
 /** A set of outfits, and their pictures. */
-const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
-  outfits,
-  items,
-  pending,
-  failure,
-  explainedFeedback,
-  onLike,
-  onExplain,
-  onUndoLike,
-  onUndoDislike,
-  newDislikeId,
-  renderItemUpdates,
-  apiUrl,
-}) => {
-  const pictures = useOutfitPictures();
+const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = props => {
+  const { outfits, items, pictures, pending, failure, explainedFeedback, newDislikeId, renderItemUpdates, apiUrl } = props;
+  const { onLike, onExplain, onUndoLike, onUndoDislike, onChange } = props;
   const undrawn = outfits
     .filter(({ dislikeId }) => !dislikeId)
     .map(outfit => idsToDraw(outfit, items))
@@ -109,6 +101,7 @@ const GeneratedOutfitList: React.FC<GeneratedOutfitListProps> = ({
       onLike={() => onLike(index)}
       onExplain={type => onExplain(index, type)}
       onUndo={() => onUndoLike(index)}
+      changeButton={idsToDraw(outfit, items) && <Button variant="secondary" onClick={() => onChange(index)}>Change it</Button>}
       apiUrl={apiUrl}
       picture={renderPicture(outfit)}
     />

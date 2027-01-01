@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import './ReadyOutfits.css';
 import type { WardrobeItem } from '../App';
+import { useOutfitPictures } from '../hooks/useOutfitPictures';
 import { useReadyOutfits } from '../hooks/useReadyOutfits';
 import type { SavedOutfit } from '../hooks/useSavedOutfits';
 import type { OutfitPlan } from '../utils/outfitPlan';
@@ -21,6 +22,7 @@ interface ReadyOutfitsProps {
 /** Saved outfits that fit how the user feels today, for when there is no time to make new ones. */
 const ReadyOutfits: React.FC<ReadyOutfitsProps> = ({ plan, outfits, items, onDelete, apiUrl }) => {
   const { ready, temperatureLabel } = useReadyOutfits(plan, outfits, items);
+  const pictures = useOutfitPictures();
   const [isOpen, setIsOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -42,7 +44,18 @@ const ReadyOutfits: React.FC<ReadyOutfitsProps> = ({ plan, outfits, items, onDel
           ))}
         </div>
       )}
-      {opened && <SavedOutfitDialog {...opened} onDelete={onDelete} onClose={() => setOpenId(null)} apiUrl={apiUrl} />}
+      {opened && (
+        <SavedOutfitDialog
+          {...opened}
+          key={openId}
+          items={items}
+          pictures={pictures}
+          onDelete={onDelete}
+          onChanged={setOpenId}
+          onClose={() => setOpenId(null)}
+          apiUrl={apiUrl}
+        />
+      )}
     </section>
   );
 };

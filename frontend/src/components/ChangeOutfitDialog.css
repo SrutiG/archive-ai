@@ -1,0 +1,75 @@
+.ChangeOutfitDialog {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.ChangeOutfitDialog__picture {
+  position: sticky;
+  top: 0;
+  flex: 0 0 min(320px, 40%);
+}
+
+.ChangeOutfitDialog__picture img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+
+.ChangeOutfitDialog__pieces {
+  flex: 1;
+  min-width: 0;
+}
+
+.ChangeOutfitDialog__pieces > ul {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.ChangeOutfitDialog__pieces > ul > li {
+  border-bottom: 1px solid var(--color-border-secondary);
+}
+
+.ChangeOutfitDialog__actions {
+  align-items: center;
+}
+
+.ChangeOutfitDialog__status {
+  flex: 1 1 16rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.ChangeOutfitDialog__status p {
+  margin: 0;
+}
+
+.ChangeOutfitDialog__status p + p {
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 640px) {
+  .ChangeOutfitDialog {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Small enough to keep the pieces in view under it */
+  .ChangeOutfitDialog__picture {
+    position: static;
+    flex: none;
+    width: 55%;
+    margin-inline: auto;
+  }
+
+  .ChangeOutfitDialog__status {
+    flex-basis: 100%;
+  }
+
+  /* So that they fit next to each other */
+  .ChangeOutfitDialog__actions .ds-button {
+    padding-inline: 0.75rem;
+  }
+}

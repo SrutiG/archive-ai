@@ -1,0 +1,49 @@
+.PieceLine {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  font-size: 0.875rem;
+}
+
+.PieceLine img {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: cover;
+}
+
+.PieceLine__title {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.PieceLine__title small {
+  display: block;
+  color: var(--color-text-secondary);
+}
+
+.PieceLine--off img {
+  opacity: 0.35;
+}
+
+.PieceLine--off .PieceLine__title {
+  color: var(--color-text-secondary);
+}
+
+.PieceLine button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #000;
+  font: inherit;
+  letter-spacing: normal;
+  text-decoration: underline;
+  text-transform: none;
+  text-underline-offset: 0.25rem;
+  cursor: pointer;
+}

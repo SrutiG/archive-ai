@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import SavedOutfitDialog from '../components/SavedOutfitDialog';
+import { useOutfitPictures } from '../hooks/useOutfitPictures';
 import ServerData from '../components/ServerData';
 import VisualizeOutfit from '../components/VisualizeOutfit';
 import { stubServer, wardrobeItem } from './fakeServer';
@@ -70,9 +71,19 @@ describe('VisualizeOutfit', () => {
       { title: 'Silk Blouse', item: wardrobeItem('1', 'Silk Blouse', 'Tops'), isDeleted: false },
       { title: 'Lost Hat', isDeleted: true },
     ];
-    render(<SavedOutfitDialog outfit={outfit} pieces={pieces} onDelete={vi.fn()} onClose={vi.fn()} apiUrl="http://api.test" />, {
-      wrapper: ServerData,
-    });
+    const Dialog = () => (
+      <SavedOutfitDialog
+        outfit={outfit}
+        pieces={pieces}
+        items={[]}
+        pictures={useOutfitPictures()}
+        onDelete={vi.fn()}
+        onChanged={vi.fn()}
+        onClose={vi.fn()}
+        apiUrl="http://api.test"
+      />
+    );
+    render(<Dialog />, { wrapper: ServerData });
 
     expect(screen.queryByRole('button', { name: 'Visualize' })).toBeNull();
     screen.getByRole('button', { name: 'Delete' });

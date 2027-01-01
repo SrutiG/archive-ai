@@ -853,7 +853,8 @@ describe('OutfitsPage', () => {
 
       await screen.findByRole('button', { name: 'Liked and saved' });
       const posted = fetchMock.mock.calls.filter(([, options]) => options?.method === 'POST').map(([url]) => new URL(url).pathname);
-      expect(posted).toEqual(['/api/outfits/generate', '/api/outfits/save']);
+      // It had no picture, so one is drawn. There is no second like
+      expect(posted).toEqual(['/api/outfits/generate', '/api/outfits/save', '/api/outfits/picture']);
     });
 
     it('folds a disliked outfit to a line that says so, and brings it back on Undo', async () => {

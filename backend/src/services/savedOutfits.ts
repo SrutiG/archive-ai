@@ -5,6 +5,7 @@ import { parseStringList, parseText } from '../shared/formFields';
 import { RequestError } from '../shared/requestError';
 import { computeMetricsFromWardrobeItems } from '../styleMetrics';
 import type { StyleMetrics } from '../styleMetricsTypes';
+import { findOriginalPieces, getNotes } from './changedOutfits';
 import { createReferenceRefresher, requireOutfitItems, type ItemReferences } from './outfitItems';
 import { addGuides } from './outfitGenerators';
 import { createPictureFinder } from './outfitPictures';
@@ -18,6 +19,8 @@ interface OutfitToSave extends ItemReferences {
   worn?: unknown;
   hairTip?: unknown;
   styleMetrics?: StyleMetrics;
+  /** The items of the outfit that the user changed into this one. What the stylist said about it then comes from there. */
+  changedFrom?: unknown;
 }
 
 interface ListedOutfit extends SavedOutfit {
@@ -50,6 +53,7 @@ async function findDeletedPieces(userId: string, outfits: SavedOutfit[]): Promis
 
 export async function saveOutfit(userId: string, request: OutfitToSave): Promise<SavedOutfit> {
   const items = requireOutfitItems(await db.getItemsByUser(userId), request, 'save an outfit');
+  const original = await findOriginalPieces(userId, request.changedFrom);
   const { styleMetrics } = request;
 
   const outfit: SavedOutfit = {
@@ -59,17 +63,21 @@ export async function saveOutfit(userId: string, request: OutfitToSave): Promise
     createdAt: new Date().toISOString(),
     prompt: request.prompt || undefined,
     notes: request.notes || undefined,
-    justification: parseText(request.justification) || undefined,
-    stylingSuggestions: parseStringList(request.stylingSuggestions),
-    worn: parseWornPieces(request.worn),
-    hairTip: parseText(request.hairTip) || undefined,
+    ...(original.length > 0 ? await getNotes(userId, items, original) : parseNotes(request)),
     styleMetrics:
       styleMetrics && typeof styleMetrics === 'object' ? styleMetrics : computeMetricsFromWardrobeItems(items),
     saved: true,
   };
   await db.insertSavedOutfit(userId, outfit);
-  return outfit;
+  return { ...outfit, worn: outfit.worn && addGuides(outfit.worn, items) };
 }
+
+const parseNotes = ({ justification, stylingSuggestions, worn, hairTip }: OutfitToSave): db.StylistNotes => ({
+  justification: parseText(justification) || undefined,
+  stylingSuggestions: parseStringList(stylingSuggestions),
+  worn: parseWornPieces(worn),
+  hairTip: parseText(hairTip) || undefined,
+});
 
 function parseWornPieces(value: unknown): WornPiece[] {
   const pieces: Partial<Record<keyof WornPiece, unknown>>[] = Array.isArray(value) ? value.filter(Boolean) : [];

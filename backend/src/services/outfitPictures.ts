@@ -12,10 +12,12 @@ import {
   type WardrobeItem,
 } from '../domain';
 import { bodyOutline } from '../domain/bodyOutline';
+import { changedPicturePrompt, compareOutfits, type PieceChanges } from '../domain/changedOutfit';
 import { canBeDrawn, describeSources, inFixedOrder, outfitPicturePrompt, type OutfitToDraw } from '../domain/outfitPicture';
 import { getAppVersion } from '../shared/appVersion';
 import { log } from '../shared/log';
 import { RequestError } from '../shared/requestError';
+import { findOriginalPieces, getNotes } from './changedOutfits';
 import { requireOutfitItems } from './outfitItems';
 import { countOutfitPicture, getPicturesLeft } from './paidCallQuota';
 import { loadPhoto } from './photoLoading';
@@ -31,13 +33,21 @@ interface PictureRequest {
   itemIds?: unknown;
   /** Pays for a new picture even if there is one, because the items, the person or the styling suggestions changed since. */
   redraw?: unknown;
+  /** The items of the outfit that the user changed into this one. Its picture is then changed too, and not drawn anew. */
+  changedFrom?: unknown;
+}
+
+/** A picture that only needs some of its pieces changed. */
+interface PictureToChange {
+  imageUrl: string;
+  changes: PieceChanges;
 }
 
 /** Pictures being drawn now, so that asking twice at once pays once. */
 const beingDrawn = new Map<string, Promise<OutfitPicture>>();
 
 /** The picture of an outfit on a mannequin, or on the user if they chose that. Draws it the first time, and answers with the saved one after that. */
-export async function getOutfitPicture(userId: string, { itemIds, redraw }: PictureRequest) {
+export async function getOutfitPicture(userId: string, { itemIds, redraw, changedFrom }: PictureRequest) {
   const items = requireOutfitItems(await db.getItemsByUser(userId), { itemIds }, 'visualize an outfit');
   const pieces = [...new Set(items)];
   if (pieces.length > MAX_PIECES) {
@@ -46,16 +56,18 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw }: Pict
 
   const profile = await getUserProfile(userId);
   const ownPhotos = await getPhotosToDrawOn(userId, profile);
-  const outfit: OutfitToDraw = {
-    pieces,
+  const wearer: Wearer = {
     body: bodyInPicture(profile),
     // Their own photos show it
     hair: ownPhotos ? undefined : describeHair(profile),
     ownPhotos,
-    ...(await db.getStylistNotes(userId, idsOf(pieces))),
   };
+  const original = await findOriginalPieces(userId, changedFrom);
+  const outfit: OutfitToDraw = { pieces, ...wearer, ...(await getNotes(userId, pieces, original)) };
   const saved = await db.getOutfitPicture(userId, idsOf(pieces), figureOf(ownPhotos));
-  const picture = saved && redraw !== true ? saved : await drawOnce(userId, outfit);
+  const drawNew = async () =>
+    drawOnce(userId, outfit, redraw === true ? undefined : await findPictureToChange(userId, outfit, original));
+  const picture = saved && redraw !== true ? saved : await drawNew();
 
   const [{ imageUrl }] = await withPhotoLinks([picture as { imageUrl?: string }]);
   if (!imageUrl) {
@@ -67,6 +79,22 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw }: Pict
     isOutdated: piecesDrawn !== describeSources(outfit, photoUrlsOf(pieces.filter(hasWorkingPhoto))),
     drawnFromPhotos: pieces.filter(piece => piece.imageUrl && piecesDrawn.includes(piece.imageUrl)).map(piece => piece.title),
   };
+}
+
+type Wearer = Pick<OutfitToDraw, 'body' | 'hair' | 'ownPhotos'>;
+
+/** The picture of the outfit before the change. None when it no longer shows that outfit as it would be drawn now. */
+async function findPictureToChange(
+  userId: string,
+  outfit: OutfitToDraw,
+  original: WardrobeItem[]
+): Promise<PictureToChange | undefined> {
+  if (original.length === 0) return undefined;
+  const picture = await db.getOutfitPicture(userId, idsOf(original), figureOf(outfit.ownPhotos));
+  const { body, hair, ownPhotos } = outfit;
+  const before: OutfitToDraw = { pieces: original, body, hair, ownPhotos, ...(await db.getStylistNotes(userId, idsOf(original))) };
+  const isCurrent = picture?.piecesDrawn === describeSources(before, photoUrlsOf(original.filter(hasWorkingPhoto)));
+  return picture && isCurrent ? { imageUrl: picture.imageUrl, changes: compareOutfits(original, outfit.pieces) } : undefined;
 }
 
 /** The user's photos, or none when outfits go on the mannequin. Photos of the face alone do not show their body. */
@@ -111,41 +139,84 @@ export async function createPictureFinder(userId: string): Promise<(itemIds: str
 /** The same pieces in any order are the same outfit. */
 export const outfitKey = (itemIds: string[]): string => [...new Set(itemIds)].sort().join(' ');
 
-function drawOnce(userId: string, outfit: OutfitToDraw): Promise<OutfitPicture> {
+function drawOnce(userId: string, outfit: OutfitToDraw, toChange?: PictureToChange): Promise<OutfitPicture> {
   const key = `${userId} ${outfitKey(idsOf(outfit.pieces))}`;
   const inProgress = beingDrawn.get(key);
   if (inProgress) {
     return inProgress;
   }
-  const drawing = draw(userId, outfit).finally(() => beingDrawn.delete(key));
+  const drawing = draw(userId, outfit, toChange).finally(() => beingDrawn.delete(key));
   beingDrawn.set(key, drawing);
   return drawing;
 }
 
-async function draw(userId: string, outfit: OutfitToDraw): Promise<OutfitPicture> {
-  const { pieces, ownPhotos } = outfit;
-  const personOrOutline = ownPhotos ? await loadOwnPhotos(ownPhotos) : await drawOutline(outfit.body);
-  const photos = await loadPhotos(pieces);
-  requireEnoughDetails(pieces.filter(piece => !photos.has(piece)));
+async function draw(userId: string, outfit: OutfitToDraw, toChange?: PictureToChange): Promise<OutfitPicture> {
+  const { prompt, images, photosUsed } = (toChange && (await planChange(outfit, toChange))) ?? (await planDrawing(outfit));
   if (!(await countOutfitPicture(userId))) {
     throw new RequestError(429, "You've used all of today's new pictures. Pictures you already have still open.");
   }
 
-  const withPhotos = [...photos.keys()];
-  const prompt = outfitPicturePrompt(outfit, withPhotos);
-  const bytes = await generatePicture(prompt, OUTFIT_PICTURE, [...photos.values(), ...personOrOutline]);
+  const bytes = await generatePicture(prompt, OUTFIT_PICTURE, images);
   const picture: OutfitPicture = {
     imageUrl: await storePhoto({ bytes, contentType: 'image/webp' }, 'outfit.webp'),
-    piecesDrawn: describeSources(outfit, photoUrlsOf(withPhotos)),
+    piecesDrawn: describeSources(outfit, photoUrlsOf(photosUsed)),
   };
-  await db.insertOutfitPicture(userId, idsOf(pieces), {
+  await db.insertOutfitPicture(userId, idsOf(outfit.pieces), {
     ...picture,
-    drawnOn: figureOf(ownPhotos),
+    drawnOn: figureOf(outfit.ownPhotos),
     prompt,
     model: OUTFIT_PICTURE.model,
     appVersion: getAppVersion(),
   });
   return picture;
+}
+
+/** What to send to have a picture made. */
+interface PicturePlan {
+  prompt: string;
+  /** As `data:` addresses, in the order that the prompt counts them. */
+  images: string[];
+  /** The pieces that the picture copies from their photos. */
+  photosUsed: WardrobeItem[];
+}
+
+async function planDrawing(outfit: OutfitToDraw): Promise<PicturePlan> {
+  const { pieces, ownPhotos, body } = outfit;
+  const personOrOutline = ownPhotos ? await loadOwnPhotos(ownPhotos) : await drawOutline(body);
+  const photos = await loadPhotos(pieces);
+  requireEnoughDetails(pieces.filter(piece => !photos.has(piece)));
+  const withPhotos = [...photos.keys()];
+  return {
+    prompt: outfitPicturePrompt(outfit, withPhotos),
+    images: [...photos.values(), ...personOrOutline],
+    photosUsed: withPhotos,
+  };
+}
+
+/** Nothing when the picture cannot be opened, because the outfit can still be drawn from its pieces. */
+async function planChange(outfit: OutfitToDraw, { imageUrl, changes }: PictureToChange): Promise<PicturePlan | undefined> {
+  const picture = await loadPicture(imageUrl);
+  if (!picture) return undefined;
+  const { added } = changes;
+  const photos = await loadPhotos(added);
+  requireEnoughDetails(added.filter(piece => !photos.has(piece)));
+  const withPhotos = [...photos.keys()];
+  return {
+    prompt: changedPicturePrompt(outfit, changes, withPhotos),
+    images: [picture, ...photos.values()],
+    photosUsed: [...outfit.pieces.filter(piece => !added.includes(piece) && hasWorkingPhoto(piece)), ...withPhotos],
+  };
+}
+
+/** At its full size, because what stays the same is copied from it. */
+async function loadPicture(imageUrl: string): Promise<string | undefined> {
+  try {
+    const bytes = await loadPhoto({ imageUrl });
+    return `data:image/webp;base64,${bytes.toString('base64')}`;
+  } catch (error) {
+    log.warn('Drew a changed outfit without its earlier picture', error);
+    return undefined;
+  }
 }
 
 /** The photos that can be opened, by piece. One at a time, because the server has little memory. */

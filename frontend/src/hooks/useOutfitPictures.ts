@@ -26,7 +26,7 @@ const withNewPicture = (known: OutfitPictures, itemIds: string[], imageUrl: stri
   remaining: Math.max(0, known.remaining - 1),
 });
 
-/** The pictures of outfits that are already made, and a way to make more. Only `draw` costs money. */
+/** The pictures of outfits that are already made, and ways to make more. Only `draw` and `drawIfMissing` cost money. */
 export function useOutfitPictures() {
   const queryClient = useQueryClient();
   const { data } = useQuery({
@@ -36,10 +36,10 @@ export function useOutfitPictures() {
   const [beingDrawn, setBeingDrawn] = useState<string[]>([]);
   const [failures, setFailures] = useState<Record<string, string>>({});
 
-  const drawOne = async (itemIds: string[]) => {
+  const drawOne = async (itemIds: string[], changedFrom?: string[]) => {
     const key = outfitKey(itemIds);
     try {
-      const { imageUrl } = await requestPicture(itemIds, false);
+      const { imageUrl } = await requestPicture({ itemIds, redraw: false, changedFrom });
       if (queryClient.getQueryData(OUTFIT_PICTURES)) {
         // Not loaded again, because new links would make the browser download every picture again
         queryClient.setQueryData<OutfitPictures>(OUTFIT_PICTURES, known => known && withNewPicture(known, itemIds, imageUrl));
@@ -55,26 +55,30 @@ export function useOutfitPictures() {
     }
   };
 
-  const draw = async (outfits: string[][]) => {
+  /** `changedFrom` is the outfit that the user changed into these. */
+  const draw = async (outfits: string[][], changedFrom?: string[]) => {
     const keys = outfits.map(outfitKey);
     setBeingDrawn(current => [...current, ...keys]);
     setFailures(current => Object.fromEntries(Object.entries(current).filter(([key]) => !keys.includes(key))));
-    await inTurns(outfits, drawOne, DRAWN_AT_ONCE);
+    await inTurns(outfits, itemIds => drawOne(itemIds, changedFrom), DRAWN_AT_ONCE);
   };
 
-  return {
-    remaining: data?.remaining,
-    isOnMe: data?.figure === 'me',
-    draw,
-    find: (itemIds: string[]) => {
-      const key = outfitKey(itemIds);
-      return {
-        imageUrl: data?.pictures.find(picture => outfitKey(picture.itemIds) === key)?.imageUrl,
-        isBeingDrawn: beingDrawn.includes(key),
-        failure: failures[key],
-      };
-    },
+  const find = (itemIds: string[]) => {
+    const key = outfitKey(itemIds);
+    return {
+      imageUrl: data?.pictures.find(picture => outfitKey(picture.itemIds) === key)?.imageUrl,
+      isBeingDrawn: beingDrawn.includes(key),
+      failure: failures[key],
+    };
   };
+
+  /** For an outfit that was saved just now, so that every saved outfit has a picture. */
+  const drawIfMissing = async (itemIds: string[], changedFrom?: string[]) => {
+    const { imageUrl, isBeingDrawn } = find(itemIds);
+    if (!imageUrl && !isBeingDrawn && data?.remaining !== 0) await draw([itemIds], changedFrom);
+  };
+
+  return { remaining: data?.remaining, isOnMe: data?.figure === 'me', draw, drawIfMissing, find };
 }
 
 export type OutfitPictureState = ReturnType<ReturnType<typeof useOutfitPictures>['find']>;

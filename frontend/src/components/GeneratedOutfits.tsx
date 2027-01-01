@@ -3,11 +3,14 @@ import type { WardrobeItem } from '../App';
 import { useBringIntoView } from '../hooks/useBringIntoView';
 import type { useGeneratedOutfits } from '../hooks/useGeneratedOutfits';
 import type { FeedbackType } from '../hooks/useOutfitFeedback';
+import { useOutfitKeeping } from '../hooks/useOutfitKeeping';
+import { useOutfitPictures } from '../hooks/useOutfitPictures';
 import { useOutfitRatings } from '../hooks/useOutfitRatings';
 import { answerComfort } from '../utils/answerComfort';
-import { findOutfitPieces } from '../utils/outfitPieces';
+import { findOutfitPieces, ownedItems } from '../utils/outfitPieces';
 import { isWorn } from '../utils/questionFit';
 import { changeItem } from '../utils/saveItem';
+import ChangeOutfitDialog from './ChangeOutfitDialog';
 import FeedbackHistory from './FeedbackHistory';
 import FeedbackModal from './FeedbackModal';
 import GeneratedOutfitList, { type ActionFailure, type PendingAction } from './GeneratedOutfitList';
@@ -72,14 +75,10 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
   /** The outfit that the user is saying more about. */
   const [explaining, setExplaining] = useState<{ index: number; type: FeedbackType } | null>(null);
   const [newDislikeId, setNewDislikeId] = useState<string>();
+  const pictures = useOutfitPictures();
+  const runLike = (index: number, work: () => Promise<void>) => run({ index, name: 'like' }, work);
+  const { changing, setChanging, keep, keepChanged } = useOutfitKeeping({ outfits, items, ratings, runLike, pictures });
   const section = useBringIntoView(setsMade);
-
-  const handleLike = (index: number) => run({ index, name: 'like' }, () => ratings.like(index));
-
-  const handleUndoLike = (index: number) => run({ index, name: 'undo' }, () => ratings.undoLike(index));
-
-  const handleUndoDislike = (index: number, dislikeId: string) =>
-    run({ index, name: 'undo' }, () => ratings.removeFeedback(dislikeId));
 
   const handleExplain = async (text: string, uncomfortable?: UncomfortableAnswer) => {
     if (!explaining) return;
@@ -118,10 +117,12 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
             pending={pending}
             failure={failure}
             explainedFeedback={ratings.history.filter(entry => entry.feedback).map(({ id }) => id)}
-            onLike={handleLike}
+            onLike={keep}
             onExplain={(index, type) => setExplaining({ index, type })}
-            onUndoLike={handleUndoLike}
-            onUndoDislike={handleUndoDislike}
+            onUndoLike={index => run({ index, name: 'undo' }, () => ratings.undoLike(index))}
+            onUndoDislike={(index, dislikeId) => run({ index, name: 'undo' }, () => ratings.removeFeedback(dislikeId))}
+            onChange={setChanging}
+            pictures={pictures}
             newDislikeId={newDislikeId}
             renderItemUpdates={renderItemUpdates}
             apiUrl={apiUrl}
@@ -129,6 +130,16 @@ const GeneratedOutfits: React.FC<GeneratedOutfitsProps> = props => {
         </div>
       )}
       {children}
+
+      {changing !== null && (
+        <ChangeOutfitDialog
+          original={ownedItems(findOutfitPieces({ itemIds: [], itemTitles: outfits[changing].items }, items))}
+          {...{ items, pictures, apiUrl }}
+          saveLabel="Like and save"
+          onSave={itemIds => keepChanged(changing, itemIds)}
+          onClose={() => setChanging(null)}
+        />
+      )}
 
       <FeedbackModal
         isOpen={explaining !== null}
