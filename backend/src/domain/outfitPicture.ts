@@ -4,6 +4,7 @@ import { hemPosition, isLegwear, isLongTop, isTooShortToTuck } from './hemPositi
 import { readLayerOrder } from './layerOrder';
 import type { WornPiece } from './outfit';
 import { describePersonInPicture, type OwnPhoto } from './ownPhoto';
+import type { Figure } from './userProfile';
 import type { WardrobeItem } from './wardrobeItem';
 
 export interface OutfitPicture {
@@ -16,6 +17,8 @@ export interface OutfitPicture {
 /** What a picture has to show. */
 export interface OutfitToDraw {
   pieces: WardrobeItem[];
+  /** Who wears it. */
+  figure: Figure;
   body: BodyInPicture;
   /** From `describeHair`. The mannequin has none without it. */
   hair?: string;

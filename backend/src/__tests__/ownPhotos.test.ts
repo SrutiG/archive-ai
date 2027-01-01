@@ -160,6 +160,22 @@ it('stays on the mannequin without a full-length photo, or until the person choo
   expect((await call('get', '/api/outfits/pictures')).body.figure).toBe('mannequin');
 });
 
+it('sends nothing about the person for the plain mannequin, and keeps its pictures apart', async () => {
+  await call('post', '/api/user/profile').send({ height: 62, hairColor: 'Black' });
+  await addPhoto('full-length');
+  const likeThem = await visualize();
+  await showOn('plain-mannequin');
+  const plain = await visualize(true);
+
+  const { prompt } = fakeGenerateImage.mock.calls[1][0];
+  expect(prompt).toContain('no face or hair');
+  expect(prompt).not.toMatch(/5 feet|black hair|the person who will wear this/i);
+  expect(plain.isOutdated).toBe(false);
+  expect((await call('get', '/api/outfits/pictures')).body.figure).toBe('plain-mannequin');
+  await showOn('mannequin');
+  expect((await visualize()).imageUrl).toBe(likeThem.imageUrl);
+});
+
 it('shows the picture of the chosen figure, or the other one as out of date, and pays for neither', async () => {
   const onMannequin = await visualize();
   await addPhoto('full-length');
