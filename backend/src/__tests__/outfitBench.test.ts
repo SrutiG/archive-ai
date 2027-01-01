@@ -215,6 +215,7 @@ describe('checks for the weather', () => {
     expect(withTip('Leave the coat open to show the blouse.', 30)).toContain(problem);
     expect(withTip('Leave the coat open to show the blouse.', 40)).not.toContain(problem);
     expect(withTip('Wear the necklace under the coat at the open neckline.', 30)).not.toContain(problem);
+    expect(withTip('Keep the coat open indoors to show the blouse.', 30)).not.toContain(problem);
   });
 
   it('keeps layers out of the rain that their notes say are not for it', () => {

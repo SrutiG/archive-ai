@@ -427,6 +427,18 @@ describe('style rules', () => {
     });
   });
 
+  it('leaves out tips to wear the coat open when it freezes', async () => {
+    const tips = ['Leave the coat open to show the tee.', 'Keep the coat open indoors.', 'Roll the hem.'];
+    const showTips = async (fahrenheit: number) => {
+      const outfit = { items: [TEE, JEANS, BOOTS], reason: 'It works.', tips: tips.map(tip => ({ about: [JEANS], tip })) };
+      queueAIResponse({ fahrenheit, outfits: [outfit] });
+      queueAIResponse({ fahrenheit, outfits: [] });
+      return (await OUTFIT_GENERATORS.stylist.makeOutfits({ ...EMPTY_BRIEF, wardrobe: WARDROBE })).outfits[0].tips;
+    };
+    expect(await showTips(32)).toEqual(tips.slice(1));
+    expect(await showTips(40)).toEqual(tips);
+  });
+
   it('allows one item of a group that may not be combined', async () => {
     const styleRules = [rule('Never two tops', [['tee', 'blouse'], ['tee', 'blouse']])];
     const styled = await styleWith({ styleRules }, [TEE, BLOUSE, JEANS, BOOTS], [DRESS, TEE, HEELS]);
