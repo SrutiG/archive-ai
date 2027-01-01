@@ -1,7 +1,9 @@
 import type { WardrobeItem } from '../App';
 import type { GeneratedOutfit } from '../hooks/useGeneratedOutfits';
+import type { SavedOutfit } from '../hooks/useSavedOutfits';
 import { apiDelete, apiPost } from './api';
 import { findOutfitItems } from './findOutfitItems';
+import { requireSuccess } from './requireSuccess';
 
 /** Returns the id of the saved outfit. */
 export async function saveOutfit(outfit: GeneratedOutfit, items: WardrobeItem[], prompt?: string): Promise<string> {
@@ -19,6 +21,19 @@ export async function saveOutfit(outfit: GeneratedOutfit, items: WardrobeItem[],
     throw new Error(saved.error || 'Failed to save outfit');
   }
   return saved.id;
+}
+
+interface OutfitChange {
+  itemIds: string[];
+  /** The items of the outfit that the user started from. */
+  changedFrom: string[];
+  prompt?: string;
+}
+
+/** The server keeps what the stylist said about the original, as far as it still holds. */
+export async function saveChangedOutfit(change: OutfitChange): Promise<SavedOutfit> {
+  const response = await requireSuccess(apiPost('/api/outfits/save', change), 'Failed to save outfit');
+  return response.json();
 }
 
 export async function deleteOutfit(id: string): Promise<void> {

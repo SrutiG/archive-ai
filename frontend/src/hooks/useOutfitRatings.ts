@@ -1,6 +1,6 @@
 import type { WardrobeItem } from '../App';
 import { findOutfitItems } from '../utils/findOutfitItems';
-import { deleteOutfit, saveOutfit } from '../utils/saveOutfit';
+import { deleteOutfit, saveChangedOutfit, saveOutfit } from '../utils/saveOutfit';
 import type { GeneratedOutfit, useGeneratedOutfits } from './useGeneratedOutfits';
 import { useOutfitFeedback } from './useOutfitFeedback';
 
@@ -37,6 +37,19 @@ export function useOutfitRatings({ generated, items, onSavedChange }: OutfitRati
     }
   };
 
+  /** Saves the outfit with other pieces, and shows it in place of the one that the user started from. */
+  const saveChange = async (index: number, itemIds: string[]) => {
+    const changedFrom = findOutfitItems(outfits[index].items, items).itemIds;
+    const saved = await saveChangedOutfit({ itemIds, changedFrom, prompt });
+    const { itemTitles, justification = '', stylingSuggestions = [], worn, hairTip } = saved;
+    mark(index, { items: itemTitles, justification, stylingSuggestions, worn, hairTip, saved: true, savedId: saved.id, likeId: undefined });
+    onSavedChange();
+    return { itemIds: saved.itemIds, itemTitles, changedFrom };
+  };
+
+  const likeChange = async (index: number, { itemIds, itemTitles }: { itemIds: string[]; itemTitles: string[] }) =>
+    mark(index, { likeId: await send({ itemIds, itemTitles, type: 'like', prompt }) });
+
   /** Returns the id of the dislike. */
   const dislike = async (index: number, reason?: string): Promise<string> => {
     const dislikeId = await send({ ...findOutfitItems(outfits[index].items, items), type: 'dislike', feedback: reason, prompt });
@@ -59,5 +72,5 @@ export function useOutfitRatings({ generated, items, onSavedChange }: OutfitRati
     if (likeId) await removeFeedback(likeId);
   };
 
-  return { history, like, dislike, explain, undoLike, removeFeedback };
+  return { history, like, saveChange, likeChange, dislike, explain, undoLike, removeFeedback };
 }

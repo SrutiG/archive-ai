@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { WardrobeItem } from '../App';
+import { useOutfitPictures } from '../hooks/useOutfitPictures';
 import { useSavedOutfitFilter, type SortedOutfit } from '../hooks/useSavedOutfitFilter';
 import type { SavedOutfit } from '../hooks/useSavedOutfits';
 import CategoryRow from './CategoryRow';
@@ -18,6 +19,7 @@ interface SavedOutfitListProps {
 /** A row for each level of dressiness, or a grid of the one that the user chose. A few outfits are only a grid. */
 const SavedOutfitList: React.FC<SavedOutfitListProps> = ({ outfits, remove, items, apiUrl }) => {
   const saved = useSavedOutfitFilter(outfits, items);
+  const pictures = useOutfitPictures();
   const [openId, setOpenId] = useState<string | null>(null);
   const { hasFilters, filter, changeFilter, shown, dressinessCounts } = saved;
   const opened = shown.find(({ outfit }) => outfit.id === openId);
@@ -64,9 +66,13 @@ const SavedOutfitList: React.FC<SavedOutfitListProps> = ({ outfits, remove, item
       )}
       {opened && (
         <SavedOutfitDialog
+          key={opened.outfit.id}
           outfit={opened.outfit}
           pieces={opened.pieces}
+          items={items}
+          pictures={pictures}
           onDelete={remove}
+          onChanged={setOpenId}
           onClose={() => setOpenId(null)}
           apiUrl={apiUrl}
         />

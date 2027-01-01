@@ -58,3 +58,43 @@ test('generates an outfit and saves it', async ({ page }) => {
   await page.getByRole('region', { name: 'Saved outfits' }).getByRole('button').click();
   await expect(dialog).toContainText('Navy Wool Trousers (deleted)');
 });
+
+test('changes an outfit before and after it is saved', async ({ page }) => {
+  await signIn(page, uniqueName('Outfit changer'));
+  await addItem(page, 'White Linen Shirt', 'Tops');
+  await addItem(page, 'Navy Wool Trousers', 'Bottoms');
+  await addItem(page, 'Brown Leather Loafers', 'Shoes');
+  await page.getByRole('link', { name: 'Outfits' }).click();
+  await page.getByRole('button', { name: 'Make 5 outfits' }).click();
+  await expect(page.getByText('Light on top and darker below.')).toBeVisible();
+
+  // Not before, because the stand-in for the AI picks the first three items
+  await page.getByRole('link', { name: 'Wardrobe' }).click();
+  await waitForWardrobe(page);
+  await addItem(page, 'Black Ankle Boots', 'Shoes');
+  await page.getByRole('link', { name: 'Outfits' }).click();
+
+  await page.getByRole('button', { name: 'Change it' }).click();
+  const change = page.getByRole('dialog', { name: 'Change this outfit' });
+  await change.getByRole('button', { name: 'Swap Brown Leather Loafers' }).click();
+  await change.getByRole('button', { name: 'Black Ankle Boots', exact: true }).click();
+  await change.getByRole('button', { name: 'Update picture' }).click();
+  await expect(change).toContainText('The picture shows your changes.');
+  await change.getByRole('button', { name: 'Like and save' }).click();
+  await expect(page.getByRole('button', { name: 'Liked and saved' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Saved (1)' }).click();
+  const savedOutfits = page.getByRole('region', { name: 'Saved outfits' }).getByRole('article');
+  await savedOutfits.getByRole('button').click();
+  const saved = page.getByRole('dialog', { name: 'Saved outfit' });
+  await expect(saved).toContainText('Black Ankle Boots');
+  await saved.getByRole('button', { name: 'Change it' }).click();
+  await change.getByRole('button', { name: 'Take off White Linen Shirt' }).click();
+  await change.getByRole('button', { name: 'Save as a new outfit' }).click();
+
+  await expect(saved).not.toContainText('White Linen Shirt');
+  await saved.getByRole('button', { name: 'Close' }).click();
+  await expect(savedOutfits).toHaveCount(2);
+  // The second one was drawn because it was saved without a picture
+  await expect(savedOutfits.getByRole('img', { name: 'The outfit, drawn by AI' })).toHaveCount(2);
+});

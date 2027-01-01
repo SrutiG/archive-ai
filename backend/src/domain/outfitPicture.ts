@@ -135,16 +135,20 @@ function longTopNote(item: WardrobeItem, outfit: OutfitToDraw): string | undefin
   );
 }
 
+/** A piece with what the picture would get wrong about it. `photoNumber` is the input image that shows it, if one does. */
+export function describeDrawnPiece(item: WardrobeItem, outfit: OutfitToDraw, photoNumber?: number): string {
+  // The words are left out for these: "combat boots" put laces on boots whose photo showed none
+  const piece = photoNumber ? `- ${item.title} (${typeOf(item)}): the item in input image ${photoNumber}.` : describePiece(item);
+  return [piece, ...notesOn(item, outfit), backToFrontNote(item, outfit), sleevesNote(item, outfit), longTopNote(item, outfit)].filter(Boolean).join(' ');
+}
+
 /** `withPhotos` are the pieces whose photos are sent along, in the order they are sent. The user's own photos or the outline of the body go after them. */
 export function outfitPicturePrompt(outfit: OutfitToDraw, withPhotos: WardrobeItem[]): string {
   const { pieces, body, ownPhotos } = outfit;
   const hairstyle = hairstyleOf(outfit);
-  // The words are left out for these: "combat boots" put laces on boots whose photo showed none
   const describe = (item: WardrobeItem) => {
-    const photoNumber = withPhotos.indexOf(item) + 1;
-    const piece =
-      photoNumber > 0 ? `- ${item.title} (${typeOf(item)}): the item in input image ${photoNumber}.` : describePiece(item);
-    return [piece, ...notesOn(item, outfit), backToFrontNote(item, outfit), sleevesNote(item, outfit), longTopNote(item, outfit)].filter(Boolean).join(' ');
+    const place = withPhotos.indexOf(item);
+    return describeDrawnPiece(item, outfit, place < 0 ? undefined : place + 1);
   };
   const photoRules =
     withPhotos.length > 0

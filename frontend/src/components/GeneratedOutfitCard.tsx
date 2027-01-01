@@ -22,6 +22,8 @@ interface GeneratedOutfitCardProps {
   onLike: () => void;
   onExplain: (type: FeedbackType) => void;
   onUndo: () => void;
+  /** Opens the window to change its pieces. Missing when one has left the wardrobe. */
+  changeButton?: React.ReactNode;
   apiUrl: string;
   /** The space for the outfit's picture. Missing when a piece has left the wardrobe, because then it cannot be drawn. */
   picture?: React.ReactNode;
@@ -37,6 +39,7 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
   onLike,
   onExplain,
   onUndo,
+  changeButton,
   apiUrl,
   picture,
 }) => {
@@ -68,6 +71,7 @@ const GeneratedOutfitCard: React.FC<GeneratedOutfitCardProps> = ({
           <Button variant={isKept ? 'primary' : 'secondary'} onClick={onLike} disabled={isBusy || isKept}>
             {describeLike(pendingAction === 'like', isKept)}
           </Button>
+          {changeButton}
           {!isKept && (
             <Button variant="secondary" onClick={() => onExplain('dislike')} disabled={isBusy}>
               Dislike
