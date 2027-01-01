@@ -5,6 +5,7 @@ import type {
 import { COATS, findWarmthNeeded, isFreezing } from '../../domain/coldWeather';
 import { HAT_TYPES } from '../../domain/hats';
 import { HOT } from '../../domain/hotWeather';
+import { findLikedShoes } from '../../domain/likedShoes';
 import type { HairDetails } from '../../domain/hair';
 import { hidesPantsUnderIt, isTooShortToTuck } from '../../domain/hemPosition';
 import { readFahrenheit } from '../../domain/requestedTemperature';
@@ -147,6 +148,16 @@ function describeWarmthNeeded({ prompt, wardrobe }: OutfitBrief): string {
   ]);
 }
 
+/** Only sent when they have liked shoes with something. The shoes were wrong in 14 of 144 graded outfits with a new pair, and in 1 of 58 with a liked one. */
+const SHOE_INSTRUCTIONS = [
+  'Choose the shoes after the bottom or dress, for how the two look together. "liked with shoes" lists the shoes that the person liked with that piece, and its notes may name others.',
+  '- An outfit with such a piece usually takes its shoes from there, a different pair each time where there are several. Any other pair is as slim or as chunky, and as sporty or as dressy, as one that they liked with it.',
+  // With one saved outfit, the same pair would otherwise fill the set
+  '- Never choose a piece because it has such a list. A piece without one is just as good: nobody has said anything about its shoes yet. Go by the width and hem of its legs or skirt, and by pieces of the same shape that have a list.',
+  '- The same shoes go with the same piece in one outfit of the set at most, if others suit it and the weather.',
+  '- The weather, the plan, comfort and their rules come first, and the shoes are not what makes an outfit bold.',
+];
+
 const HAIR_INSTRUCTIONS = [
   '"hairstyle" is the name of one style from "Hairstyles" below. No two outfits of the set have the same one, unless there are too few. Mix the kinds across the set: braids, buns, ponytails or puffs, half up and worn down.',
   '"hairTip" tells the person how to do that style and why it goes with this outfit, in two short sentences. The first says what to do with their hands, ties and pins, so that someone who finds their hair hard to manage can follow it. The person sees the name of the style in front of it. The second names one thing in this outfit that the style really changes, such as earrings, a neckline or a detail at the back that shows, or a hood, collar or scarf that stays clear of hair. Check "items" first: earrings only if they are listed and not under earmuffs, a collar or hood only if the piece has one. Only a style that gathers all the hair keeps it off a hood, collar or scarf. Never say that hair balances, echoes or complements something. No tip in "tips" is about hair.',
@@ -171,9 +182,11 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
   const numberById = new Map(request.wardrobe.map((item, index) => [item.id, index + 1]));
   const toNumbers = (itemIds: string[]) =>
     itemIds.flatMap(id => numberById.get(id) ?? []).join(', ');
+  const likedShoes = findLikedShoes(request.wardrobe, request);
+  const nameLikedShoes = ({ id }: WardrobeItem) => toNumbers((likedShoes.get(id) ?? []).map(shoes => shoes.id));
 
   const sections = [
-    section('Wardrobe', request.wardrobe.map((item, index) => `${index + 1}. ${describeItem(item)}`)),
+    section('Wardrobe', request.wardrobe.map((item, index) => `${index + 1}. ${describeItem(item, nameLikedShoes(item))}`)),
     section('Style, in their own words', request.stylePreferences ? [request.stylePreferences] : []),
     section('What they usually like, unless the request says otherwise', request.tastePicks),
     section('Their rules, to follow whenever they apply', request.styleRules.map(rule => describeRule(rule, toNumbers))),
@@ -195,6 +208,7 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
     describeHeat(request.prompt),
     ...describeHair(request.hair),
     describeCaps(request),
+    section('Shoes', likedShoes.size > 0 ? SHOE_INSTRUCTIONS : []),
     LAST_CHECK,
   ];
   return [
@@ -308,7 +322,7 @@ function describeLength(item: WardrobeItem): string | undefined {
   return hidesPantsUnderIt(item) ? 'hides pants under it' : undefined;
 }
 
-function describeItem(item: WardrobeItem): string {
+function describeItem(item: WardrobeItem, likedShoes: string): string {
   const kind = item.subCategory && item.subCategory !== 'Other' ? item.subCategory : item.category;
   const details: Array<[string, string[] | string | undefined]> = [
     ['colors', item.colors],
@@ -329,6 +343,7 @@ function describeItem(item: WardrobeItem): string {
     ['comfortable', item.comfort && COMFORT_MEANINGS[item.comfort]],
     ['bothers them', item.discomforts],
     ['wear it only', describeWhenWearable(item)],
+    ['liked with shoes', likedShoes],
     ['notes', item.description?.replace(/\s+/g, ' ')],
   ];
   const written = details.filter(([, value]) => value && value.length > 0);
