@@ -17,6 +17,7 @@ const SILK_SCARF = item('Silk Scarf', 'Accessories', { subCategory: 'Scarf', fab
 const WOOL_SCARF = item('Wool Scarf', 'Accessories', { subCategory: 'Scarf', fabrics: ['wool'], warmth: 'warm' });
 const SWEATSHIRT = item('Sweatshirt', 'Tops', { subCategory: 'Sweaters', fit: 'relaxed', silhouettes: ['crew-neck', 'long-sleeve'] });
 const TANK = item('Tank', 'Tops', { subCategory: 'Tanks & Camis', fit: 'slim', fabrics: ['synthetic'], silhouettes: ['cropped', 'sleeveless'] });
+const CORSET = item('Corset Tank', 'Tops', { ...TANK, id: 'Corset Tank', title: 'Corset Tank' });
 const SANDALS = item('Sandals', 'Shoes', { subCategory: 'Sandals' });
 const SHORTS = item('Linen Shorts', 'Bottoms', { subCategory: 'Shorts', silhouettes: ['mini'] });
 const SLIM_TEE = item('Baby Tee', 'Tops', { subCategory: 'Tees', fit: 'slim', fabrics: ['synthetic'], silhouettes: ['cropped', 'crew-neck', 'short-sleeve'] });
@@ -31,7 +32,7 @@ describe('ideas for all-day clothes in the cold and the heat', () => {
     ['a hoodie worn only by its hood', [HOODIE, PUFFER], 20],
     ['a cap over a hood', [CAP, HOODIE], 30],
     ['a scarf as a headscarf', [SILK_SCARF, EARMUFFS], 20],
-    ['a tank over a sweatshirt', [TANK, SWEATSHIRT], 30],
+    ['a corset over a sweatshirt', [CORSET, SWEATSHIRT], 30],
     ['a scarf crossed over the chest', [WOOL_SCARF, SWEATSHIRT], 30],
     ['a long skirt as loose pants', [FULL_SKIRT], 95],
     ['sandals laced up the leg', [SANDALS, SHORTS], 95],
@@ -46,7 +47,7 @@ describe('ideas for all-day clothes in the cold and the heat', () => {
 
   it.each([
     ['a heavy hoodie', 'a hoodie worn only by its hood', [{ ...HOODIE, warmth: 'warm' as const }, PUFFER], 20],
-    ['a tank that does not stretch', 'a tank over a sweatshirt', [{ ...TANK, fabrics: ['linen' as const] }, SWEATSHIRT], 30],
+    ['a soft tank', 'a corset over a sweatshirt', [TANK, SWEATSHIRT], 30],
     ['a skirt with a slit', 'a long skirt as loose pants', [{ ...FULL_SKIRT, description: 'With a small slit' }], 95],
     ['a cropped top', 'a hem pulled through the neckline', [SLIM_TEE], 95],
   ])('does not use %s for "%s"', (...[, name, wardrobe, fahrenheit]) => {
