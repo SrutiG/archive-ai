@@ -125,6 +125,7 @@ export async function loadTaste(userId: string): Promise<Taste> {
   return {
     stylePreferences: profile?.stylePreferences,
     tastePicks: describeTastePicks(profile ?? {}),
+    favoriteStyles: profile?.favoriteStyles,
     hair: findHairDetails(profile ?? {}),
     onlyLikesBlack: onlyLikesBlack(profile ?? {}),
     styleRules,

@@ -76,9 +76,10 @@ export const onlyLikesBlack = ({ favoriteColors = [] }: UserProfile): boolean =>
 
 /** The user's picks, a line each. Without the usual boldness, because that is already part of each request. */
 export function describeTastePicks(profile: UserProfile): string[] {
-  const { favoriteStyles, preferredFit, favoriteColors, comfortNeeds, bodyTemperature } = profile;
+  const { favoriteStyles, brands, preferredFit, favoriteColors, comfortNeeds, bodyTemperature } = profile;
   const lines = [
     favoriteStyles?.length && `Styles: ${favoriteStyles.join(', ')}`,
+    brands?.length && `Favorite brands: ${brands.join(', ')}`,
     preferredFit && FIT_MEANINGS[preferredFit] && `Fit: ${FIT_MEANINGS[preferredFit]}`,
     favoriteColors?.length && `Colors they like to wear: ${favoriteColors.join(', ')}`,
     comfortNeeds?.length && `Comfortable for them: ${comfortNeeds.join(', ')}`,

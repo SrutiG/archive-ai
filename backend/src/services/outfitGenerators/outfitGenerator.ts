@@ -23,6 +23,8 @@ export interface OutfitBrief {
   stylePreferences?: string;
   /** What the user picked about their taste, a line each. */
   tastePicks: string[];
+  /** The styles they picked on the profile, also named in `tastePicks`. */
+  favoriteStyles?: string[];
   /** Missing when they have not said what their hair is like, and then outfits have no hair tip. */
   hair?: HairDetails;
   onlyLikesBlack: boolean;

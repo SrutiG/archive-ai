@@ -12,6 +12,7 @@ import { describeHairstyles } from './hairstyles';
 import type { OutfitBrief } from './outfitGenerator';
 import { type IdeaBoldness, readBoldness } from './pieceKinds';
 import { type OutfitPlan, planOutfits } from './outfitPlans';
+import { findPiecesInTheirStyle } from './piecesInTheirStyle';
 import { nameWaysSeenLately, type WayToWear } from './waysToWear';
 
 const MAX_SAVED_EXAMPLES = 15;
@@ -24,7 +25,7 @@ const INSTRUCTIONS = `You are a personal stylist. You make outfits from the clot
 The request decides the weather, the occasion, how formal to be and how bold to be. Take its words literally: "not too casual" rules casual out, and "cool" can describe a look or the weather. If it asks for something unexpected, a basic outfit is a failure. If it asks for something simple, so is a statement piece. If it says nothing, vary the outfits from easy to daring. A temperature "at home" is the weather where the person lives, filled in for them. Dress for it, unless their own words put the plan somewhere else or in another season, and then their words decide.
 
 If the request gives a boldness, every outfit in the set keeps to it, and a person who sees only the clothes can tell which one was asked for. Boldness is in what they see first: the shape, pattern, texture, color and dressiness of the outer layer, the tops, the bottoms and the shoes, and how these are combined. A belt, jewelry, a scarf or a bag worn the usual way does not make an outfit bolder, and neither does a layer that hardly shows. Judge by what this person owns: for someone who wears mostly black, a fitted top, a sweater, wide trousers, a coat and boots in black are a safe outfit, whoever designed them. Layers belong at every boldness.
-- Safe: pieces that anyone would wear together, in colors that clearly go together. Familiar layers, such as a cardigan over a tee, a shirt under a sweater or a blazer over a fine knit. No statement pieces or clashing patterns. The point of interest is a small detail, such as a belt or simple jewelry, or a few that go together if the person likes accessories.
+- Safe: a quiet version of this person's own style, in pairings that are familiar and colors that clearly go together. If they have not said what their style is, pieces that anyone would wear together. Familiar layers, such as a cardigan over a tee, a shirt under a sweater or a blazer over a fine knit. No statement pieces or clashing patterns. The point of interest is a small detail, such as a belt or simple jewelry, or a few that go together if the person likes accessories.
 - Balanced: a safe outfit with one unexpected thing in it: a piece that is clearly dressier, sportier, more colorful or more dramatic than the rest, or one piece worn in a less usual way.
 - Bold: a pairing that people do not expect, seen at first glance. The surprise is in the combination, so it works with the plainest clothes, and a striking piece in a predictable outfit is not enough.
 - Surprise: each outfit is something that the person would not think of, and no two outfits share an idea. There are several ways to get there, so mix them across the set: one very bold idea with quiet pieces around it, a bold idea with a striking piece or two, or two or three milder ideas that add up. It goes further than Bold: at least two outfits of the set change the order or length of the layers, whenever the clothes and the weather allow it and "Ways to wear a piece" leaves outfits open for it. "reason" names the idea, or the milder ones together.
@@ -121,6 +122,18 @@ function describeCaps({ wardrobe, prompt }: OutfitBrief): string {
 const isHatForStyle = ({ subCategory, warmth }: WardrobeItem): boolean =>
   subCategory !== undefined && HAT_TYPES.includes(subCategory) && warmth !== 'warm';
 
+/** Named by code, because the AI fills outfits with the plainest pieces even when it is told to start from their style. */
+function describeTheirStyle({ wardrobe, favoriteStyles }: OutfitBrief, toNumbers: (itemIds: string[]) => string): string {
+  const pieces = findPiecesInTheirStyle(wardrobe, favoriteStyles);
+  if (pieces.length === 0) return '';
+  return section('Clothes and shoes in their style', [
+    `${toNumbers(pieces.map(({ id }) => id))}.`,
+    'Every outfit of the set has at least one of these that suits the weather and the plan, where it is seen, at every boldness. ' +
+    'Choose the rest to go with it, the shoes above all. Use as many different ones across the set as you can. ' +
+    'Leave them out of an outfit only if none would go with what it is built around.',
+  ]);
+}
+
 /** The same count as in the code that checks the answer. "Warm enough" alone gave two hoodies at 38°F. */
 function describeWarmthNeeded({ prompt, wardrobe }: OutfitBrief): string {
   const fahrenheit = readFahrenheit(prompt);
@@ -177,6 +190,7 @@ export function buildStylistMessages(request: OutfitBrief, outfitCount: number, 
     ),
     `# Request\n${request.prompt?.trim() || 'No details given.'}\n\nMake ${outfitCount} outfits.`,
     ...describeWaysToWear(request, toNumbers, withWaysToWear ? outfitCount : 0),
+    describeTheirStyle(request, toNumbers),
     describeWarmthNeeded(request),
     describeHeat(request.prompt),
     ...describeHair(request.hair),
