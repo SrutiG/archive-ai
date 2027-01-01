@@ -1,6 +1,6 @@
 import type { WardrobeFabricOption, WardrobeItem } from '../../domain';
 import {
-  type OtherWay, TO_THE_HIP_OR_LONGER, TO_THE_HIP_OR_SHORTER, hasBeltLoops, hasFabric, hasShape, isCardigan, isDressyShorts, isFullSkirt, isKnit, isRoomy,
+  type OtherWay, TO_THE_HIP_OR_LONGER, TO_THE_HIP_OR_SHORTER, hasBeltLoops, hasFabric, hasShape, isCardigan, isDressyShorts, isFittedTop, isFullSkirt, isKnit, isRoomy,
   isScarf, isSheer, isSilkScarf, isSlimTop, isWarmCoat, reaches,
 } from './pieceKinds';
 
@@ -8,7 +8,8 @@ const STRETCHY: WardrobeFabricOption[] = ['synthetic', 'polyester', 'nylon', 'kn
 
 const isHoodie = (item: WardrobeItem): boolean => /hoodie/i.test(item.title) && hasShape(item, 'hooded');
 const isStretchyTop = (item: WardrobeItem): boolean => isSlimTop(item) && item.layering !== 'under' && !isSheer(item) && hasFabric(item, STRETCHY);
-const isTank = ({ subCategory }: WardrobeItem): boolean => subCategory === 'Tanks & Camis';
+/** A tank is too tight and too soft to hold in a heavy sweatshirt. */
+const isCorset = (item: WardrobeItem): boolean => isFittedTop(item) && !isSheer(item) && /\b(corset|bustier)\b/i.test(item.title);
 const isWholeKnit = (item: WardrobeItem): boolean => isKnit(item) && !isCardigan(item) && !isSheer(item);
 const isBaseballCap = ({ subCategory }: WardrobeItem): boolean => subCategory === 'Baseball Cap';
 const isShortBottom = (item: WardrobeItem): boolean => item.category === 'Bottoms' && hasShape(item, 'mini', 'mid-thigh');
@@ -49,14 +50,14 @@ export const COLD_AND_HEAT_WAYS: OtherWay[] = [
     goesWith: ({ subCategory }) => subCategory === 'Earmuffs',
   },
   {
-    name: 'a tank over a sweatshirt',
-    how: 'over the loose sweatshirt or sweater, so that it pulls it in like a corset and the sleeves and hem puff out',
-    steps: 'Put the sweatshirt on first and the tank over it. Pull the hem and the sleeves of the sweatshirt out a little, so that they puff around the tank.',
+    name: 'a corset over a sweatshirt',
+    how: 'over the loose sweatshirt or sweater, so that it pulls it in and the sleeves and hem puff out',
+    steps: 'Put the sweatshirt on first and the corset over it. Pull the hem and the sleeves of the sweatshirt out a little, so that they puff around the corset.',
     boldness: 'bold',
     seenAs: /over .*\b(sweatshirt|sweater)\b.*\b(puffs?|corset|pulls?)\b/i,
     from: 20,
     to: 60,
-    suits: item => isTank(item) && isStretchyTop(item),
+    suits: isCorset,
     goesWith: sweatshirt => isWholeKnit(sweatshirt) && isRoomy(sweatshirt),
   },
   {

@@ -1,6 +1,6 @@
 import { HAT_TYPES } from './hats';
 import type { WornPiece } from './outfit';
-import type { WardrobeItem } from './wardrobeItem';
+import type { WardrobeItem, WardrobeSilhouetteOption } from './wardrobeItem';
 
 /** In °F. The stylist's instructions name the same temperatures. */
 export const COLD = 50;
@@ -32,18 +32,29 @@ export const hasLayersForCold = (items: WardrobeItem[], fahrenheit: number): boo
 const WARMTH_POINTS = { lightweight: 1, medium: 2, warm: 3 };
 const pointsOf = ({ warmth }: WardrobeItem): number => WARMTH_POINTS[warmth ?? 'medium'];
 
+/** From the heaviest to any at all. */
+const COAT_WEIGHTS = ['heavy', 'warm', 'medium', 'any'] as const;
+type CoatWeight = (typeof COAT_WEIGHTS)[number];
+
 export interface WarmthNeeded {
   /** For all layers on the upper body together, the coat included. */
   points: number;
-  needsCoat: boolean;
+  /** The lightest coat that will do. Undefined when none is needed. */
+  coat?: CoatWeight;
 }
 
-/** The coldest first. From what one person called too cold: two hoodies at 38°F, a cardigan under a rain jacket at 45°F, and a sweatshirt at 54°F. */
+/**
+ * The coldest first. From what one person called too cold: a short fleece over three layers at -5°F, a rain jacket over
+ * three layers at 38°F, two hoodies at 38°F, a cardigan under a rain jacket at 45°F, and a sweatshirt at 54°F. They wear
+ * that fleece down to freezing at most.
+ */
 const WARMTH_NEEDED: Array<WarmthNeeded & { upTo: number }> = [
-  { upTo: FREEZING, points: 7, needsCoat: true },
-  { upTo: 45, points: 6, needsCoat: true },
-  { upTo: COLD, points: 6, needsCoat: false },
-  { upTo: 55, points: 4, needsCoat: false },
+  { upTo: 25, points: 7, coat: 'heavy' },
+  { upTo: FREEZING, points: 7, coat: 'warm' },
+  { upTo: 40, points: 6, coat: 'medium' },
+  { upTo: 45, points: 6, coat: 'any' },
+  { upTo: COLD, points: 6 },
+  { upTo: 55, points: 4 },
 ];
 /** Below this, bare arms need warm layers over them. */
 const LONG_SLEEVES_BELOW = 65;
@@ -54,6 +65,27 @@ const isLayer = ({ category }: WardrobeItem): boolean => LAYER_CATEGORIES.includ
 /** A hoodie, blazer or vest is filed under outerwear too, but goes under a coat. */
 const isCoat = ({ category, subCategory, title }: WardrobeItem): boolean =>
   category === 'Outerwear' && subCategory !== 'Blazer' && !/hoodie|sweatshirt|\bvest\b/i.test(title);
+
+const ENDS_AT_THE_HIP_OR_ABOVE: WardrobeSilhouetteOption[] = ['cropped', 'waist-length', 'hip-length'];
+
+/** Whether it covers more than the hips, or is filled with down. A trench is for milder days, even a lined one. */
+const isHeavy = ({ subCategory, title, silhouettes }: WardrobeItem): boolean =>
+  /puffer|\bdown\b|parka/i.test(title) ||
+  (subCategory !== 'Trench' && !ENDS_AT_THE_HIP_OR_ABOVE.some(length => silhouettes?.includes(length)));
+
+/** An item without a warmth counts as warm, so that the user is not told they lack something they own. */
+const mayBeWarm = ({ warmth }: WardrobeItem): boolean => !warmth || warmth === 'warm';
+
+/** The stylist is told the name. */
+export const COATS: Record<CoatWeight, { name: string; isMetBy: (coat: WardrobeItem) => boolean }> = {
+  heavy: {
+    name: 'a puffer, or a coat marked warm that ends below the hips and is not a trench,',
+    isMetBy: coat => mayBeWarm(coat) && isHeavy(coat),
+  },
+  warm: { name: 'a coat or jacket marked warm', isMetBy: mayBeWarm },
+  medium: { name: 'a coat or jacket marked medium or warm, not a thin shell,', isMetBy: ({ warmth }) => warmth !== 'lightweight' },
+  any: { name: 'a coat or jacket', isMetBy: () => true },
+};
 
 const ARMS_OUT_OF_THE_SLEEVES = /\barms? out\b|under your arms|overskirt|\bcape\b|sleeves?\b.{0,40}\b(at|around|across|behind)\b/i;
 
@@ -67,7 +99,10 @@ export function findWarmthNeeded(wardrobe: WardrobeItem[], fahrenheit: number): 
   const coats = wardrobe.filter(isCoat);
   // With a thin top under them, which nearly everyone owns
   const most = warmest(coats) + warmest(wardrobe.filter(item => isLayer(item) && !isCoat(item))) + 1;
-  return WARMTH_NEEDED.find(({ upTo, points }) => fahrenheit <= upTo && points <= most);
+  const needed = WARMTH_NEEDED.find(({ upTo, points }) => fahrenheit <= upTo && points <= most);
+  if (!needed?.coat) return needed;
+  const allowed = COAT_WEIGHTS.slice(COAT_WEIGHTS.indexOf(needed.coat));
+  return { points: needed.points, coat: allowed.find(weight => coats.some(COATS[weight].isMetBy)) };
 }
 
 /** Whether the layers are warm enough together. True when the wardrobe has nothing warmer. */
@@ -75,7 +110,7 @@ export function isWarmEnough({ items, worn }: { items: WardrobeItem[]; worn: Wor
   const layers = items.filter(item => isLayer(item) && !isWornOffTheArms(item, worn));
   const points = layers.reduce((sum, layer) => sum + pointsOf(layer), 0);
   const needed = findWarmthNeeded(wardrobe, fahrenheit);
-  if (needed) return points >= needed.points && (!needed.needsCoat || layers.some(isCoat));
+  if (needed) return points >= needed.points && (!needed.coat || layers.filter(isCoat).some(COATS[needed.coat].isMetBy));
   // A piece that nobody described may have them
   const hasLongSleeves = layers.some(({ silhouettes }) => !silhouettes || silhouettes.includes('long-sleeve'));
   return fahrenheit >= LONG_SLEEVES_BELOW || fahrenheit <= COLD || hasLongSleeves || points >= POINTS_WITHOUT_LONG_SLEEVES;
@@ -86,9 +121,6 @@ interface ColdEssential {
   /** Whether an item counts as one. */
   isMetBy: (item: WardrobeItem) => boolean;
 }
-
-/** An item without a warmth counts as warm, so that the user is not told they lack something they own. */
-const mayBeWarm = ({ warmth }: WardrobeItem): boolean => !warmth || warmth === 'warm';
 
 const isAtLeastMedium = (warmth: WardrobeItem['warmth']): boolean => warmth === 'medium' || warmth === 'warm';
 

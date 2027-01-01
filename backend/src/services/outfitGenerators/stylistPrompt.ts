@@ -2,7 +2,7 @@ import type { ChatCompletionMessageParam } from 'openai/resources/chat/completio
 import type {
   OutfitComparison, OutfitFeedback, StyleRule, WardrobeComfortOption, WardrobeItem, WardrobeLayeringOption, WardrobeWearableWhenOption,
 } from '../../domain';
-import { findWarmthNeeded, isFreezing } from '../../domain/coldWeather';
+import { COATS, findWarmthNeeded, isFreezing } from '../../domain/coldWeather';
 import { HAT_TYPES } from '../../domain/hats';
 import { HOT } from '../../domain/hotWeather';
 import type { HairDetails } from '../../domain/hair';
@@ -142,7 +142,7 @@ function describeWarmthNeeded({ prompt, wardrobe }: OutfitBrief): string {
   return section('Warm enough for this weather', [
     'This comes before boldness and variety, and before what is said above about a hoodie in place of a coat.',
     `Add up the warmth of every top, dress and piece of outerwear in an outfit: 1 for lightweight, 2 for medium or when it does not say, 3 for warm. Every outfit has at least ${needed.points}. A piece that is tied on or worn without its sleeves on the arms counts for nothing.`,
-    needed.needsCoat ? 'Every outfit has a coat or jacket on top. A hoodie, blazer or vest is not one, but goes well under it.' : '',
+    needed.coat ? `Every outfit has ${COATS[needed.coat].name} on top. A hoodie, blazer or vest is not one, but goes well under it.` : '',
     'A rain jacket or other thin shell hardly warms, so wear a warm sweater and one more top or knit under it.',
   ]);
 }

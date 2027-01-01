@@ -12,7 +12,11 @@ const HOODIE = item('Zip hoodie', { category: 'Outerwear', warmth: 'warm' });
 const THIN_HOODIE = item('Thin hoodie', { category: 'Outerwear', warmth: 'medium' });
 const RAIN_JACKET = item('Rain jacket', { category: 'Outerwear', warmth: 'lightweight' });
 const PUFFER = item('Puffer', { category: 'Outerwear', warmth: 'warm' });
-const WARDROBE = [TEE, TANK, SHORT_SLEEVED_SHIRT, SWEATER, HOODIE, THIN_HOODIE, RAIN_JACKET, PUFFER];
+const LEATHER_JACKET = item('Leather jacket', { category: 'Outerwear', warmth: 'medium', silhouettes: ['hip-length'] });
+const FLEECE = item('Fleece jacket', { category: 'Outerwear', warmth: 'warm', silhouettes: ['hip-length'] });
+const LINED_TRENCH = item('Lined trench', { category: 'Outerwear', subCategory: 'Trench', warmth: 'warm', silhouettes: ['knee-length'] });
+const WOOL_COAT = item('Wool coat', { category: 'Outerwear', warmth: 'warm', silhouettes: ['knee-length'] });
+const WARDROBE = [TEE, TANK, SHORT_SLEEVED_SHIRT, SWEATER, HOODIE, THIN_HOODIE, RAIN_JACKET, PUFFER, LEATHER_JACKET, FLEECE, LINED_TRENCH, WOOL_COAT];
 
 const isWarm = (items: WardrobeItem[], fahrenheit: number, wardrobe = WARDROBE) => isWarmEnough({ items, worn: [] }, fahrenheit, wardrobe);
 
@@ -26,6 +30,30 @@ describe('whether an outfit is warm enough', () => {
     expect(isWarm([TEE, SHORT_SLEEVED_SHIRT, RAIN_JACKET], 45)).toBe(false);
     expect(isWarm([TEE, SWEATER, RAIN_JACKET], 45)).toBe(false);
     expect(isWarm([TEE, SHORT_SLEEVED_SHIRT, SWEATER, RAIN_JACKET], 45)).toBe(true);
+  });
+
+  it('needs more than a thin shell at 40°F and below', () => {
+    expect(isWarm([TEE, SHORT_SLEEVED_SHIRT, SWEATER, RAIN_JACKET], 38)).toBe(false);
+    expect(isWarm([TEE, SWEATER, LEATHER_JACKET], 38)).toBe(true);
+  });
+
+  it('needs a warm coat when it freezes', () => {
+    expect(isWarm([TEE, SWEATER, HOODIE, LEATHER_JACKET], 30)).toBe(false);
+    expect(isWarm([TEE, SWEATER, FLEECE], 30)).toBe(true);
+  });
+
+  it('needs a heavy coat well below freezing, however many layers are under a short one', () => {
+    expect(isWarm([TEE, SWEATER, HOODIE, FLEECE], -5)).toBe(false);
+    expect(isWarm([TEE, SWEATER, HOODIE, FLEECE], 20)).toBe(false);
+    expect(isWarm([TEE, SWEATER, HOODIE, LINED_TRENCH], -5)).toBe(false);
+    expect(isWarm([TEE, SWEATER, FLEECE, PUFFER], -5)).toBe(true);
+    expect(isWarm([TEE, SWEATER, HOODIE, WOOL_COAT], -5)).toBe(true);
+  });
+
+  it('asks for the heaviest coat that the wardrobe has', () => {
+    const wardrobe = [TEE, SWEATER, HOODIE, FLEECE, RAIN_JACKET];
+    expect(isWarm([TEE, SWEATER, HOODIE, FLEECE], -5, wardrobe)).toBe(true);
+    expect(isWarm([TEE, SWEATER, HOODIE, RAIN_JACKET], -5, wardrobe)).toBe(false);
   });
 
   it('does not count a sweater that is tied around the waist', () => {
