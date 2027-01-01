@@ -7,9 +7,10 @@ import LoadError from './LoadError';
 import OwnPhotoField from './OwnPhotoField';
 
 const FIGURES = [
-  { value: 'mannequin', label: 'A mannequin' },
-  { value: 'me', label: 'Me' },
-];
+  { value: 'plain-mannequin', label: 'A plain mannequin', uses: 'Uses nothing about you.' },
+  { value: 'mannequin', label: 'A mannequin like me', uses: 'Uses your height, weight, measurements, body shape and hair from your profile.' },
+  { value: 'me', label: 'Me', uses: 'Uses your photos below.' },
+] as const;
 
 const PHOTO_KINDS: { kind: OwnPhotoKind; label: string; hint: string; max: number }[] = [
   {
@@ -38,18 +39,20 @@ const VisualizeFields: React.FC<ProfileFieldsProps & { apiUrl: string }> = ({ pr
   }
 
   const canShowMe = ownPhotos.photos.some(({ kind }) => kind === 'full-length');
+  const choices = FIGURES.filter(({ value }) => canShowMe || value !== 'me');
+  const chosen = choices.find(({ value }) => value === profile.visualizeOn)?.value ?? 'mannequin';
 
   return (
     <div className="profile-grid">
       <ChoiceChips
         name="visualizeOn"
         label="Show outfits on"
-        hint={canShowMe ? 'For new pictures. The ones you have stay.' : 'Add a full-length photo below to pick "Me".'}
-        choices={FIGURES}
-        value={canShowMe ? profile.visualizeOn ?? 'mannequin' : 'mannequin'}
-        onChange={figure => onChange({ visualizeOn: figure === 'me' ? 'me' : 'mannequin' })}
-        disabled={!canShowMe}
+        hint={canShowMe ? 'For new pictures. The ones you have stay.' : 'For new pictures. Add a full-length photo below to see outfits on you.'}
+        choices={choices}
+        value={chosen}
+        onChange={figure => onChange({ visualizeOn: choices.find(({ value }) => value === figure)?.value })}
       />
+      <p role="status">{FIGURES.find(({ value }) => value === chosen)?.uses}</p>
       <p className="OwnPhotos__rules">
         Only add photos of yourself, and only if you are 18 or older. They are stored privately. While "Me" is picked,
         they are sent to OpenAI with each new picture. AI can change how you look, so a picture is a guess and not a mirror.

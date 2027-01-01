@@ -346,8 +346,8 @@ export interface UserProfile {
   hairTime?: string;
   /** Any of HAIR_NOTES, and something they typed. */
   hairNotes?: string[];
-  /** Who wears the outfits in pictures. The mannequin when it is empty. */
-  visualizeOn?: 'mannequin' | 'me';
+  /** Who wears the outfits in pictures. The mannequin that looks like them when it is empty. */
+  visualizeOn?: 'plain-mannequin' | 'mannequin' | 'me';
   skinColor?: string;
   skinUndertone?: string;
 }

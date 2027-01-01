@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UserProfile } from '../App';
 import { apiGet } from '../utils/api';
 import { inTurns } from '../utils/inTurns';
 import { readJson } from '../utils/readJson';
@@ -11,7 +12,7 @@ interface OutfitPictures {
   /** How many new pictures the user can still make today. */
   remaining: number;
   /** Who wears the outfit in a new picture. */
-  figure: 'mannequin' | 'me';
+  figure: NonNullable<UserProfile['visualizeOn']>;
 }
 
 /** Few, because the server has little memory for opening the photos that a picture is drawn from. */

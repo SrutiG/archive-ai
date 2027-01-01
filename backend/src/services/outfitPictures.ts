@@ -8,7 +8,6 @@ import {
   type Figure,
   type OutfitPicture,
   type OwnPhoto,
-  type UserProfile,
   type WardrobeItem,
 } from '../domain';
 import { bodyOutline } from '../domain/bodyOutline';
@@ -54,17 +53,10 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw, change
     throw new RequestError(400, `An outfit can have up to ${MAX_PIECES} pieces.`);
   }
 
-  const profile = await getUserProfile(userId);
-  const ownPhotos = await getPhotosToDrawOn(userId, profile);
-  const wearer: Wearer = {
-    body: bodyInPicture(profile),
-    // Their own photos show it
-    hair: ownPhotos ? undefined : describeHair(profile),
-    ownPhotos,
-  };
+  const wearer = await getWearer(userId);
   const original = await findOriginalPieces(userId, changedFrom);
   const outfit: OutfitToDraw = { pieces, ...wearer, ...(await getNotes(userId, pieces, original)) };
-  const saved = await db.getOutfitPicture(userId, idsOf(pieces), figureOf(ownPhotos));
+  const saved = await db.getOutfitPicture(userId, idsOf(pieces), wearer.figure);
   const drawNew = async () =>
     drawOnce(userId, outfit, redraw === true ? undefined : await findPictureToChange(userId, outfit, original));
   const picture = saved && redraw !== true ? saved : await drawNew();
@@ -81,7 +73,17 @@ export async function getOutfitPicture(userId: string, { itemIds, redraw, change
   };
 }
 
-type Wearer = Pick<OutfitToDraw, 'body' | 'hair' | 'ownPhotos'>;
+type Wearer = Pick<OutfitToDraw, 'figure' | 'body' | 'hair' | 'ownPhotos'>;
+
+async function getWearer(userId: string): Promise<Wearer> {
+  const profile = await getUserProfile(userId);
+  // Nothing about the user is sent to have it drawn
+  if (profile.visualizeOn === 'plain-mannequin') return { figure: 'plain-mannequin', body: {} };
+  const body = bodyInPicture(profile);
+  const ownPhotos = profile.visualizeOn === 'me' ? await getPhotosToDrawOn(userId) : undefined;
+  // Their own photos show their hair
+  return ownPhotos ? { figure: 'me', body, ownPhotos } : { figure: 'mannequin', body, hair: describeHair(profile) };
+}
 
 /** The picture of the outfit before the change. None when it no longer shows that outfit as it would be drawn now. */
 async function findPictureToChange(
@@ -90,27 +92,21 @@ async function findPictureToChange(
   original: WardrobeItem[]
 ): Promise<PictureToChange | undefined> {
   if (original.length === 0) return undefined;
-  const picture = await db.getOutfitPicture(userId, idsOf(original), figureOf(outfit.ownPhotos));
-  const { body, hair, ownPhotos } = outfit;
-  const before: OutfitToDraw = { pieces: original, body, hair, ownPhotos, ...(await db.getStylistNotes(userId, idsOf(original))) };
+  const picture = await db.getOutfitPicture(userId, idsOf(original), outfit.figure);
+  const { figure, body, hair, ownPhotos } = outfit;
+  const before: OutfitToDraw = { pieces: original, figure, body, hair, ownPhotos, ...(await db.getStylistNotes(userId, idsOf(original))) };
   const isCurrent = picture?.piecesDrawn === describeSources(before, photoUrlsOf(original.filter(hasWorkingPhoto)));
   return picture && isCurrent ? { imageUrl: picture.imageUrl, changes: compareOutfits(original, outfit.pieces) } : undefined;
 }
 
-/** The user's photos, or none when outfits go on the mannequin. Photos of the face alone do not show their body. */
-async function getPhotosToDrawOn(userId: string, { visualizeOn }: UserProfile): Promise<OwnPhoto[] | undefined> {
-  if (visualizeOn !== 'me') {
-    return undefined;
-  }
+/** None without a full-length photo, because photos of the face alone do not show their body. */
+async function getPhotosToDrawOn(userId: string): Promise<OwnPhoto[] | undefined> {
   const photos = await db.getOwnPhotos(userId);
   const fullLength = photos.find(({ kind }) => kind === 'full-length');
   return fullLength && [fullLength, ...photos.filter(({ kind }) => kind === 'face')];
 }
 
-const figureOf = (ownPhotos: OwnPhoto[] | undefined): Figure => (ownPhotos ? 'me' : 'mannequin');
-
-const getFigure = async (userId: string): Promise<Figure> =>
-  figureOf(await getPhotosToDrawOn(userId, await getUserProfile(userId)));
+const getFigure = async (userId: string): Promise<Figure> => (await getWearer(userId)).figure;
 
 /** The pictures that are already made, as links that the browser can open. Never draws one. */
 export async function listOutfitPictures(userId: string) {
@@ -163,7 +159,7 @@ async function draw(userId: string, outfit: OutfitToDraw, toChange?: PictureToCh
   };
   await db.insertOutfitPicture(userId, idsOf(outfit.pieces), {
     ...picture,
-    drawnOn: figureOf(outfit.ownPhotos),
+    drawnOn: outfit.figure,
     prompt,
     model: OUTFIT_PICTURE.model,
     appVersion: getAppVersion(),

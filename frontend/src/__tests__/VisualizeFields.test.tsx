@@ -33,7 +33,7 @@ const me = () => screen.getByRole<HTMLInputElement>('radio', { name: 'Me' });
 describe('VisualizeFields', () => {
   it('offers to show outfits on the user only once there is a full-length photo', async () => {
     const { replies, requests } = await openFields([]);
-    expect(screen.getByRole('group', { name: 'Show outfits on' })).toHaveProperty('disabled', true);
+    expect(screen.queryByRole('radio', { name: 'Me' })).toBeNull();
     expect(screen.getByText(/sent to OpenAI/)).toBeTruthy();
 
     replies['GET /api/user/photos'] = { body: { photos: [FULL_LENGTH], pictureCount: 0 } };
@@ -41,7 +41,7 @@ describe('VisualizeFields', () => {
 
     expect(await screen.findByRole('img', { name: 'Full-length photo 1' })).toHaveProperty('src', FULL_LENGTH.imageUrl);
     expect(requests()).toContain('POST /api/user/photos');
-    expect(screen.getByRole('group', { name: 'Show outfits on' })).toHaveProperty('disabled', false);
+    me();
   });
 
   it('keeps the mannequin until the user picks themselves', async () => {
@@ -49,6 +49,13 @@ describe('VisualizeFields', () => {
     expect(me().checked).toBe(false);
     await userEvent.click(me());
     expect(onChange).toHaveBeenCalledWith({ visualizeOn: 'me' });
+  });
+
+  it('offers a mannequin that uses nothing about the user, also without photos', async () => {
+    const { onChange } = await openFields([]);
+    screen.getByText(/Uses your height/);
+    await userEvent.click(screen.getByRole('radio', { name: 'A plain mannequin' }));
+    expect(onChange).toHaveBeenCalledWith({ visualizeOn: 'plain-mannequin' });
   });
 
   it('deletes a photo', async () => {
