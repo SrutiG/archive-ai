@@ -11,6 +11,13 @@ const LAYER_CATEGORIES = ['Tops', 'Dresses', 'Outerwear'];
 
 export const isFreezing = (fahrenheit: number): boolean => fahrenheit <= FREEZING;
 
+/** A shirt or cardigan may be open under a closed coat. */
+const COAT_WORN_OPEN = /\b(wear|leave|keep)\b[^.]*\b(coat|jacket|puffer|trench|sherpa)\b[^.]*\bopen\b(?! (neck|collar))/i;
+const INDOORS = /\b(indoors|inside)\b/i;
+
+/** Only good advice above freezing, or once they are indoors. */
+export const saysToOpenTheCoat = (tip: string): boolean => COAT_WORN_OPEN.test(tip) && !INDOORS.test(tip);
+
 /** Layers on the upper body, the coat included. */
 function layersNeeded(fahrenheit: number): number {
   if (fahrenheit < BITTERLY_COLD_BELOW) return 4;

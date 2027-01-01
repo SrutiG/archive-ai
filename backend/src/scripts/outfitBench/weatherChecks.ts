@@ -1,4 +1,4 @@
-import { isFreezing, isWarmEnough, isWornOffTheArms } from '../../domain/coldWeather';
+import { isFreezing, isWarmEnough, isWornOffTheArms, saysToOpenTheCoat } from '../../domain/coldWeather';
 import type { WardrobeItem } from '../../domain';
 import type { Check, CheckContext, CheckedOutfit } from './checks';
 
@@ -14,8 +14,6 @@ const isOuterwear = ({ category }: WardrobeItem): boolean => category === 'Outer
 const isLayer = ({ category }: WardrobeItem): boolean => LAYER_CATEGORIES.includes(category);
 const hasLongSleeves = (item: WardrobeItem): boolean => isLayer(item) && Boolean(item.silhouettes?.includes('long-sleeve'));
 
-/** A shirt or cardigan may be open under a closed coat. */
-const COAT_WORN_OPEN = /\b(wear|leave|keep)\b[^.]*\b(coat|jacket|puffer|trench|sherpa)\b[^.]*\bopen\b(?! (neck|collar))/i;
 /** How people write it in the notes on a piece. */
 const NOT_FOR_RAIN = /\bnot (good )?for (the )?rain\b/i;
 const KEEPS_RAIN_OUT = /\brain (jacket|coat)\b|raincoat|waterproof|good for (the )?rain\b/i;
@@ -75,7 +73,7 @@ export const WEATHER_CHECKS: Check<CheckedOutfit>[] = [
   {
     problem: 'a tip to wear the coat open at 32°F or below',
     appliesTo: ({ fahrenheit }) => fahrenheit !== undefined && isFreezing(fahrenheit),
-    isBrokenBy: ({ tips }) => tips.some(tip => COAT_WORN_OPEN.test(tip)),
+    isBrokenBy: ({ tips }) => tips.some(saysToOpenTheCoat),
   },
   {
     problem: 'a layer that is not for rain, with no rain jacket over it',

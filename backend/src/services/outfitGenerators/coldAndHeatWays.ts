@@ -50,7 +50,7 @@ export const COLD_AND_HEAT_WAYS: OtherWay[] = [
   },
   {
     name: 'a tank over a sweatshirt',
-    how: 'over the loose sweatshirt or sweater, so that it pulls it in like a corset and the sleeves and hem puff out, under a coat worn open',
+    how: 'over the loose sweatshirt or sweater, so that it pulls it in like a corset and the sleeves and hem puff out',
     steps: 'Put the sweatshirt on first and the tank over it. Pull the hem and the sleeves of the sweatshirt out a little, so that they puff around the tank.',
     boldness: 'bold',
     seenAs: /over .*\b(sweatshirt|sweater)\b.*\b(puffs?|corset|pulls?)\b/i,
@@ -61,7 +61,7 @@ export const COLD_AND_HEAT_WAYS: OtherWay[] = [
   },
   {
     name: 'a scarf crossed over the chest',
-    how: 'crossed flat over the chest and tied behind the waist, like a ballet cardigan, over the sweatshirt or sweater and under a coat worn open',
+    how: 'crossed flat over the chest and tied behind the waist, like a ballet cardigan, over the sweatshirt or sweater',
     steps:
       'Hang the scarf around your neck with both ends in front. Cross them flat over your chest, take them around your waist and knot them behind you. If they are too short to knot, tuck each end into your waistband at the side.',
     boldness: 'surprise',

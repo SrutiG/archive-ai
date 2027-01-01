@@ -1,6 +1,7 @@
 import { arrayOf, NULLABLE_STRING, objectSchema, requestJson, STRING } from '../../aiClient';
 import { AI_FEATURES } from '../../aiConfig';
 import type { WardrobeItem, WornPiece } from '../../domain';
+import { isFreezing, saysToOpenTheCoat } from '../../domain/coldWeather';
 import { describeLayerOrder } from '../../domain/layerOrder';
 import { mentionsMissingPants } from '../../domain/outfitChecks';
 import { type GeneratedOutfit, type OutfitBrief, OutfitGenerator, type OutfitSet } from './outfitGenerator';
@@ -68,10 +69,16 @@ export class StylistGenerator extends OutfitGenerator {
       ANSWER_SCHEMA,
       buildStylistMessages(brief, count, isFirstTry)
     );
-    const usable = outfits.flatMap(outfit => readOutfit(outfit, brief.wardrobe) ?? []);
+    const warm = fahrenheit !== null && isFreezing(fahrenheit) ? outfits.map(keepCoatClosed) : outfits;
+    const usable = warm.flatMap(outfit => readOutfit(outfit, brief.wardrobe) ?? []);
     return { outfits: usable, fahrenheit: fahrenheit ?? null };
   }
 }
+
+/** The AI likes to show the layers, also when that lets the cold in. */
+const keepCoatClosed = (outfit: AnsweredOutfit): AnsweredOutfit => (
+  { ...outfit, tips: outfit.tips.filter(({ tip }) => !saysToOpenTheCoat(tip)) }
+);
 
 function readOutfit({ worn = [], layers = [], items: numbers, reason, tips, hairstyle, hairTip }: AnsweredOutfit, wardrobe: WardrobeItem[]): GeneratedOutfit | null {
   const wornNumbers = worn.map(({ item }) => item);
