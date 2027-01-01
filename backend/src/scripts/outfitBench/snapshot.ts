@@ -4,7 +4,7 @@ import * as db from '../../database';
 import type { OutfitFeedback, WardrobeItem } from '../../domain';
 import { hasSameClothes } from '../../domain/outfitChecks';
 import { insertRows } from '../../database/rows';
-import type { IdeaRating, Judgment, PersonalStyle } from './grader';
+import type { Judgment, PersonalStyle } from './grader';
 import type { PersonalCheck } from './personalChecks';
 
 /** Database rows by table, without the user's id. Null for a table where the user has none. */
@@ -57,7 +57,6 @@ export async function loadPersonalStyle(folder: string): Promise<PersonalStyle> 
   return {
     stylePreferences: (await db.getProfile(BENCH_USER))?.stylePreferences,
     styleRules: (await db.getStyleRules(BENCH_USER)).map(({ text }) => text),
-    ideaRatings: readList<IdeaRating>(folder, 'idea-ratings.json'),
     judgments: [...ratings, ...extra].flatMap(({ itemIds, ...judgment }) => {
       const items = findItems(itemIds, wardrobe);
       return items.length > 0 && items.length >= itemIds.length - MAX_PIECES_LOST ? [{ ...judgment, items }] : [];

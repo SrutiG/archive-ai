@@ -1,4 +1,4 @@
-import { type Grade, type Grades, type Judgment, type Question, QUESTION_NAMES } from './grader';
+import { type Complaint, COMPLAINT_NAMES, type Grade, isLikely, type Judgment } from './grader';
 
 const GROUPS = 5;
 
@@ -18,41 +18,45 @@ export function splitJudgments(judgments: Judgment[]): Judgment[][] {
 
 export interface GradedJudgment {
   judgment: Judgment;
-  grades: Grades;
+  grade: Grade;
 }
 
-interface Verdicts {
-  said: Grade['verdict'];
-  graderSaid: Grade['verdict'];
+interface Answers {
+  theyComplained: boolean;
+  graderComplained: boolean;
 }
-
-const toVerdict = (failed: boolean): Grade['verdict'] => (failed ? 'fail' : 'pass');
 
 export function describeAgreement(graded: GradedJudgment[]): string {
   // A like in the app does not say that nothing is wrong, and a dislike does not say what is
-  const known = graded.flatMap(({ judgment: { problems }, grades }) => (problems ? [{ problems, grades }] : []));
-  const askedAbout = (question: Question) => known.map(({ problems, grades }) => (
-    { said: toVerdict(problems.includes(question)), graderSaid: grades[question].verdict }
+  const known = graded.flatMap(({ judgment: { complaints }, grade }) => (complaints ? [{ complaints, grade }] : []));
+  const askedAbout = (complaint: Complaint) => known.map(({ complaints, grade }) => (
+    { theyComplained: complaints.includes(complaint), graderComplained: isLikely(complaint, grade) }
   ));
-  const anythingWrong = known.map(({ problems, grades }) => (
-    { said: toVerdict(problems.length > 0), graderSaid: toVerdict(Object.values(grades).some(({ verdict }) => verdict === 'fail')) }
+  const anythingWrong = known.map(({ complaints, grade }) => (
+    { theyComplained: complaints.length > 0, graderComplained: COMPLAINT_NAMES.some(([complaint]) => isLikely(complaint, grade)) }
   ));
   return [
-    ...QUESTION_NAMES.map(([question, name]) => countAgreement(name, askedAbout(question))),
-    countAgreement('anything wrong', anythingWrong),
+    ...COMPLAINT_NAMES.map(([complaint, name]) => countCaught(name, askedAbout(complaint))),
+    countCaught('anything wrong', anythingWrong),
+    compareExcitement(graded),
   ].join('\n');
 }
 
-/** Bad and good outfits apart, because a grader that fails everything catches every bad one. */
-function countAgreement(name: string, verdicts: Verdicts[]): string {
-  if (verdicts.length === 0) return `${name}: no judgments yet.`;
-  const agreed = verdicts.filter(({ said, graderSaid }) => said === graderSaid).length;
-  const shareFailed = (verdict: Grade['verdict']) => {
-    const about = verdicts.filter(({ said }) => said === verdict);
-    return `${about.filter(({ graderSaid }) => graderSaid === 'fail').length} of ${about.length}`;
+/** Bad and good outfits apart, because a grader that complains about everything catches every bad one. */
+function countCaught(name: string, answers: Answers[]): string {
+  const countAmong = (theyComplained: boolean) => {
+    const about = answers.filter(answer => answer.theyComplained === theyComplained);
+    return `${about.filter(({ graderComplained }) => graderComplained).length} of ${about.length}`;
   };
-  return (
-    `${name}: agrees on ${agreed} of ${verdicts.length} (${Math.round((agreed / verdicts.length) * 100)}%). ` +
-    `Fails ${shareFailed('fail')} that they failed, and ${shareFailed('pass')} that they passed.`
-  );
+  return `${name}: caught ${countAmong(true)}, false alarms ${countAmong(false)}.`;
+}
+
+/** Takes every exciting outfit with every one that was only fine. Half right is what guessing gets. */
+function compareExcitement(graded: GradedJudgment[]): string {
+  const chancesFor = (asked: Judgment['excitement']) =>
+    graded.filter(({ judgment }) => judgment.verdict === 'pass' && judgment.excitement === asked).map(({ grade }) => grade.excited);
+  const fine = chancesFor('fine');
+  const pairs = chancesFor('excited').flatMap(exciting => fine.map(other => Math.sign(exciting - other)));
+  const right = pairs.reduce((total, sign) => total + (sign + 1) / 2, 0);
+  return `exciting above fine: right for ${right} of ${pairs.length} pairs.`;
 }
