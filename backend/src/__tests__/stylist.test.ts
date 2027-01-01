@@ -505,6 +505,31 @@ describe('what the AI is told', () => {
   });
 });
 
+describe('the clothes in their style', () => {
+  const HEADING = '# Clothes and shoes in their style\n';
+  const wardrobe = [
+    item('plain-tee', 'Tops', { styleTags: ['minimalist'] }),
+    item('draped-pants', 'Bottoms', { styleTags: ['edgy'] }),
+    item('boots', 'Shoes', { styleTags: ['edgy', 'modern'] }),
+    item('sharp-joggers', 'Bottoms', { styleTags: ['athleisure', 'modern'] }),
+    item('spike-necklace', 'Jewelry', { styleTags: ['edgy'] }),
+    item('stilettos', 'Shoes', { styleTags: ['edgy'], comfort: 'few-minutes' }),
+  ];
+
+  it.each([
+    ['their styles, without sporty pieces, jewelry and shoes that hurt', ['Edgy', 'Athleisure'], '2, 3.'],
+    ['sporty styles when they picked no others', ['Athleisure'], '4.'],
+  ])('are named for %s', async (_, favoriteStyles, expected) => {
+    await styleWith({ wardrobe, favoriteStyles }, [1, 2, 3]);
+    expect(lastPrompt()).toContain(`${HEADING}${expected}\n`);
+  });
+
+  it.each([[undefined], [[]], [['Boho']]])('are not mentioned when there are none for %j', async favoriteStyles => {
+    await styleWith({ wardrobe, favoriteStyles }, [1, 2, 3]);
+    expect(lastPrompt()).not.toContain(HEADING);
+  });
+});
+
 it('names the pieces of an earlier outfit that are left out of this request', async () => {
   const feedback: OutfitFeedback = {
     id: 'f', itemIds: ['tee', 'silk'], itemTitles: ['Item tee', 'Silk scarf shirt'], type: 'dislike', feedback: 'Too nice for this',
@@ -613,7 +638,7 @@ describe('the picks in the profile', () => {
     }
 
     const picks = {
-      usualBoldness: 'Safe', favoriteStyles: ['Classic', 'Workwear'], preferredFit: 'Looser', favoriteColors: ['All black', 'rust'],
+      usualBoldness: 'Safe', favoriteStyles: ['Classic', 'Workwear'], brands: ['Muji', 'Toast'], preferredFit: 'Looser', favoriteColors: ['All black', 'rust'],
       comfortNeeds: ['Flat shoes'], bodyTemperature: 'Cold',
     };
     await call('post', '/api/user/profile').send(picks).expect(200);
@@ -625,6 +650,7 @@ describe('the picks in the profile', () => {
     expect(lastPrompt()).toContain(
       '# What they usually like, unless the request says otherwise\n' +
         'Styles: Classic, Workwear\n' +
+        'Favorite brands: Muji, Toast\n' +
         'Fit: loose\n' +
         'Colors they like to wear: All black, rust\n' +
         'Gets cold easily, so dress them a little warmer than the temperature suggests\n\n'
