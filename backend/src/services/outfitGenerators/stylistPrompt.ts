@@ -138,8 +138,10 @@ function describeWarmthNeeded({ prompt, wardrobe }: OutfitBrief): string {
 /** Only sent when they have liked shoes with something. The shoes were wrong in 14 of 144 graded outfits with a new pair, and in 1 of 58 with a liked one. */
 const SHOE_INSTRUCTIONS = [
   'Choose the shoes after the bottom or dress, for how the two look together. "liked with shoes" lists the shoes that the person liked with that piece, and its notes may name others.',
-  '- Most outfits of the set take one of those pairs, a different one each time where there are several.',
-  '- Any other pair is as slim or as chunky, and as sporty or as dressy, as one that they liked with it. If nobody has said anything about the piece, go by pieces with the same width and hem.',
+  '- An outfit with such a piece usually takes its shoes from there, a different pair each time where there are several. Any other pair is as slim or as chunky, and as sporty or as dressy, as one that they liked with it.',
+  // With one saved outfit, the same pair would otherwise fill the set
+  '- Never choose a piece because it has such a list. A piece without one is just as good: nobody has said anything about its shoes yet. Go by the width and hem of its legs or skirt, and by pieces of the same shape that have a list.',
+  '- The same shoes go with the same piece in one outfit of the set at most, if others suit it and the weather.',
   '- The weather, the plan, comfort and their rules come first, and the shoes are not what makes an outfit bold.',
 ];
 
